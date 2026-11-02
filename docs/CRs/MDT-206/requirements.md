@@ -41,3 +41,7 @@ MDT-206 adds an epic swimlane board layout selected from the existing app header
 
 ---
 Use `requirements.trace.md` for canonical requirement rows and route summaries.
+
+## UAT round 10: live epic grouping
+
+**BR-2.6** (additive): When an external ticket-file change updates an epic's `level` or a child's `phaseEpic` while the board is open, the board shall reconcile the affected ticket from authoritative data and update epic lanes, cards, child counts and progress without a page reload. Promotion, demotion, assignment, reassignment and clearing must reflect the latest persisted state. Existing live status updates and external-reference refresh behavior remain intact.

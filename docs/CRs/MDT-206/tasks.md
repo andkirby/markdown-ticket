@@ -163,3 +163,10 @@ spec-trace validate MDT-206 --stage all --format json
 - [x] Ticket card badge visibility tests GREEN.
 - [x] Swimlane E2E GREEN.
 - [x] Spec Trace requirements, BDD, architecture, tests, and tasks validate.
+
+## UAT round 10: remaining work
+
+1. Reconcile authoritative ticket data for live file changes at the shared update boundary. Preserve refs, optimistic changes and project/ticket response ordering; account for removed values.
+2. Add focused E2E and race regression coverage for live level and membership changes; verify the existing SSE and external-reference behavior, then update evidence and owner documentation if the actual event contract changes.
+
+Historical completed tasks above remain prior-round history. Round 10 is not implemented or verified green.

@@ -312,3 +312,17 @@ The search query means "which epic", never "which ticket": child-ticket matching
 
 **More implementation required:** no — all three slices implemented and tested (24/24 helpers, 41/41 component, 15/15 swimlane + epic-board-jump E2E, build + semantic-classes hook clean; see uat.md Validation). Note: the conversion imports `ImplementedGlyph` from MDT-247's `statusGlyphs.tsx` (uncommitted) — the two CRs should land together.
 
+
+### UAT Session 2026-11-02 (round 10 — live epic grouping)
+
+An open board may keep a newly marked epic as a card or retain children in No epic until reload. An isolated Chromium diagnostic reproduced stale level and membership while simultaneous status changes arrived; reload corrected both. The diagnostic explicitly initialized the test watcher, so production-path acceptance remains outstanding.
+
+**Approved changes:** reconcile persisted epic `level` and child `phaseEpic` through the shared live-update path without reload, including promotion/demotion and assignment/reassignment/clearing; preserve status, references, optimistic updates and stale-response/project-selection guards.
+
+**Changed requirement IDs:** `BR-2.6` (additive); new scenarios `live_epic_level_change_updates_board` and `live_epic_membership_change_updates_board`.
+
+**Updated workflow documents:** requirements, BDD, architecture, tests and tasks narratives; all five trace projections; current-round [uat.md](MDT-206/uat.md).
+
+**Strict drift/lock:** not used.
+
+**More implementation required:** yes — `TASK-5` and `TASK-6`; no post-fix acceptance or closure is claimed. The previous Implemented status records the preceding round, not completion of this one.

@@ -36,3 +36,9 @@ bun run --cwd server jest tests/integration/api.metadata.test.ts --runInBand
 - Helper + component + E2E tests cover the swimlane **toolbar search** (BR-6.1): epic-title substring (case-insensitive), epic full zero-padded key, bare number, and simplified key (`ABC-12` → `ABC-012`), and **epic-only lane-list filtering** (an epic key/title match keeps the whole lane with all its tickets; a query matching only child tickets — or only No-epic tickets — removes those lanes entirely; round 9 removed child-ticket matching), presentation-only filtering (epic progress unchanged), and the clear button restoring the full board.
 - API metadata tests cover `level` preservation so flat Board filtering and swimlane lane construction receive explicit epic metadata.
 - Constraint coverage is canonical in `tests.trace.md`.
+
+## UAT round 10: live epic grouping
+
+The 2026-11-02 isolated Chromium reproduction observed both failures: after a file change, the status moved live while the epic level or child assignment stayed stale; reload corrected each. This is defect evidence, not a passing acceptance test.
+
+Add production-path E2E coverage for promotion and demotion, plus assignment, reassignment and clearing, with the board already open. Assert the lane/card placement, counts and progress before reload, then agreement after reload. Include a simultaneous status change, another observing client, and external-reference preservation. Cover delayed/out-of-order canonical responses and project switching at the appropriate existing test seam. Test the actual watcher → SSE → state → board journey; do not substitute a fabricated component-only event.

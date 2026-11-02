@@ -68,3 +68,7 @@ Remove the `SwimlaneBoard` import/render branch from `Board.tsx` and the Swimlan
 ## Extension Rule
 
 Future epic detail modal, side-rail, or zoom-filter work must compose around `SwimlaneBoard`; it must not move lane grouping or status mutation ownership out of the Board/Swimlane boundary.
+
+## UAT round 10: live-update boundary
+
+The board groups the ticket state supplied by `useProjectManager`; the swimlane helper is not the owner of file synchronization. The watcher emits partial ticket metadata, and `useSSEEvents` routes changes to `useProjectManager`. The current canonical detail fetch applies only `refs` and `externalRefs`, leaving `level` and `phaseEpic` stale. Reconcile authoritative board-relevant fields at that existing boundary, preserving project-selection and per-ticket stale-response guards, optimistic-update behavior, and external-reference resolution. Do not treat a partial SSE payload containing a code as a complete ticket. Any eventual implementation must handle field removal and overlapping changes, and avoid clobbering newer state with an older response.

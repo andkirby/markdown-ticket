@@ -27,3 +27,9 @@ bunx playwright test tests/e2e/board/swimlane-board.spec.ts --project=chromium
 
 ---
 Use `bdd.trace.md` for canonical scenario records and coverage links.
+
+## UAT round 10: live epic grouping
+
+- **live_epic_level_change_updates_board** (BR-2.6): Given an open board with an ordinary ticket, when its persisted level changes to epic, then it becomes a lane and ceases to be a card without reload; demotion removes the lane and restores the ticket card.
+- **live_epic_membership_change_updates_board** (BR-2.6): Given an open board and valid epic lanes, when a child's persisted `phaseEpic` is assigned, reassigned or cleared, then its card moves to the appropriate lane and affected counts and progress update without reload.
+- In both scenarios, use actual file-change events and assert that other simultaneous metadata changes and external references remain accurate. Verify independent observing clients and a subsequent reload agree with the live state.

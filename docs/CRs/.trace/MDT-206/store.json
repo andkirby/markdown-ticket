@@ -227,6 +227,13 @@
       "text": "WHILE swimlane mode is active, the system shall render a search field in the swimlane toolbar beside the Hide empty / Show badges / Show closed toggles. Typing filters the epic lane list by the epic ticket's own key or title — matching runs on epic tickets only: an epic lane is shown when its epic key or title matches the query, showing all of its tickets; every other lane, including the No-epic lane, is removed while the query is active. Child tickets are never matched (finding work inside an epic is the header global filter's job). Matching is by title (case-insensitive substring) or ticket key, accepting the full zero-padded key (ABC-012), the bare number (12), and the simplified key (ABC-12, normalized to the zero-padded form via the shared key-normalization rules). The search filters presentation only (ticket data is not mutated, epic progress is not recomputed) and composes with the visibility toggles.",
       "sourceRef": "CR:MDT-206",
       "routePolicy": "bdd"
+    },
+    {
+      "id": "BR-2.6",
+      "kind": "behavior",
+      "text": "WHEN a persisted ticket level or phaseEpic changes while the board is open, the system shall update epic lanes, cards, child counts and progress from authoritative data without a page reload, including promotion, demotion, assignment, reassignment and clearing, while preserving live status and external-reference updates.",
+      "sourceRef": "CR:MDT-206",
+      "routePolicy": "bdd"
     }
   ],
   "scenarios": [
@@ -419,6 +426,28 @@
       "when": "the user types a query (an epic title, or an epic key in full zero-padded, bare-number, or simplified form) into the toolbar search field",
       "then": "only lanes whose epic key or title matches remain on the board, each showing all of its tickets; lanes whose epics do not match — including the No-epic lane and lanes where only child tickets match — are removed entirely; ticket data and epic progress are unchanged, and clearing the query restores the full lane list",
       "sourceRef": "CR:MDT-206"
+    },
+    {
+      "id": "live_epic_level_change_updates_board",
+      "title": "Live epic level changes update lane and card",
+      "covers": [
+        "BR-2.6"
+      ],
+      "given": "A board is open with an ordinary ticket and live file updates connected",
+      "when": "Its persisted level is promoted to epic and later demoted",
+      "then": "Without reload it becomes a lane and ceases to be a card, then the lane is removed and the ticket returns as a card; the view agrees with a reload",
+      "sourceRef": "CR:MDT-206"
+    },
+    {
+      "id": "live_epic_membership_change_updates_board",
+      "title": "Live child epic membership updates lane and progress",
+      "covers": [
+        "BR-2.6"
+      ],
+      "given": "A board is open with valid epic lanes and a child ticket",
+      "when": "Its persisted phaseEpic is assigned, reassigned and cleared",
+      "then": "Without reload the child moves to the correct lane and affected counts and progress update; the view agrees with a reload",
+      "sourceRef": "CR:MDT-206"
     }
   ],
   "obligations": [
@@ -573,6 +602,20 @@
         "ART-routes"
       ],
       "sourceRef": "CR:MDT-206"
+    },
+    {
+      "id": "OBL-live-epic-grouping",
+      "title": "Reconcile authoritative level and phaseEpic on live ticket changes while preserving existing status, refs, project-switch and stale-response protections",
+      "derivedFrom": [
+        "BR-2.6"
+      ],
+      "artifactIds": [
+        "ART-live-watcher",
+        "ART-live-event-hook",
+        "ART-live-project-manager",
+        "ART-board-e2e"
+      ],
+      "sourceRef": "CR:MDT-206"
     }
   ],
   "artifacts": [
@@ -689,6 +732,24 @@
       "path": "src/components/SettingsModal.tsx",
       "kind": "runtime",
       "sourceRef": "CR:MDT-206"
+    },
+    {
+      "id": "ART-live-watcher",
+      "path": "server/services/fileWatcher/index.ts",
+      "kind": "runtime",
+      "sourceRef": "CR:MDT-206"
+    },
+    {
+      "id": "ART-live-event-hook",
+      "path": "frontend/src/hooks/useSSEEvents.ts",
+      "kind": "runtime",
+      "sourceRef": "CR:MDT-206"
+    },
+    {
+      "id": "ART-live-project-manager",
+      "path": "frontend/src/hooks/useProjectManager.ts",
+      "kind": "runtime",
+      "sourceRef": "CR:MDT-206"
     }
   ],
   "testPlans": [
@@ -774,6 +835,28 @@
         "C7"
       ],
       "file": "tests/e2e/board/swimlane-board.spec.ts",
+      "sourceRef": "CR:MDT-206"
+    },
+    {
+      "id": "TEST-live-epic-grouping",
+      "kind": "e2e",
+      "title": "File changes update epic lanes and memberships on open boards without reload",
+      "covers": [
+        "BR-2.6",
+        "OBL-live-epic-grouping"
+      ],
+      "file": "tests/e2e/board/swimlane-board.spec.ts",
+      "sourceRef": "CR:MDT-206"
+    },
+    {
+      "id": "TEST-live-epic-races",
+      "kind": "e2e",
+      "title": "Live reconciliation preserves latest state, project selection and external references under delayed responses",
+      "covers": [
+        "BR-2.6",
+        "OBL-live-epic-grouping"
+      ],
+      "file": "tests/e2e/ticket/external-references.spec.ts",
       "sourceRef": "CR:MDT-206"
     }
   ],
@@ -866,6 +949,42 @@
         "TEST-swimlane-component",
         "TEST-ticket-card-badge-visibility",
         "TEST-ticket-level-api-metadata"
+      ],
+      "sourceRef": "CR:MDT-206"
+    },
+    {
+      "id": "TASK-5",
+      "title": "Reconcile live ticket state for epic level and membership changes",
+      "ownsArtifactIds": [
+        "ART-live-watcher",
+        "ART-live-event-hook",
+        "ART-live-project-manager"
+      ],
+      "makesGreenIds": [
+        "live_epic_level_change_updates_board",
+        "live_epic_membership_change_updates_board",
+        "TEST-live-epic-grouping",
+        "TEST-live-epic-races"
+      ],
+      "skills": [
+        "mdt:implement"
+      ],
+      "sourceRef": "CR:MDT-206"
+    },
+    {
+      "id": "TASK-6",
+      "title": "Add live epic grouping and stale response regression coverage",
+      "ownsArtifactIds": [
+        "ART-board-e2e"
+      ],
+      "makesGreenIds": [
+        "live_epic_level_change_updates_board",
+        "live_epic_membership_change_updates_board",
+        "TEST-live-epic-grouping",
+        "TEST-live-epic-races"
+      ],
+      "skills": [
+        "mdt:implement"
       ],
       "sourceRef": "CR:MDT-206"
     }
