@@ -1,7 +1,9 @@
 import type { ExternalReference } from '@mdt/domain-contracts'
 import { resolveExternalReferences } from '@mdt/shared/services/externalReferences'
 import { createRoot } from 'react-dom/client'
+import { MemoryRouter } from 'react-router-dom'
 import { ExternalReferenceBadges } from '../components/Badge/ExternalReferenceBadges'
+import { ReaderToolbarCases } from './readerToolbars'
 import '../index.css'
 
 const work = { kind: 'jira', baseUrl: 'https://jira.example.test/jira', projectKeys: ['PRJ'] }
@@ -20,7 +22,7 @@ const demos: Record<string, ExternalReference[]> = {
     'gh:acme/a-very-long-repository-name-for-layout#42',
   ], { work, client, gh }),
   search: resolveExternalReferences(['work:JRP-95', 'work:JRP-59', 'work:JRP-68'], {
-    work: { ...work, projectKeys: ['SMAR'] },
+    work: { ...work, projectKeys: ['JRP'] },
   }),
 }
 
@@ -28,4 +30,8 @@ for (const element of document.querySelectorAll<HTMLElement>('[data-reference-de
   const references = demos[element.dataset.referenceDemo ?? '']
   if (references)
     createRoot(element).render(<ExternalReferenceBadges externalRefs={references} />)
+}
+
+for (const element of document.querySelectorAll('[data-reader-toolbar-cases]')) {
+  createRoot(element).render(<MemoryRouter><ReaderToolbarCases /></MemoryRouter>)
 }

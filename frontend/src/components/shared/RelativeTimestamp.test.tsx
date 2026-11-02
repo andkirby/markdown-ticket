@@ -81,7 +81,7 @@ describe('RelativeTimestamp', () => {
     fireEvent.focus(screen.getByRole('button'))
 
     await waitFor(() => {
-      const tooltipText = formatFullDateTime(updatedAt)
+      const tooltipText = `Updated at ${formatFullDateTime(updatedAt)}`
       const tooltip = screen
         .getAllByText(tooltipText)
         .find(element => element.classList.contains('relative-timestamp__tooltip'))
@@ -108,8 +108,15 @@ describe('RelativeTimestamp', () => {
     fireEvent.focus(button)
 
     await waitFor(() => {
-      expect(screen.getByRole('tooltip')).toHaveTextContent(formatFullDateTime(createdAt))
+      expect(screen.getByRole('tooltip')).toHaveTextContent(`Created at ${formatFullDateTime(createdAt)}`)
     })
+  })
+
+  it('labels native table-cell tooltips without adding an interactive control', () => {
+    const updatedAt = '2026-03-21T12:00:00Z'
+    render(<RelativeTimestamp updatedAt={updatedAt} fixed />)
+    expect(screen.getByTitle(`Updated at ${formatFullDateTime(updatedAt)}`)).toHaveTextContent('2d ago')
+    expect(screen.queryByRole('button')).toBeNull()
   })
 
   it('renders nothing when no timestamps are available', () => {

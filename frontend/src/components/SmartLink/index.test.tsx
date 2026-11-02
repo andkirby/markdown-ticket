@@ -9,12 +9,13 @@
  *
  * @tags MDT-237
  */
-import { cleanup, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'bun:test'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, mock } from 'bun:test'
 import { MemoryRouter } from 'react-router-dom'
 import { __testResetLinkConfig } from '../../config/linkConfig'
 import { __testReset as resetIndex, __testSeed as seedIndex } from '../../utils/documentExistenceCache'
-import { LinkType } from '../../utils/linkProcessor'
+import { classifyLink, LinkType } from '../../utils/linkProcessor'
+import { DocumentDeliveryContext } from './documentDelivery'
 import SmartLink from './index'
 
 const CURRENT = 'GPDE'
@@ -112,5 +113,81 @@ describe('MDT-246: ticket links carry ?view= inside a ticket modal (BR-1.7)', ()
   it('leaves the href untouched on ticket routes without ?view=', () => {
     const link = renderTicketLinkAt('/prj/GPDE/ticket/GPDE-001')
     expect(link.getAttribute('href')).toBe('/prj/GPDE/ticket/GPDE-012')
+  })
+})
+
+describe('MDT-248: pane-aware ticket reference action', () => {
+  afterEach(() => {
+    cleanup()
+    __testResetLinkConfig()
+  })
+
+  it.each(['main', 'reference'] as const)('uses the %s pane context for its glyph and action', (pane) => {
+    const openTicket = mock(() => {})
+    render(
+      <MemoryRouter>
+        <DocumentDeliveryContext.Provider value={{ projectCode: 'ABC', pane, openDocument: () => {}, openTicket }}>
+          <SmartLink link={{ type: LinkType.TICKET, href: '/prj/ABC/ticket/ABC-003', text: 'ABC-003' }} currentProject="ABC" showIcon={false}>ABC-003</SmartLink>
+        </DocumentDeliveryContext.Provider>
+      </MemoryRouter>,
+    )
+    const action = screen.getByRole('button', { name: 'Open ABC-003 beside' })
+    expect(action.querySelector(pane === 'reference' ? '.lucide-arrow-left-to-line' : '.lucide-arrow-right-to-line')).toBeTruthy()
+    fireEvent.click(action)
+    expect(openTicket).toHaveBeenCalledWith('/prj/ABC/ticket/ABC-003')
+    expect(screen.getByRole('link').getAttribute('href')).toBe('/prj/ABC/ticket/ABC-003')
+  })
+
+  it('offers the same left comparison for a ticket-subdocument document route', () => {
+    const openTicket = mock(() => {})
+    const href = '/prj/ABC/ticket/ABC-003/notes/plan.md'
+    render(<MemoryRouter><DocumentDeliveryContext.Provider value={{ projectCode: 'ABC', pane: 'reference', openDocument: () => {}, openTicket }}><SmartLink link={classifyLink(href, 'ABC')} currentProject="ABC">ABC-003 plan</SmartLink></DocumentDeliveryContext.Provider></MemoryRouter>)
+    const action = screen.getByRole('button', { name: 'Open ABC-003 beside' })
+    expect(action.querySelector('.lucide-arrow-left-to-line')).toBeTruthy()
+    fireEvent.click(action)
+    expect(openTicket).toHaveBeenCalledWith(href)
+  })
+
+  it('keeps outside-reader and cross-project links without a comparison chip', () => {
+    const { rerender } = render(<MemoryRouter><SmartLink link={{ type: LinkType.TICKET, href: '/prj/ABC/ticket/ABC-003', text: 'ABC-003' }} currentProject="ABC">ABC-003</SmartLink></MemoryRouter>)
+    expect(screen.queryByTestId('ticket-reference-beside')).toBeNull()
+    rerender(<MemoryRouter><DocumentDeliveryContext.Provider value={{ projectCode: 'ABC', pane: 'reference', openDocument: () => {}, openTicket: () => {} }}><SmartLink link={{ type: LinkType.CROSS_PROJECT, href: '/prj/OTHER/ticket/OTHER-003', text: 'OTHER-003' }} currentProject="ABC">OTHER-003</SmartLink></DocumentDeliveryContext.Provider></MemoryRouter>)
+    expect(screen.queryByTestId('ticket-reference-beside')).toBeNull()
+  })
+})
+
+describe('MDT-248: repository document comparison', () => {
+  afterEach(() => {
+    cleanup()
+    resetIndex()
+    __testResetLinkConfig()
+  })
+
+  it.each(['main', 'reference'] as const)('opens the opposite pane from %s and preserves normal document following', (pane) => {
+    const openDocument = mock(() => {})
+    const openMainDocument = mock(() => {})
+    const href = '/prj/ABC/documents?file=docs%2Fguide.md'
+    render(<MemoryRouter><DocumentDeliveryContext.Provider value={{ projectCode: 'ABC', pane, openDocument, openMainDocument }}><SmartLink currentProject="ABC" link={{ type: LinkType.DOCUMENT, href, text: 'Guide' }}>Guide</SmartLink></DocumentDeliveryContext.Provider></MemoryRouter>)
+    const action = screen.getByRole('button', { name: 'Open Guide beside' })
+    expect(action.querySelector(pane === 'reference' ? '.lucide-arrow-left-to-line' : '.lucide-arrow-right-to-line')).toBeTruthy()
+    fireEvent.click(action)
+    expect(pane === 'reference' ? openMainDocument : openDocument).toHaveBeenCalledWith('docs/guide.md')
+    fireEvent.click(screen.getByRole('link'))
+    expect(openDocument).toHaveBeenCalledWith('docs/guide.md')
+    expect(screen.getByRole('link').getAttribute('href')).toBe(href)
+  })
+
+  it('keeps comparison unavailable outside the owning project context', () => {
+    const { rerender } = render(<MemoryRouter><SmartLink currentProject="ABC" link={{ type: LinkType.DOCUMENT, href: '/prj/ABC/documents?file=docs%2Fguide.md', text: 'Guide' }}>Guide</SmartLink></MemoryRouter>)
+    expect(screen.queryByTestId('document-reference-beside')).toBeNull()
+    rerender(<MemoryRouter><DocumentDeliveryContext.Provider value={{ projectCode: 'ABC', pane: 'reference', openDocument: () => {}, openMainDocument: () => {} }}><SmartLink currentProject="ABC" link={{ type: LinkType.DOCUMENT, href: '/prj/OTHER/documents?file=docs%2Fguide.md', text: 'Guide' }}>Guide</SmartLink></DocumentDeliveryContext.Provider></MemoryRouter>)
+    expect(screen.queryByTestId('document-reference-beside')).toBeNull()
+  })
+
+  it('keeps a known-missing target inert', () => {
+    seedIndex('ABC', ['docs/exists.md'])
+    render(<MemoryRouter><DocumentDeliveryContext.Provider value={{ projectCode: 'ABC', pane: 'reference', openDocument: () => {}, openMainDocument: () => {} }}><SmartLink currentProject="ABC" link={{ type: LinkType.DOCUMENT, href: '/prj/ABC/documents?file=docs%2Fmissing.md', text: 'Missing' }}>Missing</SmartLink></DocumentDeliveryContext.Provider></MemoryRouter>)
+    expect(screen.queryByTestId('document-reference-beside')).toBeNull()
+    expect(screen.queryByRole('link')).toBeNull()
   })
 })

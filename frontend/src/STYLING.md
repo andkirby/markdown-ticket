@@ -648,3 +648,7 @@ export function Icon({ name, className }: { name: string; className?: string }) 
 5. Use state classes for transient behavior.
 6. Import extracted CSS from `frontend/src/index.css`.
 7. Update this file when adding new global styling patterns.
+
+## Production component case previews
+
+Interactive styleguide cases must mount the production React component and import its production CSS. Case wrappers may arrange examples, but may not restyle control states or duplicate component markup. Fixtures supply local sample data, never real user project data. Cover identity variants, both themes, narrow widths, hover/press/focus, disabled controls and nested actions. Reader toolbar owner: `components/TicketViewer/ReaderPaneToolbar.tsx`; executable cases: `styleguide/readerToolbars.tsx`, linked from `styleguide.html#reader-toolbar-cases`.

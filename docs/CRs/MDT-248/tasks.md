@@ -1,8 +1,10 @@
 # Tasks: MDT-248
 
-## Current remaining work — UAT r12
+## Execution closure — UAT r19 and 2026-11-02 review
 
-One editing owner per sequential sub-slice: TASK-11 -> TASK-12a -> TASK-12b -> TASK-13. Advance only when that slice's direct targets are GREEN. No runtime completion is claimed by this plan.
+TASK-1–TASK-20 are implemented. Current verification and its limits are recorded in [uat.md](uat.md). Historical task sections below retain round ownership and GREEN gates; they are not outstanding work. The closure adds pending-navigation/history lifetime regressions and extracts picker/outline keyboard helpers and production styleguide case rendering/data, plus clipping-surface measurement helpers, to keep new modules outside the metrics red zone. Canonical TASK-20 owns these closure corrections and TEST-main-history-unit.
+
+The shipped picker remains a collision-aware popover. Its mobile sheet exploration moved to MDT-267; dedicated wide-table inspection/navigation moved to MDT-268. Both are Proposed follow-ups, not blockers for this ticket.
 
 | Task | Scope | Direct GREEN gate |
 | --- | --- | --- |
@@ -15,7 +17,7 @@ One editing owner per sequential sub-slice: TASK-11 -> TASK-12a -> TASK-12b -> T
 
 - TASK-11: ignore every legacy project+ticket snapshot, even if valid. No migration; initialize new-format reference state empty on first r12 use. Enforce 50 entries per project and adjust index/prune evicted metadata. Cover A/B/A, equal filenames, reopen and stale responses.
 - TASK-12a: main history is per viewer-open and clears on close; only reference sessions persist. Fresh direct reader entry has one main location and disabled main Back. One navigation authority handles picker, links, browser history and promotion. Copy resolves the actual displayed source on both panes.
-- TASK-12b starts only after navigation truth is GREEN; it binds to the existing controller rather than recreating history in chrome. Preserve source-based paths, key-template priority, Trace/Epic ownership, keyboard/touch and narrow-overlay access.
+- TASK-12b starts only after navigation truth is GREEN; it binds to the existing controller rather than recreating history in chrome. Preserve source-based paths, key-template priority, Trace/Epic ownership, keyboard/touch and compact-pane access.
 - TASK-13 route is locked: push /prj/{sourceProject}/read?doc={encodedProjectRelativePath}. In-session Back restores the ticket URL/scroll; direct/reload opens single document mode with no active reference; Close replaces with the source /documents?file= URL. Existing Documents links keep opening the workspace. Full rationale and failure behavior are in architecture.md.
 - Route constants/builders belong to frontend/src/routes.ts; App.tsx stays declarative; ProjectRouteHandler/reader lifecycle owns state. Use existing path/auth/project services, not copied rules.
 - TASK-13 visual-doc gate: surface specs/Wireloom govern implementation. Review images are optional local-only pre-development aids, excluded from Git; retain warnings while used and delete them after implementation and UAT are complete.
@@ -188,7 +190,7 @@ The following plan records original task ownership. r12 changes above supersede 
 **Makes GREEN (Behavior)**: `handoff_opens_documents_view` → e2e spec
 **Verify**: `bun run test:e2e -- tests/e2e/ticket/side-doc-pane.spec.ts --grep "BR-1.8"`
 
-#### Task 9: Narrow-viewport overlay variant (M4)
+#### Task 9: Responsive presentation (M4; original baseline below superseded by r17 TASK-18)
 
 **Skills**: mdt-frontend, playwright-cli
 **Scope**: `<1100px` media query: pane absolute overlay inside modal body; `‹ Ticket` return control (hidden ≥1100px); live crossing without session loss.
@@ -239,3 +241,61 @@ the close to the ticket column (spec rule: modal chrome never overlays the pane)
 ### Post-Verify Fixes (recorded by `mdt:implement`)
 
 - None yet.
+
+## Current UAT r13 slice — TASK-14
+
+Implement explicit same-project ticket-reference Open beside through the existing delivery seam; resolve actual Main/subdocument files with stale/error protection; make right root-ticket ownership and its document picker work. Repair shared dropdown search/ancestry, pane markers, keyboard operation and dismissal.
+
+Owns SmartLink ticket-reference affordance/delivery, TicketViewer open intent, TicketSidePane owner selection, shared ticket path helpers, TicketDocumentPicker/tree helpers and their existing CSS/test owners. Direct GREEN targets: ticket_reference_opens_beside, document_picker_search_and_keyboard, TEST-reader-reference-entry. TASK-12a/TASK-13 remain supporting regression context; do not replay unrelated completed work. Preserve other worktree changes.
+
+TASK-14 focused implementation/checks are complete: 31 regression E2E checks, 3 final entry checks (overlapping), 49 unit/component tests, build/lint/trace gates pass. User acceptance remains pending. R13 also repairs promotion-history transitional commits and legacy URL-to-picker row identity found by regressions. See uat.md for exact scope and evidence; no broad r12 completion or ticket closure is claimed.
+
+TASK-14 follow-up: source-owned reference fetching must use existing CR root/subdocument APIs for ticket files outside documentPaths. Add ticket_reference_outside_document_paths to the direct GREEN gate; keep repository path policy unchanged. Correct split glyph dimensions, single search focus treatment, flat pane markers and full-row selection.
+
+## Current UAT r14 slice — TASK-15
+
+One owner implements the symmetric toolbar and live styleguide case matrix. Refine BR-1.15; add BR-1.22. Own ReaderPaneToolbar/CSS, CopyPathButton toolbar variant, picker bilateral action/path labels, main delivery intent, corresponding source files/CSS, styling/token/primitive owner docs, shared surface spec and styleguide fixture entry. Preserve all r12/r13 navigation, configured-path dispatch, history and promotion behavior.
+
+Direct GREEN targets: pane_toolbar_identity_and_actions, reference_picker_opens_in_main, toolbar_styleguide_cases and TEST-reader-toolbar. Supporting gates: configured-path reference reading, compact identity/copy, picker beside, main history and promotion; component tests; TypeScript; production/styleguide build; scoped lint; canonical trace stage validation. Human acceptance remains pending; no commit or push implied.
+
+TASK-15 implementation and focused verification complete: 31 Chromium reader journeys, 57 unit/component tests, production/styleguide build, TypeScript, scoped lint, semantic/whitespace and all-stage trace validation pass. Existing Main-open metadata absence now resolves through the same authoritative ticket entry seam. Human acceptance remains pending; no ticket closure, commit or push.
+
+## Current UAT r15 slice — TASK-16
+
+Implement approved ticket-reference chip correction: zero flow space, line-sized ghost chip with minimum 24px invisible target, safe line-end overlay, pane-aware inline/context glyphs and actual opposite-pane ticket delivery. Update the existing production styleguide matrix and verification. One editing owner. Preserve surrounding reader work and keep sample vocabulary ABC/JRP/Acme Balloon. No commit or push.
+
+Own TicketReferenceLink, useReferenceChipPlacement, SmartLink CSS/context/wiring, main reference-scoped provider and existing resolver invalidation, styleguide fixture/entry/CSS, related design/spec/trace and tests. Direct GREEN: ticket_reference_chip_preserves_flow, reference_ticket_link_opens_in_main, TEST-reader-reference-chip. Supporting gates: reader journeys, configured-path reads, reference/main histories, focused component/unit tests, production/styleguide build, TypeScript, scoped lint, semantic/whitespace, trace validation. Mobile sheet/Use as main, ToC containment and table-navigation enhancements remain separate outstanding work; this slice does not close them.
+
+TASK-16 regression correction also owns useTicketDocumentRealtime and its focused owner-transition/removal tests: skip predecessor-path deletion reconciliation only when the project-qualified owner changes. Keep true same-owner removals and SSE behavior intact. TEST-reader-reference-lifecycle is an additional direct GREEN target; rerun main-history/reference journeys plus the full reader spec.
+
+TASK-16 focused implementation/verification complete: final reader Chromium 33/33 (1.0m), focused unit/component 72/72, production/styleguide build, frontend TypeScript, scoped lint/semantic/whitespace and all trace stages pass. Zero-flow geometry, mirrored inline/context delivery, touch reachability and owner-safe Back are covered. No commit/push. Human acceptance and the separately listed reader gaps remain open.
+
+## Current UAT r16 slice — TASK-17
+
+Standardize file metadata above content on main/reference/Documents view through DocumentMetadata; label all timestamp tooltips Updated at / Created at. Retain file dates in reference fetch results, project-index metadata for repository files and exact source ownership; no parent-ticket fallback or per-document metadata endpoint. Update executable styleguide and owner docs.
+
+Own shared metadata/timestamp components/CSS, existing main/reference/Documents composition, reference adapter, document index/repository timestamp hook, associated tests/specs. Direct GREEN: document_metadata_follows_displayed_source, TEST-reader-document-metadata. Preserve all previous reader behavior. No commit/push; mobile/ToC/table navigation gaps and human acceptance remain open.
+
+TASK-17 implementation/focused verification complete: reader Chromium 34/34 (1.2m), unit/component 99/99, build/TS/scoped lint/semantic/whitespace and all-stage trace validation pass. Unknown-date omission and identical-path/date cross-project reset are covered by TEST-document-source-identity. No commit/push; human acceptance and prior reader gaps remain open.
+
+## Current UAT r17 slice — TASK-18
+
+One owner repairs compact comparison access and complete-reader viewport bounds. Own useReaderPaneLayout, ReaderPaneSwitch/CSS, splitLayout, main/reference composition/CSS, main TableOfContents scoping/CSS, production styleguide matrix, selector/test updates and design/spec/trace sync. Preserve sources/history/scroll across switches/resize/fullscreen, keep global Close reachable, and reuse promotion for Use reference as main. Main uses a stable internal scroll container in every mode; ToC Top targets only main.
+
+Direct GREEN: narrow_viewport_pane_overlays, compact_reader_switch_preserves_both_documents, reader_height_stays_within_viewport, TEST-reader-responsive-layout. Supporting: full reader Chromium, focused units, build/TS/scoped lint/semantic/whitespace and canonical validation. Mobile picker sheet, dedicated table-navigation enhancements and human acceptance remain open. No commit/push or server restart.
+
+TASK-18 implementation/focused verification complete: Chromium 53 passed, 1 existing skip (36/36 reader journeys plus 17/18 subdocument-navigation checks, 1.2m); 99/99 units (272 assertions), build/TS/scoped lint/semantic/whitespace and all-stage trace validation pass. Complete-card and compact-state screenshots inspected. Portal/body lifecycle and cached-content history restore regressions are corrected. No commit/push; human acceptance remains pending. Mobile picker sheet and dedicated table-navigation enhancements remain separate open work.
+
+## Current UAT r18 slice — TASK-19
+
+One owner applies the approved labelled, high-contrast floating Open beside button in both pane directions. Own TicketReferenceLink, useReferenceChipPlacement, SmartLink CSS, production styleguide note/cases, existing E2E and owner design/spec/trace updates. Preserve native link/context menu, path policy, directional delivery and main/reference history/scroll. Direct GREEN: ticket_reference_chip_preserves_flow, ticket_reference_action_is_discoverable, reference_ticket_link_opens_in_main and TEST-reader-reference-chip. Supporting: complete reader Chromium, existing focused units, build/TS/scoped lint/semantic/whitespace and canonical validation. No commit/push or server restart; human acceptance, mobile picker sheet and dedicated table navigation remain pending.
+
+TASK-19 implementation/focused verification complete: final reader Chromium 37/37 (1.0m, retries enabled but none used), focused units 99/99 (272 assertions), production/styleguide build, frontend TypeScript, scoped lint/semantic/whitespace and all-stage trace validation pass. Production light/dark screenshots inspected for both directions. Actual inset positioning fixes the scrollable-overflow union caused by negative transforms; pointer-step, Tab, touch, contrast and clipping checks pass. Earlier full attempt's picker timeout coincided with startup styleguide page reload; the complete fresh run is green. No commit/push or human acceptance; earlier separate gaps remain pending.
+
+## Current UAT r19 slice — TASK-20
+
+One editing owner implements ReaderDocumentOutline/useDocumentOutline/CSS, composes the same icon-only control in both ReaderPaneToolbars and production cases, removes the reader's floating main ToC, and checks generic repository/ticket opposite-pane SmartLinks through ReferenceLink. Own the affected main/reference composition, source-scoped DOM observation, timing-safe outline scroll, cross-mode history restore, styleguide/spec/selector/test updates and current trace sync.
+
+Direct GREEN: reader_outline_is_pane_scoped, repository_smart_link_opens_in_main, TEST-reader-document-outline. Supporting: existing mirrored ticket actions/context menus, full reader/subdocument-navigation journeys, focused units, build/TS/scoped lint/semantic/whitespace and all canonical stages. Preserve unrelated dirty work. No commit/push or server restart; human acceptance, mobile picker sheet and dedicated table-navigation enhancements remain pending.
+
+TASK-20 implementation/focused verification complete: final combined Chromium 56 passed, 1 existing skip (39/39 reader and 17/18 subdocument-navigation; 1.2m, no retries used), 103/103 focused unit/component checks (284 assertions), production/styleguide build, frontend TypeScript, scoped lint/semantic/whitespace and all-stage trace validation pass. Both-bottom-rows and compact reference-outline screenshots inspected. Shared icon-only Contents, DOM/source/live heading scope, conditional popup and bilateral ticket/repository actions are implemented. No commit/push or human acceptance; earlier separate gaps remain pending.

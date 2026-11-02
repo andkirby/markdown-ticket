@@ -498,24 +498,15 @@ export const selectorSelectors = {
 /**
  * Sub-document navigation selectors
  *
- * @testid subdoc-tabs — container for tab rows; only rendered when subdocuments exist
- * @testid subdoc-tab-row — a single tab row (primary or nested); multiple may exist for folder levels
- * @testid subdoc-tab-{name} — individual tab trigger, where {name} is the document or folder name
  * @testid subdoc-content — content area displaying the currently selected sub-document
- * @testid subdoc-preloading — initial loading state when tab is clicked but content not yet loaded
+ * @testid subdoc-preloading — initial loading state when a document is selected but content not yet loaded
  * @testid subdoc-loading — loading indicator shown while sub-document content is fetching
  * @testid subdoc-error — error message shown when sub-document content fails to load
  */
 export const subdocSelectors = {
-  /** Tabs container — only present when subdocuments exist */
-  tabsContainer: '[data-testid="subdoc-tabs"]',
-  /** A tab row element (primary or nested) */
-  tabRow: '[data-testid="subdoc-tab-row"]',
-  /** Individual tab trigger by document/folder name */
-  tabTrigger: (name: string) => `[data-testid="subdoc-tab-${name}"]`,
   /** Content area for the selected sub-document */
   content: '[data-testid="subdoc-content"]',
-  /** Preloading indicator when tab is clicked but content not yet loaded */
+  /** Preloading indicator when a document is selected but content not yet loaded */
   preloading: '[data-testid="subdoc-preloading"]',
   /** Loading indicator during content fetch */
   loading: '[data-testid="subdoc-loading"]',
@@ -626,6 +617,15 @@ export const densitySelectors = {
  * @testid ticket-side-pane-scroll — pane scroll region
  */
 export const sidePaneSelectors = {
+  header: '[data-testid="ticket-side-pane-header"]',
+  paneSwitch: '[data-testid="reader-pane-switch"]',
+  referenceSwitch: '[data-testid="reader-reference-switch"]',
+  useAsMain: '[data-testid="reader-use-reference-main"]',
+  pickerTrigger: '[data-testid="ref-doc-picker-trigger"]',
+  pickerPanel: '[data-testid="ref-doc-picker-panel"]',
+  pickerSearch: '[data-testid="ref-doc-picker-search"]',
+  pickerRow: '[data-testid="ref-doc-picker-row"]',
+  pickerOpposite: '[data-testid="ref-doc-picker-beside"]',
   /** The pane aside element (visible states only) */
   pane: '[data-testid="ticket-side-pane"]',
   /** Document title in the pane header */
@@ -654,4 +654,41 @@ export const sidePaneSelectors = {
   divider: '[data-testid="ticket-side-pane-divider"]',
   /** Pane scroll region */
   scroll: '[data-testid="ticket-side-pane-scroll"]',
+} as const
+
+/**
+ * MDT-248 TASK-12a — main pane toolbar + document picker
+ *
+ * @testid main-pane-toolbar — pinned navigation band (back/forward/picker/copy)
+ * @testid main-pane-back / main-pane-forward — main visit history controls
+ * @testid main-doc-picker-trigger — current document title + chevron
+ * @testid main-doc-picker-search — picker filter input
+ * @testid main-doc-picker-row — one tree row (data-doc-path / data-doc-name)
+ * @testid main-doc-picker-beside — per-row "Open {document} beside" action
+ * @testid main-doc-picker-empty — no-results state
+ */
+export const mainPaneSelectors = {
+  ticketReferenceBeside: '[data-testid="ticket-reference-beside"]',
+  documentReferenceBeside: '[data-testid="document-reference-beside"]',
+  toolbar: '[data-testid="main-pane-toolbar"]',
+  path: '[data-testid="main-pane-path"]',
+  back: '[data-testid="main-pane-back"]',
+  forward: '[data-testid="main-pane-forward"]',
+  pickerTrigger: '[data-testid="main-doc-picker-trigger"]',
+  pickerPanel: '[data-testid="main-doc-picker-panel"]',
+  pickerSearch: '[data-testid="main-doc-picker-search"]',
+  pickerRow: '[data-testid="main-doc-picker-row"]',
+  pickerBeside: '[data-testid="main-doc-picker-beside"]',
+  pickerEmpty: '[data-testid="main-doc-picker-empty"]',
+}
+
+/** Shared file metadata, scoped to its document surface. */
+export const documentMetadataSelectors = { block: '[data-testid="document-metadata"]' } as const
+
+/** Document-scoped heading navigation in either reader toolbar. */
+export const readerOutlineSelectors = {
+  trigger: '[data-testid="reader-outline-trigger"]',
+  panel: '[data-testid="reader-outline-panel"]',
+  search: '[data-testid="reader-outline-search"]',
+  heading: '[data-testid="reader-outline-heading"]',
 } as const

@@ -42,6 +42,9 @@ test.describe('Ticket Detail Modal', () => {
     const firstTicketCode = scenario.crCodes[0]
     await openTicketDetail(page, firstTicketCode)
 
+    // UAT r12: the badge row sits behind the details disclosure — expand it
+    await page.locator('[data-testid="reader-details-toggle"]').click()
+
     // Scope selectors to detail panel to avoid strict mode violations
     const detailPanel = page.locator(ticketSelectors.detailPanel)
 

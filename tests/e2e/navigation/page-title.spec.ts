@@ -4,7 +4,7 @@ import * as path from 'node:path'
 import { expect, test } from '../fixtures/test-fixtures.js'
 import { buildScenario } from '../setup/index.js'
 import { navigateToDocuments, openTicketDetail, waitForBoardReady, waitForDocumentsReady, waitForListReady } from '../utils/helpers.js'
-import { subdocSelectors, ticketSelectors } from '../utils/selectors.js'
+import { mainPaneSelectors, ticketSelectors } from '../utils/selectors.js'
 
 function createProjectDocument(projectDir: string): void {
   const docsDir = path.join(projectDir, 'docs', 'design')
@@ -51,8 +51,10 @@ test.describe('Page title', () => {
     await expect(page).toHaveTitle(`${ticketCode} - Setup Project Structure`)
 
     const detailPanel = page.locator(ticketSelectors.detailPanel)
-    await expect(detailPanel.locator(subdocSelectors.tabsContainer)).toBeVisible({ timeout: 10000 })
-    await detailPanel.locator(subdocSelectors.tabTrigger('architecture')).click()
+    await expect(detailPanel.locator(mainPaneSelectors.pickerTrigger)).toBeVisible({ timeout: 10000 })
+    await detailPanel.locator(mainPaneSelectors.pickerTrigger).click()
+    await detailPanel.page().locator(mainPaneSelectors.pickerSearch).fill('architecture')
+    await detailPanel.page().locator(`${mainPaneSelectors.pickerRow}[data-doc-path="architecture"] button.ticket-doc-picker__file`).first().click()
     await expect(page).toHaveTitle(`${ticketCode} - Setup Project Structure - Architecture`)
 
     await page.locator(ticketSelectors.closeDetail).click()

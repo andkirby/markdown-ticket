@@ -1,6 +1,6 @@
 # UX Design: MDT-248
 
-**Current target:** UAT r12, approved 2026-10-31. Canonical surface specs, interaction contracts and Wireloom mockups are now synchronized. Runtime implementation and browser acceptance remain pending.
+**Implemented scope:** through UAT r19; closure review 2026-11-02. Canonical surface contracts and live production styleguide describe the delivered reader. Current verification is in [uat.md](uat.md); earlier round sections preserve the decisions that led here.
 
 ## Canonical ownership
 
@@ -8,10 +8,10 @@
 | --- | --- |
 | Shared header, details disclosure, main toolbar/picker and fullscreen | [Ticket Viewer](../../design/surfaces/ticket-viewer.spec.md) |
 | Main history, picker intent, badge preference and promotion | [Ticket Viewer interactions](../../design/surfaces/ticket-viewer.interactions.md) |
-| Reference toolbar/provenance, split geometry and overlay | [Ticket Side Doc](../../design/surfaces/ticket-side-doc.spec.md) |
+| Reference toolbar/provenance, split geometry and compact pane switching | [Ticket Side Doc](../../design/surfaces/ticket-side-doc.spec.md) |
 | Project histories, lifecycle, source-qualified routing and stale-result isolation | [Ticket Side Doc interactions](../../design/surfaces/ticket-side-doc.interactions.md) |
 | Single/expanded/picker/promotion/narrow review states | [Viewer mockups](../../design/surfaces/ticket-viewer.mockups.md) |
-| Same/other-ticket/repository references, history, hidden/error and overlay states | [Side-pane mockups](../../design/surfaces/ticket-side-doc.mockups.md) |
+| Same/other-ticket/repository references, history, hidden/error and compact states | [Side-pane mockups](../../design/surfaces/ticket-side-doc.mockups.md) |
 
 This file is the ticket handoff/index, not a parallel copy of the surface contracts. [UAT brief](uat.md), canonical requirements/BDD trace and architecture/tests/tasks supply behavioral identities and execution closure.
 
@@ -23,23 +23,47 @@ This file is the ticket handoff/index, not a parallel copy of the surface contra
 - Badge disclosure is click/keyboard activated, remembered browser/device-wide, and shows no hover dropdown.
 - Closing main promotes the reference with its own source/header/metadata and scroll; repository promotion has document-only chrome.
 - Fullscreen/Restore preserves reader state. Existing divider, rendering/sandbox, focus, missing-link, error-boundary and graph-shell rules remain.
-- Separate table inspection, extra pane tabs, document editing and board-order Previous/Next remain outside r12.
+- Separate table inspection (MDT-268), extra pane tabs, document editing and board-order Previous/Next remain outside the delivered scope.
 
 ## Visual review
 
-**Temporary-image warning:** optional local review images may contain obsolete controls/order or illustrative counts. They are excluded from Git and must not govern implementation. Delete them after implementation and UAT are complete.
+Temporary review PNGs are excluded from Git and removed at closure. They contained obsolete controls/order or illustrative counts and never govern implementation.
 
-Canonical surface specs and embedded Wireloom mockups are the self-contained review artifacts. Optional images can remain locally in assets/ during pre-development; a checkout does not require them.
+Canonical surface specs and embedded Wireloom mockups are the self-contained review artifacts. A checkout does not require review images.
 All 14 embedded Wireloom states in the canonical mockup files validate and render through wireloom-to-html. This is structural validation, not browser/runtime UAT.
 
 ## Reuse and extension
 
 Reuse TicketCode, badge data attributes/order, existing theme interaction tokens, ModalCloseButton/32px chrome, copy feedback, prose/HTML sandbox, divider and Trace shell.
 The new composition, title-triggered document picker, main history, disclosure and promotion require reader changes because the old ticket-only host and horizontal tabs cannot express the agreed workflow. No new palette is proposed.
-frontend/src/MODALS.md still describes the current runtime; implementing the reader-specific pinned single/fullscreen extension requires reconciling that owner. No frontend runtime/document files are changed by this design sync.
+frontend/src/MODALS.md records the reader-specific pinned single/split/fullscreen composition and stable internal scroll owners.
 
 ## Locked implementation decisions
 
 Legacy project+ticket snapshots are dropped/ignored without migration. New project-keyed reference histories retain 50 entries per project, evict oldest, and persist across close. Main history lasts one viewer-open only. TASK-12a owns navigation truth; TASK-12b owns chrome, with separate owners/gates.
 
 Repository promotion uses /prj/{sourceProject}/read?doc={encodedProjectRelativePath}. Promotion pushes this route; in-session browser Back returns to the preceding ticket URL. Direct/reloaded entry opens one repository main document with no active reference/pill and no restored main history. Close viewer replaces this URL with the source /documents?file= URL. Existing Documents links retain their workspace behavior; rationale is in MDT-248 architecture.md.
+
+## R13 entry and dropdown closure
+
+Use the sibling Open {ticket key} beside action or context-menu action on a same-project ticket reference. Normal clicks keep opening main. The right document dropdown stays scoped to that referenced ticket, including its actual Main file; no global ticket search is added. Portaled dropdowns avoid split clipping, support keyboard/outside/Escape dismissal, show accurate pane markers and reveal matching search ancestry. Source-safe root promotion and transitional-history guards are included in the verification slice.
+
+## UAT r14 toolbar correction
+
+The [shared toolbar contract](../../design/surfaces/reader-pane-toolbar.spec.md) and production case matrix in styleguide.html#reader-toolbar-cases supersede toolbar illustrations. Both sides share filename/owner/path identity, ghost copy/close and directional transfer actions. Paths belong below labels; only other-ticket sources need a separate key; only repository files get Documents hand-off. No separate Documents dropdown trigger or overflow menu is added.
+
+## Inline comparison — current UAT r18
+
+The approved Open beside button floats above the ticket link, uses solid primary fill plus contrasting text/icon and reveals on whole-link hover/focus. A pointer bridge keeps it available when moving onto it. Main opens right with trailing ArrowRightToLine; reference opens left with leading ArrowLeftToLine, retaining reference/session/scroll and main Back. Context-menu direction matches. Absolute positioning preserves sentence width; clamp at pane edges and flip below pinned chrome when needed. Touch remains explicit/reachable. This supersedes the r15 line-sized ghost glyph; native link and source-safe resolution behavior stay unchanged. Production styleguide cases use the actual component in both themes and directions.
+
+## UAT r16 file metadata
+
+Use the shared [document metadata](../../design/surfaces/document-metadata.spec.md) block above content in both panes and Documents view. It belongs to document presentation, uses exact source dates, remains in flow and labels the tooltip Updated at / Created at. Existing relative timestamp toggle/sync indication remains.
+
+## UAT r17 — compact comparison and bounded reader
+
+Supersedes older <1100px reference overlay/hidden-global-close descriptions. Measure reader body: at >=689px show two >=340px columns plus 9px divider; below it use the production Main / Reference switch with a separate Use reference as main action. Switching preserves both documents/history/scroll and does not hide/discard the session. Global Close remains visible. The full framed card, including long title/details/switch/toolbars, fits within 100dvh minus gap-md per edge; fullscreen uses 100dvh. Main uses one internal scroller in all modes. The r19 icon-only outline below supersedes the interim main-only ToC. The delivered picker is a collision-aware popover; a mobile sheet is tracked in MDT-267.
+
+## Current r19 outline and repository comparison
+
+Use the approved toolbar Contents concept with the user's final icon-only adjustment. [Reader document outline](../../design/surfaces/reader-document-outline.spec.md) owns per-source headings/search/Top/current section and conditional popup behaviour. Both pane headers have the same control and no persistent floating ToC; the earlier r17 contained-main-only design is superseded. [Shared toolbar](../../design/surfaces/reader-pane-toolbar.spec.md) owns action order. Both ticket and eligible repository SmartLinks have labelled opposite-side actions; ReferenceLink is the shared presentation and TicketReferenceLink its compatibility export. Normal following remains in its current pane.

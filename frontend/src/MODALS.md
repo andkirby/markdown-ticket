@@ -16,7 +16,7 @@ Do NOT hand-roll `fixed inset-0` overlays. The base Modal handles:
 - Body scroll lock
 - Focus management
 
-**One close control (UAT r7 / MDT-248)**: every modal × renders `ModalCloseButton` (exported from `ui/Modal.tsx`) with the single `.modal__close` style — `ModalHeader`'s built-in ×, the ticket viewer's card-absolute ×, the side pane's ×. Never hand-roll a × button. Positioning variants only: `--absolute` (card corner), `--split` (tracks the ticket column width; hidden below the split breakpoint while the side pane covers the card — one close control per surface).
+**One close control (UAT r7 / MDT-248)**: every modal × renders `ModalCloseButton` (exported from `ui/Modal.tsx`) with the single `.modal__close` style — `ModalHeader`'s built-in ×, the ticket viewer's card-absolute ×, the side pane's ×. Never hand-roll a × button. Positioning variants only: `--absolute` (card corner), `--split` (legacy placement marker; the shared reader header keeps global Close at the card top-right in every layout, including compact mode).
 
 ## Vertical Positioning — No-Jump Architecture
 
@@ -26,9 +26,9 @@ This prevents the "jump" that occurs with vertically-centered modals when their 
 
 ### When content modals resize
 
-Content modals have two layout modes:
+Content modals have three layout modes:
 
-**1. Free-growing (long documents)** — Ticket Viewer
+**1. Free-growing (long content)** — Settings and other unconstrained content modals
 
 The modal extends below the viewport. The outer overlay (`.modal`) scrolls the whole dialog.
 - Use `className="p-0"` on ModalBody
@@ -54,15 +54,16 @@ The modal body is capped at 80dvh. Header stays pinned, inner content scrolls.
 
 `.modal__body--constrained` sets `display: flex; flex-direction: column; height: 80dvh; overflow: hidden` and inherits the modal shell's border radius so its chrome stays inside the rounded corners. The ScrollArea fills the remaining space after the header.
 
-Do NOT use for forms or long-document modals (settings, ticket viewer) — those should grow freely.
+Do NOT use this body-only height recipe for forms or unconstrained Settings content. The ticket reader instead bounds the whole card, including chrome, as described below.
 
-**3. Split (ticket column + side pane)** — Ticket Viewer with the side reading pane visible (MDT-248)
+**3. Viewport-bounded reader (single / split / compact)** — Ticket Viewer (MDT-248)
 
-A free-growing modal that temporarily hosts two internal scroll regions. `size="split"` widens the card (`min(94vw, 1560px)`); the body switches to a flex row where each column scrolls independently (`overscroll-behavior: contain`) and the outer overlay stops scrolling.
+The ticket reader is a viewport-bounded flex card in single, split and compact modes. Its whole card, including header, details, switch and toolbars, fits within `100dvh - 2 * var(--gap-md)`; fullscreen uses `100dvh`. `size="split"` widens the card (`min(94vw, 1560px)`); the body switches to a flex row where each column scrolls independently (`overscroll-behavior: contain`) and the outer overlay stops scrolling.
 
 - Ownership: the modal system provides only the `split` width tier; the column layout belongs to the ticket viewer (`ticket-viewer-body--split`, spec: `docs/design/surfaces/ticket-side-doc.spec.md`).
-- Pinned chrome: in split mode each column keeps its chrome fixed and scrolls only its content region. Absolutely-positioned modal chrome (close ×, floating ToC) then always sits over pinned chrome, never over scrolling content.
-- Scroll identity changes (overlay → content region). The host must capture the overlay's scrollTop when the split activates (at click time — child focus effects may scroll the overlay first) and transfer it into the content region, and back on deactivation. The no-jump guarantee holds only with that transfer.
+- Pinned chrome: the shared header and pane toolbars stay outside body scrollers in every reader mode. Main retains the same internal scroller when reference opens/closes or fullscreen changes.
+- Available reader width, measured by ResizeObserver, selects two columns at >=689px (340px each plus 9px divider). Below that, an explicit Main / Reference switch selects a full-width pane while both retain their scroll geometry and histories. Use reference as main remains accessible. This is not reference hide/discard.
+- Each reader toolbar has an icon-only Contents control for its own rendered document. Its transient portaled outline follows existing Popover collision/focus rules; heading/Top selection closes it and scrolls only that pane. No persistent floating ToC covers the body. Viewer Close remains in the global header in compact mode. Other modal patterns retain their existing sizing/scroll behavior.
 
 ### Opt-in centering for static modals
 

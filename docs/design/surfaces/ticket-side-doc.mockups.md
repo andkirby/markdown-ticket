@@ -1,7 +1,7 @@
 # Ticket Side Doc — Mockups
 
 Related: [spec](ticket-side-doc.spec.md), [interactions](ticket-side-doc.interactions.md), [shared shell](ticket-viewer.mockups.md).
-**MDT-248 UAT r12 target; implementation and browser acceptance pending.** These states replace the earlier tabs/floating-history mockups.
+**MDT-248 implemented reader states.** Later r14–r19 annotations and production styleguide cases supersede earlier toolbar drawings; see [closure evidence](../../CRs/MDT-248/uat.md).
 
 ## Same-ticket comparison — collapsed details
 
@@ -116,15 +116,16 @@ window "Reader — reference tucked":
       button "Reading · ABC-008 / Architecture · Show"
 ```
 
-Compose with the single main shell. Escape/Return to main preserved the active project's session. Pill sits above prose/ToC and names the kept source. It is absent after reference discard or successful promotion.
+Compose with the single main shell. Escape preserved the active project's session. Pill sits above prose/ToC and names the kept source. It is absent after reference discard or successful promotion.
 
-## Narrow reference overlay
+## Compact pane switch
 
 ```wireloom
 window "Reader — narrow reference":
   panel:
     row:
-      button "Return to main"
+      button "Main — Architecture"
+      button "Reference — Requirements"
       spacer
       button "Use as main"
       button "Close right pane"
@@ -140,7 +141,7 @@ window "Reader — narrow reference":
     text "The index contains only public content."
 ```
 
-Below 1100px the reference covers main; the covered main/global close is hidden so the reference surface has one close. Return to main hides without discarding; Use as main promotes the document because the left close is unreachable. History/copy remain accessible. At <640px its document picker uses the same sheet pattern as main. This narrower toolbar arrangement is a breakpoint-specific state, not the desktop row-height contract.
+Below 689px of reader-body width, Main / Reference switches which full-width document is visible, retaining both sources/history/scroll. The shared header and global Close remain above this fragment. Use reference as main promotes the selected reference. Switching never hides/discards the session; Escape and reference Close keep their separate meanings. History/copy remain accessible. At <640px its document picker retains the same collision-aware popover as main; a sheet is tracked separately in MDT-267. This narrower toolbar arrangement is a breakpoint-specific state, not the desktop row-height contract.
 
 ## First-load failure — reference body fragment
 
@@ -157,3 +158,11 @@ Keep the source-aware toolbar above this body. With an already loaded document, 
 ## Reuse
 
 Surface/prose use --background and .prose--document; labels/separators use --muted-foreground/--border; controls use the existing neutral hover, selected tint and focus ring. The reveal pill keeps its existing elevated/pill tokens. Fullscreen, details and promotion source headers are owned by ticket-viewer.mockups.md rather than duplicated here.
+
+UAT r13 entry annotation: same-project ticket links expose a sibling ghost split-icon action, accessible name Open {key} beside; their context menu offers the same action. Ordinary activation still changes main. A right Main ticket file retains its owner-specific title/chevron; opening that picker offers Main and the owner's subdocuments.
+
+UAT r14 toolbar refinement: [shared toolbar standard](reader-pane-toolbar.spec.md) and the production styleguide case matrix supersede earlier toolbar drawings. File selection stays in its pane; a separate directional action opens it in the opposite pane. Both sides expose copy with ghost hover/focus states. Source path sits beneath the filename; only another ticket adds an owner key. Repository sources alone expose Documents hand-off.
+
+## Current r19 document navigation
+
+The toolbar includes an icon-only ListTree/Contents control before Copy path on each side, without a visible Contents label or an extra row. Its source-scoped On this page popup/search/hierarchy/Top replaces any earlier floating ToC depiction. Selection scrolls only its own document and closes; Escape restores the trigger without hiding reference/reader. Current contract: [reader document outline](reader-document-outline.spec.md); live production styleguide cases govern current controls. Prior contained-main-only ToC annotations are superseded.

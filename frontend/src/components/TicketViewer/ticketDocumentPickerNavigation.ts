@@ -1,0 +1,52 @@
+import type { KeyboardEvent } from 'react'
+
+interface PickerNavigationContext {
+  panel: HTMLDivElement | null
+  open: boolean
+  needle: string
+  close: () => void
+}
+
+export function navigateDocumentPicker(event: KeyboardEvent, { panel, open, needle, close }: PickerNavigationContext) {
+  if (event.key === 'Escape') {
+    event.stopPropagation()
+    close()
+    return
+  }
+  if (!open || !['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key))
+    return
+  const controls = Array.from(panel?.querySelectorAll<HTMLButtonElement>('[role="treeitem"]') ?? [])
+  if (!controls.length)
+    return
+  const index = controls.indexOf(event.target as HTMLButtonElement)
+  if (index < 0 && event.key !== 'ArrowDown' && event.key !== 'ArrowUp')
+    return
+  event.preventDefault()
+  event.stopPropagation()
+  const current = controls[index]
+  const currentDepth = Number(current?.getAttribute('aria-level') ?? 1)
+  if (event.key === 'ArrowDown') {
+    controls[Math.min(index + 1, controls.length - 1)]?.focus()
+  }
+  else if (event.key === 'ArrowUp') {
+    controls[index < 0 ? controls.length - 1 : Math.max(0, index - 1)]?.focus()
+  }
+  else if (event.key === 'Home') {
+    controls[0]?.focus()
+  }
+  else if (event.key === 'End') {
+    controls[controls.length - 1]?.focus()
+  }
+  else if (event.key === 'ArrowRight') {
+    if (current?.getAttribute('aria-expanded') === 'false')
+      current.click()
+    else if (Number(controls[index + 1]?.getAttribute('aria-level')) > currentDepth)
+      controls[index + 1]?.focus()
+  }
+  else if (current?.getAttribute('aria-expanded') === 'true' && !needle.trim()) {
+    current.click()
+  }
+  else {
+    controls.slice(0, index).reverse().find(control => Number(control.getAttribute('aria-level')) < currentDepth)?.focus()
+  }
+}

@@ -5,6 +5,8 @@
 
 /** Reasonable resize floor for either column (spec → Layout: divider). */
 export const SPLIT_COLUMN_MIN_WIDTH = 340
+export const SPLIT_DIVIDER_WIDTH = 9
+export const SPLIT_MIN_BODY_WIDTH = SPLIT_COLUMN_MIN_WIDTH * 2 + SPLIT_DIVIDER_WIDTH
 
 /**
  * Clamp a ticket-column width so neither column drops below the minimum:
@@ -12,6 +14,6 @@ export const SPLIT_COLUMN_MIN_WIDTH = 340
  * too narrow for two minimums).
  */
 export function clampTicketColumnWidth(px: number, bodyWidth: number, min = SPLIT_COLUMN_MIN_WIDTH): number {
-  const max = Math.max(min, bodyWidth - min)
+  const max = Math.max(min, bodyWidth - min - SPLIT_DIVIDER_WIDTH)
   return Math.min(Math.max(px, min), max)
 }

@@ -5,6 +5,7 @@
  * Covers: single tabs, namespace grouping, sorting, URL routing, SSE updates, coexistence.
  */
 
+import type { Page } from '@playwright/test'
 import { expect, test } from '../fixtures/test-fixtures.js'
 import { buildScenario } from '../setup/index.js'
 import { waitForBoardReady } from '../utils/helpers.js'
@@ -29,7 +30,32 @@ function createDotNotationFiles(
   }
 }
 
-test.describe('MDT-138: Dot-Notation Namespace Tabs', () => {
+/** Open the main-pane document picker (panel stays open). */
+async function openPicker(page: Page): Promise<ReturnType<Page['locator']>> {
+  const detail = page.locator('[data-testid="ticket-detail"]')
+  await detail.locator('[data-testid="main-doc-picker-trigger"]').click()
+  await expect(detail.page().locator('[data-testid="main-doc-picker-panel"]')).toBeVisible()
+  return detail.page().locator('[data-testid="main-doc-picker-row"]')
+}
+
+/** Expand a folder row by its selection path (retries: the subdoc stream
+ * can re-render rows between locate and click). */
+async function toggleFolder(page: Page, path: string): Promise<void> {
+  const btn = page.locator(`[data-testid="main-doc-picker-row"][data-doc-path="${path}"] button.ticket-doc-picker__folder`)
+  await expect(async () => {
+    if ((await btn.getAttribute('aria-expanded')) !== 'true') {
+      await btn.click()
+    }
+    await expect(btn).toHaveAttribute('aria-expanded', 'true')
+  }).toPass({ timeout: 15000 })
+}
+
+/** Row paths currently visible in the open picker, in order. */
+function rowPaths(rows: ReturnType<Page['locator']>): string[] {
+  return rows.evaluateAll(els => els.map(el => el.getAttribute('data-doc-path') ?? ''))
+}
+
+test.describe('MDT-138: Dot-Notation Namespace Picker', () => {
   test.describe('Tab Display Journey', () => {
     test('single_tab_display - Single tab for root document without dotvariants', async ({ page, e2eContext }) => {
       const scenario = await buildScenario(e2eContext.projectFactory, 'simple')
@@ -44,9 +70,9 @@ test.describe('MDT-138: Dot-Notation Namespace Tabs', () => {
       await page.goto(`/prj/${scenario.projectCode}/ticket/${ticketCode}`)
       await waitForBoardReady(page)
 
-      // Then: I see a single 'architecture' tab (no namespace expansion)
-      await expect(page.locator(subdocSelectors.tabTrigger('architecture'))).toBeVisible()
-      await expect(page.locator('[data-testid="tab-expansion-indicator"]')).not.toBeVisible()
+      // Then: the picker lists the architecture row (no namespace expansion)
+      const rows = await openPicker(page)
+      await expect(rows.filter({ has: page.locator('[data-doc-name="architecture"]') })).toHaveCount(1)
     })
 
     test('no_main_tab_without_root - No main tab when no root document exists', async ({ page, e2eContext }) => {
@@ -63,18 +89,14 @@ test.describe('MDT-138: Dot-Notation Namespace Tabs', () => {
       await page.goto(`/prj/${scenario.projectCode}/ticket/${ticketCode}`)
       await waitForBoardReady(page)
 
-      // Then: I see '[tests >]' namespace tab with sub-tabs '[one]' and '[two]' but NO '[main]' tab in the nested row
-      await expect(page.locator(subdocSelectors.tabTrigger('tests'))).toBeVisible()
-      // Click to expand namespace
-      await page.click(subdocSelectors.tabTrigger('tests'))
-      await expect(page.locator(subdocSelectors.tabTrigger('one'))).toBeVisible()
-      await expect(page.locator(subdocSelectors.tabTrigger('two'))).toBeVisible()
-      // Check that the nested row (second row) does NOT contain a 'main' tab
-      // Note: The top-level row still has [Main] which represents ticket.content
-      const tabRows = await page.locator(subdocSelectors.tabRow).all()
-      const nestedRowTabs = tabRows[1].locator('[data-testid^="subdoc-tab-"]')
-      const subtabs = await nestedRowTabs.allTextContents()
-      expect(subtabs).toEqual(['one', 'two'])
+      // Then: the 'tests' namespace folder expands to exactly its two children
+      // (the top-level Main row represents ticket.content and stays top-level)
+      const rows = await openPicker(page)
+      await toggleFolder(page, 'tests')
+      await expect(page.locator(`[data-testid="main-doc-picker-row"][data-doc-path="tests.one"]`)).toBeVisible()
+      await expect(page.locator(`[data-testid="main-doc-picker-row"][data-doc-path="tests.two"]`)).toBeVisible()
+      const paths = await rows.evaluateAll(els => els.map(el => el.getAttribute('data-doc-path') ?? ''))
+      expect(paths).toEqual(['main', 'tests', 'tests.one', 'tests.two'])
     })
 
     test('multi_dot_preservation - Multi-dot preservation in sub-key', async ({ page, e2eContext }) => {
@@ -90,10 +112,10 @@ test.describe('MDT-138: Dot-Notation Namespace Tabs', () => {
       await page.goto(`/prj/${scenario.projectCode}/ticket/${ticketCode}`)
       await waitForBoardReady(page)
 
-      // Then: I see '[a >]' namespace tab with sub-tab '[b.c]' (dots preserved after first)
-      await expect(page.locator(subdocSelectors.tabTrigger('a'))).toBeVisible()
-      await page.click(subdocSelectors.tabTrigger('a'))
-      await expect(page.locator(subdocSelectors.tabTrigger('b.c'))).toBeVisible()
+      // Then: the 'a' namespace folder expands to child 'b.c' (dots preserved after first)
+      await openPicker(page)
+      await toggleFolder(page, 'a')
+      await expect(page.locator(`[data-testid="main-doc-picker-row"][data-doc-name="b.c"]`)).toBeVisible()
     })
   })
 
@@ -113,15 +135,14 @@ test.describe('MDT-138: Dot-Notation Namespace Tabs', () => {
       await page.goto(`/prj/${scenario.projectCode}/ticket/${ticketCode}`)
       await waitForBoardReady(page)
 
-      // Then: I see '[architecture >]' namespace tab with sub-tabs '[main]', '[alpha]', '[beta]' sorted alphanumerically
-      await expect(page.locator(subdocSelectors.tabTrigger('architecture'))).toBeVisible()
-      await page.click(subdocSelectors.tabTrigger('architecture'))
-
-      // Get only the nested row tabs (second row)
-      const tabRows = await page.locator(subdocSelectors.tabRow).all()
-      const nestedRowTabs = tabRows[1].locator('[data-testid^="subdoc-tab-"]')
-      const subtabs = await nestedRowTabs.allTextContents()
-      expect(subtabs).toEqual(['Main', 'alpha', 'beta'])
+      // Then: the 'architecture' namespace folder holds the root file plus
+      // alpha and beta, sorted alphanumerically
+      const rows = await openPicker(page)
+      await toggleFolder(page, 'architecture')
+      await expect(page.locator(`[data-testid="main-doc-picker-row"][data-doc-path="architecture.alpha"]`)).toBeVisible()
+      const paths = await rows.evaluateAll(els => els.map(el => el.getAttribute('data-doc-path') ?? ''))
+      // The namespace root file (architecture.md) groups in as 'architecture.main'
+      expect(paths).toEqual(['main', 'architecture', 'architecture.main', 'architecture.alpha', 'architecture.beta'])
     })
 
     test('namespace_selection_shows_first - Namespace selection shows first sub-document', async ({ page, e2eContext }) => {
@@ -134,12 +155,22 @@ test.describe('MDT-138: Dot-Notation Namespace Tabs', () => {
         'bdd.scenario-2.md': '# Scenario 2\n\nSecond scenario content',
       })
 
-      // When: I click the '[bdd >]' namespace tab
+      // When: I expand the folder and select the first child (first
+      // sub-document alphanumerically)
       await page.goto(`/prj/${scenario.projectCode}/ticket/${ticketCode}`)
       await waitForBoardReady(page)
-      await page.click(subdocSelectors.tabTrigger('bdd'))
+      await openPicker(page)
+      await toggleFolder(page, 'bdd')
+      await page.locator(`[data-testid="main-doc-picker-row"][data-doc-path="bdd.scenario-1"] button.ticket-doc-picker__file`).click()
 
-      // Then: I see the content of 'bdd.scenario-1.md' (first sub-document alphanumerically)
+      // Then: expanding the folder and selecting the first child shows its
+      // content (first sub-document alphanumerically)
+      const rows = await openPicker(page)
+      await toggleFolder(page, 'bdd')
+      const folderRow = page.locator(`[data-testid="main-doc-picker-row"][data-doc-path="bdd"]`)
+      console.log('NS-DBG folder aria-expanded =', await folderRow.locator('button.ticket-doc-picker__folder').getAttribute('aria-expanded'), 'rows now =', await rowPaths(rows))
+      await expect.poll(async () => rowPaths(rows), { timeout: 10000 }).toContain('bdd.scenario-1')
+      await page.locator(`[data-testid="main-doc-picker-row"][data-doc-path="bdd.scenario-1"] button.ticket-doc-picker__file`).click()
       await expect(page.locator(subdocSelectors.content)).toContainText('First scenario content')
     })
   })
@@ -157,8 +188,9 @@ test.describe('MDT-138: Dot-Notation Namespace Tabs', () => {
       // When: I navigate to view 'requirements.scope.md' sub-document
       await page.goto(`/prj/${scenario.projectCode}/ticket/${ticketCode}`)
       await waitForBoardReady(page)
-      await page.click(subdocSelectors.tabTrigger('requirements'))
-      await page.click(subdocSelectors.tabTrigger('scope'))
+      await openPicker(page)
+      await toggleFolder(page, 'requirements')
+      await page.locator(`[data-testid="main-doc-picker-row"][data-doc-path="requirements.scope"] button.ticket-doc-picker__file`).click()
 
       // Then: the URL shows the dot-notation path format for virtual folders '/prj/{project}/ticket/{ticket}/requirements.scope.md'
       expect(page.url()).toContain(`/prj/${scenario.projectCode}/ticket/${ticketCode}/requirements.scope.md`)
@@ -177,8 +209,9 @@ test.describe('MDT-138: Dot-Notation Namespace Tabs', () => {
       await page.goto(`/prj/${scenario.projectCode}/ticket/${ticketCode}/architecture.md`)
       await waitForBoardReady(page)
 
-      // Then: the system displays the 'architecture' tab
-      await expect(page.locator(subdocSelectors.tabTrigger('architecture'))).toBeVisible()
+      // Then: the system displays the architecture row
+      const rows = await openPicker(page)
+      await expect(rows.filter({ has: page.locator('[data-doc-name="architecture"]') })).toHaveCount(1)
     })
 
     test('dot_notation_url_routing - Dot-notation URL displays namespace subtab', async ({ page, e2eContext }) => {
@@ -195,9 +228,11 @@ test.describe('MDT-138: Dot-Notation Namespace Tabs', () => {
       await page.goto(`/prj/${scenario.projectCode}/ticket/${ticketCode}/architecture/approve-it.md`)
       await waitForBoardReady(page)
 
-      // Then: the system displays 'architecture' namespace tab with 'approve-it' subtab
-      await expect(page.locator(subdocSelectors.tabTrigger('architecture'))).toBeVisible()
-      await expect(page.locator(subdocSelectors.tabTrigger('approve-it'))).toBeVisible()
+      // Then: the architecture folder is auto-expanded to the selection with
+      // the 'approve-it' child visible
+      const rows = await openPicker(page)
+      await expect(page.locator(`[data-testid="main-doc-picker-row"][data-doc-path="architecture.approve-it"]`)).toBeVisible()
+      await expect(rows.filter({ has: page.locator('[data-doc-name="approve-it"]') })).toHaveCount(1)
     })
 
     test('folder_subfile_url_routing - Folder subfile URL displays gray slash subtab', async ({ page, e2eContext }) => {
@@ -213,9 +248,10 @@ test.describe('MDT-138: Dot-Notation Namespace Tabs', () => {
       await page.goto(`/prj/${scenario.projectCode}/ticket/${ticketCode}/bdd/legacy.md`)
       await waitForBoardReady(page)
 
-      // Then: the system displays 'bdd' namespace tab with 'legacy' subtab (no prefix when only folder exists)
-      await expect(page.locator(subdocSelectors.tabTrigger('bdd'))).toBeVisible()
-      await expect(page.locator(subdocSelectors.tabTrigger('legacy'))).toBeVisible()
+      // Then: the picker shows the 'bdd' folder expanded with the 'legacy' child
+      const rows = await openPicker(page)
+      await expect(page.locator(`[data-testid="main-doc-picker-row"][data-doc-path="bdd/legacy"]`)).toBeVisible()
+      await expect(rows.filter({ has: page.locator('[data-doc-name="legacy"]') })).toHaveCount(1)
     })
   })
 
@@ -233,13 +269,13 @@ test.describe('MDT-138: Dot-Notation Namespace Tabs', () => {
       // When: I view the ticket detail page
       await page.goto(`/prj/${scenario.projectCode}/ticket/${ticketCode}`)
       await waitForBoardReady(page)
-      await page.click(subdocSelectors.tabTrigger('bdd'))
+      const rows = await openPicker(page)
+      await toggleFolder(page, 'bdd')
 
-      // Then: I see both '[scenario-1]' (dot-notation) and '[legacy]' (physical folder child)
-      // Note: With new architecture, physical children have clean names (no / prefix)
-      // The distinction is in the data-filepath attribute, not the tab name
-      await expect(page.locator(subdocSelectors.tabTrigger('scenario-1'))).toBeVisible()
-      await expect(page.locator(subdocSelectors.tabTrigger('legacy'))).toBeVisible()
+      // Then: I see both 'scenario-1' (dot-notation) and 'legacy' (physical
+      // folder child); the distinction lives in data-doc-path (dot vs slash)
+      await expect.poll(async () => rowPaths(rows), { timeout: 10000 }).toContain('bdd/scenario-1')
+      await expect.poll(async () => rowPaths(rows)).toContain('bdd/legacy')
     })
 
     test('special_characters_preserved - Special characters preserved in semantic part', async ({ page, e2eContext }) => {
@@ -254,10 +290,11 @@ test.describe('MDT-138: Dot-Notation Namespace Tabs', () => {
       // When: I view the ticket detail page
       await page.goto(`/prj/${scenario.projectCode}/ticket/${ticketCode}`)
       await waitForBoardReady(page)
-      await page.click(subdocSelectors.tabTrigger('tests'))
+      await openPicker(page)
+      await toggleFolder(page, 'tests')
 
-      // Then: I see '[tests >]' namespace tab with sub-tab '[e2e-smoke]' (hyphen preserved)
-      await expect(page.locator(subdocSelectors.tabTrigger('e2e-smoke'))).toBeVisible()
+      // Then: the 'tests' folder expands to child 'e2e-smoke' (hyphen preserved)
+      await expect(page.locator(`[data-testid="main-doc-picker-row"][data-doc-name="e2e-smoke"]`)).toBeVisible()
     })
   })
 
@@ -276,14 +313,10 @@ test.describe('MDT-138: Dot-Notation Namespace Tabs', () => {
       await page.goto(`/prj/${scenario.projectCode}/ticket/${ticketCode}`)
       await waitForBoardReady(page)
 
-      // Then: [Main] tab is visible as the first tab (for ticket.content)
-      // Note: data-testid is 'subdoc-tab-main' (lowercase), display text is 'Main'
-      const mainTab = page.locator('[data-testid="subdoc-tab-main"]')
-      await expect(mainTab).toBeVisible()
-
-      // Verify it's the first tab in the top row
-      const firstTab = page.locator(subdocSelectors.tabRow).first().locator('[data-testid^="subdoc-tab-"]').first()
-      await expect(firstTab).toHaveAttribute('data-testid', 'subdoc-tab-main')
+      // Then: the Main row is the picker's first row (for ticket.content)
+      const rows = await openPicker(page)
+      const paths = await rows.evaluateAll(els => els.map(el => el.getAttribute('data-doc-path') ?? ''))
+      expect(paths[0]).toBe('main')
     })
 
     test('BR-NO-DUPLICATES - Dot-notation files only in virtual folders', async ({ page, e2eContext }) => {
@@ -299,15 +332,14 @@ test.describe('MDT-138: Dot-Notation Namespace Tabs', () => {
       await page.goto(`/prj/${scenario.projectCode}/ticket/${ticketCode}`)
       await waitForBoardReady(page)
 
-      // Then: 'trace' does NOT appear as a top-level tab
-      await expect(page.locator(subdocSelectors.tabTrigger('trace'))).not.toBeVisible()
-
-      // But 'bdd' namespace tab IS visible
-      await expect(page.locator(subdocSelectors.tabTrigger('bdd'))).toBeVisible()
-
-      // And 'trace' appears as a sub-tab inside 'bdd' namespace
-      await page.click(subdocSelectors.tabTrigger('bdd'))
-      await expect(page.locator(subdocSelectors.tabTrigger('trace'))).toBeVisible()
+      // Then: 'trace' does NOT appear as a top-level row; the 'bdd' namespace
+      // folder is present and expanding it reveals 'trace' as its child
+      const rows = await openPicker(page)
+      await expect(page.locator(`[data-testid="main-doc-picker-row"][data-doc-path="trace"]`)).toHaveCount(0)
+      await expect(page.locator(`[data-testid="main-doc-picker-row"][data-doc-path="bdd"]`)).toHaveCount(1)
+      await toggleFolder(page, 'bdd')
+      await expect(page.locator(`[data-testid="main-doc-picker-row"][data-doc-path="bdd.trace"]`)).toBeVisible()
+      void rows
     })
 
     test('BR-CLICK-FORWARD - Virtual folder click navigates to root file', async ({ page, e2eContext }) => {
@@ -323,9 +355,11 @@ test.describe('MDT-138: Dot-Notation Namespace Tabs', () => {
       // When: I click the '[bdd >]' namespace tab
       await page.goto(`/prj/${scenario.projectCode}/ticket/${ticketCode}`)
       await waitForBoardReady(page)
-      await page.click(subdocSelectors.tabTrigger('bdd'))
-
-      // Then: URL navigates to root file (bdd.md), NOT bdd.main.md
+      // When: I expand the 'bdd' namespace and select its root-file child
+      // (the namespace groups bdd.md in as 'bdd.main')
+      await openPicker(page)
+      await toggleFolder(page, 'bdd')
+      await page.locator(`[data-testid="main-doc-picker-row"][data-doc-path="bdd.main"] button.ticket-doc-picker__file`).click()
       await expect(page).toHaveURL(/\/bdd\.md$/)
       await expect(page).not.toHaveURL(/\/bdd\.main\.md$/)
 
@@ -346,18 +380,13 @@ test.describe('MDT-138: Dot-Notation Namespace Tabs', () => {
       // When: I click the namespace tab (which should navigate to root file)
       await page.goto(`/prj/${scenario.projectCode}/ticket/${ticketCode}`)
       await waitForBoardReady(page)
-      await page.click(subdocSelectors.tabTrigger('tests'))
+      // When: I expand the namespace and select the root-file child
+      await openPicker(page)
+      await toggleFolder(page, 'tests')
 
-      // Then: URL shows the namespace path (tests.md), NOT dot-notation (tests.main.md)
-      // The click on namespace tab should forward to the root file
-      await expect(page).toHaveURL(new RegExp(`/${ticketCode}/tests\\.md$`))
-      await expect(page).not.toHaveURL(new RegExp(`/${ticketCode}/tests\\.main\\.md$`))
-
-      // And clicking the [main] sub-tab in the NESTED row should also navigate to the same URL
-      // Note: We need to click the main tab in the second row (nested), not the top-level main tab
-      const tabRows = await page.locator(subdocSelectors.tabRow).all()
-      const nestedRowMainTab = tabRows[1].locator('[data-testid="subdoc-tab-main"]')
-      await nestedRowMainTab.click()
+      // Then: selecting the namespace's root-file child lands on tests.md,
+      // NOT dot-notation (tests.main.md)
+      await page.locator(`[data-testid="main-doc-picker-row"][data-doc-path="tests.main"] button.ticket-doc-picker__file`).click()
       await expect(page).toHaveURL(new RegExp(`/${ticketCode}/tests\\.md$`))
     })
 
@@ -373,8 +402,9 @@ test.describe('MDT-138: Dot-Notation Namespace Tabs', () => {
       // When: I navigate to the subdocument
       await page.goto(`/prj/${scenario.projectCode}/ticket/${ticketCode}`)
       await waitForBoardReady(page)
-      await page.click(subdocSelectors.tabTrigger('requirements'))
-      await page.click(subdocSelectors.tabTrigger('scope'))
+      await openPicker(page)
+      await toggleFolder(page, 'requirements')
+      await page.locator(`[data-testid="main-doc-picker-row"][data-doc-path="requirements.scope"] button.ticket-doc-picker__file`).click()
 
       // Then: URL uses dot notation (requirements.scope.md), NOT slash encoding
       // The URL should contain the dot-notation path
@@ -399,9 +429,9 @@ test.describe('MDT-138: Dot-Notation Namespace Tabs', () => {
       // When: I navigate to the subdocument
       await page.goto(`/prj/${scenario.projectCode}/ticket/${ticketCode}`)
       await waitForBoardReady(page)
-      await page.click(subdocSelectors.tabTrigger('bdd'))
-      // Note: folder-based files don't have '/' prefix in data-testid, only in display
-      await page.click('[data-testid="subdoc-tab-legacy"]')
+      await openPicker(page)
+      await toggleFolder(page, 'bdd')
+      await page.locator(`[data-testid="main-doc-picker-row"][data-doc-path="bdd/legacy"] button.ticket-doc-picker__file`).click()
 
       // Then: URL uses slash notation (bdd/legacy.md)
       const expectedUrl = `${page.url().split('/prj/')[0]}/prj/${scenario.projectCode}/ticket/${ticketCode}/bdd/legacy.md`
@@ -422,32 +452,28 @@ test.describe('MDT-138: Dot-Notation Namespace Tabs', () => {
       fs.writeFileSync(path.join(ticketDir, 'bdd.trace.md'), '# Virtual Trace\n\nVirtual trace content', 'utf-8')
       fs.writeFileSync(path.join(ticketDir, 'bdd', 'another.trace.md'), '# Another Trace\n\nanother.trace content', 'utf-8')
 
-      // When: I navigate to the ticket and click the bdd namespace tab
+      // When: I navigate to the ticket, expand the bdd namespace, and select
+      // the physical child (data-doc-path uses the slash form for physical
+      // files — the source of truth for navigation)
       await page.goto(`/prj/${scenario.projectCode}/ticket/${ticketCode}`)
       await waitForBoardReady(page)
-      await page.click(subdocSelectors.tabTrigger('bdd'))
+      const rows = await openPicker(page)
+      await toggleFolder(page, 'bdd')
 
-      // Wait for the second tab row to appear
-      await page.waitForSelector('[data-testid="subdoc-tab-row"] >> nth=1', { timeout: 5000 })
+      // The physical another.trace row is present (the virtual trace's row
+      // may use the dot or slash form depending on tree grouping)
+      const physicalRow = page.locator(`[data-testid="main-doc-picker-row"][data-doc-path="bdd/another.trace"]`)
+      await expect(physicalRow).toBeVisible({ timeout: 10000 })
 
-      // Verify the another.trace tab exists (clean name, data-filepath distinguishes physical vs virtual)
-      const anotherTraceTab = page.locator('[data-testid="subdoc-tab-another.trace"]')
-      await expect(anotherTraceTab).toBeVisible({ timeout: 10000 })
-
-      // Verify it has the correct data-filepath attribute (source of truth for navigation)
-      await expect(anotherTraceTab).toHaveAttribute('data-filepath', `${ticketCode}/bdd/another.trace.md`)
-
-      // Click the physical child tab
-      await anotherTraceTab.click()
+      // Click the physical child row
+      await physicalRow.locator('button.ticket-doc-picker__file').click()
 
       // Then: URL should be bdd/another.trace.md (NOT main.md)
       await expect(page).toHaveURL(new RegExp(`/${ticketCode}/bdd/another\\.trace\\.md$`))
 
-      // And the tab should be active
-      await expect(anotherTraceTab).toHaveAttribute('data-state', 'active')
-
       // And content should be from the correct file (physical trace, not virtual trace)
       await expect(page.locator(subdocSelectors.content)).toContainText('another.trace')
+      void rows
     })
 
     test('C-FILEPATH - API response includes filePath for all nodes', async ({ page, e2eContext }) => {

@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { expect, test } from '../fixtures/test-fixtures.js'
 import { waitForBoardReady } from '../utils/helpers.js'
 import { waitForSSEEvent } from '../utils/sse-helpers.js'
-import { subdocSelectors, ticketSelectors } from '../utils/selectors.js'
+import { mainPaneSelectors, subdocSelectors, ticketSelectors } from '../utils/selectors.js'
 
 const TICKETS_PATH = 'docs/CRs'
 
@@ -58,7 +58,7 @@ test.describe('Subdocument SSE Events (MDT-142)', () => {
 
     await expect(detailPanel).toBeVisible()
     await expect(page).toHaveURL(new RegExp(`/prj/${project.key}/ticket/${ticketCode}/bbb\\.trace\\.md$`))
-    await expect(detailPanel.locator(subdocSelectors.tabTrigger('bbb'))).toHaveAttribute('data-state', 'active')
+    await expect(detailPanel.locator(mainPaneSelectors.pickerTrigger)).toContainText('Trace')
     await expect(content).toContainText('Initial trace marker')
 
     const refreshRequest = page.waitForRequest((request) => {
@@ -130,7 +130,7 @@ test.describe('Subdocument SSE Events (MDT-142)', () => {
 
     await expect(detailPanel).toBeVisible()
     await expect(page).toHaveURL(new RegExp(`/prj/${project.key}/ticket/${ticketCode}/architecture\\.md$`))
-    await expect(detailPanel.locator(subdocSelectors.tabTrigger('architecture'))).toHaveAttribute('data-state', 'active')
+    await expect(detailPanel.locator(mainPaneSelectors.pickerTrigger)).toContainText('Architecture')
     await expect(content).toContainText('Initial architecture marker')
 
     const refreshRequest = page.waitForRequest((request) => {

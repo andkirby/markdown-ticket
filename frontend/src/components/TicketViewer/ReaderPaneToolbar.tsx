@@ -1,0 +1,85 @@
+import type { ReactNode, Ref } from 'react'
+import { ArrowUpRight } from 'lucide-react'
+import CopyPathButton from '../DocumentsView/CopyPathButton'
+import { ModalCloseButton } from '../ui/Modal'
+
+interface ReaderPaneToolbarProps {
+  pane: 'main' | 'reference'
+  navigation: ReactNode
+  documentControl: ReactNode
+  sourcePath: string
+  contentsControl?: ReactNode
+  ownerKey?: string
+  ownerTitle?: string
+  toolbarRef?: Ref<HTMLDivElement>
+  testId?: string
+  pathTestId?: string
+  handoffTestId?: string
+  closeTestId?: string
+  closeLabel?: string
+  onClose?: () => void
+  /** Present only for repository documents. */
+  onOpenInDocuments?: () => void
+}
+
+/**
+ * Shared anatomy for both reader panes; previewed with the production picker
+ * in styleguide.html#reader-toolbar-cases.
+ * @testid main-pane-path — actual main source below the selector
+ * @testid ticket-side-pane-header — shared reference toolbar
+ */
+export function ReaderPaneToolbar({
+  pane,
+  navigation,
+  documentControl,
+  sourcePath,
+  contentsControl,
+  ownerKey,
+  ownerTitle,
+  toolbarRef,
+  testId,
+  pathTestId,
+  handoffTestId,
+  closeTestId,
+  closeLabel = 'Close pane',
+  onClose,
+  onOpenInDocuments,
+}: ReaderPaneToolbarProps) {
+  return (
+    <div className="reader-pane-toolbar" data-pane={pane} data-testid={testId} ref={toolbarRef} tabIndex={-1}>
+      <div className="reader-pane-toolbar__history">{navigation}</div>
+      <div className="reader-pane-toolbar__identity">
+        <div className="reader-pane-toolbar__document">
+          {ownerKey && <span className="reader-pane-toolbar__owner ticket-key" title={ownerTitle || ownerKey}>{ownerKey}</span>}
+          {documentControl}
+        </div>
+        <span className="reader-pane-toolbar__path" data-testid={pathTestId} title={sourcePath}>{sourcePath}</span>
+      </div>
+      <div className="reader-pane-toolbar__actions">
+        {contentsControl}
+        {sourcePath && <CopyPathButton path={sourcePath} variant="toolbar" />}
+        {onOpenInDocuments && (
+          <button
+            type="button"
+            className="reader-pane-toolbar__button"
+            data-testid={handoffTestId}
+            aria-label="Open in Documents view"
+            title="Open in Documents view"
+            onClick={onOpenInDocuments}
+          >
+            <ArrowUpRight aria-hidden="true" />
+          </button>
+        )}
+        {onClose && (
+          <ModalCloseButton
+            className="reader-pane-toolbar__close"
+            onClose={onClose}
+            data-testid={closeTestId}
+            aria-label={closeLabel}
+            title={closeLabel}
+          />
+        )}
+      </div>
+    </div>
+  )
+}

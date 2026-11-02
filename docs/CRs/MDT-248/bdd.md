@@ -1,10 +1,10 @@
 # BDD: MDT-248
 
-Current target: UAT r12, 2026-10-31. Canonical Given/When/Then records are rendered in [bdd.trace.md](bdd.trace.md); this narrative groups the journeys.
+Implemented contract through UAT r19; closure review 2026-11-02 (retains r12 contracts). Canonical Given/When/Then records are rendered in [bdd.trace.md](bdd.trace.md); this narrative groups the journeys.
 
 ## Retained journeys
 
-Open/follow references, browser-style reference history, Escape hide and reveal, reference discard, Documents hand-off, narrow overlay, right-click history jumps and ticket-file routing remain acceptance contracts. Same-project ticket hops preserve the reference. Project changes use the isolation journey below.
+Open/follow references, browser-style reference history, Escape hide and reveal, reference discard, Documents hand-off, compact pane switching, right-click history jumps and ticket-file routing remain acceptance contracts. Same-project ticket hops preserve the reference. Project changes use the isolation journey below.
 
 | Scenario | Coverage |
 | --- | --- |
@@ -88,3 +88,54 @@ Current executable baseline: tests/e2e/ticket/side-doc-pane.spec.ts and existing
 - Main history is per viewer-open only. Extend main_history_restores_ticket_document with close/reopen: main Back resets while reference history persists and restores hidden.
 - legacy_history_is_ignored_and_capped: Given valid legacy project+ticket records and no new-format project store, When r12 initializes and 51 distinct references are visited in project A, Then old paths never appear, A retains only the newest 50 with consistent index/scroll/title keys and project B is unchanged. Covers BR-1.19.
 - repository_reader_route_entry_and_exit: Given a ticket plus a repository reference, When it is promoted, Then push the source /read?doc= URL and keep main history; browser Back restores the prior ticket URL, Close replaces with source /documents?file=, direct/reloaded read links open one main document with no active reference and disabled main Back, and ordinary Documents links still open the workspace. Covers BR-1.17 and BR-1.20.
+
+## UAT r13 journeys
+
+### ticket_reference_opens_beside
+
+Covers BR-1.21 and BR-1.7. Given ticket A contains references to B and C in the same project, when the separately labelled Open B beside action is activated, then A's URL/document/scroll stay unchanged and B's actual Main file opens on the right. Its picker selects B's subdocuments and returns to B/Main; it never lists A's documents. Open C beside replaces right and Back restores B. Context menu, keyboard and touch reach the same action. A normal link click still navigates main. Cross-project links and links outside the reader retain existing navigation; missing/stale resolution retains the previous reference with an error.
+
+### document_picker_search_and_keyboard
+
+Covers BR-1.13. Given collapsed nested folders with repeated leaf names, when the user searches by name or real relative file path, then matching descendants and only their actual ancestors appear. Clearing search restores expansion. Arrow keys move/expand/collapse; Enter selects the focused file; Open beside remains separately focusable. Escape dismisses just the picker and restores trigger focus; outside pointer activation dismisses without swallowing the target. The reference picker marks its selected row Beside, with Main pane reserved for matching main identity.
+
+### ticket_reference_outside_document_paths
+
+Covers BR-1.21, BR-1.13 and BR-1.15. Given tickets live in .tickets and repository documentPaths contains only docs/site, when Main is opened beside and the right picker selects pre-flight then Main, then actual ticket/subdocument content and the real ticket title render without error; paths and pane ownership remain correct. The Documents API still denies .tickets, the split glyph has a nonzero standard size, search shows one focus outline and pane markers have no border/uppercase styling.
+
+## UAT r14 scenarios
+
+- pane_toolbar_identity_and_actions (BR-1.15, BR-1.22): given single/same-ticket/other-ticket sources, when opening and copying them, then both use filename labels, path below, visible ghost copy, conditional owner key, repository-only hand-off, aligned close and visible nested transfer hover.
+- reference_picker_opens_in_main (BR-1.22, BR-1.14): given another ticket in reference, when its picker sends a source left, then main navigates to that owner/file, reference stays intact, and main Back restores the prior location.
+- toolbar_styleguide_cases (BR-1.15, BR-1.22): given the live styleguide, when interacting with cases in both themes, then the actual production components support local selection/history and narrow layouts without control overflow.
+
+## UAT r15 scenarios
+
+- ticket_reference_chip_preserves_flow (BR-1.21): given live production component cases for main/reference and line-end links, when comparing hidden, revealed, focused and removed chip geometry, then sentence positions/wrapping stay equal, the chip occupies no inline width, matches the text line, has a 24px hit area, stays within narrow content and is reachable without hover on touch. Both themes share the component.
+- reference_ticket_link_opens_in_main (BR-1.21, BR-1.14): given a ticket link inside the reference, when its inline or context-menu comparison action is activated, then both show ArrowLeftToLine, main visits the resolved ticket/subdocument, reference source/session/scroll remain, and main Back restores the previous source. Main links retain ArrowRightToLine and right-side delivery.
+
+## UAT r16 scenario
+
+- document_metadata_follows_displayed_source (BR-1.15): given a ticket with its document beside it, when the user inspects/toggles timestamps and navigates the reference to a repository document, then the shared metadata block shows the exact displayed source's dates with Updated at / Created at labels. Main navigation/reopen does not rebase reference dates. Unknown file metadata produces no invented date; Documents view uses the same presentation.
+
+## UAT r17 — compact navigation and bounded reader
+
+- Refine narrow_viewport_pane_overlays in place: given an open comparison, two columns remain visible when the measured reader body fits two 340px columns plus 9px divider; below 689px explicit Main / Reference controls select a full-width pane. Main remains reachable, global Close remains visible, and switching preserves the session. Escape hides reference with pill; reveal returns to reference.
+- compact_reader_switch_preserves_both_documents: main ticket architecture and another ticket requirements remain independently scrollable through compact switches and widening; divider respects both floors; main ToC stays within main and Top leaves reference scroll intact. Use reference as main promotes with correct identity/URL; main Back restores prior subdocument.
+- reader_height_stays_within_viewport: single/split/compact card and bodies fit at short/narrow viewport sizes (1200x500, 600x480, 360x480), including a long title, details disclosure and fullscreen/restore; Close stays reachable.
+
+## UAT r18 — visible Open beside action
+
+Refine ticket_reference_chip_preserves_flow: the labelled high-contrast button appears above the whole hovered/focused link and reserves no sentence width. It remains hovered while the pointer crosses to it; minimum target and line-end clamping stay intact, including touch reachability.
+
+Add ticket_reference_action_is_discoverable: in both production styleguide pane directions and light/dark themes, Open beside text/icon has at least 4.5:1 contrast, pointer travel keeps it available, and a clipped top edge flips the action below within the body. Existing reference_ticket_link_opens_in_main proves actual opposite delivery, mirrored context-menu direction and preservation.
+
+## UAT r19 — source-owned Contents and repository comparison
+
+reader_outline_is_pane_scoped: both toolbar icons are unlabelled visually but accessible by source. Main/reference outlines use actual source headings, disambiguate duplicate IDs and leave document bottom rows clear. Selecting reference Final section leaves main position/URL unchanged; keyboard selection of the second same-named main heading leaves reference unchanged. Escape closes only the outline; compact switching retains access; a heading-free main hides its icon.
+
+repository_smart_link_opens_in_main: a document link in the right pane offers a labelled left action; it opens the linked repository document as main while retaining right source/position. Main offers right action; normal right document activation still follows in right. Main Back restores its former ticket subdocument. Existing ticket comparison gates retain their left/right direction and histories.
+
+## Closure lifecycle and pending-navigation regression
+
+Main visits follow the committed URL even while an earlier ticket/document is painted. Immediate Back returns to the complete previous source URL; restore waits for its content and preserves the saved offset across duplicate renders. Close/reopen resets Main Back/Forward while retaining only the owning project's reference session. Canonical scenario: main_history_restores_ticket_document; unit model gate: TEST-main-history-unit.

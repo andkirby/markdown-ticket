@@ -57,6 +57,8 @@ test.describe('Ticket type icon options', () => {
     expect(await keyLine.locator('svg[data-type]').count()).toBe(0)
 
     await openTicketViewer(page, scenario.crCodes[0]!)
+    // UAT r12: the badge row sits behind the details disclosure — expand it
+    await page.locator('[data-testid="reader-details-toggle"]').click()
     const badge = page
       .locator('[data-testid="ticket-detail-header"]')
       .locator(ticketSelectors.typeBadge)
@@ -103,6 +105,8 @@ test.describe('Ticket type icon options', () => {
     await page.goto(`/prj/${scenario.projectCode}`)
     await waitForBoardReady(page)
     await openTicketViewer(page, scenario.crCodes[0]!)
+    // UAT r12: the badge row sits behind the details disclosure — expand it
+    await page.locator('[data-testid="reader-details-toggle"]').click()
 
     const badge = page
       .locator('[data-testid="ticket-detail-header"]')
@@ -118,6 +122,8 @@ test.describe('Ticket type icon options', () => {
     await page.goto(`/prj/${scenario.projectCode}`)
     await waitForBoardReady(page)
     await openTicketViewer(page, scenario.crCodes[0]!)
+    // UAT r12: the badge row sits behind the details disclosure — expand it
+    await page.locator('[data-testid="reader-details-toggle"]').click()
 
     const badge = page
       .locator('[data-testid="ticket-detail-header"]')
@@ -134,6 +140,8 @@ test.describe('Ticket type icon options', () => {
     await page.goto(`/prj/${scenario.projectCode}`)
     await waitForBoardReady(page)
     await openTicketViewer(page, scenario.crCodes[0]!)
+    // UAT r12: the badge row sits behind the details disclosure — expand it
+    await page.locator('[data-testid="reader-details-toggle"]').click()
 
     const header = page.locator('[data-testid="ticket-detail-header"]')
     await expect(header.locator(ticketSelectors.code).locator('svg[data-type]')).toBeVisible()
@@ -148,6 +156,8 @@ test.describe('Ticket type icon options', () => {
     await page.goto(`/prj/${scenario.projectCode}`)
     await waitForBoardReady(page)
     await openTicketViewer(page, scenario.crCodes[0]!)
+    // UAT r12: the badge row sits behind the details disclosure — expand it
+    await page.locator('[data-testid="reader-details-toggle"]').click()
 
     const header = page.locator('[data-testid="ticket-detail-header"]')
     await expect(header.locator(ticketSelectors.typeBadge)).toBeVisible()

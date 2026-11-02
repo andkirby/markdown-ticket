@@ -3,13 +3,15 @@ import type { TocItem } from '../../utils/tableOfContents'
 import * as React from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { getTocState, setTocState } from '../../config/tocConfig'
+import { cn } from '../../lib/utils'
 
 interface TableOfContentsProps {
   items: TocItem[]
   view: TocView
+  scrollContainer?: () => HTMLElement | null
 }
 
-export default function TableOfContents({ items, view }: TableOfContentsProps) {
+export default function TableOfContents({ items, view, scrollContainer }: TableOfContentsProps) {
   const [isExpanded, setIsExpanded] = useState(() => getTocState(view).isExpanded)
   const [visibleIds, setVisibleIds] = useState<Set<string>>(() => new Set())
   const navRef = useRef<HTMLDivElement>(null)
@@ -38,17 +40,17 @@ export default function TableOfContents({ items, view }: TableOfContentsProps) {
           return newSet
         })
       },
-      { rootMargin: '-0% 0px -10% 0px' },
+      { root: scrollContainer?.() ?? null, rootMargin: '-0% 0px -10% 0px' },
     )
 
     items.forEach((item) => {
-      const element = document.getElementById(item.id)
+      const element = scrollContainer?.()?.querySelector<HTMLElement>(`[id="${CSS.escape(item.id)}"]`) ?? (!scrollContainer ? document.getElementById(item.id) : null)
       if (element)
         observer.observe(element)
     })
 
     return () => observer.disconnect()
-  }, [items])
+  }, [items, scrollContainer])
 
   // Auto-scroll ToC to keep visible items in view
   useEffect(() => {
@@ -67,35 +69,38 @@ export default function TableOfContents({ items, view }: TableOfContentsProps) {
 
   const scrollToHeading = (id: string) => {
     if (id === 'top') {
-      window.scrollTo({ top: 0, behavior: 'smooth' })
+      const container = scrollContainer?.()
+      if (container)
+        container.scrollTo({ top: 0, behavior: 'smooth' })
+      else window.scrollTo({ top: 0, behavior: 'smooth' })
     }
     else {
-      const element = document.getElementById(id)
+      const element = scrollContainer?.()?.querySelector<HTMLElement>(`[id="${CSS.escape(id)}"]`) ?? (!scrollContainer ? document.getElementById(id) : null)
       element?.scrollIntoView({ behavior: 'smooth' })
     }
   }
 
   return (
-    <div className="fixed bottom-20 right-4 z-40">
+    <div className={cn('table-of-contents', scrollContainer && 'table-of-contents--contained')}>
       <button
         onClick={() => setIsExpanded(!isExpanded)}
-        className="px-3 py-2 text-sm border border-border rounded-lg bg-card/95 backdrop-blur-sm shadow-lg hover:bg-muted/50 transition-colors flex items-center gap-2"
+        className="table-of-contents__trigger"
       >
         <span>ToC</span>
-        <span className={`transform transition-transform ${isExpanded ? 'rotate-90' : ''}`}>
+        <span className="table-of-contents__arrow" data-expanded={isExpanded ? 'true' : undefined}>
           ▶
         </span>
       </button>
 
       {isExpanded && (
-        <div className="absolute bottom-full right-0 mb-1 w-80 border border-border rounded-lg bg-card/70 hover:bg-card/90 backdrop-blur-sm shadow-lg z-40 transition-colors" style={{ maxHeight: '65vh', overflowY: 'auto' }}>
-          <div className="px-4 py-3">
-            <div className="text-sm font-medium mb-2">Table of Contents</div>
-            <nav ref={navRef} className="space-y-1">
+        <div className="table-of-contents__panel">
+          <div className="table-of-contents__body">
+            <div className="table-of-contents__title">Table of Contents</div>
+            <nav ref={navRef} className="table-of-contents__nav">
               {/* MDT-064: Add Top link that scrolls to document beginning (H1 location) */}
               <button
                 onClick={() => scrollToHeading('top')}
-                className="block w-full text-left text-sm transition-colors text-foreground/80 hover:text-foreground font-bold"
+                className="table-of-contents__item table-of-contents__item--top"
               >
                 Top
               </button>
@@ -104,23 +109,9 @@ export default function TableOfContents({ items, view }: TableOfContentsProps) {
                   key={item.id}
                   data-id={item.id}
                   onClick={() => scrollToHeading(item.id)}
-                  className={`block w-full text-left text-sm transition-colors ${
-                    visibleIds.has(item.id) ? 'text-primary' : 'text-foreground/80 hover:text-foreground'
-                  } ${
-                    (() => {
-                      const relativeLevel = item.level - minLevel
-                      if (relativeLevel === 0) {
-                        return 'font-bold'
-                      }
-                      return relativeLevel === 1
-                        ? ''
-                        : relativeLevel === 2
-                          ? 'pl-4'
-                          : relativeLevel === 3
-                            ? 'pl-8'
-                            : relativeLevel === 4 ? 'pl-12' : 'pl-16'
-                    })()
-                  }`}
+                  className="table-of-contents__item"
+                  data-visible={visibleIds.has(item.id) ? 'true' : undefined}
+                  data-depth={Math.min(item.level - minLevel, 5)}
                 >
                   {item.text}
                 </button>

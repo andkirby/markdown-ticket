@@ -34,6 +34,14 @@ describe('MDT-237: documentExistenceCache', () => {
     expect(getCachedDocumentIndex('p2')!.has('b.md')).toBe(true)
   })
 
+  it('keeps file timestamps keyed by exact path and owning project', () => {
+    __testSeed('a', ['docs/guide.md'], { 'docs/guide.md': { lastModified: '2026-10-28T10:00:00Z' } })
+    __testSeed('b', ['docs/guide.md'], { 'docs/guide.md': { lastModified: '2026-10-29T10:00:00Z' } })
+    expect(getCachedDocumentIndex('a')!.timestampsFor('docs/guide.md')?.lastModified).toBe('2026-10-28T10:00:00Z')
+    expect(getCachedDocumentIndex('b')!.timestampsFor('docs/guide.md')?.lastModified).toBe('2026-10-29T10:00:00Z')
+    expect(getCachedDocumentIndex('a')!.timestampsFor('docs/unknown.md')).toBeUndefined()
+  })
+
   it('notifies subscribers when the index changes', () => {
     let notified = 0
     const unsub = subscribeDocumentIndex('p1', () => {

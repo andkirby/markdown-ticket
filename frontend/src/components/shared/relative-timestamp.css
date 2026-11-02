@@ -1,12 +1,17 @@
 @layer components {
+  .document-metadata {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: var(--gap-sm);
+    margin-block-end: var(--gap-sm);
+    min-inline-size: 0;
+  }
+
   .relative-timestamp {
     @apply text-xs opacity-60 transition-[color,opacity];
     font-variant-numeric: tabular-nums;
     color: var(--text-subtle);
-  }
-
-  .relative-timestamp__floating {
-    @apply static mb-2 z-[1] flex items-center justify-end gap-3 sm:absolute sm:right-5 sm:top-4 sm:mb-0;
   }
 
   .relative-timestamp__sync-state {

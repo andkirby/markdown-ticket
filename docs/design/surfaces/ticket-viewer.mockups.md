@@ -1,11 +1,11 @@
 # Ticket Viewer — Mockups
 
-Canonical review states for the [viewer spec](ticket-viewer.spec.md) and [interactions](ticket-viewer.interactions.md). **MDT-248 UAT r12 target; not implemented/verified runtime screenshots.**
+Canonical review states for the [viewer spec](ticket-viewer.spec.md) and [interactions](ticket-viewer.interactions.md). **Implemented reader hierarchy through MDT-248 UAT r19; schematic diagrams, not runtime screenshots.**
 The shared shell belongs here; split/reference states belong to [side-pane mockups](ticket-side-doc.mockups.md).
 
-**Temporary review images:** optional local images may contain obsolete Documents/ellipsis controls/order and illustrative counts. They are excluded from Git and must not govern implementation. Delete them after implementation and UAT are complete.
+**Review images:** local PNGs were discarded at closure. The live production styleguide and current toolbar/outline specs govern controls and interaction states.
 
-The specs and embedded Wireloom below are self-contained and govern hierarchy, source labels, counts and ownership. Wireloom uses text labels for icon buttons so their scopes remain reviewable; runtime uses the existing icon set. Optional pre-development images can remain locally in the ticket assets directory until implementation/UAT completes.
+The specs and embedded Wireloom below are self-contained and govern hierarchy, source labels, counts and ownership. Wireloom uses text labels for icon buttons so their scopes remain reviewable; runtime uses the existing icon set. Historical diagrams below retain the layout discussion; later r14–r19 annotations supersede their controls.
 
 ## Default single ticket — details collapsed
 
@@ -164,42 +164,9 @@ window "Reader — promoted repository document":
 
 Repository mode has no ticket key, priority, details or Trace action. Details preference is retained without rendering a badge row. There is no repository-picker chevron. Uses /prj/{sourceProject}/read?doc={encodedProjectRelativePath}. Fresh/reloaded entry has no active reference and one main location. In-session Back returns to the preceding ticket; Close replaces with the source Documents workspace URL. Main history clears when the viewer closes.
 
-## Narrow screen — ticket picker sheet
+## Narrow screen — current picker
 
-```wireloom
-window "Ticket reader — narrow picker":
-  header:
-    row:
-      text "= ABC-003 • Public website search" bold
-      spacer
-      button "Details"
-      button "Fullscreen"
-      button "Close viewer"
-  panel:
-    row:
-      button "Back"
-      button "Forward" disabled
-      button "Implementation ▾"
-      button "Copy path"
-    text "Implementation" bold
-    text "Reuse the existing search service."
-  sheet position=bottom title="Ticket documents":
-    input placeholder="Find a document…" type=search
-    row:
-      button "Main"
-      spacer
-      button "Open Main beside"
-    row:
-      button "Implementation" primary
-      spacer
-      button "Open implementation beside"
-    row:
-      button "Review"
-      spacer
-      button "Open review beside"
-```
-
-At <640px the picker is a sheet with the same hierarchy/search/actions. The title above is visually truncated; complete identity and icon labels remain accessible. Trace/Epic actions, when applicable, retain reachable icon controls; the default example has no trace store. Header scope does not change on mobile.
+Both panes retain the searchable, collision-aware document popover. Compact Main / Reference switching preserves each source and scroll position. A bottom-sheet alternative was moved to [MDT-267 exploration](../../CRs/MDT-267/ux-design.md); it is not part of the shipped reader.
 
 ## Trace graph shell — preserved tool boundary
 
@@ -219,3 +186,17 @@ Use the default shell above with the relevant document body replaced by Loading�
 ## Semantic review anchors
 
 Reuse .modal__headline, TicketCode priority template, .badge[data-*], .modal__close, --state-hover-bg and --state-active-bg/fg. New compositions are disclosure, title-triggered picker, independent main history and source-safe promotion. No new palette or hand-built modal is proposed.
+
+The details disclosure uses ghost styling in collapsed and expanded states: no visible border or persistent fill. Expansion is signalled by accent foreground and an up-chevron; hover/press use neutral tokens and keyboard focus keeps a visible ring. Picker selection retains its own selected-state styling.
+
+UAT r13 picker annotation: search reveals matching collapsed descendants with only their real ancestry. Keyboard arrows navigate the tree; Escape/outside activation dismiss it. Current-row markers reflect the pane (Main pane/Beside); repeated names show their relative source paths. No separate Documents trigger, overflow menu or ticket search is introduced.
+
+UAT r14 toolbar refinement: [shared toolbar standard](reader-pane-toolbar.spec.md) and the production styleguide case matrix supersede earlier toolbar drawings. File selection stays in its pane; a separate directional action opens it in the opposite pane. Both sides expose copy with ghost hover/focus states. Source path sits beneath the filename; only another ticket adds an owner key. Repository sources alone expose Documents hand-off.
+
+## UAT r17 geometry correction
+
+Every reader state above is a viewport-bounded flex card, including title, expanded details, pane switch and toolbars. Framed card leaves gap-md at each vertical edge; fullscreen has no margin. Content scrolls internally in single and split states. At less than 689px available body width, insert Main / Reference controls below the shared header and show one full-width pane; both documents retain history/scroll. Keep global Close visible. Main ToC stays inside main; Top scrolls main only. Earlier overlay/return descriptions are superseded by this compact switch.
+
+## Current r19 document navigation
+
+The toolbar includes an icon-only ListTree/Contents control before Copy path on each side, without a visible Contents label or an extra row. Its source-scoped On this page popup/search/hierarchy/Top replaces any earlier floating ToC depiction. Selection scrolls only its own document and closes; Escape restores the trigger without hiding reference/reader. Current contract: [reader document outline](reader-document-outline.spec.md); live production styleguide cases govern current controls. Prior contained-main-only ToC annotations are superseded.

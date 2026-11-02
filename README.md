@@ -93,7 +93,7 @@ AI-powered commands for the entire development lifecycle:
 - Epic swimlane board — group tickets by epic to compare progress across epics at a glance, with per-epic progress and a lane-level lifecycle control
 - Pin rail for one-click access to the tickets you're actively working on (drag-to-pin, cross-project)
 - List view with clickable column sorting (remembered per view) and headers that stay pinned while you scroll
-- Side reading pane — linked repo documents open beside the ticket (own history, resizable split) instead of pulling you out of your context
+- Split document reader — compare ticket and repository documents with independent navigation, project-isolated reference history, resizable panes, fullscreen, compact pane switching and per-document outlines
 - Two-axis density control (text scale + spacing) applied across every content surface, not just board cards
 - Status and ticket-type icons on ticket keys and badges, so state reads at a glance
 - Markdown rendering with Mermaid diagrams, Wireloom wireframes, and clickable inline-code `.md` references

@@ -1,5 +1,7 @@
 # Assessment: MDT-248
 
+**Historical assessment:** the original assumptions below predate the implemented reader. Current source/session, compact layout and route contracts are in [architecture.md](architecture.md). Closure found no unresolved fit blocker for the delivered scope; mobile picker and wide-table exploration are tracked in MDT-267/MDT-268.
+
 ## Verdict
 
 **Recommendation**: Option 1 — Integrate As-Is

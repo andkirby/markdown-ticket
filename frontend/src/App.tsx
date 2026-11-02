@@ -16,6 +16,7 @@ import {
   ROUTE_PROJECT_DOCUMENTS_WILDCARD,
   ROUTE_PROJECT_EPICS,
   ROUTE_PROJECT_LIST,
+  ROUTE_PROJECT_READ,
   ROUTE_TICKET,
   ROUTE_TICKET_SUBDOC,
 } from './routes'
@@ -44,6 +45,8 @@ function App() {
             path={ROUTE_PROJECT_DOCUMENTS_WILDCARD}
             element={<ProjectRouteHandler />}
           />
+          {/* MDT-248 UAT r12: dedicated repository-reader route (document mode) */}
+          <Route path={ROUTE_PROJECT_READ} element={<ProjectRouteHandler />} />
           {/* MDT-094: Unified route for tickets with optional sub-document path */}
           <Route path={ROUTE_TICKET_SUBDOC} element={<ProjectRouteHandler />} />
           <Route path={ROUTE_TICKET} element={<ProjectRouteHandler />} />

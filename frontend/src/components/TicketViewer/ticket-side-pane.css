@@ -1,6 +1,6 @@
 /* MDT-248 — ticket side reading pane (TicketSidePane.tsx).
  * Geometry of the split modal lives in ticket-viewer.css; this file owns the
- * pane itself and the session pill. Split breakpoint: 1100px (spec). */
+ * pane itself and the session pill. Compact layout is selected by measured reader-body width. */
 
 @layer components {
   .ticket-side-pane {
@@ -15,7 +15,7 @@
      centered 1px rule; hover/focus/drag accent it in the primary family. */
   .ticket-side-pane__divider {
     position: relative;
-    flex: 0 0 9px;
+    flex: 0 0 var(--reader-divider-width, 9px);
     cursor: col-resize;
     touch-action: none;
   }
@@ -55,77 +55,6 @@
     user-select: none;
   }
 
-  /* Single-row head block: title leading; mono path + copy control and the
-     action cluster trailing. History lives in a floating chip over the body
-     (below), not in the header.
-     Height parity with the ticket column's title row (modal__section py-3 +
-     24px headline = 48px): this row carries in-flow 32px chrome controls, so
-     it uses py-2 (8 + 32 + 8 = 48) — at py-3 the pane's border drops 8px
-     below the ticket's and the two header rules stop aligning. */
-  .ticket-side-pane__header {
-    @apply flex flex-none items-center gap-2 px-4 py-2;
-    border-bottom: 1px solid oklch(var(--border));
-  }
-
-  .ticket-side-pane__header:focus-visible {
-    @apply outline-none;
-  }
-
-  .ticket-side-pane__title {
-    @apply min-w-0 flex-1 truncate;
-  }
-
-  .ticket-side-pane__path-wrap {
-    @apply flex min-w-0 flex-none items-center gap-1;
-    max-width: 40%;
-  }
-
-  .ticket-side-pane__path {
-    @apply min-w-0 truncate font-mono text-xs;
-    color: var(--text-subtle);
-  }
-
-  /* The shared copy control is hover-revealed in file trees; in the pane
-     header it sits beside the visible path and is always shown, sized as an
-     inline micro control. */
-  .ticket-side-pane__path-wrap .copy-path-btn {
-    @apply h-6 w-6 flex-none rounded-sm;
-    opacity: 1;
-  }
-
-  .ticket-side-pane__actions {
-    @apply flex flex-none items-center gap-0.5;
-  }
-
-  .ticket-side-pane__btn {
-    @apply inline-flex h-8 w-8 flex-none items-center justify-center rounded-md text-muted-foreground transition-colors;
-  }
-
-  @media (hover: hover) and (pointer: fine) {
-    .ticket-side-pane__btn:hover:not(:disabled) {
-      background-color: var(--state-hover-bg);
-      color: oklch(var(--foreground));
-    }
-  }
-
-  .ticket-side-pane__btn:focus-visible {
-    @apply outline-none ring-1 ring-ring/50;
-  }
-
-  /* Disabled = cursor-not-allowed, never pointer-events:none (tooltips stay
-     reachable — STYLING.md §Disabled Controls) */
-  .ticket-side-pane__btn:disabled {
-    @apply opacity-60;
-    cursor: not-allowed;
-    color: var(--text-subtle);
-  }
-
-  /* Chrome icons match the shared close control's geometry (20px glyph in a
-     32px button) — one chrome family across modal and pane (UAT r7). */
-  .ticket-side-pane__btn svg {
-    @apply h-5 w-5;
-  }
-
   /* Right-click history menu rows — the documents nav-tree format: title over
      mono file path. Layout classes only; the menu surface itself is
      ui/context-menu (vendored Radix). */
@@ -142,53 +71,18 @@
     color: var(--text-subtle);
   }
 
-  .ticket-side-pane__back-to-ticket {
-    @apply hidden items-center gap-1 rounded-md py-1 pl-1.5 pr-2 text-sm font-medium text-muted-foreground transition-colors;
-  }
-
-  @media (hover: hover) and (pointer: fine) {
-    .ticket-side-pane__back-to-ticket:hover {
-      background-color: var(--state-hover-bg);
-      color: oklch(var(--foreground));
-    }
-  }
-
-  .ticket-side-pane__back-to-ticket:focus-visible {
-    @apply outline-none ring-1 ring-ring/50;
-  }
-
-  .ticket-side-pane__back-to-ticket svg {
-    @apply h-4 w-4;
-  }
-
-  /* Body region below the header: the scroll area plus the floating history
-     chip (back/forward) overlaying the content's top-left corner. Half
-     transparent at rest, fully opaque on hover/focus — quiet until aimed at. */
+  /* Body region below the header: just the scroll area — back/forward moved
+     into the header row (TASK-12a toolbar order; floating chip superseded). */
   .ticket-side-pane__body {
     @apply relative flex min-h-0 flex-1 flex-col;
   }
 
   .ticket-side-pane__nav {
-    @apply absolute left-2 top-2 z-10 flex items-center gap-0.5 py-0.5 pl-0.5 pr-1 shadow-sm;
-    border-radius: var(--radius-pill);
-    border: 1px solid oklch(var(--border));
-    background-color: color-mix(in srgb, var(--bg-elevated) 85%, transparent);
-    backdrop-filter: blur(4px);
-    opacity: 0.5;
-    transition: opacity 0.15s ease;
-  }
-
-  .ticket-side-pane__nav:focus-within {
-    opacity: 1;
-  }
-
-  @media (hover: hover) and (pointer: fine) {
-    .ticket-side-pane__nav:hover {
-      opacity: 1;
-    }
+    @apply flex items-center gap-0.5;
   }
 
   .ticket-side-pane__scroll {
+    scroll-padding-block-start: var(--gap-md);
     @apply min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-5;
     overscroll-behavior: contain;
   }
@@ -264,24 +158,149 @@
     @apply sr-only;
   }
 
-  /* Below the split breakpoint the pane covers the modal as a single
-     column with an explicit return control (spec → Responsive). The path
-     cluster yields its space to the title. */
-  @media (max-width: 1099.98px) {
-    .ticket-side-pane {
-      @apply absolute inset-0 z-10;
-    }
 
-    .ticket-side-pane__divider {
-      display: none;
-    }
+}
 
-    .ticket-side-pane__path-wrap {
-      display: none;
-    }
+/* ---------------------------------------------------------------------------
+ * TASK-12a — ticket-document picker (shared by the main toolbar and the
+ * reference pane header). Trigger = current document title + chevron; the
+ * panel is a positioned, scrollable, searchable tree.
+ * ------------------------------------------------------------------------- */
+.ticket-doc-picker {
+  @apply relative flex min-w-0 items-center;
+}
 
-    .ticket-side-pane__back-to-ticket {
-      @apply inline-flex;
-    }
-  }
+.ticket-doc-picker__trigger {
+  @apply flex min-w-0 items-center gap-1 rounded px-2 py-1 text-sm font-medium;
+  color: oklch(var(--foreground));
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ticket-doc-picker__trigger:hover { background: var(--state-hover-bg); }
+}
+.ticket-doc-picker__trigger:active { background: var(--state-press-bg); }
+
+.ticket-doc-picker__trigger:focus-visible {
+  outline: 2px solid oklch(var(--ring));
+  outline-offset: 1px;
+}
+
+.ticket-doc-picker__label {
+  @apply truncate;
+}
+
+.ticket-doc-picker__source {
+  @apply shrink-0 text-xs text-muted-foreground;
+}
+
+.ticket-doc-picker__chevron {
+  @apply h-4 w-4 shrink-0 text-muted-foreground;
+}
+
+.ticket-doc-picker__panel {
+  z-index: 60;
+  inline-size: min(calc(var(--sz-control) * 10), calc(100vw - var(--gap-lg)));
+  max-block-size: min(calc(var(--sz-control) * 10), var(--radix-popover-content-available-height));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid oklch(var(--border));
+  border-radius: var(--radius-input);
+  background: var(--bg-elevated);
+}
+
+.ticket-doc-picker__search-wrap {
+  @apply sticky top-0 z-10 border-b p-2;
+  border-color: oklch(var(--border));
+  background-color: oklch(var(--background));
+}
+
+.ticket-doc-picker__search {
+  @apply w-full rounded border px-2 py-1 text-sm outline-none;
+  border-color: oklch(var(--border));
+  background-color: oklch(var(--background));
+  color: oklch(var(--foreground));
+}
+
+.ticket-doc-picker__search:focus-visible {
+  outline: 1px solid oklch(var(--ring) / 50%);
+  outline-offset: -1px;
+}
+
+.ticket-doc-picker__search:focus {
+  /* Suppress the forms plugin's extra ring/border, keeping one focus signal. */
+  box-shadow: none;
+  border-color: oklch(var(--border));
+}
+
+.ticket-doc-picker__list {
+  @apply py-1;
+}
+
+.ticket-doc-picker__item {
+  @apply relative flex items-center pr-1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ticket-doc-picker__item:not([data-selected='true']):hover { background: var(--state-hover-bg); }
+}
+
+.ticket-doc-picker__folder,
+.ticket-doc-picker__file {
+  @apply flex min-w-0 flex-1 items-center gap-1 px-2 py-1 text-left text-sm;
+  color: oklch(var(--foreground));
+}
+
+.ticket-doc-picker__item[data-selected='true'] {
+  background: var(--state-active-bg);
+}
+.ticket-doc-picker__file[aria-selected='true'] {
+  color: var(--state-active-fg);
+}
+
+.ticket-doc-picker__name {
+  @apply truncate;
+}
+
+.ticket-doc-picker__tag {
+  flex: none;
+  font-size: var(--fs-ui-xs);
+  color: var(--text-subtle);
+  white-space: nowrap;
+}
+
+.ticket-doc-picker__beside {
+  @apply flex h-8 w-8 shrink-0 items-center justify-center rounded;
+  color: oklch(var(--muted-foreground));
+}
+.ticket-doc-picker__beside svg {
+  inline-size: var(--sz-icon);
+  block-size: var(--sz-icon);
+  flex: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ticket-doc-picker__beside:hover { background: var(--state-nested-hover-bg); color: oklch(var(--foreground)); }
+}
+.ticket-doc-picker__beside:active,
+.ticket-doc-picker__file:active,
+.ticket-doc-picker__folder:active { background: var(--state-press-bg); }
+.ticket-doc-picker__file:focus-visible,
+.ticket-doc-picker__folder:focus-visible {
+  outline: 2px solid oklch(var(--ring));
+  outline-offset: -2px;
+}
+.ticket-doc-picker__file-label { display: flex; flex: 1; min-inline-size: 0; flex-direction: column; align-items: start; }
+.ticket-doc-picker__path { max-inline-size: 100%; overflow: clip; text-overflow: ellipsis; white-space: nowrap; color: var(--text-subtle); font-size: var(--fs-ui-xs); }
+.ticket-doc-picker__check { color: var(--state-active-fg); }
+
+.ticket-doc-picker__beside:focus-visible {
+  outline: 2px solid oklch(var(--ring));
+}
+
+.ticket-doc-picker__empty {
+  @apply flex flex-col items-center gap-2 px-3 py-6 text-sm text-muted-foreground;
+}
+
+.ticket-doc-picker__clear {
+  @apply rounded px-2 py-1 text-xs underline;
 }

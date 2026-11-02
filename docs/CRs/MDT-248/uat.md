@@ -1,81 +1,65 @@
 # UAT Refinement Brief
 
+## Closure verification — 2026-11-02
+
+The delivered reader scope through UAT r19 is complete. The user authorized moving/committing MDT-248 once closure verification passed. This is automated verification plus the prior recorded design reviews, not a new manual-user acceptance claim.
+
+- Affected Chromium suite: **110 passed, 1 existing skip**, 12 changed browser specs, 3.3m. Command: `bun run test:e2e -- <12 changed spec files> --project chromium --workers=1 --retries=0`. The retained skip is the pre-existing MDT-094 path-traversal test in subdoc-navigation.spec.ts; this round makes no claim to fix it.
+- Final placement-helper browser confirmation: **3/3 passed without retries**, covering zero-flow geometry, discoverability and reference-to-main navigation (`--grep 'ticket_reference_chip_preserves_flow|ticket_reference_action_is_discoverable|reference_ticket_link_opens_in_main'`).
+- Main-history stress: **10/10 passed without retries**. Repeated main_history_restores_ticket_document and reference_ticket_link_opens_in_main five times each. Includes exact prior source URL/scroll and viewer close/reopen reset.
+- Full frontend units: **1,346 passed, 0 failed**, 2,891 assertions, 129 files (`bun run fe:test`). After the final placement-helper extraction and test formatting, focused SmartLink/picker/main-history checks passed **21/21**, 55 assertions.
+- Changed-file TypeScript: **2 projects, 72 files passed**. Production and live-styleguide builds passed. Scoped frontend ESLint has zero warnings; semantic-class, whitespace and knip file checks passed. Knip retains its existing unused-ignore configuration hint; builds retain dependency annotation/large-chunk warnings.
+- Canonical requirements, BDD, architecture, tests and tasks validate with **zero issues** and were rendered. New picker/outline keyboard helpers, case model/pane and main-history tests are linked to their obligations/tasks. No new frontend module enters the metrics red zone; SmartLink/index, TicketViewer/index and TicketSidePane were already red at HEAD and remain inherited complexity debt.
+
+The initial broad browser run needed two history retries. Closure corrected route-versus-painted-content visits, duplicate-render scroll overwrites, stale restore callbacks and viewer-open reset. The final 110-check run and repeated history run used no retries. Main visits follow committed URLs; restoration waits for matching ticket content.
+
+The docs now describe the shipped compact pane switch, collision-aware picker popover, bilateral reference actions, source metadata, shared toolbar, icon-only per-pane outline, device details toggle and dedicated repository reader route. Historical task/UAT sections remain dated records. The alternate mobile picker sheet is Proposed MDT-267; dedicated wide-table navigation/inspection is Proposed MDT-268. Neither blocks the delivered requirements. Ignored local MDT-248 review PNGs were deleted; canonical specs/embedded mockups/live styleguide remain the durable record.
+
+Validation was scoped to the frontend and affected browser journeys. No backend/MCP/cloud or full monorepo suite was run. Development servers were not restarted. Commit is authorized; pushing remains outside this closure.
+
 ## Objective
 
-Round 12 — 2026-10-31. Continue MDT-248 on the same ticket, rather than replace it with another CR. Capture the agreed reader upgrade and the reported cross-project reference-history defect. This brief specifies remaining work; it does not certify UAT passed or authorize ticket closure.
+Round 19 — 2026-11-01. Apply the approved document-outline concept with icon-only Contents in both reader toolbars, and ensure ticket/repository SmartLinks offer opposite-pane actions from either side. Same MDT-248; prior evidence/history remains in tests.md and CR Section 8.
 
 ## Approved Changes
 
-- Fix project isolation first: independently retained reference history per project; qualify every entry/cache/fetch by its real source.
-- Replace crowded tabs with a searchable ticket-document tree and explicit Open beside actions, including internal ticket documents.
-- Independent main and reference Back/Forward; global search stays the ticket-search entry. No board-order Previous/Next.
-- Compact shared H1/header, stable priority before ticket key, icon Trace action, source-aware toolbars and Copy path on both panes.
-- Click-to-expand badge row, remembered device-wide across projects/tickets/reopen. Hover/focus tooltip only; no hover badge dropdown.
-- Close main promotes the right document. Another ticket adopts its own metadata; repository documents get a document header without ticket-only controls.
-- Fullscreen/Restore preserves reader state; keep divider, hide/reveal, accessibility and rendering guarantees.
-- Canonical viewer/reference specs, interaction contracts and Wireloom mockups in docs/design/surfaces are synchronized to the approved target; [UX design](ux-design.md) is their ticket handoff/index. Runtime implementation remains pending.
+- Remove the reader's persistent floating ToC. Each main/reference toolbar has the same 32px ListTree icon before Copy, a Contents tooltip and source-specific accessible name. No visible Contents label, extra row or toolbar height.
+- Open a transient searchable On this page outline with actual rendered heading IDs/levels, Top and current section. Select closes it and scrolls only that pane; URL/visit history and other source position stay unchanged. Escape/outside/focus follow the existing Popover contract.
+- Observe source/live heading changes, retain duplicate-slug identity, hide empty/sandboxed outlines and keep compact/fullscreen access. Menus start closed; legacy ticket ToC expansion does not open them. The Documents workspace retains its separate ToC.
+- Share the labelled comparison presentation through ReferenceLink; TicketReferenceLink remains a compatibility export. Eligible same-project repository links, as well as ticket references, point/open right from main and left from reference. Ordinary document following stays in its current pane; outside/other-project/missing policy remains.
+- Preserve source/session/scroll and exact main Back to a previous ticket subdocument. No new dependency, backend API, polling, portal framework or read-policy bypass.
 
 ## Changed Requirement IDs
 
-Refine in place: BR-1.7, C1, C2, Edge-5. Add: BR-1.13–BR-1.19, C8, Edge-8.
-Identity rationale: BR-1.7 keeps ticket-navigation intent but distinguishes project changes; C1/C2 make the approved geometry/scroll contract current; Edge-5 keeps close/restore/discard intent while refining the project partition. BR-1.19 explicitly adds per-project history behavior. No upstream IDs silently removed.
+BR-1.23 refined; BR-1.24/BR-1.25 added. Existing BR-1.14/BR-1.21/C2/C3/C4/C6/C8/Edge-8 support history, ticket comparison, rendering, accessibility and source/policy isolation.
 
 ## Affected Downstream Trace
 
-New scenarios: ticket_document_picker_opens_beside, main_history_restores_ticket_document, compact_headers_preserve_document_identity, ticket_details_preference_survives_navigation, close_main_promotes_ticket_document, close_main_promotes_repository_document, reader_fullscreen_restores_layout, project_switch_restores_own_reference_history.
-Existing ticket_link_swaps_column_pane_survives now explicitly covers same-project survival.
-New obligations/test plans/tasks close isolation, reader navigation/header and promotion. Existing task closure gaps for the r7–r9 menu, routing, sessions, boundary, toast and split tests are repaired.
+New reader_outline_is_pane_scoped and repository_smart_link_opens_in_main scenarios. OBL-reader-document-outline, OBL-repository-opposite-pane, TEST-reader-document-outline and TEST-repository-comparison-unit connect new outline/action artifacts with existing reader, source, toolbar, styleguide and E2E/unit owners. Existing responsive/reference obligations are updated for the new composition. TASK-20 is the current slice.
 
 ## Execution Slices
 
-### 1. Project-owned history and request isolation — TASK-11
+### TASK-20 — shared icon-only outline and opposite-pane SmartLinks
 
-Objective: remove the defect before layering new reader behavior on it.
-Artifacts: TicketViewer/index.tsx, useSidePane.ts, TicketSidePane.tsx, config/sidePaneSessions.ts and their tests.
-Direct GREEN targets: project_switch_restores_own_reference_history; TEST-reader-project-isolation; TEST-side-doc-pane-sessions.
-Reason: live session survives with bare paths while fetch uses the currently selected project. Cache is path-only and restoration exits early when a session already exists.
-DROP legacy project+ticket snapshots (no migration). Start new-format project histories empty on first r12 load, cap each project's reference history at 50 entries and evict oldest. Include A/B equal-path collisions, switching back, fresh reopen, stale requests and persistence contamination; legacy_history_is_ignored_and_capped is a direct GREEN target.
-
-### 2a. Navigation truth — TASK-12a
-
-Artifacts: ticket-document picker/navigation owner, reader controller and copy-path controls.
-Direct GREEN targets: ticket_document_picker_opens_beside; main_history_restores_ticket_document; TEST-reader-navigation-truth.
-Main history lives only for one viewer-open lifetime; only reference sessions persist. One editing owner, separate GREEN gate before chrome work.
-
-### 2b. Chrome — TASK-12b
-
-Artifacts: CompactTicketHeader, reader/reference toolbar CSS, device preference and fullscreen binding.
-Direct GREEN targets: compact_headers_preserve_document_identity; ticket_details_preference_survives_navigation; reader_fullscreen_restores_layout; TEST-reader-navigation-header.
-Bind to navigation truth from 12a; do not create a second controller. One editing owner, separate GREEN gate before promotion.
-
-### 3. Document promotion and final regression — TASK-13
-
-Objective: closing main promotes the source document safely, updates all ownership-dependent chrome and verifies runtime behavior against the synchronized canonical designs.
-Artifacts: TicketViewer/index.tsx, navigation/route owner, TicketSidePane.tsx, integration tests and durable surface docs.
-Direct GREEN targets: close_main_promotes_ticket_document, close_main_promotes_repository_document, repository_reader_route_entry_and_exit; TEST-reader-promotion, TEST-reader-ux-contract; baseline TEST-side-doc-pane plus existing unit/session/boundary/toast/split test plans.
-Reason: promotion changes the main context; repository mode cannot retain the old ticket header, actions or path resolution.
-Supporting baseline task IDs TASK-1–TASK-10 remain explicit regression ownership; r12 work is TASK-11, TASK-12a, TASK-12b and TASK-13, not a blind replay of all old tasks.
+One editing owner. Own ReaderDocumentOutline/useDocumentOutline/CSS, shared ReaderPaneToolbar slot, main/reference composition and scroll-padding, production styleguide, ReferenceLink/ticket compatibility/SmartLink delivery, timing-safe scroll and cross-mode history restore, plus owner specs/selectors/tests. Direct GREEN: reader_outline_is_pane_scoped, repository_smart_link_opens_in_main, TEST-reader-document-outline, TEST-repository-comparison-unit. Supporting: full reader/subdocument navigation, focused units, build/TS/scoped lint/semantic/whitespace and all canonical stages.
 
 ## Validation
 
-- User-reported evidence: MDT-248 was open with Public Search Api and sf-api history paths in the right pane, ending in Couldn't load this document. The screenshot is an optional local review aid; this written reproduction context is the durable record.
-- Source diagnosis: project+ticket persistence is scoped, but live history and component cache are path-only; fetcher uses the current project; restore is skipped while a live session exists. This is consistent with the report, not a fresh live reproduction.
-- Existing unit baseline: 31 passed / 0 failed / 82 assertions, with localhost config/index connection warnings; see tests.md.
-- Spec-trace requirements, BDD, architecture, tests and tasks were validated and rendered after sync; the final all-stage check reports zero issues. Six prior task-closure gaps were repaired. No strict requirements lock was introduced this round.
-- Runtime implementation, new regressions, browser UAT and full-suite readiness remain pending.
+Verified on 2026-11-01:
+
+- Combined Chromium reader/subdocument-navigation: 56 passed, 1 existing skip (1.2m). All 39 reader journeys passed; 17 subdocument-navigation checks passed and its existing path-traversal test stayed skipped. Command: `bun run test:e2e -- tests/e2e/ticket/side-doc-pane.spec.ts tests/e2e/ticket/subdoc-navigation.spec.ts --project chromium --workers=1 --retries=1`; no retries were used in the final run.
+- Focused browser proof: 4/4 passed (16.3s), including duplicate IDs, live file-watcher headings, source-isolated scroll/current section, final-row visibility, keyboard/Escape, compact/no-heading controls, bilateral repository links, Back and production styleguide/chip geometry.
+- Focused units: 103 passed, 0 failed (284 assertions, 11 files), including new SmartLink normal-following, both directions, other-project/outside and missing-target cases.
+- Production/styleguide build, explicit frontend TypeScript, scoped zero-warning ESLint, semantic-class contract and whitespace checks passed. Canonical requirements/BDD/architecture/tests/tasks validate with zero issues and were rendered; no strict lock.
+- Production screenshots inspected: both bottom table rows are unobstructed at rest, both headers show only the Contents glyph, and the compact reference popup shows its own section/current marker without changing the other pane. PNGs remain ignored/disposable; copies are in thread storage.
+
+Timing/pixel/history corrections were tested: close/focus/click snapshots settle before source scrolling starts, rem-based spacing is read as resolved pixels, and cross-mode main history restores the complete subdocument URL rather than its ticket root.
+
+This records the r19 focused run before closure. The 2026-11-02 closure section supersedes its ticket status and commit hold; it does not claim a manual user test pass.
 
 ## Watchlist
 
-- Different projects can contain the same path and ticket key. Partition live session, rendering, async results and persistence together; changing a storage key alone is insufficient.
-- Do not auto-close/rebase a same-project reference when main changes.
-- Preserve r8 error boundary and r9 toast-loop prevention; failure must not contaminate another project's fallback.
-- Keep the priority glyph in TicketCode's existing template; don't move it into the details toggle.
-- No automatic scope expansion to document editing, multi-pane tabs, board-order navigation or a second global search.
-- Legacy POC and old uat rounds are historical; current target is requirements/BDD trace and ux-design.md.
-
-## Locked Review Decisions
-
-- Legacy history: DROP all project+ticket snapshots; no migration. New project-keyed store, 50 entries per project, oldest evicted. Main history is per viewer-open only; reference sessions alone persist across close.
-- Repository promotion: dedicated /prj/{sourceProject}/read?doc={encodedProjectRelativePath}. Push on promotion; browser Back returns to preceding ticket; fresh/deep-linked/reloaded reader is document-only with no active reference and no restored main history; Close replaces with source Documents-view URL. Existing /documents links retain workspace behavior. Rationale and exact contract: architecture.md.
-- Review images are optional, local-only pre-development aids with known contradictory controls/order. Canonical surface text/Wireloom governs; images are excluded from Git and deleted after implementation and UAT are complete.
-- No blocking design decision remains for the implementation handoff.
+- Source selection uses actual rendered IDs within the owning scroll root; global IDs and a second Markdown parser are prohibited here.
+- Resolve scroll-padding/label-gap to pixels before arithmetic. Portal focus restoration and host click snapshots must settle before section smooth-scroll starts; cancel pending frames on unmount.
+- Main history follows committed source URLs independently of delayed ticket paint; cross-mode Back navigates to the complete ticket subdocument URL and restores after its content is ready.
+- Preserve unrelated dirty work and sanitized sample vocabulary. The delivered picker is a collision-aware popover. Mobile sheet exploration is MDT-267; dedicated wide-table navigation/inspection is MDT-268. They are separate Proposed follow-ups.

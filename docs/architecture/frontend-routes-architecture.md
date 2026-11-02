@@ -14,7 +14,7 @@ data flow in `docs/architecture/event-system/`.
 
 ```text
 frontend/src/
-  App.tsx                              # 64 lines: providers + <Routes> table ONLY
+  App.tsx                              # providers + <Routes> table ONLY
   main.tsx                             # sole consumer of the default export
   components/routes/
     ProjectRouteHandler.tsx            # composition shell: data hooks + route hooks + JSX
@@ -75,6 +75,14 @@ verbatim and each hook is called exactly where its effect(s) sat.
   render-time position in the shell — moving it would break effect order.
 - `useTicketModalRoute` — owns `selectedTicket`, `ticketError`, their refs,
   and open/close navigation (carries `?view=` so close returns to origin).
+
+## Dedicated document reader (MDT-248)
+
+`ROUTE_PROJECT_READ` and `buildReaderPath` in `frontend/src/routes.ts` own `/prj/:projectCode/read?doc={encodedRelativePath}`. The route table selects the project handler; `ProjectRouteHandler` derives `readerDoc` and passes it through the props-only `ProjectOverlays` to `TicketViewer` document mode. `App.tsx` owns no reader state.
+
+Repository reference promotion pushes this URL within the current viewer-open. Main/browser Back returns to the prior ticket and its complete subdocument URL. A direct link or reload opens one repository main document, with fresh main history and no active reference. Close replaces the reader URL with the source project's `/documents?file=` destination. Ordinary Documents links retain their workspace behavior. Existing path/read authorization remains authoritative.
+
+`useMainPaneHistory` owns visits only for the viewer-open lifetime; `useSidePane` and the bounded project-keyed `sidePaneSessions` store own persistent reference sessions. Device-wide details disclosure belongs to browser reader preferences, independently of both histories. See [MDT-248 architecture](../CRs/MDT-248/architecture.md) for source isolation, promotion and restoration details.
 
 ## Invariants (do not break)
 

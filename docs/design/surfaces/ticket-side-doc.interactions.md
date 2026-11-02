@@ -1,6 +1,6 @@
 # Ticket Side Doc — Interactions
 
-Canonical reference-session lifecycle, routing and project boundaries for MDT-248 UAT r12. **Approved target; implementation pending.**
+Canonical implemented reference-session lifecycle, routing and project boundaries through MDT-248 UAT r19. Closure evidence is recorded in [MDT-248 UAT](../../CRs/MDT-248/uat.md).
 
 Related: [reference composition](ticket-side-doc.spec.md), [mockups](ticket-side-doc.mockups.md), [main reader interactions](ticket-viewer.interactions.md), [UAT brief](../../CRs/MDT-248/uat.md).
 
@@ -21,7 +21,8 @@ Closed means no session; open means visible; hidden means a session retained beh
 | Closed | Open beside / repository link | Open; source-qualified target loads and initializes history |
 | Open | Different reference selected | Open; capture current scroll, push source-qualified entry, truncate Forward |
 | Open/hidden | Same current reference selected | Open/reveal/focus without duplicate entry |
-| Open | Escape / Return to main | Hidden; preserve current document, history/index/scroll |
+| Open | Escape | Hidden; preserve current document, history/index/scroll |
+| Open, compact | Main / Reference | Show selected full-width pane; preserve open reference, both sources/history/scroll |
 | Hidden | Reveal pill | Open; same source/position |
 | Open/hidden | Close right pane | Closed; clear active project's reference snapshot only |
 | Any | Same-project main ticket link | Reference state unchanged; main changes independently |
@@ -41,6 +42,7 @@ Corrupt/unavailable new-format storage degrades safely. Reference history is bro
 | Ticket/epic key or ticket-file reference in either pane | Main ticket/document; same-project reference survives, project change selects its own session |
 | Current ticket subdocument name in main picker | Main document selection |
 | Current ticket subdocument name in reference picker | Reference document selection |
+| Explicit Open {ticket} beside on a same-project ticket reference | Resolve actual Main/linked file into reference; preserve main URL/scroll; inline ghost action and context menu |
 | Explicit Open {document} beside | Reference, including internal ticket documents; main unchanged |
 | Known-missing target | Flagged/inert; no new pane |
 | External link | Existing browser-tab behavior |
@@ -63,18 +65,32 @@ Reference ticket picker scope is its source ticket. Source-based relative link r
 
 ## Divider
 
-Pointer drag, ArrowLeft/Right +/-32px and double-click reset remain. Keep both columns >=340px in split; overlay below 1100px. Persist the percentage as an independent layout preference. The global viewer close now belongs to the shared header rather than following the dragged main width.
-Capture/restore reading positions on split/overlay/fullscreen transitions; never lose source context on resize.
+Pointer drag, ArrowLeft/Right +/-32px and double-click reset remain. Keep both columns >=340px plus the 9px divider in split; below 689px of available reader width show the Main / Reference switch and one full-width pane. Switching keeps both sessions and scroll regions; it does not hide reference. Persist the percentage as an independent layout preference. The global viewer close now belongs to the shared header rather than following the dragged main width.
+Retain both internal scroll roots on split/compact/fullscreen transitions; never lose source context on resize.
 
 ## Keyboard and focus
 
 One Escape per active layer: picker/history menu, Trace shell, visible reference hide, reader close. Fullscreen uses explicit Restore.
 Open focuses source-naming reference toolbar; hide focuses pill; reference discard returns focus to main/origin; promotion focuses promoted main and announces it.
-In overlay mode Return to main hides the reference and Use as main promotes it; the covered main/global close is not exposed over the reference. Reference Close is the only visible close on that pane surface.
+In compact mode Main / Reference switches the visible document without hiding or discarding reference. Use reference as main promotes it. The shared global Close remains exposed; pane close has a separate role. Inactive pane visibility removes it from pointer, keyboard and accessibility interaction while preserving layout and scroll.
 Buttons use standard tab stops and focus-visible rings. Disabled history bounds remain tooltip-accessible; retained portal exemptions prevent an outside menu dismissal from closing the reader.
 
 ## Announcements and failures
 
 Announce Opening {title} beside main, {title} tucked, Reading session closed, and source-labelled promotion/navigation. Include owning ticket/project where needed.
 Keep the existing error boundary and first-load/replacement-failure behavior. Deleted saved documents remain an explicit error, not a fallback to another project's identically named file.
-The sf-api-under-MDT history defect is recorded in UAT r12; store unit tests alone do not prove these live-context rules. Browser and asynchronous project-isolation acceptance remains pending.
+The sf-api-under-MDT history defect is recorded in UAT r12; store unit tests alone do not prove these live-context rules. Browser and asynchronous project-isolation regression evidence is recorded in the current MDT-248 UAT closure.
+
+## UAT r13 entry clarification
+
+A same-project ticket reference in either pane exposes a separate Open {ticket key} beside button and the same context-menu action. Normal link activation still changes main. The inline action is visible on touch and keyboard focus (pointer hover may reveal it without layout shift). Other-project tickets retain ordinary navigation; this round does not add cross-project comparison or ticket search to the document dropdown. Resolution failure keeps the prior reference and reports the failed target. A stale completion after another open, project change or viewer close is ignored. Root-ticket Main files are ticket-owned references with a document-picker chevron, just like their subdocuments.
+
+Ticket-owned source reads use the existing ticket Main/subdocument APIs even when ticketsPath lies outside repository documentPaths. This does not widen the Documents API's configured-path policy. Root ticket titles come from ticket metadata, not prettified filenames.
+
+UAT r14 toolbar refinement: [shared toolbar standard](reader-pane-toolbar.spec.md) and the production styleguide case matrix supersede earlier toolbar drawings. File selection stays in its pane; a separate directional action opens it in the opposite pane. Both sides expose copy with ghost hover/focus states. Source path sits beneath the filename; only another ticket adds an owner key. Repository sources alone expose Documents hand-off.
+
+UAT r18: inline Open {ticket} beside is a labelled, out-of-flow Open beside button with solid primary fill and contrasting text/icon, shown above the hovered/focused ticket link; retain minimum 24px target and a pointer bridge across the gap. Clamp within source edges and flip below pinned chrome when needed. Main comparison points/opens right; reference comparison points/opens left while retaining the reference and main Back history. Inline/context-menu icons and behavior agree; normal link navigation is unchanged. See shared toolbar spec for contrast, pointer/focus, flow and clipping rules.
+
+## Current r19 document navigation
+
+The toolbar includes an icon-only ListTree/Contents control before Copy path on each side, without a visible Contents label or an extra row. Its source-scoped On this page popup/search/hierarchy/Top replaces any earlier floating ToC depiction. Selection scrolls only its own document and closes; Escape restores the trigger without hiding reference/reader. Current contract: [reader document outline](reader-document-outline.spec.md); live production styleguide cases govern current controls. Prior contained-main-only ToC annotations are superseded.

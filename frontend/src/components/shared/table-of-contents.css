@@ -1,0 +1,27 @@
+@layer components {
+  .table-of-contents { position: fixed; inset-block-end: calc(var(--sz-control) * 2 + var(--gap-md)); inset-inline-end: var(--gap-md); z-index: 40; }
+  .table-of-contents__trigger { @apply px-3 py-2 text-sm border border-border rounded-lg bg-card/95 backdrop-blur-sm shadow-lg transition-colors flex items-center gap-2; }
+  .table-of-contents__arrow[data-expanded='true'] { transform: rotate(90deg); }
+  @media (prefers-reduced-motion: no-preference) { .table-of-contents__arrow { transition: transform 150ms ease-out; } }
+  .table-of-contents__panel { @apply absolute bottom-full right-0 mb-1 w-80 border border-border rounded-lg bg-card/70 backdrop-blur-sm shadow-lg z-40 transition-colors; max-block-size: 65dvh; overflow-y: auto; }
+  .table-of-contents__body { @apply px-4 py-3; }
+  .table-of-contents__title { @apply text-sm font-medium mb-2; }
+  .table-of-contents__nav { @apply space-y-1; }
+  .table-of-contents__item { @apply block w-full text-left text-sm transition-colors; color: oklch(var(--foreground) / 80%); }
+  .table-of-contents__item--top, .table-of-contents__item[data-depth='0'] { font-weight: 700; }
+  .table-of-contents__item[data-visible='true'] { color: oklch(var(--primary)); }
+  .table-of-contents__item[data-depth='2'] { padding-inline-start: var(--gap-md); }
+  .table-of-contents__item[data-depth='3'] { padding-inline-start: calc(var(--gap-md) * 2); }
+  .table-of-contents__item[data-depth='4'] { padding-inline-start: calc(var(--gap-md) * 3); }
+  .table-of-contents__item[data-depth='5'] { padding-inline-start: calc(var(--gap-md) * 4); }
+  @media (hover: hover) and (pointer: fine) {
+    .table-of-contents__trigger:hover { @apply bg-muted/50; }
+    .table-of-contents__panel:hover { @apply bg-card/90; }
+    .table-of-contents__item:hover { color: oklch(var(--foreground)); }
+  }
+  .table-of-contents__trigger:active, .table-of-contents__item:active { background: var(--state-press-bg); }
+  .table-of-contents__trigger:focus-visible, .table-of-contents__item:focus-visible { outline: 2px solid oklch(var(--ring)); outline-offset: -2px; }
+  .table-of-contents--contained { position: absolute; inset: var(--gap-sm); display: flex; align-items: flex-end; justify-content: flex-end; pointer-events: none; }
+  .table-of-contents--contained > * { pointer-events: auto; }
+  .table-of-contents--contained .table-of-contents__panel { inset-block-end: calc(var(--sz-control) + var(--gap-xs)); margin-block-end: 0; max-inline-size: 100%; max-block-size: calc(100% - var(--sz-control) - var(--gap-xs)); }
+}

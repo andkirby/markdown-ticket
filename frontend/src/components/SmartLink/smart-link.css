@@ -8,6 +8,65 @@
  */
 
 @layer components {
+  .reader-reference {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    max-inline-size: 100%;
+    vertical-align: baseline;
+  }
+  .reader-reference__beside {
+    position: absolute;
+    inset-inline-start: var(--reference-action-x, 0px);
+    inset-block-start: var(--reference-action-y, calc(0px - var(--sz-control) - var(--gap-xs)));
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--gap-xs);
+    min-block-size: var(--sz-control);
+    max-inline-size: var(--reference-action-max-width, calc(100vw - var(--gap-md)));
+    padding: var(--gap-xs) var(--gap-sm);
+    border: 0;
+    border-radius: var(--radius-input);
+    background: oklch(var(--primary));
+    color: oklch(var(--primary-foreground));
+    font-size: var(--fs-ui-sm);
+    font-weight: 600;
+    line-height: var(--sz-icon);
+    white-space: nowrap;
+    cursor: pointer;
+    z-index: 1;
+    @apply shadow-md;
+  }
+  /* Bridge the gap so the action remains hovered while leaving its link. */
+  .reader-reference__beside::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    inset-block-start: 100%;
+    block-size: var(--gap-xs);
+  }
+  .reader-reference[data-action-side='bottom'] .reader-reference__beside::after {
+    inset-block-start: auto;
+    inset-block-end: 100%;
+  }
+  .reader-reference__beside-label { min-inline-size: 0; overflow: clip; text-overflow: ellipsis; }
+  .reader-reference__beside svg { inline-size: var(--sz-icon); block-size: var(--sz-icon); flex: none; }
+  @media (hover: hover) and (pointer: fine) {
+    .reader-reference__beside { opacity: 0; pointer-events: none; }
+    .reader-reference:hover .reader-reference__beside,
+    .reader-reference:focus-within .reader-reference__beside { opacity: 1; pointer-events: auto; }
+    .reader-reference__beside:hover { background: color-mix(in oklch, oklch(var(--primary)), oklch(var(--foreground)) 10%); }
+  }
+  .reader-reference__beside:active { background: color-mix(in oklch, oklch(var(--primary)), oklch(var(--foreground)) 20%); }
+  .reader-reference__beside:focus-visible {
+    outline: 2px solid oklch(var(--ring));
+    outline-offset: 2px;
+  }
+
+  .smart-link--with-icon { @apply inline-flex items-center gap-1; }
+  .smart-link--text-only { display: inline; }
+
   .smart-link {
     @apply transition-colors;
   }

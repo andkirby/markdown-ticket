@@ -1,6 +1,6 @@
 # Ticket Viewer — Interactions
 
-Canonical main-reader navigation, details preference, fullscreen and promotion contract for MDT-248 UAT r12. **Approved target; implementation pending.**
+Canonical implemented main-reader navigation, details preference, fullscreen and promotion contract through MDT-248 UAT r19. Closure evidence: [MDT-248 UAT](../../CRs/MDT-248/uat.md).
 
 Related: [composition](ticket-viewer.spec.md), [mockups](ticket-viewer.mockups.md), [reference lifecycle](ticket-side-doc.interactions.md), [UAT brief](../../CRs/MDT-248/uat.md).
 
@@ -36,7 +36,10 @@ Repository documents have no ticket picker. Open in Documents remains the explic
 | Event | Result |
 | --- | --- |
 | Fresh profile / invalid or unavailable persistence | Collapsed default; toggling still works in memory |
-| Hover/focus metadata control | Neutral highlight and Show/Hide ticket details tooltip only |
+| Resting metadata control | Ghost styling: transparent with no visible border; expanded uses accent foreground/up-chevron, without a persistent tinted fill |
+| Hover metadata control | Neutral highlight and Show/Hide ticket details tooltip only |
+| Keyboard focus metadata control | Visible focus ring and Show/Hide ticket details tooltip; no badge dropdown |
+| Press metadata control | Neutral press feedback in either disclosure state |
 | Click / Enter / Space | Toggle badge flow immediately below title; update global browser/device preference |
 | Ticket/project navigation or viewer reopen | Apply the same remembered disclosure state |
 | Ticket document promotion | Recompute metadata for new owner; keep disclosure state |
@@ -50,10 +53,11 @@ Keyboard labels and aria-expanded/aria-controls expose state without requiring h
 | Situation | Action | Result |
 | --- | --- | --- |
 | Reference visible, main visible | Close left pane | Promote reference to single main |
-| Narrow reference overlay | Use as main | Same promotion without reaching the covered main toolbar |
+| Compact Reference selected | Use reference as main | Same promotion without switching to Main |
+| Compact comparison | Main / Reference | Switch visible document; preserve both sessions/history/scroll |
 | Single main | Close viewer | Close entire reader; no pane-close control is shown |
 | Reference open | Close right pane | Discard active project's reference only; main remains |
-| Reference open | Escape / Return to main | Hide reference with reveal pill; main remains |
+| Reference open | Escape | Hide reference with reveal pill; main remains |
 
 Promotion is atomic: source project/file/owner, content selection, title, priority, badges, graph availability and scroll move together. Same-ticket promotion keeps the ticket header. Another-ticket promotion uses that ticket's header. A repository document uses document title/path/copy/hand-off and no ticket-only chrome.
 Append the promoted location to main history after capturing previous main context. Main Back restores that earlier reading location; it does not automatically recreate the consumed reference/split.
@@ -72,7 +76,7 @@ Fullscreen state is local to the reader session; device persistence is required 
 - Tree arrow keys expand/move within the picker; Enter selects the focused destination; separately focusable Open beside exposes its complete destination name.
 - Back/Forward controls are ordinary named buttons. Disabled bounds remain understandable and tooltip-accessible.
 - Escape consumes exactly one active layer: picker/history menu, Trace shell, visible reference hide, reader close.
-- In narrow reference overlay the covered main/global close tucks; only reference Close is exposed on that pane surface. Return to main and Use as main remain distinct.
+- In compact comparison the shared header and global Close stay visible. Main / Reference changes only the visible pane; Escape hides the reference session, reference Close discards it, and Use reference as main promotes it. These are separate actions.
 - Reuse existing modal portal exemptions so dismissing a picker/menu cannot close the viewer behind it.
 - Closing global viewer returns focus to its originating control when available; navigation/promotion focuses the committed destination toolbar.
 
@@ -82,3 +86,11 @@ Async results must match the active source/location generation. Old project data
 A failed navigation retains a previously loaded document with its own title/source; identify the failed target separately in the error. With no prior document show the existing path-naming empty error. Known-missing targets remain inert.
 Deleted main subdocs fall back to Main; a missing reference remains a recoverable session error, never silently resolves against another project.
 These behaviors are planned acceptance targets; the UAT brief records current evidence and locked route/storage decisions.
+
+UAT r14 toolbar refinement: [shared toolbar standard](reader-pane-toolbar.spec.md) and the production styleguide case matrix supersede earlier toolbar drawings. File selection stays in its pane; a separate directional action opens it in the opposite pane. Both sides expose copy with ghost hover/focus states. Source path sits beneath the filename; only another ticket adds an owner key. Repository sources alone expose Documents hand-off.
+
+UAT r15: inline Open {ticket} beside is an out-of-flow, line-sized ghost chip with a 24px hit target. Main comparison points/opens right; reference comparison points/opens left while retaining the reference and main Back history. Inline/context-menu icons and behavior agree; normal link navigation is unchanged. See shared toolbar spec for flow and line-end rules.
+
+## Current r19 document navigation
+
+The toolbar includes an icon-only ListTree/Contents control before Copy path on each side, without a visible Contents label or an extra row. Its source-scoped On this page popup/search/hierarchy/Top replaces any earlier floating ToC depiction. Selection scrolls only its own document and closes; Escape restores the trigger without hiding reference/reader. Current contract: [reader document outline](reader-document-outline.spec.md); live production styleguide cases govern current controls. Prior contained-main-only ToC annotations are superseded.

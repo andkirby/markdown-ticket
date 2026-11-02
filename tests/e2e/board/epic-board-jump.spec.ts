@@ -137,6 +137,10 @@ test.describe('Epic board jump (MDT-246)', () => {
       .locator(boardSelectors.ticketByCode(scenario.child)).click()
     await expect(page.locator(ticketSelectors.detailPanel)).toBeVisible()
 
+    // UAT r12: the badge row (and the epic chip with it) sits behind the
+    // details disclosure — expand it
+    await page.locator('[data-testid="reader-details-toggle"]').click()
+
     // Split chip in the viewer header: two zones; Zap stays passive.
     const action = page.locator(ticketSelectors.detailPanel).locator(ticketSelectors.epicBadgeAction)
     await expect(action).toBeVisible()

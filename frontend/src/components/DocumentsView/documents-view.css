@@ -314,6 +314,21 @@
   }
 }
 
+  /* Toolbar consumers stay visible and use the shared ghost-control states. */
+  .copy-path-btn.copy-path-btn--toolbar {
+    opacity: 1;
+    inline-size: var(--sz-control);
+    block-size: var(--sz-control);
+    border-radius: var(--radius-input);
+    flex: none;
+  }
+  .copy-path-btn--toolbar .copy-path-btn__icon { inline-size: var(--sz-icon); block-size: var(--sz-icon); }
+  @media (hover: hover) and (pointer: fine) {
+    .copy-path-btn--toolbar:hover { background: var(--state-hover-bg); }
+  }
+  .copy-path-btn.copy-path-btn--toolbar:active { transform: none; background: var(--state-press-bg); }
+  .copy-path-btn--toolbar:focus-visible { box-shadow: none; outline: 2px solid oklch(var(--ring)); outline-offset: -2px; }
+
   /* Show on row hover — parent row must have .group */
   .copy-path-btn:focus-visible,
   .copy-path-btn[data-copied] {

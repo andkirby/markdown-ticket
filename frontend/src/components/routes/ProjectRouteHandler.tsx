@@ -144,6 +144,8 @@ export function ProjectRouteHandler() {
   // is computed after the useViewModeRouting call — it reads the hook's
   // boardLayoutMode — preserving the pinned effect order, INV-6.)
   const viewMode = deriveViewMode(location.pathname, searchParams.get('view'))
+  // MDT-248 UAT r12: dedicated repository-reader route (?doc= document mode).
+  const readerDoc = location.pathname.endsWith('/read') ? searchParams.get('doc') : null
   const onEpicsRoute = location.pathname.includes('/epics')
   // MDT-246: the focused-epic token is parsed here, on the /epics route only,
   // and threaded down as a prop — board components never read the URL. Unknown
@@ -441,6 +443,7 @@ export function ProjectRouteHandler() {
       <ProjectOverlays
         selectedTicket={selectedTicket}
         ticketError={ticketError}
+        readerDoc={readerDoc}
         onTicketClose={handleTicketClose}
         projectConfig={projectConfig}
         canManageProjects={canManageProjects}

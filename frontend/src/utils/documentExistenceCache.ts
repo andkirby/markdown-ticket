@@ -11,7 +11,12 @@
 
 import { authFetch } from '../auth/authFetch'
 
-interface DocumentTreeNode {
+export interface DocumentFileTimestamps {
+  dateCreated?: Date | string | null
+  lastModified?: Date | string | null
+}
+
+interface DocumentTreeNode extends DocumentFileTimestamps {
   name?: string
   path?: string
   type?: 'file' | 'folder'
@@ -19,6 +24,7 @@ interface DocumentTreeNode {
 }
 
 export interface DocumentIndex {
+  timestampsFor: (filePath: string) => DocumentFileTimestamps | undefined
   has: (filePath: string) => boolean
   /** True when the index contains any path under the given directory prefix. */
   coversPrefix: (dirPrefix: string) => boolean
@@ -30,7 +36,7 @@ export interface DocumentIndex {
   findByBasename: (basename: string) => string[]
 }
 
-function makeIndex(filePaths: Set<string>, allPaths: Set<string>): DocumentIndex {
+function makeIndex(filePaths: Set<string>, allPaths: Set<string>, timestamps = new Map<string, DocumentFileTimestamps>()): DocumentIndex {
   const byBasename = new Map<string, string[]>()
   for (const p of filePaths) {
     const name = p.slice(p.lastIndexOf('/') + 1)
@@ -44,6 +50,7 @@ function makeIndex(filePaths: Set<string>, allPaths: Set<string>): DocumentIndex
   }
   return {
     has: path => filePaths.has(path),
+    timestampsFor: path => timestamps.get(path),
     coversPrefix: (prefix) => {
       for (const p of allPaths) {
         if (p.startsWith(prefix)) {
@@ -75,16 +82,17 @@ function makeEntry(): ProjectEntry {
   return { index: null, subscribers: new Set(), loading: false, settled: false, loadedAt: 0 }
 }
 
-function flattenPaths(nodes: DocumentTreeNode[], files: Set<string>, all: Set<string>): void {
+function flattenPaths(nodes: DocumentTreeNode[], files: Set<string>, all: Set<string>, timestamps: Map<string, DocumentFileTimestamps>): void {
   for (const node of nodes) {
     if (node.path) {
       all.add(node.path)
       if (node.type === 'file') {
         files.add(node.path)
+        timestamps.set(node.path, { dateCreated: node.dateCreated, lastModified: node.lastModified })
       }
     }
     if (node.children) {
-      flattenPaths(node.children, files, all)
+      flattenPaths(node.children, files, all, timestamps)
     }
   }
 }
@@ -128,8 +136,9 @@ export function ensureDocumentIndex(projectId: string): void {
       const data = (await response.json()) as DocumentTreeNode[]
       const files = new Set<string>()
       const all = new Set<string>()
-      flattenPaths(Array.isArray(data) ? data : [], files, all)
-      current.index = makeIndex(files, all)
+      const timestamps = new Map<string, DocumentFileTimestamps>()
+      flattenPaths(Array.isArray(data) ? data : [], files, all, timestamps)
+      current.index = makeIndex(files, all, timestamps)
       notify(current)
     })
     .catch((error) => {
@@ -166,12 +175,12 @@ export function subscribeDocumentIndex(projectId: string, cb: () => void): () =>
 // ── Test-only helpers ────────────────────────────────────────────────────
 
 /** Test hook: seed an index without network. */
-export function __testSeed(projectId: string, paths: string[]): void {
+export function __testSeed(projectId: string, paths: string[], timestamps: Record<string, DocumentFileTimestamps> = {}): void {
   const files = new Set(paths)
   const all = new Set(paths)
   const entry = projects.get(projectId) ?? makeEntry()
   projects.set(projectId, entry)
-  entry.index = makeIndex(files, all)
+  entry.index = makeIndex(files, all, new Map(Object.entries(timestamps)))
   entry.loading = false
   entry.settled = true
   entry.loadedAt = Date.now()

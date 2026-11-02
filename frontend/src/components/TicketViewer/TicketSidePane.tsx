@@ -1,18 +1,25 @@
+import type { SubDocument } from '@mdt/shared/models/SubDocument'
+import type { PaneDoc } from './sidePaneDocs'
 import parse from 'html-react-parser'
 import Prism from 'prismjs'
 import * as React from 'react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { authFetch } from '@/auth/authFetch'
+import { DocumentMetadata } from '@/components/shared/DocumentMetadata'
 import { getMarkdownDensity, getMarkdownDensityClass, MARKDOWN_DENSITY_CHANGE_EVENT } from '@/config/settingsPreferences'
 import { useToast } from '@/hooks/useToast'
-import { extractDocumentFrontmatter } from '@/utils/documentFrontmatter'
-import CopyPathButton from '../DocumentsView/CopyPathButton'
+import { dataLayer } from '@/services/dataLayer'
+import { useDocumentFileTimestamps } from '../../hooks/useDocumentFileTimestamps'
 import HtmlSandboxViewer from '../DocumentsView/HtmlSandboxViewer'
 import MarkdownContent from '../MarkdownContent'
+import { useDocumentDelivery } from '../SmartLink/documentDelivery'
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '../ui/context-menu'
-import { ModalCloseButton } from '../ui/Modal'
-import { humanizePaneTitle } from './sidePaneDocs'
+import { ReaderDocumentOutline } from './ReaderDocumentOutline'
+import { ReaderPaneToolbar } from './ReaderPaneToolbar'
+import { fetchReferenceDocument, humanizePaneTitle, parseDocument } from './sidePaneDocs'
 import { clampTicketColumnWidth } from './splitLayout'
+import TicketDocumentPicker from './TicketDocumentPicker'
+import { flattenPickerRows } from './ticketDocumentPickerRows'
+import { projectRelativeTicketFile, ticketDocumentLabel, ticketOwnerFromPath } from './ticketReferencePaths'
 import 'prismjs/components/prism-yaml'
 
 /**
@@ -32,17 +39,12 @@ import 'prismjs/components/prism-yaml'
  * @testid ticket-side-pane-divider — draggable column divider (split only)
  */
 
-interface PaneDoc {
-  path: string
-  title: string
-  /** Raw leading YAML frontmatter, shown collapsed like the documents viewer */
-  frontmatter: string | null
-  body: string
-  isHtml: boolean
-}
-
 interface TicketSidePaneProps {
   projectId: string
+  /** Configured tickets path (project-relative) — derives a document's owner */
+  ticketsPath?: string
+  mainDocumentPath?: string | null
+  mainTicketKey?: string
   /** Session history from useSidePane */
   hist: string[]
   hi: number
@@ -52,52 +54,21 @@ interface TicketSidePaneProps {
   titles: Record<string, string>
   /** Injectable for tests; defaults to the documents content endpoint */
   fetchContent?: (filePath: string) => Promise<string>
+  onActivate?: () => void
   onBack: () => void
   onForward: () => void
   /** Jump to a history index (right-click menu); the stack is kept intact */
   onJump: (index: number) => void
-  onHide: () => void
   onDiscard: () => void
   onOpenInDocuments: (filePath: string) => void
   /** Scroll capture at navigation boundaries (pane scroll offset) */
   onScrollChange: (top: number) => void
   /** Title recording into the session (pill + menu rows without refetch) */
   onTitleKnown?: (path: string, title: string) => void
-}
-
-function isHtmlPath(path: string): boolean {
-  return /\.html?$/i.test(path)
-}
-
-/**
- * First `# ` heading becomes the pane title and is stripped from the body
- *  (mirrors how the ticket viewer strips its own H1). Leading YAML
- *  frontmatter is split off and shown as a collapsed disclosure, matching
- *  the documents viewer — inline it would render as a setext heading.
- */
-function parseDocument(path: string, markdown: string): PaneDoc {
-  const isHtml = isHtmlPath(path)
-  const { frontmatter, body: source } = isHtml
-    ? { frontmatter: null, body: markdown }
-    : extractDocumentFrontmatter(markdown)
-  const lines = source.split('\n')
-  const h1Index = lines.findIndex(line => /^#[ \t]/.test(line))
-  if (h1Index >= 0) {
-    const title = lines[h1Index].slice(1).trim()
-    const body = lines.filter((_, index) => index !== h1Index).join('\n').replace(/^\n+/, '')
-    return { path, title, frontmatter, body, isHtml }
-  }
-  return { path, title: humanizePaneTitle(path), frontmatter, body: source, isHtml }
-}
-
-async function defaultFetchContent(projectId: string, filePath: string): Promise<string> {
-  const response = await authFetch(
-    `/api/documents/content?projectId=${encodeURIComponent(projectId)}&filePath=${encodeURIComponent(filePath)}`,
-  )
-  if (!response.ok) {
-    throw new Error(`Failed to load ${filePath}`)
-  }
-  return response.text()
+  /** Per-scroll-event live position recording (ref write, no re-render) */
+  onLiveScroll?: (path: string, top: number) => void
+  /** Live scroll map — restore reads the latest positions (C2) */
+  getScrolls?: () => Record<string, number>
 }
 
 interface HistoryNavButtonProps {
@@ -134,7 +105,7 @@ const HistoryNavButton: React.FC<HistoryNavButtonProps> = ({
   const button = (
     <button
       type="button"
-      className="ticket-side-pane__btn"
+      className="reader-pane-toolbar__button"
       data-testid={testid}
       aria-label={past ? 'Back' : 'Forward'}
       title={indices.length > 0 ? `${past ? 'Back' : 'Forward'} — right-click for history` : past ? 'Back' : 'Forward'}
@@ -177,40 +148,122 @@ const HistoryNavButton: React.FC<HistoryNavButtonProps> = ({
 
 export const TicketSidePane: React.FC<TicketSidePaneProps> = ({
   projectId,
+  ticketsPath,
+  mainDocumentPath,
+  mainTicketKey,
   hist,
   hi,
   visible,
   scrolls,
   titles,
   fetchContent,
+  onActivate,
   onBack,
   onForward,
   onJump,
-  onHide,
   onDiscard,
   onOpenInDocuments,
   onScrollChange,
   onTitleKnown,
+  onLiveScroll,
+  getScrolls,
 }) => {
   const [doc, setDoc] = useState<PaneDoc | null>(null)
   const [loading, setLoading] = useState(false)
   const [errorPath, setErrorPath] = useState<string | null>(null)
   const [markdownDensity, setMarkdownDensity] = useState(getMarkdownDensity)
-  const cacheRef = useRef(new Map<string, PaneDoc>())
+  // Reference picker (TASK-12a): scoped to the CURRENT document's owning
+  // ticket — never the main ticket. Repository documents have no owner and
+  // get no picker chevron (their world is reached via hand-off).
+  const [ownerTicket, setOwnerTicket] = useState<{ code: string, filePath?: string, subdocuments?: SubDocument[] } | null>(null)
+  // Picker selection rides the SAME delivery seam as document links (one
+  // open-document authority; pushes reference history exactly like a click).
+  const delivery = useDocumentDelivery()
+  const onOpenDoc = delivery?.openDocument
+  // C8 (UAT r12): cached content is keyed by owning project first — the same
+  // relative path in two projects is two documents, never shared content.
+  const cacheRef = useRef(new Map<string, Map<string, PaneDoc>>())
+  const projectCache = useCallback((projectId: string) => {
+    let perProject = cacheRef.current.get(projectId)
+    if (!perProject) {
+      perProject = new Map()
+      cacheRef.current.set(projectId, perProject)
+    }
+    return perProject
+  }, [])
   const docRef = useRef<PaneDoc | null>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   const headerRef = useRef<HTMLDivElement>(null)
+  const getOutlineScroll = useCallback(() => scrollRef.current, [])
   const notify = useToast()
   const currentPath = hist[hi] ?? null
+  const visibleIsTicket = Boolean(doc?.path && ticketsPath && ticketOwnerFromPath(doc.path, ticketsPath))
+  const repositoryDates = useDocumentFileTimestamps(projectId, doc && !visibleIsTicket ? doc.path : null)
 
   const applyDoc = useCallback((next: PaneDoc | null) => {
     docRef.current = next
     setDoc(next)
   }, [])
 
+  const refOwner = useMemo(() => {
+    const ticketCode = ticketsPath && currentPath ? ticketOwnerFromPath(currentPath, ticketsPath) : null
+    return ticketCode ? { ticketCode } : null
+  }, [ticketsPath, currentPath])
+
+  const ownerRequestRef = useRef(0)
+  useEffect(() => {
+    ownerRequestRef.current += 1
+    setOwnerTicket(null)
+    return () => {
+      ownerRequestRef.current += 1
+    }
+  }, [projectId, refOwner?.ticketCode])
+
+  const refRows = useMemo(() => flattenPickerRows(ownerTicket?.code === refOwner?.ticketCode ? ownerTicket?.subdocuments ?? [] : []), [ownerTicket, refOwner?.ticketCode])
+  const refSelectedPath = useMemo(() => {
+    if (!ticketsPath) {
+      return null
+    }
+    if (ownerTicket?.filePath && projectRelativeTicketFile(ownerTicket.filePath, ticketsPath) === currentPath) {
+      return 'main'
+    }
+    return refRows.find(row => row.filePath && `${ticketsPath}/${row.filePath}` === currentPath)?.path ?? null
+  }, [ticketsPath, ownerTicket, currentPath, refRows])
+
+  const handleRefPickerOpen = useCallback(() => {
+    if (!refOwner || ownerTicket?.code === refOwner.ticketCode) {
+      return
+    }
+    const version = ++ownerRequestRef.current
+    dataLayer.fetchTicket(projectId, refOwner.ticketCode)
+      .then((ticket) => {
+        if (version !== ownerRequestRef.current)
+          return
+        setOwnerTicket(ticket ? { code: ticket.code, filePath: ticket.filePath, subdocuments: ticket.subdocuments } : null)
+      })
+      .catch(() => {
+        if (version === ownerRequestRef.current)
+          setOwnerTicket(null)
+      })
+  }, [refOwner, ownerTicket, projectId])
+
+  const handleRefPick = useCallback((row: { path: string, filePath?: string }) => {
+    if (!ticketsPath || !refOwner) {
+      return
+    }
+    const target = row.path === 'main' && ownerTicket?.filePath
+      ? projectRelativeTicketFile(ownerTicket.filePath, ticketsPath)
+      : row.filePath
+        ? `${ticketsPath}/${row.filePath}`
+        : null
+    if (target && onOpenDoc) {
+      onOpenDoc(target)
+    }
+  }, [ticketsPath, refOwner, ownerTicket, onOpenDoc])
+
   const fetcher = useMemo(
-    () => fetchContent ?? ((filePath: string) => defaultFetchContent(projectId, filePath)),
-    [fetchContent, projectId],
+    () => fetchContent ?? ((filePath: string) => fetchReferenceDocument(projectId, filePath, ticketsPath)),
+    [fetchContent, projectId, ticketsPath],
   )
 
   useEffect(() => {
@@ -222,7 +275,8 @@ export const TicketSidePane: React.FC<TicketSidePaneProps> = ({
   useEffect(() => {
     if (!currentPath)
       return
-    const cached = cacheRef.current.get(currentPath)
+    const cache = projectCache(projectId)
+    const cached = cache.get(currentPath)
     if (cached) {
       applyDoc(cached)
       setErrorPath(null)
@@ -232,11 +286,13 @@ export const TicketSidePane: React.FC<TicketSidePaneProps> = ({
     let cancelled = false
     setLoading(true)
     fetcher(currentPath)
-      .then((markdown) => {
+      .then((result) => {
         if (cancelled)
           return
-        const parsed = parseDocument(currentPath, markdown)
-        cacheRef.current.set(currentPath, parsed)
+        const parsed = typeof result === 'string' ? parseDocument(currentPath, result) : result
+        // A late response may only ever populate its OWN project's cache;
+        // it can never render into or pollute another project's context.
+        projectCache(projectId).set(currentPath, parsed)
         applyDoc(parsed)
         setErrorPath(null)
         onTitleKnown?.(currentPath, parsed.title)
@@ -258,19 +314,30 @@ export const TicketSidePane: React.FC<TicketSidePaneProps> = ({
     return () => {
       cancelled = true
     }
-  }, [currentPath, fetcher, applyDoc, notify, onTitleKnown])
+  }, [currentPath, projectId, fetcher, applyDoc, notify, onTitleKnown, projectCache])
 
-  // Restore the per-entry scroll offset once the entry's content has painted
+  // Restore the per-entry scroll offset once the entry's content has painted.
+  // Reads the LIVE scroll map — a background refresh re-render must never
+  // snap the reader back to a stale position (C2).
   useEffect(() => {
     if (!visible || !currentPath)
       return
     const raf = requestAnimationFrame(() => {
       const el = scrollRef.current
       if (el)
-        el.scrollTop = scrolls[currentPath] ?? 0
+        el.scrollTop = getScrolls?.()[currentPath] ?? scrolls[currentPath] ?? 0
     })
     return () => cancelAnimationFrame(raf)
-  }, [visible, currentPath, doc, scrolls])
+  }, [visible, currentPath, doc, scrolls, getScrolls])
+
+  // Live position tracking: per-event ref writes (no re-render), so the
+  // restore above and the persistence always see the latest position.
+  const handleLiveScroll = useCallback(() => {
+    const el = scrollRef.current
+    if (el && currentPath) {
+      onLiveScroll?.(currentPath, el.scrollTop)
+    }
+  }, [currentPath, onLiveScroll])
 
   // Focus lands in the pane when it opens (interactions.md keyboard contract)
   useEffect(() => {
@@ -293,7 +360,7 @@ export const TicketSidePane: React.FC<TicketSidePaneProps> = ({
     onJump(index)
   }
 
-  const title = doc?.title ?? humanizePaneTitle(currentPath)
+  const title = refOwner && ticketsPath ? ticketDocumentLabel(currentPath, ticketsPath) : doc?.title ?? humanizePaneTitle(currentPath)
 
   return (
     <aside
@@ -301,73 +368,76 @@ export const TicketSidePane: React.FC<TicketSidePaneProps> = ({
       role="complementary"
       aria-label={`Document preview — ${title}`}
       data-testid="ticket-side-pane"
+      onPointerDownCapture={onActivate}
+      onFocusCapture={onActivate}
     >
-      <div className="ticket-side-pane__header" ref={headerRef} tabIndex={-1}>
-        <button
-          type="button"
-          className="ticket-side-pane__back-to-ticket"
-          data-testid="ticket-side-pane-back-to-ticket"
-          aria-label="Back to ticket"
-          onClick={withCapture(onHide)}
-        >
-          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M15 18l-6-6 6-6" />
-          </svg>
-          Ticket
-        </button>
-        <span className="modal__headline ticket-side-pane__title" data-testid="ticket-side-pane-title">{title}</span>
-        <div className="ticket-side-pane__path-wrap">
-          <span className="ticket-side-pane__path" data-testid="ticket-side-pane-path" title={currentPath}>{currentPath}</span>
-          <CopyPathButton path={currentPath} />
-        </div>
-        <div className="ticket-side-pane__actions">
-          <button
-            type="button"
-            className="ticket-side-pane__btn"
-            data-testid="ticket-side-pane-open-documents"
-            aria-label="Open in Documents view"
-            title="Open in Documents view"
-            onClick={() => onOpenInDocuments(currentPath)}
-          >
-            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M7 17L17 7M9 7h8v8" />
-            </svg>
-          </button>
-          <ModalCloseButton
-            data-testid="ticket-side-pane-close"
-            aria-label="Close reading session"
-            title="Close — discards this reading session"
-            onClose={withCapture(onDiscard)}
+      <ReaderPaneToolbar
+        pane="reference"
+        contentsControl={(
+          <ReaderDocumentOutline
+            key={`${projectId}:${doc?.path}`}
+            pane="reference"
+            documentLabel={title}
+            sourceKey={`${projectId}:${doc?.path}`}
+            scrollContainer={getOutlineScroll}
+            enabled={Boolean(doc && !doc.isHtml)}
           />
-        </div>
-      </div>
+        )}
+        toolbarRef={headerRef}
+        testId="ticket-side-pane-header"
+        sourcePath={currentPath}
+        pathTestId="ticket-side-pane-path"
+        ownerKey={refOwner?.ticketCode !== mainTicketKey ? refOwner?.ticketCode : undefined}
+        ownerTitle={doc?.title}
+        onOpenInDocuments={!refOwner ? () => onOpenInDocuments(currentPath) : undefined}
+        handoffTestId="ticket-side-pane-open-documents"
+        onClose={withCapture(onDiscard)}
+        closeTestId="ticket-side-pane-close"
+        closeLabel="Close right pane"
+        navigation={(
+          <>
+            <div className="ticket-side-pane__nav" role="group" aria-label="Reading history" data-testid="ticket-side-pane-nav">
+              <HistoryNavButton direction="back" hist={hist} hi={hi} titles={titles} disabled={hi <= 0} onClick={withCapture(onBack)} onJumpEntry={jumpWithCapture} />
+              <HistoryNavButton direction="forward" hist={hist} hi={hi} titles={titles} disabled={hi >= hist.length - 1} onClick={withCapture(onForward)} onJumpEntry={jumpWithCapture} />
+            </div>
+          </>
+        )}
+        documentControl={refOwner
+          ? (
+              <TicketDocumentPicker
+                label={title}
+                labelTestId="ticket-side-pane-title"
+                rows={refRows}
+                selectedPath={refSelectedPath}
+                currentTagPath={refSelectedPath}
+                otherTagPath={ticketsPath && mainDocumentPath
+                  ? ownerTicket?.filePath && projectRelativeTicketFile(ownerTicket.filePath, ticketsPath) === mainDocumentPath
+                    ? 'main'
+                    : refRows.find(row => row.filePath && projectRelativeTicketFile(row.filePath, ticketsPath) === mainDocumentPath)?.path
+                  : null}
+                pane="reference"
+                onSelect={handleRefPick}
+                onOpenOpposite={(row) => {
+                  if (!ticketsPath)
+                    return
+                  const file = row.path === 'main' ? ownerTicket?.filePath : row.filePath
+                  const target = file && projectRelativeTicketFile(file, ticketsPath)
+                  if (target)
+                    delivery?.openMainDocument?.(target)
+                }}
+                onOpen={handleRefPickerOpen}
+                testIdPrefix="ref-doc"
+              />
+            )
+          : <span className="reader-pane-toolbar__label" data-testid="ticket-side-pane-title" title={title}>{title}</span>}
+      />
       <div className="ticket-side-pane__body">
         <div
-          className="ticket-side-pane__nav"
-          role="group"
-          aria-label="Reading history"
-          data-testid="ticket-side-pane-nav"
+          className="ticket-side-pane__scroll"
+          ref={scrollRef}
+          data-testid="ticket-side-pane-scroll"
+          onScroll={handleLiveScroll}
         >
-          <HistoryNavButton
-            direction="back"
-            hist={hist}
-            hi={hi}
-            titles={titles}
-            disabled={hi <= 0}
-            onClick={withCapture(onBack)}
-            onJumpEntry={jumpWithCapture}
-          />
-          <HistoryNavButton
-            direction="forward"
-            hist={hist}
-            hi={hi}
-            titles={titles}
-            disabled={hi >= hist.length - 1}
-            onClick={withCapture(onForward)}
-            onJumpEntry={jumpWithCapture}
-          />
-        </div>
-        <div className="ticket-side-pane__scroll" ref={scrollRef} data-testid="ticket-side-pane-scroll">
           {loading && !doc && <div className="ticket-side-pane__loading">Loading…</div>}
           {errorPath && !doc && (
             <div className="ticket-side-pane__empty" role="alert">
@@ -378,6 +448,7 @@ export const TicketSidePane: React.FC<TicketSidePaneProps> = ({
               <div className="ticket-side-pane__empty-path" data-testid="ticket-side-pane-error-path">{errorPath}</div>
             </div>
           )}
+          {doc && <DocumentMetadata projectId={projectId} sourcePath={doc.path} createdAt={doc.dateCreated ?? repositoryDates.createdAt} updatedAt={doc.lastModified ?? repositoryDates.updatedAt} />}
           {doc && !doc.isHtml && (
             <>
               {doc.frontmatter && (

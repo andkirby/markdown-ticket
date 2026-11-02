@@ -19,6 +19,8 @@ export interface ProjectOverlaysProps {
   // TicketViewer
   selectedTicket: Ticket | null
   ticketError: string | null
+  /** Decoded ?doc= while the dedicated reader route is active (UAT r12). */
+  readerDoc: string | null
   onTicketClose: () => void
   projectConfig: ProjectConfig | null
   // Add / edit project modals
@@ -64,6 +66,7 @@ export interface ProjectOverlaysProps {
 export function ProjectOverlays({
   selectedTicket,
   ticketError,
+  readerDoc,
   onTicketClose,
   projectConfig,
   canManageProjects,
@@ -98,6 +101,7 @@ export function ProjectOverlays({
       <TicketViewer
         ticket={selectedTicket}
         isOpen={!!selectedTicket || !!ticketError}
+        readerDocPath={readerDoc}
         ticketError={ticketError}
         onClose={onTicketClose}
         ticketsPath={getTicketsPath(projectConfig)}

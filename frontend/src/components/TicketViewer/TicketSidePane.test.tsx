@@ -52,7 +52,7 @@ afterEach(() => {
 
 describe('useSidePane state machine', () => {
   it('opens and reveals on first openDocument', () => {
-    const { result } = renderHook(() => useSidePane())
+    const { result } = renderHook(() => useSidePane('MDT'))
     expect(result.current.paneVisible).toBe(false)
     expect(result.current.hasSession).toBe(false)
     act(() => result.current.openDocument('docs/a.md'))
@@ -62,7 +62,7 @@ describe('useSidePane state machine', () => {
   })
 
   it('pushes new documents and truncates the forward stack (browser-tab model)', () => {
-    const { result } = renderHook(() => useSidePane())
+    const { result } = renderHook(() => useSidePane('MDT'))
     act(() => result.current.openDocument('docs/a.md'))
     act(() => result.current.openDocument('docs/b.md'))
     act(() => result.current.back())
@@ -73,14 +73,14 @@ describe('useSidePane state machine', () => {
   })
 
   it('does not push consecutive duplicate opens', () => {
-    const { result } = renderHook(() => useSidePane())
+    const { result } = renderHook(() => useSidePane('MDT'))
     act(() => result.current.openDocument('docs/a.md'))
     act(() => result.current.openDocument('docs/a.md'))
     expect(result.current.state.hist).toHaveLength(1)
   })
 
   it('captures scroll per entry and exposes restore targets on back/forward', () => {
-    const { result } = renderHook(() => useSidePane())
+    const { result } = renderHook(() => useSidePane('MDT'))
     act(() => result.current.openDocument('docs/a.md'))
     act(() => result.current.openDocument('docs/b.md'))
     act(() => result.current.captureScroll(480))
@@ -92,7 +92,7 @@ describe('useSidePane state machine', () => {
   })
 
   it('reveal from hidden keeps the session and current document (Edge-1)', () => {
-    const { result } = renderHook(() => useSidePane())
+    const { result } = renderHook(() => useSidePane('MDT'))
     act(() => result.current.openDocument('docs/a.md'))
     act(() => result.current.openDocument('docs/b.md'))
     act(() => result.current.hide())
@@ -104,7 +104,7 @@ describe('useSidePane state machine', () => {
   })
 
   it('discard clears the session entirely (Edge-5 unit part)', () => {
-    const { result } = renderHook(() => useSidePane())
+    const { result } = renderHook(() => useSidePane('MDT'))
     act(() => result.current.openDocument('docs/a.md'))
     act(() => result.current.discard())
     expect(result.current.hasSession).toBe(false)
@@ -112,7 +112,7 @@ describe('useSidePane state machine', () => {
   })
 
   it('restore brings a snapshot back hidden with history, scroll and titles (UAT r7)', () => {
-    const { result } = renderHook(() => useSidePane())
+    const { result } = renderHook(() => useSidePane('MDT'))
     act(() => result.current.restore({
       hist: ['docs/a.md', 'docs/b.md'],
       hi: 1,
@@ -128,7 +128,7 @@ describe('useSidePane state machine', () => {
   })
 
   it('recordTitle remembers titles per path without duplicates', () => {
-    const { result } = renderHook(() => useSidePane())
+    const { result } = renderHook(() => useSidePane('MDT'))
     act(() => result.current.openDocument('docs/a.md'))
     act(() => result.current.recordTitle('docs/a.md', 'Guide'))
     act(() => result.current.recordTitle('docs/a.md', 'Guide'))
@@ -136,7 +136,7 @@ describe('useSidePane state machine', () => {
   })
 
   it('jumpTo moves within the stack keeping it intact (history menu)', () => {
-    const { result } = renderHook(() => useSidePane())
+    const { result } = renderHook(() => useSidePane('MDT'))
     act(() => result.current.openDocument('docs/a.md'))
     act(() => result.current.openDocument('docs/b.md'))
     act(() => result.current.openDocument('docs/c.md'))
@@ -168,7 +168,6 @@ describe('TicketSidePane', () => {
         fetchContent={fetch as unknown as (path: string) => Promise<string>}
         onBack={() => {}}
         onForward={() => {}}
-        onHide={() => {}}
         onDiscard={() => {}}
         onOpenInDocuments={() => {}}
         onScrollChange={() => {}}
@@ -208,17 +207,17 @@ describe('TicketSidePane', () => {
     expect(prose?.classList.contains('dark:prose-invert')).toBe(true)
   })
 
-  it('compact header carries path + copy control; history floats over the body (UAT r5)', async () => {
+  it('compact header carries nav, path + copy control (TASK-12a toolbar order)', async () => {
     renderPane()
     await screen.findByTestId('ticket-side-pane-title')
-    const header = document.querySelector('.ticket-side-pane__header') as HTMLElement
+    const header = screen.getByTestId('ticket-side-pane-header') as HTMLElement
     // path and its copy control live in the single header row
     expect(header.contains(screen.getByTestId('ticket-side-pane-path'))).toBe(true)
     expect(header.contains(screen.getByTestId('copy-path-btn'))).toBe(true)
-    // back/forward form a labelled group outside the header, over the body
+    // back/forward joined the header row (floating chip superseded in r12)
     const nav = screen.getByTestId('ticket-side-pane-nav')
     expect(nav.getAttribute('role')).toBe('group')
-    expect(header.contains(nav)).toBe(false)
+    expect(header.contains(nav)).toBe(true)
     expect(nav.contains(screen.getByTestId('ticket-side-pane-back'))).toBe(true)
     expect(nav.contains(screen.getByTestId('ticket-side-pane-forward'))).toBe(true)
   })
@@ -249,7 +248,6 @@ describe('TicketSidePane', () => {
         fetchContent={failing as unknown as (path: string) => Promise<string>}
         onBack={() => {}}
         onForward={() => {}}
-        onHide={() => {}}
         onDiscard={() => {}}
         onOpenInDocuments={() => {}}
         onScrollChange={() => {}}
@@ -269,7 +267,6 @@ describe('TicketSidePane', () => {
         fetchContent={failing as unknown as (path: string) => Promise<string>}
         onBack={() => {}}
         onForward={() => {}}
-        onHide={() => {}}
         onDiscard={() => {}}
         onOpenInDocuments={() => {}}
         onScrollChange={() => {}}
@@ -306,7 +303,6 @@ describe('TicketSidePane', () => {
         fetchContent={failing as unknown as (path: string) => Promise<string>}
         onBack={() => {}}
         onForward={() => {}}
-        onHide={() => {}}
         onDiscard={() => {}}
         onOpenInDocuments={() => {}}
         onScrollChange={() => {}}
@@ -371,7 +367,7 @@ describe('documentDelivery', () => {
 describe('clampTicketColumnWidth', () => {
   it('keeps both columns at or above the 340px minimum', () => {
     expect(clampTicketColumnWidth(100, 1200)).toBe(340)
-    expect(clampTicketColumnWidth(1000, 1200)).toBe(860) // bodyWidth - min
+    expect(clampTicketColumnWidth(1000, 1200)).toBe(851) // bodyWidth - min - divider
   })
 
   it('passes through widths inside the range', () => {
@@ -401,7 +397,7 @@ describe('SplitDivider', () => {
     divider.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, clientX: 500, button: 0, bubbles: true }))
     divider.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 660, bubbles: true }))
     divider.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, bubbles: true }))
-    // 560 + 160 = 720, within [340, 860]
+    // 560 + 160 = 720, within [340, 851]
     expect(onResize).toHaveBeenLastCalledWith(720)
 
     divider.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))

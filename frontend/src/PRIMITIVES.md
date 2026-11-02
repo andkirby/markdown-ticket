@@ -111,3 +111,17 @@ human-owned preserves the annotations a script can't author.
 | `.tab`, `.tab__*`, `.tab--*` | Shared underline-tab object (every tab strip; also consumed by styleguide.html) | `styles/components/tabs.css` |
 | `.checkbox` | Shared checkbox object — custom-drawn 16px, `--radius-xs` corner, primary checked fill (every checkbox input + prose task lists; also consumed by styleguide.html) | `styles/components/checkbox.css` |
 | `.column-merge-checkbox` | Documented deviation — warning accent on merge-mode checkbox | `components/Column/column.css` |
+
+## Reader pane toolbar
+
+`ReaderPaneToolbar` + `.reader-pane-toolbar` own both reader navigation bands: history / document identity over source path / trailing actions. `.reader-pane-toolbar__button` is a 32px ghost action. `CopyPathButton variant="toolbar"` uses the same visible ghost states, and `ModalCloseButton` supplies the canonical close. Both panes use `TicketDocumentPicker`; its per-row directional transfer uses nested hover fill. See [toolbar contract](../../docs/design/surfaces/reader-pane-toolbar.spec.md) and [live cases](styleguide.html#reader-toolbar-cases).
+
+Inline reader references: `ReferenceLink` owns native navigation plus a zero-flow labelled Open beside action for eligible ticket and repository references; `TicketReferenceLink` is its compatibility export. `DocumentDelivery.pane` selects right from main and left from reference, including icon placement. The floating button uses the primary/primary-foreground pair, visible hover/press/focus states and minimum 24px target. `useReferenceChipPlacement` keeps it above the source, clamps pane/viewport edges and flips below pinned chrome; resize/scroll subscriptions retain placement. A pseudo-element bridges the gap for pointer travel. Production styleguide cases exercise contrast, both directions, wrapping and clipped edges.
+
+## Document metadata
+
+`DocumentMetadata` in `components/shared/` owns the in-flow right-aligned timestamp/sync block used by main reader, reference and Documents view. It composes `RelativeTimestamp`, whose Radix and native tooltips identify Updated at / Created at. Pass exact source dates and path; no parent-ticket fallback. `useDocumentFileTimestamps` reads repository metadata from the existing project document index. Unknown dates omit the block. Contract: [document metadata](../../docs/design/surfaces/document-metadata.spec.md).
+
+## Reader pane switching and document outline (MDT-248 r19)
+
+ReaderPaneSwitch is the shared compact Main / Reference control with aria-pressed state and document subtitles; it uses reader-pane-switch.css and the toolbar ghost action for Use reference as main. Runtime switching is based on measured reader-body width (689px floor), not browser breakpoints. ReaderDocumentOutline supplies an icon-only ListTree/Contents action in both pane headers. useDocumentOutline reads source-local rendered heading IDs and live changes; a transient searchable Popover closes on section selection and scrolls only that source. No floating ToC is mounted in the reader. Default Documents ToC keeps its separate owner. Contract: docs/design/surfaces/reader-document-outline.spec.md.

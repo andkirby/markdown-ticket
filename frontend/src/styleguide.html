@@ -50,7 +50,7 @@
     }
     button#theme:hover { background: var(--bg-muted); }
 
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: .6rem; margin-top: .85rem; }
+    .styleguide-swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: .6rem; margin-top: .85rem; }
     .sw { border-radius: 8px; overflow: hidden; border: 1px solid var(--border-strong); }
     .sw__chip { height: 56px; }
     .sw__meta { padding: .35rem .5rem; background: var(--bg-elevated); }
@@ -79,7 +79,7 @@
   <p class="note">Swatches render <b>live</b> from <code>src/styles/design-tokens.css</code> — this file defines no colors of its own. Toggle re-themes the entire page via the token file's <code>.dark</code> block.</p>
 
   <h2>shadcn OKLCH palette · surfaces</h2>
-  <div class="grid">
+  <div class="styleguide-swatches">
     <div class="sw"><div class="sw__chip" data-token="background" data-fmt="oklch" style="background:oklch(var(--background))"></div><div class="sw__meta"><div class="sw__name">--background</div><div class="sw__val"></div></div></div>
     <div class="sw"><div class="sw__chip" data-token="foreground" data-fmt="oklch" style="background:oklch(var(--foreground))"></div><div class="sw__meta"><div class="sw__name">--foreground</div><div class="sw__val"></div></div></div>
     <div class="sw"><div class="sw__chip" data-token="card" data-fmt="oklch" style="background:oklch(var(--card))"></div><div class="sw__meta"><div class="sw__name">--card</div><div class="sw__val"></div></div></div>
@@ -94,7 +94,7 @@
   </div>
 
   <h2>v3 surface tiers & structure</h2>
-  <div class="grid">
+  <div class="styleguide-swatches">
     <div class="sw"><div class="sw__chip" data-token="bg-subtle" data-fmt="raw" style="background:var(--bg-subtle)"></div><div class="sw__meta"><div class="sw__name">--bg-subtle</div><div class="sw__val"></div></div></div>
     <div class="sw"><div class="sw__chip" data-token="bg-muted" data-fmt="raw" style="background:var(--bg-muted)"></div><div class="sw__meta"><div class="sw__name">--bg-muted</div><div class="sw__val"></div></div></div>
     <div class="sw"><div class="sw__chip" data-token="bg-elevated" data-fmt="raw" style="background:var(--bg-elevated);border-bottom:1px solid var(--border-strong)"></div><div class="sw__meta"><div class="sw__name">--bg-elevated</div><div class="sw__val"></div></div></div>
@@ -602,7 +602,7 @@
     <button class="hdr-action" type="button" title="Show MDT-231 on Epics board" aria-label="Show MDT-231 on Epics board"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M21 9H3"/><path d="M21 15H3"/></svg>Epics<svg class="hdr-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></button>
     <button class="hdr-action" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="16" y="16" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="9" y="2" width="6" height="6" rx="1"/><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"/><path d="M12 12V8"/></svg>Trace Graph</button>
   </div>
-  <p class="note" style="margin-top:.5rem"><b>Epic detail — where the CTA lives:</b> the <code>CompactTicketHeader</code> action slot, right of the badges row via the flex spacer (the virtual-divider split — no DOM rule), beside the Trace Graph button (TicketViewer/index.tsx:432). Same 32px chrome-control recipe as Trace. Label: `Epics →` — the switcher's own word for the destination, with a trailing `arrow-right` as the go-verb (this control leaves the modal, unlike Trace's in-place overlay); the full sentence lives in `title`/`aria-label` ("Show MDT-231 on Epics board" — Label-in-Name holds). Rendered only when <code>level === 'epic'</code>. One navigation — it closes the modal and lands on <code>/prj/:code/epics?epic=KEY</code>. The split chip above is the child-side entry; two entry points, one destination, one glyph.</p>
+  <p class="note" style="margin-top:.5rem"><b>Epic detail — previous layout (before MDT-248 r12):</b> the <code>CompactTicketHeader</code> action slot, right of the badges row via the flex spacer (the virtual-divider split — no DOM rule), beside the Trace Graph button (TicketViewer/index.tsx:432). Same 32px chrome-control recipe as Trace. Label: `Epics →` — the switcher's own word for the destination, with a trailing `arrow-right` as the go-verb (this control leaves the modal, unlike Trace's in-place overlay); the full sentence lives in `title`/`aria-label` ("Show MDT-231 on Epics board" — Label-in-Name holds). Rendered only when <code>level === 'epic'</code>. One navigation — it closes the modal and lands on <code>/prj/:code/epics?epic=KEY</code>. The split chip above is the child-side entry; two entry points, one destination, one glyph. The <a href="#ticket-reader">approved r12 reader examples below</a> move this action into the shared identity header.</p>
 
   <style>
     /* ── Collapsed sort control ──────────────────────────────────────────
@@ -662,6 +662,226 @@
       background: oklch(var(--background)); border: 1px solid oklch(var(--border)); border-radius: var(--radius-input); font-size: .82rem; opacity: .75; }
     .sort-reject svg { width: 14px; height: 14px; color: var(--text-muted); }
   </style>
+
+
+  <h2 id="reader-toolbar-cases">reader pane toolbars · production case matrix</h2>
+  <p class="note">Both sides use ReaderPaneToolbar and the real document picker. Cases cover single, same-ticket, other-ticket, repository, long-path and 320px layouts. Use the page theme toggle, then hover/focus the copy and transfer controls. Dropdown selection and opposite-pane actions work independently. Each toolbar also has the production icon-only Contents control before Copy; it opens a source-scoped searchable outline and never floats over the last body row at rest.</p>
+  <p class="note">Inline ticket references reveal a solid primary-colour “Open beside” button above the link on hover/focus, with contrasting label/icon. Main sends right; reference sends left. The floating button does not change text flow, clamps inside pane edges and flips below when needed. Test sentence/line-end examples in both themes and directions.</p>
+  <div data-reader-toolbar-cases></div>
+
+  <!-- MDT-248 r12: scoped standalone design-target examples, not production reader code. -->
+  <h2 id="ticket-reader">ticket reader · structural examples</h2>
+  <p class="note"><b>Structural examples.</b> The production toolbar case matrix above governs toolbar styling and interaction states. One shared identity header, optional details row, and independent pane toolbars. These examples document the intended UI; they do not certify runtime readiness.</p>
+  <p class="note"><a href="../../docs/design/surfaces/ticket-viewer.spec.md">Viewer contract</a> · <a href="../../docs/design/surfaces/ticket-side-doc.spec.md">Reference contract</a> · <a href="../../docs/design/surfaces/ticket-viewer.interactions.md">Navigation and promotion</a></p>
+  <p class="note"><a href="#ticket-reader-single">Single-pane examples</a> · <a href="#ticket-reader-split">Split-pane examples</a>. A single pane keeps the shared header and document toolbar, with one viewer close control. The document picker can open a reference beside it.</p>
+  <style>
+    /* Preview-local layout only. Production reader classes and tokens are untouched. */
+    .reader-guide { display: grid; gap: var(--gap-lg); margin-block-start: var(--gap-md); color: oklch(var(--foreground)); font-size: var(--fs-ui); }
+    .reader-guide [hidden] { display: none; }
+    .reader-guide [data-reader-examples] { display: grid; gap: var(--gap-lg); }
+    .reader-guide__controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gap-sm); }
+    .reader-guide__caption { margin: 0 0 var(--gap-sm); font-size: var(--fs-ui); font-weight: 600; }
+    .reader-guide__status { color: var(--text-muted); font-size: var(--fs-ui-sm); }
+    .reader-demo { container-type: inline-size; border: 1px solid oklch(var(--border)); border-radius: var(--radius-input); background: oklch(var(--background)); }
+    .reader-demo__identity { display: flex; align-items: center; gap: var(--gap-sm); min-block-size: calc(var(--sz-control) + var(--gap-md)); padding-inline: var(--gap-sm); }
+    .reader-demo__title { display: flex; align-items: center; gap: var(--gap-sm); flex: 1; min-inline-size: 0; margin: 0; font-size: var(--fs-ui); color: oklch(var(--foreground)); }
+    .reader-demo__key { flex: none; color: var(--primary-text); font-family: "JetBrains Mono", ui-monospace, monospace; }
+    .reader-demo__title-text { overflow: clip; white-space: nowrap; text-overflow: ellipsis; }
+    .reader-demo__priority { display: inline-flex; flex: none; color: var(--prio-medium); }
+    .reader-demo__priority[data-priority="high"] { color: var(--prio-high); }
+    .reader-demo svg { display: block; flex: none; }
+    .reader-demo__priority svg, .reader-demo__button > svg, .reader-demo__details-status svg, .reader-demo__title > svg { inline-size: var(--sz-icon); block-size: var(--sz-icon); }
+    .reader-demo__actions { display: flex; align-items: center; gap: var(--gap-xs); flex: none; }
+    .reader-demo__button, .reader-guide__reset { display: inline-flex; align-items: center; justify-content: center; gap: var(--gap-xs); min-inline-size: var(--sz-control); min-block-size: var(--sz-control); box-sizing: border-box; padding-inline: var(--gap-xs); border: 1px solid transparent; border-radius: var(--radius-xs); background: transparent; color: var(--text-muted); font: inherit; cursor: pointer; }
+    .reader-guide__reset { border-color: oklch(var(--border)); background: var(--bg-elevated); }
+    .reader-demo__button:focus-visible, .reader-guide__reset:focus-visible, .reader-demo__search:focus-visible { outline: 2px solid oklch(var(--ring)); outline-offset: 2px; }
+    .reader-demo__button:active, .reader-guide__reset:active { background: var(--state-press-bg); }
+    .reader-demo__button:disabled { opacity: .45; cursor: not-allowed; }
+    .reader-demo__details { padding-inline: var(--gap-sm); border-radius: var(--radius-input); }
+    .reader-demo__details[aria-expanded="true"] { color: var(--state-active-fg); }
+    .reader-demo__details-status { color: var(--status-progress); }
+    .reader-demo__details-status[data-status="Approved"] { color: var(--status-open); }
+    .reader-demo__badges { display: flex; align-items: center; flex-wrap: wrap; gap: var(--gap-sm); padding: var(--gap-xs) var(--gap-sm) var(--gap-sm); }
+    .reader-demo__panes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .reader-demo__panes[data-single="true"] { grid-template-columns: minmax(0, 1fr); }
+    .reader-demo__pane { min-inline-size: 0; border-block-start: 1px solid oklch(var(--border)); }
+    .reader-demo__pane + .reader-demo__pane { border-inline-start: 1px solid oklch(var(--border)); }
+    .reader-demo__toolbar { position: relative; display: flex; align-items: center; gap: var(--gap-xs); min-block-size: calc(var(--sz-control) + var(--gap-md)); padding-inline: var(--gap-xs); border-block-end: 1px solid oklch(var(--border)); }
+    .reader-demo__document { flex: 1; min-inline-size: 0; }
+    .reader-demo__selector { max-inline-size: 100%; justify-content: start; color: oklch(var(--foreground)); font-weight: 500; }
+    .reader-demo__name, .reader-demo__source { display: block; overflow: clip; white-space: nowrap; text-overflow: ellipsis; }
+    .reader-demo__source { font-size: var(--fs-ui-xs); font-family: "JetBrains Mono", ui-monospace, monospace; color: var(--text-subtle); }
+    .reader-demo__body { max-block-size: 8lh; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; padding: var(--gap-sm) var(--gap-md); color: var(--text-muted); }
+    .reader-demo__body p { margin: 0 0 var(--gap-sm); max-inline-size: 65ch; }
+    .reader-demo__body strong { color: oklch(var(--foreground)); }
+    .reader-demo__picker { position: absolute; z-index: 1; inset-inline-start: var(--gap-sm); inset-block-start: 100%; inline-size: min(28rem, calc(100cqi - var(--gap-md))); box-sizing: border-box; border: 1px solid oklch(var(--border)); border-radius: var(--radius-input); padding: var(--gap-sm); background: var(--bg-elevated); }
+    .reader-demo__search { inline-size: 100%; min-block-size: var(--sz-control); box-sizing: border-box; padding-inline: var(--gap-sm); border: 1px solid oklch(var(--border)); border-radius: var(--radius-xs); color: oklch(var(--foreground)); background: oklch(var(--background)); font: inherit; }
+    .reader-demo__list { max-block-size: 14lh; overflow-y: auto; overscroll-behavior: contain; padding: 0; margin: var(--gap-sm) 0 0; list-style: none; }
+    .reader-demo__row { display: flex; align-items: center; gap: var(--gap-xs); border-radius: var(--radius-xs); }
+    .reader-demo__row-name { justify-content: start; flex: 1; min-inline-size: 0; }
+    .reader-demo__row[data-selected="true"] { background: var(--state-active-bg); }
+    .reader-demo__row[data-selected="true"] .reader-demo__row-name { color: var(--state-active-fg); }
+    .reader-demo__marker { flex: none; color: var(--primary-text); font-size: var(--fs-ui-xs); }
+    .reader-demo__folder { margin-block-start: var(--gap-xs); }
+    .reader-demo__children { list-style: none; padding-inline-start: var(--gap-md); }
+    .reader-demo__hint { margin: var(--gap-sm) 0 0; color: var(--text-subtle); font-size: var(--fs-ui-sm); }
+    .reader-demo__empty { margin: var(--gap-sm); color: var(--text-muted); }
+    @media (hover: hover) and (pointer: fine) {
+      .reader-demo__button:not(:disabled):hover, .reader-guide__reset:hover { background: var(--state-hover-bg); }
+      .reader-demo__row:hover { background: var(--state-hover-bg); }
+    }
+    .reader-demo__button.reader-demo__details:active { background: var(--state-press-bg); }
+    @container (max-width: 38rem) {
+      .reader-demo__panes { grid-template-columns: minmax(0, 1fr); }
+      .reader-demo__pane + .reader-demo__pane { border-inline-start: 0; }
+      .reader-demo__title:has(.reader-demo__key) .reader-demo__title-text { display: none; }
+      .reader-demo__picker { inline-size: calc(100cqi - var(--gap-md)); }
+    }
+  </style>
+  <section class="reader-guide" aria-label="Ticket reader design-target examples" data-reader-guide>
+    <div class="reader-guide__controls">
+      <button class="reader-guide__reset" type="button" data-reader-reset>Reset samples</button>
+      <span class="reader-guide__status" role="status" aria-live="polite" data-reader-status>Details toggles share a browser-local demo preference.</span>
+    </div>
+    <div data-reader-examples></div>
+    <p class="note">Try the details toggle, document title/chevron, row-level <b>Open beside</b>, Copy path and either pane close. Closing left promotes right. Header Back/Forward and Trace/Fullscreen illustrate placement; the application owns their navigation. The production narrow case uses Main / Reference switching and Use reference as main. Reader sizing includes header and toolbars inside the viewport; document content scrolls internally.</p>
+    <p class="note"><b>Lifetime:</b> main history is per viewer-open; reference history is project-keyed and capped at 50 entries. Legacy snapshots are ignored. Promoted repository documents use <code>/prj/{project}/read?doc=…</code>; Close lands on Documents. The demo does not change application preferences or routes.</p>
+  </section>
+  <script>
+    /* Lucide paths from the installed lucide-react package (ISC), not a new icon set. */
+    (function () {
+      var ICONS = {"circle":"<circle cx=\"12\" cy=\"12\" r=\"10\"></circle>","arrow-left":"<path d=\"m12 19-7-7 7-7\"></path><path d=\"M19 12H5\"></path>","arrow-right":"<path d=\"M5 12h14\"></path><path d=\"m12 5 7 7-7 7\"></path>","copy":"<rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\"></rect><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"></path>","x":"<path d=\"M18 6 6 18\"></path><path d=\"m6 6 12 12\"></path>","network":"<rect x=\"16\" y=\"16\" width=\"6\" height=\"6\" rx=\"1\"></rect><rect x=\"2\" y=\"16\" width=\"6\" height=\"6\" rx=\"1\"></rect><rect x=\"9\" y=\"2\" width=\"6\" height=\"6\" rx=\"1\"></rect><path d=\"M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3\"></path><path d=\"M12 12V8\"></path>","maximize":"<path d=\"M8 3H5a2 2 0 0 0-2 2v3\"></path><path d=\"M21 8V5a2 2 0 0 0-2-2h-3\"></path><path d=\"M3 16v3a2 2 0 0 0 2 2h3\"></path><path d=\"M16 21h3a2 2 0 0 0 2-2v-3\"></path>","minimize":"<path d=\"M8 3v3a2 2 0 0 1-2 2H3\"></path><path d=\"M21 8h-3a2 2 0 0 1-2-2V3\"></path><path d=\"M3 16h3a2 2 0 0 1 2 2v3\"></path><path d=\"M16 21v-3a2 2 0 0 1 2-2h3\"></path>","chevron-down":"<path d=\"m6 9 6 6 6-6\"></path>","chevron-up":"<path d=\"m18 15-6-6-6 6\"></path>","panel-right":"<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"></rect><path d=\"M15 3v18\"></path>","file-text":"<path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\"></path><path d=\"M14 2v4a2 2 0 0 0 2 2h4\"></path><path d=\"M10 9H8\"></path><path d=\"M16 13H8\"></path><path d=\"M16 17H8\"></path>","folder":"<path d=\"M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z\"></path>","search":"<path d=\"m21 21-4.34-4.34\"></path><circle cx=\"11\" cy=\"11\" r=\"8\"></circle>","external-link":"<path d=\"M15 3h6v6\"></path><path d=\"M10 14 21 3\"></path><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"></path>","circle-play":"<path d=\"M9 9.003a1 1 0 0 1 1.517-.859l4.997 2.997a1 1 0 0 1 0 1.718l-4.997 2.997A1 1 0 0 1 9 14.996z\"></path><circle cx=\"12\" cy=\"12\" r=\"10\"></circle>","link":"<path d=\"M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71\"></path><path d=\"M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71\"></path>","equal":"<line x1=\"5\" x2=\"19\" y1=\"9\" y2=\"9\"></line><line x1=\"5\" x2=\"19\" y1=\"15\" y2=\"15\"></line>","arrow-up":"<path d=\"m5 12 7-7 7 7\"></path><path d=\"M12 19V5\"></path>"};
+      var root = document.querySelector('[data-reader-guide]');
+      var examples = root.querySelector('[data-reader-examples]');
+      var status = root.querySelector('[data-reader-status]');
+      var preferenceKey = 'markdown-ticket:styleguide:reader-details';
+      var expanded = false;
+      try { expanded = localStorage.getItem(preferenceKey) === 'true'; } catch (error) { /* Memory-only preview when storage is unavailable. */ }
+      var owners = {
+        'ABC-003': { key: 'ABC-003', title: 'Add public website global search for JRP-95', priority: 'medium', status: 'In Progress', refs: ['95', '59', '68'] },
+        'ABC-008': { key: 'ABC-008', title: 'Index public website content', priority: 'high', status: 'Approved', refs: ['68'] }
+      };
+      var documents = ['Main', 'Implementation', 'Architecture/Main', 'Architecture/Trace', 'Acceptance matrix', 'Review'];
+      var samples;
+      function icon(name) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[name] + '</svg>'; }
+      function escape(value) { return String(value).replace(/[&<>"']/g, function (character) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]; }); }
+      function ticketDocument(key, name) { return { kind: 'ticket', key: key, name: name, path: name === 'Main' ? 'docs/CRs/' + key + '-ticket.md' : 'docs/CRs/' + key + '/' + name.toLowerCase().replace(/ /g, '-') + '.md' }; }
+      function button(label, glyph, action, attributes) { return '<button type="button" class="reader-demo__button" title="' + escape(label) + '" aria-label="' + escape(label) + '"' + (action ? ' data-reader-action="' + action + '"' : '') + (attributes || '') + '>' + icon(glyph) + '</button>'; }
+      function announce(message) { status.textContent = message; }
+      function reset() {
+        samples = [
+          { anchor: 'ticket-reader-single', caption: 'Single pane · ticket Main document', main: ticketDocument('ABC-003', 'Main'), reference: null },
+          { caption: 'Single pane · ticket subdocument', main: ticketDocument('ABC-003', 'Implementation'), reference: null },
+          { caption: 'Single pane · promoted repository document', main: { kind: 'repository', name: 'Public website search', path: 'sf-api/docs/prd/cms/public-search.md' }, reference: null },
+          { anchor: 'ticket-reader-split', caption: 'Same ticket · two own documents', main: ticketDocument('ABC-003', 'Implementation'), reference: ticketDocument('ABC-003', 'Acceptance matrix') },
+          { caption: 'Different tickets · source stays explicit', main: ticketDocument('ABC-003', 'Implementation'), reference: ticketDocument('ABC-008', 'Architecture/Main') },
+          { caption: 'Repository reference · document-only after promotion', main: ticketDocument('ABC-003', 'Implementation'), reference: { kind: 'repository', name: 'Public website search', path: 'sf-api/docs/prd/cms/public-search.md' } }
+        ];
+        render();
+      }
+      // Static markup rendered from StatusBadge/PriorityBadge; styling stays in badge.css.
+      var BADGE_SAMPLES = {"status":{"In Progress":"<div class=\"badge\" data-status=\"in-progress\"><svg viewBox=\"0 0 24 24\" fill=\"none\" class=\"badge__icon\" aria-hidden=\"true\" data-status=\"in-progress\"><circle cx=\"12\" cy=\"12\" r=\"8.25\" stroke=\"currentColor\" stroke-width=\"2\"></circle><path d=\"M9.75 7.5v9l6.75-4.5-6.75-4.5Z\" fill=\"currentColor\"></path></svg>In Progress</div>","Approved":"<div class=\"badge\" data-status=\"approved\"><svg viewBox=\"0 0 24 24\" fill=\"none\" class=\"badge__icon\" aria-hidden=\"true\" data-status=\"approved\"><circle cx=\"12\" cy=\"12\" r=\"8.25\" stroke=\"currentColor\" stroke-width=\"2\"></circle><path d=\"M8 12.4L10.9 15.3L16.5 9.4\" stroke=\"currentColor\" stroke-width=\"2.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path></svg>Approved</div>"},"priority":{"medium":"<div class=\"badge\" data-priority=\"medium\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-equal badge__icon\" aria-hidden=\"true\"><line x1=\"5\" x2=\"19\" y1=\"9\" y2=\"9\"></line><line x1=\"5\" x2=\"19\" y1=\"15\" y2=\"15\"></line></svg>Medium</div>","high":"<div class=\"badge\" data-priority=\"high\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-chevron-up badge__icon\" aria-hidden=\"true\"><path d=\"m18 15-6-6-6 6\"></path></svg>High</div>"}};
+      ICONS['arrow-up-right'] = '<path d="M7 7h10v10"></path><path d="M7 17 17 7"></path>';
+      function badges(owner, index) {
+        var references = '<span class="badge external-reference" data-external-reference role="group" aria-label="Jira references (work)"><img src="../public/icons/trackers/jira.svg" class="external-reference__icon" alt="" aria-hidden="true" draggable="false">' + owner.refs.map(function (key) {
+          var identity = 'JRP-' + key;
+          var url = 'https://jira.example.test/jira/browse/' + identity;
+          return '<a class="external-reference__link ticket-key" href="' + escape(url) + '" target="_blank" rel="noopener noreferrer" draggable="false" title="work:' + escape(identity) + ' — ' + escape(url) + '" aria-label="Open ' + escape(identity) + ' in jira (work), new tab"><span class="external-reference__key">' + escape(key) + '</span></a>';
+        }).join('') + icon('arrow-up-right').replace('<svg ', '<svg class="external-reference__arrow" ') + '</span>';
+        return '<div class="reader-demo__badges" id="reader-demo-badges-' + index + '"' + (expanded ? '' : ' hidden') + '>' + BADGE_SAMPLES.status[owner.status] + BADGE_SAMPLES.priority[owner.priority] + references + '</div>';
+      }
+      function picker(doc) {
+        if (doc.kind !== 'ticket') return '';
+        var rows = function (names) { return names.map(function (name) {
+          var current = name === doc.name;
+          return '<li class="reader-demo__row" data-name="' + escape(name) + '" data-selected="' + current + '"><button class="reader-demo__button reader-demo__row-name" type="button" data-reader-action="select-document" data-document="' + escape(name) + '">' + icon('file-text') + '<span class="reader-demo__name">' + escape(name.split('/').pop()) + '</span></button>' + (current ? '<span class="reader-demo__marker">Current</span>' : '') + button('Open ' + name + ' beside', 'panel-right', 'open-beside', ' data-document="' + escape(name) + '"') + '</li>';
+        }).join(''); };
+        return '<div class="reader-demo__picker" hidden><input class="reader-demo__search" type="search" placeholder="Find a document…" aria-label="Find a ticket document"><ul class="reader-demo__list">' + rows(documents.filter(function (name) { return name.indexOf('/') === -1; })) + '<li class="reader-demo__folder"><button class="reader-demo__button" type="button" data-reader-action="folder" aria-expanded="true">' + icon('folder') + 'Architecture ' + icon('chevron-down') + '</button><ul class="reader-demo__children">' + rows(documents.filter(function (name) { return name.indexOf('/') !== -1; })) + '</ul></li></ul><p class="reader-demo__empty" hidden>No matching documents</p></div>';
+      }
+      function pane(doc, side, split) {
+        var label = doc.kind === 'ticket' ? doc.key + ' / ' + doc.name : doc.path;
+        var heading = '<span class="reader-demo__name">' + escape(doc.name) + '</span>';
+        var selector = doc.kind === 'ticket' ? '<button class="reader-demo__button reader-demo__selector" type="button" data-reader-action="picker" aria-expanded="false" title="Browse ' + escape(doc.key) + ' documents">' + heading + icon('chevron-down') + '</button>' : heading;
+        return '<section class="reader-demo__pane" data-side="' + side + '" aria-label="' + (side === 'main' ? 'Main' : 'Reference') + ' document"><div class="reader-demo__toolbar">' + button('Back in ' + side + ' history', 'arrow-left', '', ' disabled') + button('Forward in ' + side + ' history', 'arrow-right', '', ' disabled') + '<div class="reader-demo__document">' + selector + (side === 'reference' || doc.kind === 'repository' ? '<span class="reader-demo__source" title="' + escape(label) + '">' + escape(label) + '</span>' : '') + '</div>' + button('Copy ' + side + ' document path', 'copy', 'copy') + (doc.kind === 'repository' ? button('Open in Documents', 'external-link', 'preview-documents') : '') + (split ? button(side === 'main' ? 'Close left pane; keep right document' : 'Close right pane', 'x', side === 'main' ? 'promote' : 'close-reference') : '') + picker(doc) + '</div><div class="reader-demo__body"><p><strong>' + escape(doc.name) + '</strong></p><p>' + (doc.kind === 'repository' ? 'Public search returns grouped results from eligible content.' : 'Public search reuses the existing service and preserves source context.') + '</p></div></section>';
+      }
+      function render() {
+        examples.innerHTML = samples.map(function (sample, index) {
+          var owner = sample.main.kind === 'ticket' ? owners[sample.main.key] : null;
+          var identity = owner ? '<span class="reader-demo__priority" data-priority="' + owner.priority + '">' + icon(owner.priority === 'high' ? 'arrow-up' : 'equal') + '</span><span class="reader-demo__key">' + owner.key + '</span><span class="reader-demo__title-text">· ' + escape(owner.title) + '</span>' : icon('file-text') + '<span class="reader-demo__title-text">' + escape(sample.main.name) + '</span>';
+          var disclosure = owner ? '<button type="button" class="reader-demo__button reader-demo__details" data-reader-action="details" aria-expanded="' + expanded + '" aria-controls="reader-demo-badges-' + index + '" aria-label="' + (expanded ? 'Hide' : 'Show') + ' ticket details" title="' + (expanded ? 'Hide' : 'Show') + ' ticket details"><span class="reader-demo__details-status" data-status="' + escape(owner.status) + '">' + icon(owner.status === 'Approved' ? 'circle' : 'circle-play') + '</span>' + icon('link') + icon(expanded ? 'chevron-up' : 'chevron-down') + '</button>' : '';
+          return '<div><h3 class="reader-guide__caption"' + (sample.anchor ? ' id="' + sample.anchor + '"' : '') + '>' + sample.caption + '</h3><article class="reader-demo" data-example="' + index + '"><div class="reader-demo__identity"><h4 class="reader-demo__title" title="' + escape(owner ? owner.key + ' · ' + owner.title : sample.main.name) + '">' + identity + '</h4><div class="reader-demo__actions">' + disclosure + (owner ? button('Trace Graph', 'network', 'preview-trace') : '') + button('Fullscreen', 'maximize', 'preview-fullscreen') + button('Close viewer', 'x', 'close-viewer') + '</div></div>' + (owner ? badges(owner, index) : '') + '<div class="reader-demo__panes" data-single="' + !sample.reference + '">' + pane(sample.main, 'main', !!sample.reference) + (sample.reference ? pane(sample.reference, 'reference', true) : '') + '</div></article></div>';
+        }).join('');
+      }
+      root.addEventListener('click', function (event) {
+        if (event.target.closest('[data-reader-reset]')) { reset(); announce('Sample documents reset. Details preference retained.'); return; }
+        var control = event.target.closest('[data-reader-action]');
+        if (!control || !root.contains(control)) return;
+        var article = control.closest('[data-example]');
+        var sample = samples[Number(article.dataset.example)];
+        var paneElement = control.closest('[data-side]');
+        var side = paneElement ? paneElement.dataset.side : 'main';
+        var doc = sample[side];
+        var action = control.dataset.readerAction;
+        if (action === 'details') {
+          expanded = !expanded;
+          try { localStorage.setItem(preferenceKey, String(expanded)); } catch (error) { /* Preview remains interactive without persistence. */ }
+          root.querySelectorAll('.reader-demo__details').forEach(function (item) { item.setAttribute('aria-expanded', String(expanded)); item.setAttribute('aria-label', (expanded ? 'Hide' : 'Show') + ' ticket details'); item.title = item.getAttribute('aria-label'); item.lastElementChild.outerHTML = icon(expanded ? 'chevron-up' : 'chevron-down'); });
+          root.querySelectorAll('.reader-demo__badges').forEach(function (item) { item.hidden = !expanded; });
+          announce('Ticket details ' + (expanded ? 'expanded' : 'collapsed') + ' in all samples; remembered for this browser.');
+        } else if (action === 'picker') {
+          var popup = paneElement.querySelector('.reader-demo__picker');
+          var willOpen = popup.hidden;
+          root.querySelectorAll('.reader-demo__picker').forEach(function (item) { item.hidden = true; });
+          root.querySelectorAll('[data-reader-action="picker"]').forEach(function (item) { item.setAttribute('aria-expanded', 'false'); });
+          popup.hidden = !willOpen; control.setAttribute('aria-expanded', String(willOpen));
+          if (willOpen) popup.querySelector('input').focus();
+        } else if (action === 'folder') {
+          var children = control.nextElementSibling;
+          children.hidden = !children.hidden;
+          control.setAttribute('aria-expanded', String(!children.hidden));
+        } else if (action === 'select-document' || action === 'open-beside') {
+          var target = ticketDocument(doc.key, control.dataset.document);
+          sample[action === 'open-beside' ? 'reference' : side] = target;
+          render();
+          announce(target.name + (action === 'open-beside' ? ' opened beside main.' : ' selected.'));
+        } else if (action === 'promote') {
+          sample.main = sample.reference; sample.reference = null; render();
+          announce('Reference promoted. Header now belongs to ' + (sample.main.key || sample.main.name) + '.');
+        } else if (action === 'close-reference') {
+          sample.reference = null; render(); announce('Reference closed; main document retained.');
+        } else if (action === 'close-viewer') {
+          article.hidden = true; announce('Sample closed. Reset samples to reopen.');
+        } else if (action === 'copy') {
+          var path = doc.path;
+          if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(path).then(function () { announce('Copied: ' + path); }).catch(function () { announce('Path: ' + path); });
+          else announce('Path: ' + path);
+        } else announce(action === 'preview-trace' ? 'Trace Graph targets the current main ticket in the application.' : action === 'preview-documents' ? 'Open in Documents targets this document’s source project and path.' : 'Fullscreen and Restore preserve reader state in the application; this sample shows control placement.');
+      });
+      root.addEventListener('input', function (event) {
+        if (!event.target.matches('.reader-demo__search')) return;
+        var query = event.target.value.trim().toLowerCase();
+        var popup = event.target.closest('.reader-demo__picker');
+        var count = 0;
+        popup.querySelectorAll('.reader-demo__row').forEach(function (row) { row.hidden = row.dataset.name.toLowerCase().indexOf(query) === -1; if (!row.hidden) count++; });
+        popup.querySelector('.reader-demo__empty').hidden = count !== 0;
+        var folder = popup.querySelector('.reader-demo__folder');
+        folder.hidden = !Array.prototype.some.call(folder.querySelectorAll('.reader-demo__row'), function (row) { return !row.hidden; });
+        if (query) { folder.querySelector('.reader-demo__children').hidden = false; folder.querySelector('button').setAttribute('aria-expanded', 'true'); }
+      });
+      root.addEventListener('keydown', function (event) {
+        if (event.key !== 'Escape') return;
+        var popup = root.querySelector('.reader-demo__picker:not([hidden])');
+        if (!popup) return;
+        popup.hidden = true;
+        var trigger = popup.closest('[data-side]').querySelector('[data-reader-action="picker"]');
+        trigger.setAttribute('aria-expanded', 'false'); trigger.focus(); event.stopPropagation();
+      });
+      document.addEventListener('click', function (event) {
+        root.querySelectorAll('.reader-demo__picker:not([hidden])').forEach(function (popup) { if (!popup.closest('.reader-demo__toolbar').contains(event.target)) { popup.hidden = true; popup.closest('[data-side]').querySelector('[data-reader-action="picker"]').setAttribute('aria-expanded', 'false'); } });
+      });
+      reset();
+    })();
+  </script>
 
   <h2>collapsed sort control</h2>
   <p class="note" style="margin-top:.25rem">

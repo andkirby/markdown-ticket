@@ -1,25 +1,31 @@
 # Architecture: MDT-248
 
-## Current target and implementation gap
+## Implemented architecture — closure review 2026-11-02
 
-UAT r12 extends the same ticket. [UX contract](ux-design.md) and canonical architecture trace describe the target. Current code still uses ticket-owned bare-path reference sessions, folder-depth tabs and floating reference history. The original designs/ticket-side-doc POC is historical, not normative for r12.
+The reader is implemented through UAT r19. [UX contract](ux-design.md), canonical trace and the current ownership below govern the shipped structure. Earlier round sections record design/implementation history; they do not assert remaining work. [UAT](uat.md) records verification scope.
 
 ## Ownership
 
-| Owner / seam | Current responsibility | Required refinement |
-| --- | --- | --- |
-| TicketViewer/index.tsx | Main route context, reference integration, persistence and scroll transfer | One reader context; atomic project transitions; shared header; promotion and fullscreen without duplicate navigation truth |
-| useSidePane.ts | Reference hist/hi/scroll/title/visibility | Project-scoped sessions with project-qualified document identity |
-| TicketSidePane.tsx | Fetch, path cache, reference rendering, chrome | Fetch/cache/error fallback by source identity; pinned toolbar and source-ticket picker |
-| config/sidePaneSessions.ts | Browser persistence keyed by project+ticket | Independent bounded project histories; safe legacy handling |
-| useTicketDocumentNavigation.ts | Main subdoc selection and route synchronization | Retain canonical file resolution; main Back/Forward stores full visited location/scroll |
-| TicketDocumentTabs.tsx | Folder-depth tabs | Replace presentation with searchable document tree; explicit Open beside action |
-| CompactTicketHeader.tsx | Key/title, badge flow, actions | Shared main identity, device disclosure and icon actions; document mode after repository promotion |
-| SmartLink/documentDelivery.ts + SmartLink | Delivery seam; default inert outside viewer | Explicit destination intent with qualified source; retain ordinary link classification and external behavior |
-| Modal + colocated reader CSS | Dialog base, split geometry | Reuse focus/portal/close primitives; scoped reader work surface and fullscreen variant |
-| Browser preference owner | Lightweight visual settings | One device-wide details state, independent from project histories and card badge filters |
+| Owner / seam | Implemented responsibility |
+| --- | --- |
+| TicketViewer/index.tsx | Compose main route context, reference, promotion, fullscreen and stable scroll roots |
+| useSidePane.ts + config/sidePaneSessions.ts | Project-qualified reference history, visibility, title/scroll state and bounded persistence |
+| TicketSidePane.tsx + sidePaneDocs.ts | Source-owned fetch/cache/error fallback, rendering and shared reference toolbar |
+| useTicketDocumentNavigation.ts | Canonical ticket file/path resolution and selected-document navigation |
+| useMainPaneHistory.ts | Per-viewer-open main visits, scroll snapshots, pending restore and Back/Forward model |
+| TicketDocumentPicker.tsx + ticketDocumentPickerRows.ts | Owner-scoped tree, search and expansion state; replaces TicketDocumentTabs |
+| TicketDocumentPickerRow.tsx + ticketDocumentPickerNavigation.ts | One tree row with opposite-pane action; keyboard navigation without duplicating selection state |
+| ReaderPaneToolbar.tsx + CopyPathButton.tsx | Symmetric filename/owner/path, history, outline, copy, repository hand-off and close controls |
+| CompactTicketHeader.tsx + config/readerPreferences.ts | Main ticket identity, full badge styling and device-wide disclosure; no ticket chrome in repository mode |
+| ReaderDocumentOutline.tsx + useDocumentOutline.ts + readerOutlineNavigation.ts | Source-scoped rendered headings, transient search/current section and keyboard navigation |
+| ReferenceLink.tsx + SmartLink/documentDelivery.ts | Shared bilateral comparison presentation and explicit destination intent; ordinary classification/delivery preserved |
+| useTicketReferenceDelivery.ts + ticketReferencePaths.ts | Resolve actual ticket files through existing source/read policy before changing a pane |
+| useReaderPaneLayout.ts + ReaderPaneSwitch.tsx + reader CSS | Measured split/compact switching, full viewport bounds and persistent reading positions |
+| DocumentMetadata.tsx + RelativeTimestamp.tsx | Shared in-flow source dates and explicit Created/Updated tooltip labels |
+| styleguide/readerToolbars.tsx | Interactive production case sessions; ReaderToolbarCasePane renders each pane and readerToolbarCaseModel defines fixtures |
+| routes.ts + ProjectRouteHandler + ProjectOverlays | Central dedicated reader URL, document-mode derivation and props-only composition |
 
-Shared runtime artifacts are changed sequentially in TASK-11 -> TASK-12a -> TASK-12b -> TASK-13. Do not create competing main-navigation hooks or parallel pane-history arrays.
+Picker and outline helpers split rendering/keyboard concerns without creating new navigation state. Shared runtime slices were executed sequentially; the canonical tasks retain their ownership/gates.
 
 ## Source identity and project boundary
 
@@ -29,18 +35,18 @@ On project transition: capture/save the old project's session; select the target
 A same-project ticket link changes main only. References from another ticket remain identified by their actual ticket. Cross-project main navigation switches the session partition; it does not reinterpret the old history.
 Legacy project+ticket records are dropped/ignored. The new project-keyed store caps reference history at 50 entries per project, evicting oldest; no migration or path-owner reinterpretation is allowed.
 
-## Reported failure mechanism — source evidence
+## Historical r12 failure mechanism — pre-fix source evidence
 
 - Host restoration exits while hasSidePaneSession or sessionOriginRef is set.
 - useSidePane histories/titles/scrolls carry bare paths with no source project.
 - TicketSidePane cacheRef is keyed only by currentPath.
 - Its default fetcher captures the current projectId; hand-off also uses the current route project.
-- Thus changing the route project can leave an old history paired with a new fetch context, consistent with the user's sf-api path shown under MDT. This is not yet a fresh browser reproduction.
+- Thus changing the route project can leave an old history paired with a new fetch context, consistent with the user's sf-api path shown under MDT. This was the pre-fix diagnosis; current project-isolation verification is recorded in uat.md.
 - The persistence helper's existing project+ticket tests pass; they do not exercise the host transition.
 
 ## Reader composition and transitions
 
-Shared header owns main identity/actions. Both toolbars are pinned below it. Bodies scroll independently; retain scroll on disclosure, split/frame/fullscreen changes. Existing split clamp, remembered percent and live <1100px overlay remain.
+Shared header owns main identity/actions. Both toolbars are pinned below it. Bodies scroll independently; retain scroll on disclosure, split/frame/fullscreen changes. The remembered percentage is clamped for both 340px columns plus the 9px divider. Below 689px of measured reader-body width, Main / Reference explicitly selects a full-width pane.
 The badge row uses a browser/device preference with safe fallback, not backend/project configuration. A repository main document hides ticket chrome without erasing the preference.
 Open beside is explicit picker intent and preserves main. Link semantics outside the viewer and ordinary ticket-key normalization remain unchanged.
 Promotion must commit the right document and its source/owner/metadata/selected path together, consume the reference slot, keep scroll and append a main-history location. Repository promotion uses the dedicated reader route and entry/back/close contract below. Preserve prior main location for Back; do not rebuild a discarded split automatically.
@@ -86,3 +92,81 @@ Review images are optional local pre-development aids, excluded from Git. The pi
 
 TicketViewer/index.tsx; TicketSidePane.tsx and useSidePane.ts; config/sidePaneSessions.ts; CompactTicketHeader.tsx; tests/e2e/ticket/side-doc-pane.spec.ts; config/sidePaneSessions.test.ts.
 Canonical obligations and planned test paths are in architecture.trace.md/tests.trace.md. Existing runtime files are anchors, not evidence of r12 completion.
+
+## UAT r13 — explicit ticket-reference delivery and picker correctness
+
+Extend the existing DocumentDelivery context with an optional same-project ticket-reference intent. SmartLink retains ordinary router-link semantics and adds a sibling ghost Open beside button plus the existing Radix context-menu primitive only when the viewer provides this intent. No nested interactive controls or new global search. Cross-project links retain their established main-navigation/session-switch behavior. Resolve the ticket with dataLayer.fetchTicket and its actual filePath/subdocument tree; normalize to a project-relative path anchored at configured ticketsPath. Never synthesize a slug from a key. Ignore superseded, closed-viewer or changed-project requests; failed resolution reports an error without changing right history. All successful opens use the existing scroll-transfer/openDocument authority.
+
+Reference ownership is derived for root ticket files as well as subdocument paths. Resolve owner metadata lazily for that source context, guard asynchronous completion, and use the same canonical relative-file helper for Main/subdocument selection. The picker remains owner-scoped after main changes.
+
+The shared picker filters actual ancestry by row depth, expands retained ancestors during search, restores user expansion after clearing, dismisses on outside activation/Escape, and uses an accessible tree with keyboard movement and sibling Open beside buttons. A pane-role property gives correct Main pane/Beside markers. Reuse existing menu surface and hover/press/focus tokens; selected rows use tint plus an accent check.
+
+R13 regression follow-up: main-history commits wait until route ticket, selected document and loaded owner agree, so promotion cannot record an intermediate Main entry. Root-file promotion extracts its actual ticket owner from the configured tickets area, not a slug-normalized key; HTML subdocument extensions remain intact.
+
+## R13 configured-path correction — 2026-11-01
+
+Live report: ABC .tickets/ABC-008-add-takeoff-form-to-shared-website-forms.md failed in the reference. A read-only request confirmed Documents content returns 403 File is outside configured document paths; the existing CR read returns 200 with the expected actual path/title/content. Earlier r13 fixtures used docs/CRs inside documentPaths, masking this boundary.
+
+Side-pane fetching dispatches by source ownership in sidePaneDocs.fetchReferenceDocument: ticket Main uses dataLayer.fetchTicket (verify the actual slugged filePath), ticket subdocuments use dataLayer.fetchSubDocument, repository documents retain defaultFetchContent/Documents API. Pass configured ticketsPath into this adapter. Reuse current authentication, permissions and project-qualified caches; no server route, path policy or server process change is required. Main title uses ticket metadata instead of humanizing the slug.
+
+Picker split actions use Lucide PanelRightOpen with explicit --sz-icon dimensions; no intrinsic-size SVGs. Search suppresses the forms plugin's extra ring and keeps the shared single focus outline. Selection tint spans the whole row; pane markers are compact unbordered text. Folder chevrons show right/down for collapsed/expanded ancestry, including search-expanded folders.
+
+## UAT r14 — toolbar ownership
+
+ReaderPaneToolbar.tsx + reader-pane-toolbar.css own history/identity/path/trailing-actions anatomy on both sides. Reuse CopyPathButton toolbar variant and ModalCloseButton. Remove superseded per-pane header/control styling. Ticket filename labels derive from ticketReferencePaths, never Markdown H1. Reference ownership is separate from the selector and omitted for same-ticket sources. Repository identity alone receives Documents hand-off.
+
+TicketDocumentPicker exposes onOpenOpposite in both panes. Reference resolves its actual owner/file through existing project-relative helpers and calls the delivery seam's openMainDocument. TicketViewer saves main scroll and uses existing route builders; it retains the reference rather than invoking promotion/discard. Main history continues its existing location lifecycle. Configured ticket-path read dispatch and stale resolution protection from r13 remain unchanged.
+
+styleguide/readerToolbars.tsx supplies fixture data and mounts the production toolbar/picker through the existing standalone styleguide bundle. Only case layout is local CSS. Six cases and both themes exercise shared production states. New --state-nested-hover-bg is a foreground mix over the normal hover tier, making a nested transfer affordance visibly distinct on a hovered row. Canonical visual owner: docs/design/surfaces/reader-pane-toolbar.spec.md.
+
+## UAT r15 baseline (visual geometry superseded by r18) — floating reference chip and scoped delivery
+
+TicketReferenceLink + smart-link.css own the compact absolute chip. The wrapper holds only the native link in flow, with no comparison gap/width reservation. The button is centered on the line, with icon/minimal padding, inherited text sizing, and a separately enlarged 24px pseudo-element hit area. Fine-pointer reveal enables pointer events only while hovered/focused; normal native navigation stays on the link.
+
+useReferenceChipPlacement measures the link against viewport and overflow-clipping ancestor bounds. At an inline end without room for the full target, a data attribute moves the chip over the link. ResizeObserver tracks link/surface sizing; window resize is observed; cleanup releases subscriptions. Geometry changes affect only the out-of-flow control. It never changes prose layout or writes global styles.
+
+DocumentDelivery carries source pane. TicketViewer retains the main provider and adds a reference-scoped provider around TicketSidePane, replacing only ticket-comparison delivery with a main-navigation resolver. TicketReferenceLink uses that pane for both inline/context glyphs. Source-owned repository-link behavior stays right-local; ordinary ticket activation stays main navigation. The existing useTicketReferenceDelivery hook resolves both destinations and optionally invalidates pending left-target requests when main URL changes. openMainDocument saves main scroll/history and retains reference. No second path-resolution algorithm or backend change.
+
+The live six-case styleguide adds sentence and line-end examples using the production TicketReferenceLink; MemoryRouter isolates example navigation from the real workspace. Fixture actions change only the intended sample pane. No real project identifiers are persisted.
+
+R15 verification follow-up: same-project ticket-subdocument URLs are classified as DOCUMENT by the existing link processor. SmartLink recognizes their ticket route without changing classification, reuses TicketReferenceLink for their comparison control, and preserves native document activation. Repository document URLs retain their existing delivery.
+
+R15 history regression: useTicketDocumentRealtime now receives a project-qualified owner key. When owner changes, replacing the tree is navigation and must not reconcile the predecessor's selected path as a deletion. Actual same-owner SSE/removal reconciliation remains active. This prevents a delayed owner/tree transition from resetting a valid opposite-pane visit or Back restore to Main.
+
+## UAT r16 — metadata ownership
+
+DocumentMetadata composes the existing RelativeTimestamp and optional sync state in a normal-flow right-aligned block; TicketViewer, TicketSidePane and MarkdownViewer reuse it. Tooltip wording changes in RelativeTimestamp itself, including non-interactive table mode. Source path keys timestamp selection to the displayed document. Main subdocument dates no longer fall back to its owner's ticket dates.
+
+fetchReferenceDocument retains dateCreated/lastModified from existing ticket Main/subdocument responses in PaneDoc; per-project content caches therefore retain matching file metadata too. Repository dates are projected into the existing document index from its current tree response. useDocumentFileTimestamps subscribes to that project-qualified index for the exact visible file; it uses no extra per-document request and returns unknown when absent. Reference uses the displayed doc path, including retained content after failure, never the active left ticket or a pending replacement path. No backend/path-policy/server change.
+
+## UAT r17 — measured responsive reader and one main scroll root
+
+useReaderPaneLayout observes the actual reader body using ResizeObserver, attaching through the body callback ref when the actual surface mounts after asynchronous reader loading; ignore disconnected/zero-width observations. splitLayout is the single owner of the 340px column floors, 9px divider and 689px split floor. Percentage layout is clamped for both floors including divider; the reference cannot force main out of view.
+
+ReaderPaneSwitch sits below the shared header and outside body scrollers. Main/Reference explicitly chooses the visible full-width pane in compact layout; opening comparison activates Reference, main navigation activates Main, and pointer/focus interaction updates the remembered active side before later resizing. The inactive column remains mounted, laid out and visibility:hidden so scroll/geometry persist while keyboard/pointer/a11y access is removed. Switch selection is independent of reference hide/discard. Use reference as main reuses the existing promotion handler.
+
+The whole reader card is bounded to 100dvh minus gap-md at each framed edge; fullscreen uses 100dvh. Header/disclosure/switch/toolbars occupy normal flex space, main title clamps to two lines with full tooltip, body gets remaining space. Main always scrolls in subdoc-content (single, split, compact, fullscreen), eliminating outer-overlay/content scroll transfer. Reference retains its own scroll root. TableOfContents accepts the main scroll-container getter; observer/heading lookup and Top target that source only, and contained positioning stays within main. Documents view keeps default viewport ToC behavior. Production styleguide narrow cases reuse ReaderPaneSwitch.
+
+Main reading-position snapshots use React capture on the mounted modal card, ahead of navigation handlers, so late portal mounting cannot skip listener registration. Explicit restore requests advance a restore version even when target content is already cached; the frame loop is cancelled/restarted on content readiness changes and preserves the requested offset.
+
+## UAT r18 — labelled comparison action, existing delivery seam
+
+TicketReferenceLink keeps its native Link and ContextMenu. Its sibling action now renders Open beside plus a pane-aware leading-left/trailing-right glyph with primary/primary-foreground styling. It remains in the source wrapper DOM for keyboard order and modal capture; no new portal, focus trap, dependency, route or resolver is introduced.
+
+useReferenceChipPlacement observes the wrapper, actual action and clipping ancestors; resize, ancestor scroll and window scroll recompute source-relative X/Y variables, available inline width and top/bottom placement. Prefer above; clamp to clipping/viewport edges and flip below when top chrome leaves no room. Actions with offscreen sources stay attached to the source. A minimum target and a pseudo-element gap bridge preserve pointer continuity. Source-qualified delivery/context-menu and history handlers remain unchanged. The production styleguide case matrix exercises the same implementation.
+
+Placement uses actual logical insets rather than negative horizontal transforms: a transformed button can still widen its scroll surface through the union of its original and transformed boxes. The line-end browser gate verifies that the actual action and scrollWidth remain contained.
+
+## UAT r19 — shared outline and general reference action
+
+ReaderDocumentOutline is composed by the optional contentsControl slot of ReaderPaneToolbar for main, reference and production styleguide. useDocumentOutline reads actual h1–h6 IDs/text/levels from that source's scroll root, observes asynchronous/live DOM changes, and derives current section from local scrolling. It preserves renderer duplicate-slug IDs and works when both panes have identical IDs. Sandboxed HTML and empty sources expose no control. The reader no longer mounts the floating TableOfContents; its separate Documents workspace owner remains unchanged.
+
+The icon-only Popover reuses existing portaling/collision/focus rules. Search/results keyboard navigation and Escape remain local. Menu selection closes first, then applies the explicit scroll after focus restoration and host click snapshots settle; pending animation frames are cancelled on unmount. Scroll offset uses resolved scroll-padding-block-start in pixels, not parseFloat of a custom property that may be rem-based. Sources start with closed menus, not legacy ticket ToC disclosure state.
+
+ReferenceLink owns native Link plus the shared labelled comparison action; TicketReferenceLink remains a compatibility export. Repository actions are admitted only for same-origin/same-project Documents targets and preserve known-missing/path policy. Main action uses openDocument; reference action uses openMainDocument, while the ordinary click retains current-pane document delivery. Ticket actions continue through the existing ticket resolver. Coordinate gap uses resolved columnGap pixels. Cross-mode main history navigates directly to the full target ticket subdocument URL, and commits only when reader-mode props match actual route/query, so stale props cannot abandon a restore.
+
+## Closure history corrections
+
+Record main visits from committed source URLs independently of the previous ticket/content still painted, so immediate Back cannot skip its source. Back/Forward always apply the target's complete URL even if an older ticket is still painted while a newer one loads. Duplicate location renders do not overwrite the current visit's saved scroll; project is part of equality even for identical repository paths. Restore waits for the matching ticket selection/content; frames carry a generation token so an older callback cannot consume a newer restore. Closing the reader clears main visits and pending restore, while the project reference store survives. Unit and browser lifecycle/rapid-navigation coverage pin these contracts.
+
+No newly introduced module enters the frontend ts-metrics red zone after extracting picker/outline keyboard handling, styleguide case rendering/data and clipping-surface measurement helpers. SmartLink/index, TicketViewer/index and TicketSidePane were already red at HEAD and retain complexity debt; this closure does not claim a global metrics pass.

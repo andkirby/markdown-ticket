@@ -1,0 +1,72 @@
+@layer components {
+  .reader-pane-toolbar {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--gap-sm);
+    flex: none;
+    min-block-size: calc(var(--sz-control) + var(--gap-md) + var(--gap-xs));
+    box-sizing: border-box;
+    padding: var(--gap-xs) var(--gap-sm);
+    border-block-end: 1px solid oklch(var(--border));
+    background: oklch(var(--background));
+    color: oklch(var(--foreground));
+  }
+  .reader-pane-toolbar__history,
+  .reader-pane-toolbar__actions,
+  .reader-pane-toolbar__document {
+    display: flex;
+    align-items: center;
+    gap: var(--gap-xs);
+    min-inline-size: 0;
+  }
+  .reader-pane-toolbar__history,
+  .reader-pane-toolbar__actions { flex: none; }
+  .reader-pane-toolbar__identity { min-inline-size: 0; }
+  .reader-pane-toolbar__document { min-block-size: calc(var(--sz-control) - var(--gap-sm)); }
+  .reader-pane-toolbar__owner {
+    flex: none;
+    color: var(--primary-text);
+    font-size: var(--fs-ui-sm);
+  }
+  .reader-pane-toolbar__label,
+  .reader-pane-toolbar__path {
+    display: block;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    overflow: clip;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .reader-pane-toolbar__label { font-size: var(--fs-ui); font-weight: 500; }
+  .reader-pane-toolbar__path {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: var(--fs-ui-xs);
+    line-height: var(--sz-icon);
+    color: var(--text-subtle);
+  }
+  .reader-pane-toolbar__button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    inline-size: var(--sz-control);
+    block-size: var(--sz-control);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-input);
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+  .reader-pane-toolbar__button svg { inline-size: var(--sz-icon); block-size: var(--sz-icon); flex: none; }
+  .reader-pane-toolbar__button:disabled { opacity: .45; cursor: not-allowed; }
+  @media (hover: hover) and (pointer: fine) {
+    .reader-pane-toolbar__button:enabled:hover { background: var(--state-hover-bg); color: oklch(var(--foreground)); }
+  }
+  .reader-pane-toolbar__button:enabled:active { background: var(--state-press-bg); }
+  .reader-pane-toolbar__button:focus-visible { outline: 2px solid oklch(var(--ring)); outline-offset: -2px; }
+  .reader-pane-toolbar__close { flex: none; }
+  .reader-pane-toolbar .ticket-doc-picker { flex: 1; }
+  .reader-pane-toolbar .ticket-doc-picker__trigger { max-inline-size: 100%; padding-block: calc(var(--gap-xs) / 2); padding-inline: var(--gap-xs); }
+}

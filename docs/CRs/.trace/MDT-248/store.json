@@ -75,16 +75,6 @@
       ]
     },
     {
-      "id": "BR-1.9",
-      "kind": "behavior",
-      "text": "WHILE the viewport is narrower than 1100px with the pane open, the system shall present the pane as a full-cover view with an explicit return-to-ticket control that hides the pane keeping the session.",
-      "sourceRef": "CR MDT-248 §2 + spec Responsive",
-      "routePolicy": "bdd",
-      "tags": [
-        "timing:now"
-      ]
-    },
-    {
       "id": "BR-1.10",
       "kind": "behavior",
       "text": "WHEN the Escape key is pressed while the pane is not visible and no trace shell is open, the system shall close the ticket modal as it does today.",
@@ -165,16 +155,6 @@
       ]
     },
     {
-      "id": "Edge-4",
-      "kind": "edge_case",
-      "text": "IF the viewport crosses the 1100px breakpoint while the pane is open, THEN presentation shall switch between split and overlay live without losing the session.",
-      "sourceRef": "CR MDT-248 §4 Edge Cases",
-      "routePolicy": "tests",
-      "tags": [
-        "timing:now"
-      ]
-    },
-    {
       "id": "Edge-6",
       "kind": "edge_case",
       "text": "IF a pane document target becomes invalid mid-session, THEN the link renders flagged and non-clickable and the current pane document is retained.",
@@ -216,27 +196,6 @@
       "routePolicy": "tests"
     },
     {
-      "id": "BR-1.7",
-      "kind": "behavior",
-      "text": "WHEN a ticket or epic link is activated inside the viewer, the system shall replace the main ticket/document in place; same-project navigation shall keep the reference pane unchanged, while a project change shall activate only that destination project's saved reference history.",
-      "sourceRef": "docs/CRs/MDT-248/requirements.md",
-      "routePolicy": "bdd"
-    },
-    {
-      "id": "BR-1.13",
-      "kind": "behavior",
-      "text": "WHEN a ticket document picker is opened, the system shall show a searchable document tree including Main; selecting a name opens it in that pane and activating its separately labelled Open beside action opens it in the right pane without changing the main document or scroll.",
-      "sourceRef": "docs/CRs/MDT-248/requirements.md",
-      "routePolicy": "bdd"
-    },
-    {
-      "id": "BR-1.15",
-      "kind": "behavior",
-      "text": "WHILE reading in single, split or fullscreen mode, the system shall keep a compact shared identity header and aligned pane navigation toolbars visible, place priority before the main ticket key, expose Copy path for both documents, identify the right document's source, and offer Trace Graph as an icon only when available.",
-      "sourceRef": "docs/CRs/MDT-248/requirements.md",
-      "routePolicy": "bdd"
-    },
-    {
       "id": "BR-1.16",
       "kind": "behavior",
       "text": "WHEN the highlighted ticket-details control is clicked or keyboard-activated, the system shall toggle the badge row immediately below the title and remember that state device-wide across tickets, projects and viewer reopen; hover or focus shows a tooltip, not another badge dropdown, and repository documents hide badges without resetting the preference.",
@@ -256,13 +215,6 @@
       "text": "WHEN Fullscreen or Restore is activated, the reader shall toggle between viewport and framed layout without losing documents, selected paths, pane histories, scroll positions or the split preference; Close viewer remains distinct from pane close.",
       "sourceRef": "docs/CRs/MDT-248/requirements.md",
       "routePolicy": "bdd"
-    },
-    {
-      "id": "C1",
-      "kind": "constraint",
-      "text": "In framed split layout the modal shall be capped at min(94vw, 1560px), use the default main-column width clamp(420px,46%,640px), and allow a persisted draggable divider with a 340px floor per column; below 1100px use an overlay; fullscreen fills the viewport.",
-      "sourceRef": "docs/CRs/MDT-248/requirements.md",
-      "routePolicy": "tests"
     },
     {
       "id": "C2",
@@ -310,6 +262,83 @@
       "id": "BR-1.20",
       "kind": "behavior",
       "text": "WHEN a repository reference is promoted, the reader shall push /prj/{sourceProject}/read?doc={encodedProjectRelativePath}, preserve current main visit history, and show document-only main mode; in-session browser Back returns to the prior ticket URL, Close replaces the reader URL with that source's Documents-view URL, and direct/reloaded reader URLs open one document with no active reference and no restored main history; existing Documents-view links keep their meaning.",
+      "sourceRef": "docs/CRs/MDT-248/requirements.md",
+      "routePolicy": "bdd"
+    },
+    {
+      "id": "BR-1.7",
+      "kind": "behavior",
+      "text": "WHEN a ticket or epic link is activated normally inside the viewer, the system shall replace the main ticket/document in place; same-project navigation shall keep the reference pane unchanged, while a project change shall activate only that destination project's saved reference history.",
+      "sourceRef": "requirements.md",
+      "routePolicy": "bdd"
+    },
+    {
+      "id": "BR-1.13",
+      "kind": "behavior",
+      "text": "WHEN a ticket document picker is opened, show a searchable owner-scoped tree including Main; name selection changes its pane and separately labelled Open beside changes only reference; search reveals matching descendants and only actual ancestors, matches relative file paths, markers identify each pane, arrows navigate/expand/collapse, Escape restores trigger focus, and outside activation dismisses without consuming the target.",
+      "sourceRef": "requirements.md",
+      "routePolicy": "bdd"
+    },
+    {
+      "id": "BR-1.22",
+      "kind": "behavior",
+      "text": "WHEN a document picker row's separate directional action is activated, the system shall open that source in the opposite pane: main uses ArrowRightToLine to open in right; reference uses ArrowLeftToLine to open in left, retaining the source pane/session and preserving main visit history. Both menus share visible ghost hover, nested-action hover, press and keyboard focus states, independent of selection. The styleguide shall demonstrate the same production toolbar/picker components for single, same-ticket, other-ticket, repository, long-name and narrow layouts.",
+      "sourceRef": "docs/CRs/MDT-248/requirements.md#uat-r14--symmetric-production-toolbar",
+      "routePolicy": "bdd"
+    },
+    {
+      "id": "BR-1.15",
+      "kind": "behavior",
+      "text": "WHILE reading in single, split or fullscreen mode, the system shall keep a compact shared identity header and aligned pane toolbars visible, place priority before the main ticket key, expose visible Copy path ghost controls for both documents, label ticket documents by filename/namespace rather than Markdown H1 or external keys, put the source path below the document label, show a separate owner key only for another ticket, keep actions and standard Close aligned trailing, and offer Documents hand-off only for repository documents and Trace Graph only when available. Both reader panes and Documents view shall reuse an in-flow document metadata block above content, showing only the exact displayed file's known Created/Updated dates with no parent-ticket fallback. Tooltip/native title says Created at or Updated at plus the full localized date/time; existing toggling and sync states remain. Repository dates reuse the existing project document index; unknown dates stay absent.",
+      "sourceRef": "docs/CRs/MDT-248/requirements.md#uat-r16--source-owned-shared-document-metadata",
+      "routePolicy": "bdd"
+    },
+    {
+      "id": "BR-1.9",
+      "kind": "behavior",
+      "text": "WHILE an open comparison has less than 689px of reader-body width (two 340px columns and the 9px divider), the system shall show one full-width pane and an explicit Main / Reference switch. Both sources, histories and scroll positions remain intact; opening a reference activates Reference and main navigation activates Main. Switching panes does not hide or discard the reference session. Use reference as main remains reachable. At sufficient width restore both columns, retaining the last interacted pane for a later compact transition.",
+      "sourceRef": "docs/CRs/MDT-248/requirements.md",
+      "routePolicy": "bdd"
+    },
+    {
+      "id": "C1",
+      "kind": "constraint",
+      "text": "Framed reader cards, including shared header, disclosure, pane switch and toolbars, shall fit within 100dvh minus 16px at each vertical edge; fullscreen uses 100dvh. Bodies consume remaining flex space with internal scrolling. Framed split width is min(94vw,1560px), default main width clamp(420px,46%,640px), with persisted percentage divider clamped to 340px per column plus its 9px hit area. Below 689px of available reader-body width use compact pane switching, independent of browser width.",
+      "sourceRef": "docs/CRs/MDT-248/requirements.md",
+      "routePolicy": "tests"
+    },
+    {
+      "id": "Edge-4",
+      "kind": "edge_case",
+      "text": "IF the available reader body crosses the 689px split floor while comparison is open, THEN presentation shall switch live between two readable columns and compact Main / Reference selection without losing either source, session, history or scroll.",
+      "sourceRef": "docs/CRs/MDT-248/requirements.md",
+      "routePolicy": "tests"
+    },
+    {
+      "id": "BR-1.21",
+      "kind": "behavior",
+      "text": "WHEN a same-project ticket reference appears inside the reader, offer a separately focusable labelled Open beside action and matching Open {ticket} beside context-menu action. Reveal the floating button above the whole link on fine-pointer hover/focus, with solid primary fill and contrasting primary-foreground text/icon in both themes, standard control sizing, visible hover/press/focus and a pointer bridge. Keep zero flow width and unchanged sentence wrapping at rest/hover/focus/touch; clamp inside source/viewport edges and flip below when top chrome leaves no room. Touch retains a reachable explicit action. Source main uses trailing ArrowRightToLine and opens right while preserving main URL/document/scroll; source reference uses leading ArrowLeftToLine and opens left while retaining reference/session/scroll and main Back history. Resolve actual Main/linked subdocument through existing ticket APIs even outside documentPaths. Native links, context-menu direction, repository policy, outside-reader/cross-project behavior and stale/missing protections remain unchanged.",
+      "sourceRef": "docs/CRs/MDT-248/requirements.md",
+      "routePolicy": "bdd"
+    },
+    {
+      "id": "BR-1.23",
+      "kind": "behavior",
+      "text": "WHILE reading in single, split, compact or fullscreen mode, the complete reader shall remain inside the current viewport including wrapped title/details. Viewer Close and active-pane controls remain reachable; bodies scroll under pinned chrome. Section navigation belongs to each document's toolbar, appears only on request and must not persistently cover the last body row; Top scrolls only its owning source.",
+      "sourceRef": "docs/CRs/MDT-248/requirements.md",
+      "routePolicy": "bdd"
+    },
+    {
+      "id": "BR-1.24",
+      "kind": "behavior",
+      "text": "WHEN a rendered reader document has headings, its main/reference toolbar shall expose the same icon-only Contents control without increasing toolbar height. It opens a searchable source-scoped outline with Top, hierarchy, actual renderer heading IDs and current section. Selection closes it and scrolls only that source without changing URL or visit history. Escape/outside dismiss and restore trigger focus without hiding the reference/reader. Live/source changes reconcile headings; compact/fullscreen retain access; empty/sandboxed HTML sources hide the control. Menus start closed independently of legacy ticket ToC expansion; the Documents workspace keeps its separate ToC.",
+      "sourceRef": "docs/CRs/MDT-248/requirements.md",
+      "routePolicy": "bdd"
+    },
+    {
+      "id": "BR-1.25",
+      "kind": "behavior",
+      "text": "WHEN an eligible same-project repository-document SmartLink appears in the reader, offer the shared labelled Open beside action/context menu: main points/opens right; reference points/opens left through the existing main route authority. Preserve the source document/session/scroll and main Back to the prior ticket subdocument. Ordinary document following stays in the current pane. Outside-reader, other-project, external and known-missing targets gain no comparison action; existing document read policy remains. Ticket-reference bilateral actions remain unchanged.",
       "sourceRef": "docs/CRs/MDT-248/requirements.md",
       "routePolicy": "bdd"
     }
@@ -381,17 +410,6 @@
       "when": "I activate the open-in-Documents control",
       "then": "the app opens the Documents view with that document selected",
       "sourceRef": "requirements BR-1.8"
-    },
-    {
-      "id": "narrow_viewport_pane_overlays",
-      "title": "Narrow viewport overlays the pane",
-      "covers": [
-        "BR-1.9"
-      ],
-      "given": "the viewport is narrower than the split breakpoint and the pane is showing a document",
-      "when": "I activate the return-to-ticket control and then click a document link again",
-      "then": "the pane covers the modal as a single column, returning hides it onto the pill, and the link re-reveals it with the session kept",
-      "sourceRef": "requirements BR-1.9"
     },
     {
       "id": "escape_with_pane_hidden_closes_modal",
@@ -516,17 +534,6 @@
       "sourceRef": "docs/CRs/MDT-248/bdd.md"
     },
     {
-      "id": "main_history_restores_ticket_document",
-      "title": "Main visited locations restore only within one viewer-open",
-      "covers": [
-        "BR-1.14"
-      ],
-      "given": "The main pane visited A/requirements, B/Main and C/architecture with independent reference history.",
-      "when": "Main Back/Forward is used, then the viewer is closed and reopened.",
-      "then": "Main locations/scroll restore before close and main history resets on reopen; only reference sessions restore hidden.",
-      "sourceRef": "docs/CRs/MDT-248/bdd.md"
-    },
-    {
       "id": "legacy_history_is_ignored_and_capped",
       "title": "Legacy snapshots are ignored and each project retains at most 50 references",
       "covers": [
@@ -548,6 +555,197 @@
       "when": "The reference is promoted, browser Back/Close exercised, and the read URL opened directly or reloaded.",
       "then": "Promotion pushes source /read?doc=; Back restores the preceding ticket; Close replaces with source /documents?file=; direct/reload is single document mode with no active reference or main history; ordinary Documents URLs keep opening the workspace.",
       "sourceRef": "docs/CRs/MDT-248/bdd.md"
+    },
+    {
+      "id": "ticket_reference_opens_beside",
+      "title": "Open a referenced ticket beside main without navigating left",
+      "covers": [
+        "BR-1.21",
+        "BR-1.7"
+      ],
+      "given": "Main ticket A links to B and C in the same project.",
+      "when": "Activate Open B beside via sibling action or context menu; browse B documents and then open C beside.",
+      "then": "A URL/document/scroll remain unchanged; right shows actual B Main/subdoc and its own picker, then C; Back restores B. Normal clicks navigate main. Outside-reader/cross-project links are unchanged; failed/stale requests cannot replace reference.",
+      "sourceRef": "bdd.md"
+    },
+    {
+      "id": "document_picker_search_and_keyboard",
+      "title": "Search and navigate an owner-scoped document tree",
+      "covers": [
+        "BR-1.13"
+      ],
+      "given": "Collapsed nested folders have repeated leaf names; both panes have their own document owners.",
+      "when": "Search a name or real path, clear search, navigate with arrows, select or open beside, dismiss with Escape or outside pointer.",
+      "then": "Only matching files and actual ancestors appear; search reveals them without erasing expansion; tree keyboard, sibling actions and pane-correct markers work; Escape restores trigger focus and outside activation is not swallowed.",
+      "sourceRef": "bdd.md"
+    },
+    {
+      "id": "ticket_reference_outside_document_paths",
+      "title": "Ticket Main and subdocuments open outside repository documentPaths with clear picker controls",
+      "covers": [
+        "BR-1.21",
+        "BR-1.13",
+        "BR-1.15"
+      ],
+      "given": "ticketsPath is .tickets and repository documentPaths contains only docs/site; Documents content rejects the ticket source.",
+      "when": "Open Main beside and use the right picker to select pre-flight and then Main.",
+      "then": "Root and subdocument content and actual ticket title render without error; Documents path policy remains enforced. Open beside glyph is visibly sized, search has one focus signal, and pane markers are compact and unbordered.",
+      "sourceRef": "bdd.md"
+    },
+    {
+      "id": "pane_toolbar_identity_and_actions",
+      "title": "Both pane toolbars preserve source identity and visible actions",
+      "covers": [
+        "BR-1.15",
+        "BR-1.22"
+      ],
+      "given": "Single, same-ticket, other-ticket and repository sources are displayed",
+      "when": "The user reads, hovers and copies either toolbar and its picker rows",
+      "then": "Both use filename labels, source paths below, conditional owner keys, visible ghost controls, distinct nested hover, repository-only hand-off and aligned standard close",
+      "sourceRef": "docs/CRs/MDT-248/bdd.md#uat-r14-scenarios"
+    },
+    {
+      "id": "reference_picker_opens_in_main",
+      "title": "Reference picker can open a source left without consuming reference",
+      "covers": [
+        "BR-1.22",
+        "BR-1.14"
+      ],
+      "given": "Another ticket is open as reference",
+      "when": "The user activates a reference row's Open in left pane action and then main Back",
+      "then": "Main visits the source owner/file and Back restores its previous location; reference/session remains intact",
+      "sourceRef": "docs/CRs/MDT-248/bdd.md#uat-r14-scenarios"
+    },
+    {
+      "id": "toolbar_styleguide_cases",
+      "title": "Styleguide cases use production toolbar components",
+      "covers": [
+        "BR-1.15",
+        "BR-1.22"
+      ],
+      "given": "The standalone live styleguide is open",
+      "when": "The user exercises six cases in both themes and narrow layout",
+      "then": "Production toolbar/picker/copy components render without toolbar overflow and support local selection/history",
+      "sourceRef": "docs/CRs/MDT-248/bdd.md#uat-r14-scenarios"
+    },
+    {
+      "id": "reference_ticket_link_opens_in_main",
+      "title": "Reference ticket comparison points and opens left",
+      "covers": [
+        "BR-1.21",
+        "BR-1.14"
+      ],
+      "given": "A reference document contains a same-project ticket/subdocument link",
+      "when": "The user activates its inline or context-menu Open beside action",
+      "then": "Both actions show ArrowLeftToLine and navigate main to the actual source; reference/session/scroll remain and main Back restores the previous source",
+      "sourceRef": "docs/CRs/MDT-248/bdd.md#uat-r15-scenarios"
+    },
+    {
+      "id": "document_metadata_follows_displayed_source",
+      "title": "Shared file metadata retains source dates and labels timestamp meaning",
+      "covers": [
+        "BR-1.15"
+      ],
+      "given": "Main and reference show ticket documents with their own file dates",
+      "when": "The user inspects and toggles timestamps, follows a repository reference and navigates main",
+      "then": "The same in-flow metadata block shows each displayed file's dates with Updated at or Created at tooltip; reference dates retain their source, Documents shares presentation and unknown dates are omitted",
+      "sourceRef": "docs/CRs/MDT-248/bdd.md#uat-r16-scenario"
+    },
+    {
+      "id": "narrow_viewport_pane_overlays",
+      "title": "Compact comparison keeps Main and Reference explicitly reachable",
+      "covers": [
+        "BR-1.9"
+      ],
+      "given": "A comparison is open",
+      "when": "The reader body resizes above and below the two-column floor",
+      "then": "Two columns remain at 689px or more; below that Main / Reference selects a full-width pane without hiding or discarding reference. Global Close stays visible; Escape hides with pill and reveal restores reference.",
+      "sourceRef": "tests/e2e/ticket/side-doc-pane.spec.ts"
+    },
+    {
+      "id": "ticket_reference_chip_preserves_flow",
+      "title": "Labelled floating comparison preserves sentence geometry and bilateral access",
+      "covers": [
+        "BR-1.21"
+      ],
+      "given": "A production reader/styleguide ticket reference with surrounding prose in either pane",
+      "when": "Hover or focus its link, cross to the action, use Tab, test a line end and touch",
+      "then": "Open beside appears above the source without changing sentence rectangles; action and gap remain reachable, standard target fits source edges without horizontal overflow, arrows mirror and touch opens the opposite pane.",
+      "sourceRef": "tests/e2e/ticket/side-doc-pane.spec.ts"
+    },
+    {
+      "id": "ticket_reference_action_is_discoverable",
+      "title": "Open beside remains legible and reachable in both themes and pane directions",
+      "covers": [
+        "BR-1.21"
+      ],
+      "given": "Production styleguide cases with ticket references in main and reference",
+      "when": "Hover/focus in light/dark; move onto the action; bring source to a clipped top edge",
+      "then": "The labelled primary button has at least 4.5:1 foreground/background contrast, remains available across the pointer gap and flips below within the clipped body. Main points right; reference points left.",
+      "sourceRef": "tests/e2e/ticket/side-doc-pane.spec.ts"
+    },
+    {
+      "id": "reader_outline_is_pane_scoped",
+      "title": "Icon-only Contents navigates actual headings independently in both panes",
+      "covers": [
+        "BR-1.24",
+        "BR-1.23"
+      ],
+      "given": "Main/reference rendered documents include identical and duplicate heading names and final table rows",
+      "when": "Navigate both searchable outlines with pointer/keyboard, dismiss with Escape, update the source live and use compact switching",
+      "then": "Icons have no visible label; actual duplicate heading IDs remain distinct. Only the owning pane scrolls, last rows are unobstructed at rest, URL/history stay unchanged, live headings update, empty sources hide the control and compact sources retain access.",
+      "sourceRef": "tests/e2e/ticket/side-doc-pane.spec.ts"
+    },
+    {
+      "id": "repository_smart_link_opens_in_main",
+      "title": "Repository SmartLinks offer explicit opposite-pane delivery in both directions",
+      "covers": [
+        "BR-1.25",
+        "BR-1.14"
+      ],
+      "given": "A ticket document has an independent repository reference with another document link",
+      "when": "Use right-link left action, main-link right action, ordinary reference link and main Back",
+      "then": "Explicit action opens the opposite side with source/session/scroll kept. Ordinary follow remains in reference. Main Back restores the previous ticket subdocument, not merely its root.",
+      "sourceRef": "tests/e2e/ticket/side-doc-pane.spec.ts"
+    },
+    {
+      "id": "compact_reader_switch_preserves_both_documents",
+      "title": "Compact comparison retains source scrolling, toolbar Contents and promotion history",
+      "covers": [
+        "BR-1.9",
+        "BR-1.14",
+        "BR-1.17",
+        "BR-1.23",
+        "BR-1.24"
+      ],
+      "given": "Main architecture and another ticket requirements are open together",
+      "when": "Switch compact panes, widen, use main toolbar Contents Top, compact and promote",
+      "then": "Sources/history/scroll survive switching and widening with both column floors. Transient Contents belongs to its source and Top leaves reference scroll unchanged. Promotion adopts the reference URL and Back restores the prior main subdocument.",
+      "sourceRef": "tests/e2e/ticket/side-doc-pane.spec.ts"
+    },
+    {
+      "id": "reader_height_stays_within_viewport",
+      "title": "Whole reader and conditional Contents popup fit short/narrow viewports",
+      "covers": [
+        "BR-1.23",
+        "BR-1.18",
+        "BR-1.24"
+      ],
+      "given": "A long-title ticket and long documents are open",
+      "when": "Read single/comparison at 1200x500,600x480,360x480; open/dismiss Contents and toggle details/fullscreen/restore",
+      "then": "Whole card/body and conditional popup fit the viewport, global Close stays reachable and source content scrolls beneath pinned chrome.",
+      "sourceRef": "tests/e2e/ticket/side-doc-pane.spec.ts"
+    },
+    {
+      "id": "main_history_restores_ticket_document",
+      "title": "Main visited locations restore only within one viewer-open",
+      "covers": [
+        "BR-1.14"
+      ],
+      "given": "An open reader has visited multiple main ticket or repository documents with independent reference state",
+      "when": "The user steps Back/Forward, including before a newer destination has painted, then closes and reopens the viewer",
+      "then": "Main restores the exact prior source URL/document/scroll without changing reference; a duplicate render cannot overwrite saved offsets; reopening starts one fresh main visit with Back and Forward disabled",
+      "sourceRef": "tests/e2e/ticket/side-doc-pane.spec.ts"
     }
   ],
   "obligations": [
@@ -600,24 +798,6 @@
         "ART-modal"
       ],
       "sourceRef": "architecture.md D5"
-    },
-    {
-      "id": "OBL-modal-split-layout",
-      "title": "Widened split modal with two internal scroll regions and overlay below 1100px",
-      "derivedFrom": [
-        "C1",
-        "C2",
-        "BR-1.9",
-        "Edge-4"
-      ],
-      "artifactIds": [
-        "ART-modal",
-        "ART-modal-css",
-        "ART-ticket-viewer",
-        "ART-ticket-viewer-css",
-        "ART-side-pane-css"
-      ],
-      "sourceRef": "architecture.md D3+D4"
     },
     {
       "id": "OBL-handoff",
@@ -737,28 +917,6 @@
       "sourceRef": "docs/CRs/MDT-248/architecture.md"
     },
     {
-      "id": "OBL-reader-navigation-header",
-      "title": "Searchable ticket documents, independent main history, pinned identity and device details toggle",
-      "derivedFrom": [
-        "BR-1.13",
-        "BR-1.14",
-        "BR-1.15",
-        "BR-1.16",
-        "BR-1.18"
-      ],
-      "artifactIds": [
-        "ART-ticket-viewer",
-        "ART-header",
-        "ART-picker",
-        "ART-main-navigation",
-        "ART-reader-preferences",
-        "ART-side-pane-component",
-        "ART-modal",
-        "ART-ticket-viewer-css"
-      ],
-      "sourceRef": "docs/CRs/MDT-248/architecture.md"
-    },
-    {
       "id": "OBL-reader-regression",
       "title": "Verify project boundaries, header/navigation and source-safe promotion with deterministic reader regressions",
       "derivedFrom": [
@@ -826,6 +984,285 @@
         "ART-reader-route-owner"
       ],
       "sourceRef": "docs/CRs/MDT-248/architecture.md"
+    },
+    {
+      "id": "OBL-document-metadata",
+      "title": "Shared in-flow source-owned file metadata and explicit timestamp meaning across reader/Documents",
+      "derivedFrom": [
+        "BR-1.15",
+        "C2",
+        "C4",
+        "C8",
+        "Edge-8"
+      ],
+      "artifactIds": [
+        "ART-document-metadata",
+        "ART-relative-timestamp",
+        "ART-document-timestamps-hook",
+        "ART-document-index",
+        "ART-documents-markdown-viewer",
+        "ART-document-metadata-spec",
+        "ART-document-metadata-tests",
+        "ART-ticket-viewer",
+        "ART-side-pane-component",
+        "ART-reference-content",
+        "ART-reader-toolbar-cases",
+        "ART-e2e-spec"
+      ],
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "OBL-modal-split-layout",
+      "title": "Viewport-bounded reader with readable split columns and measured compact pane switching",
+      "derivedFrom": [
+        "C1",
+        "C2",
+        "BR-1.9",
+        "Edge-4"
+      ],
+      "artifactIds": [
+        "ART-modal",
+        "ART-modal-css",
+        "ART-ticket-viewer",
+        "ART-ticket-viewer-css",
+        "ART-side-pane-css",
+        "ART-reader-pane-layout",
+        "ART-reader-pane-switch",
+        "ART-reader-split-layout"
+      ],
+      "sourceRef": "docs/CRs/MDT-248/architecture.md"
+    },
+    {
+      "id": "OBL-reader-responsive-layout",
+      "title": "Measured compact pane access, complete viewport bounds and stable pane scroll roots",
+      "derivedFrom": [
+        "BR-1.9",
+        "BR-1.14",
+        "BR-1.17",
+        "BR-1.18",
+        "BR-1.23",
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "artifactIds": [
+        "ART-reader-pane-layout",
+        "ART-reader-pane-switch",
+        "ART-reader-pane-switch-css",
+        "ART-reader-split-layout",
+        "ART-ticket-viewer",
+        "ART-ticket-viewer-css",
+        "ART-side-pane-component",
+        "ART-side-pane-css",
+        "ART-header",
+        "ART-reader-toolbar-cases",
+        "ART-reader-toolbar-spec",
+        "ART-reader-uat-tests",
+        "ART-unit-tests",
+        "ART-e2e-spec",
+        "ART-selectors",
+        "ART-spec-doc",
+        "ART-viewer-spec",
+        "ART-interactions-doc",
+        "ART-viewer-interactions",
+        "ART-side-mockups",
+        "ART-viewer-mockups",
+        "ART-reader-ux",
+        "ART-reader-outline",
+        "ART-reader-outline-hook",
+        "ART-reader-outline-css"
+      ],
+      "sourceRef": "docs/CRs/MDT-248/architecture.md"
+    },
+    {
+      "id": "OBL-reference-chip",
+      "title": "High-contrast labelled zero-flow Open beside action with source-edge placement and bilateral delivery",
+      "derivedFrom": [
+        "BR-1.21",
+        "BR-1.14",
+        "C2",
+        "C3",
+        "C6",
+        "C8",
+        "Edge-8"
+      ],
+      "artifactIds": [
+        "ART-ticket-reference-action",
+        "ART-reference-chip-placement",
+        "ART-smart-link",
+        "ART-smart-link-css",
+        "ART-document-delivery",
+        "ART-ticket-viewer",
+        "ART-ticket-reference-intent",
+        "ART-reader-toolbar-cases",
+        "ART-reader-toolbar-spec",
+        "ART-smart-link-tests",
+        "ART-reference-resolution-tests",
+        "ART-reader-tree-realtime",
+        "ART-reader-tree-realtime-tests",
+        "ART-e2e-spec",
+        "ART-reference-link"
+      ],
+      "sourceRef": "docs/CRs/MDT-248/architecture.md"
+    },
+    {
+      "id": "OBL-repository-opposite-pane",
+      "title": "General shared reference action preserves repository normal following, bilateral delivery and main history",
+      "derivedFrom": [
+        "BR-1.25",
+        "BR-1.14",
+        "C2",
+        "C3",
+        "C6",
+        "C8",
+        "Edge-8"
+      ],
+      "artifactIds": [
+        "ART-reference-link",
+        "ART-ticket-reference-action",
+        "ART-reference-chip-placement",
+        "ART-smart-link",
+        "ART-smart-link-css",
+        "ART-document-delivery",
+        "ART-ticket-viewer",
+        "ART-reference-content",
+        "ART-reader-routes",
+        "ART-reader-route-owner",
+        "ART-reader-route-table",
+        "ART-side-pane-component",
+        "ART-smart-link-tests",
+        "ART-e2e-spec"
+      ],
+      "sourceRef": "docs/CRs/MDT-248/architecture.md"
+    },
+    {
+      "id": "OBL-reader-document-outline",
+      "title": "Shared icon-only source-owned outline, transient portal navigation and separate Documents boundary",
+      "derivedFrom": [
+        "BR-1.24",
+        "BR-1.23",
+        "C2",
+        "C3",
+        "C4",
+        "C8",
+        "Edge-8"
+      ],
+      "artifactIds": [
+        "ART-reader-outline",
+        "ART-reader-outline-hook",
+        "ART-reader-outline-css",
+        "ART-reader-outline-spec",
+        "ART-ticket-viewer",
+        "ART-side-pane-component",
+        "ART-reader-toolbar",
+        "ART-reader-toolbar-cases",
+        "ART-reader-toolbar-spec",
+        "ART-reader-ux",
+        "ART-e2e-spec",
+        "ART-selectors",
+        "ART-spec-doc",
+        "ART-viewer-spec",
+        "ART-interactions-doc",
+        "ART-viewer-interactions",
+        "ART-side-mockups",
+        "ART-viewer-mockups",
+        "ART-ticket-viewer-css",
+        "ART-side-pane-css",
+        "ART-reader-toc",
+        "ART-reader-toc-css",
+        "ART-reader-outline-navigation"
+      ],
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "OBL-reader-navigation-header",
+      "title": "Searchable ticket documents, independent main history, pinned identity and device details toggle",
+      "derivedFrom": [
+        "BR-1.13",
+        "BR-1.14",
+        "BR-1.15",
+        "BR-1.16",
+        "BR-1.18"
+      ],
+      "artifactIds": [
+        "ART-ticket-viewer",
+        "ART-header",
+        "ART-picker",
+        "ART-main-navigation",
+        "ART-reader-preferences",
+        "ART-side-pane-component",
+        "ART-modal",
+        "ART-ticket-viewer-css",
+        "ART-picker-navigation",
+        "ART-picker-row",
+        "ART-main-history",
+        "ART-main-history-tests"
+      ],
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "OBL-reader-toolbar",
+      "title": "One production toolbar standard for source identity, symmetric transfer and executable case previews",
+      "derivedFrom": [
+        "BR-1.15",
+        "BR-1.22",
+        "BR-1.14",
+        "C2",
+        "C3",
+        "C4",
+        "C8"
+      ],
+      "artifactIds": [
+        "ART-reader-toolbar",
+        "ART-reader-toolbar-css",
+        "ART-reader-toolbar-cases",
+        "ART-reader-toolbar-spec",
+        "ART-reader-copy",
+        "ART-ticket-viewer",
+        "ART-side-pane-component",
+        "ART-picker",
+        "ART-reference-paths",
+        "ART-document-delivery",
+        "ART-e2e-spec",
+        "ART-selectors",
+        "ART-reader-case-model",
+        "ART-reader-case-pane"
+      ],
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "OBL-reference-entry",
+      "title": "Resolve same-project ticket comparison through source-owned read APIs and maintain usable dropdown controls",
+      "derivedFrom": [
+        "BR-1.21",
+        "BR-1.13",
+        "BR-1.15",
+        "BR-1.7",
+        "C2",
+        "C3",
+        "C6",
+        "C8",
+        "Edge-8"
+      ],
+      "artifactIds": [
+        "ART-ticket-reference-action",
+        "ART-ticket-reference-intent",
+        "ART-reference-paths",
+        "ART-picker",
+        "ART-picker-rows",
+        "ART-document-delivery",
+        "ART-smart-link",
+        "ART-smart-link-css",
+        "ART-ticket-viewer",
+        "ART-side-pane-component",
+        "ART-side-pane-css",
+        "ART-reference-resolution-tests",
+        "ART-reference-content",
+        "ART-reference-link",
+        "ART-picker-navigation",
+        "ART-picker-row"
+      ],
+      "sourceRef": "CR:MDT-248"
     }
   ],
   "artifacts": [
@@ -926,20 +1363,8 @@
       "sourceRef": "docs/CRs/MDT-248/architecture.md"
     },
     {
-      "id": "ART-picker",
-      "path": "frontend/src/components/TicketViewer/TicketDocumentTabs.tsx",
-      "kind": "runtime",
-      "sourceRef": "docs/CRs/MDT-248/architecture.md"
-    },
-    {
       "id": "ART-main-navigation",
       "path": "frontend/src/components/TicketViewer/useTicketDocumentNavigation.ts",
-      "kind": "runtime",
-      "sourceRef": "docs/CRs/MDT-248/architecture.md"
-    },
-    {
-      "id": "ART-reader-preferences",
-      "path": "frontend/src/config/settingsPreferences.ts",
       "kind": "runtime",
       "sourceRef": "docs/CRs/MDT-248/architecture.md"
     },
@@ -996,6 +1421,264 @@
       "path": "frontend/src/components/routes/ProjectRouteHandler.tsx",
       "kind": "runtime",
       "sourceRef": "docs/CRs/MDT-248/architecture.md"
+    },
+    {
+      "id": "ART-picker",
+      "path": "frontend/src/components/TicketViewer/TicketDocumentPicker.tsx",
+      "kind": "runtime",
+      "sourceRef": "architecture.md"
+    },
+    {
+      "id": "ART-reader-preferences",
+      "path": "frontend/src/config/readerPreferences.ts",
+      "kind": "runtime",
+      "sourceRef": "architecture.md"
+    },
+    {
+      "id": "ART-ticket-reference-action",
+      "path": "frontend/src/components/SmartLink/TicketReferenceLink.tsx",
+      "kind": "runtime",
+      "sourceRef": "architecture.md"
+    },
+    {
+      "id": "ART-ticket-reference-intent",
+      "path": "frontend/src/components/TicketViewer/useTicketReferenceDelivery.ts",
+      "kind": "runtime",
+      "sourceRef": "architecture.md"
+    },
+    {
+      "id": "ART-reference-paths",
+      "path": "frontend/src/components/TicketViewer/ticketReferencePaths.ts",
+      "kind": "runtime",
+      "sourceRef": "architecture.md"
+    },
+    {
+      "id": "ART-picker-rows",
+      "path": "frontend/src/components/TicketViewer/ticketDocumentPickerRows.ts",
+      "kind": "runtime",
+      "sourceRef": "architecture.md"
+    },
+    {
+      "id": "ART-smart-link-css",
+      "path": "frontend/src/components/SmartLink/smart-link.css",
+      "kind": "runtime",
+      "sourceRef": "architecture.md"
+    },
+    {
+      "id": "ART-reference-resolution-tests",
+      "path": "frontend/src/components/TicketViewer/useTicketReferenceDelivery.test.tsx",
+      "kind": "test",
+      "sourceRef": "tests.md"
+    },
+    {
+      "id": "ART-reference-content",
+      "path": "frontend/src/components/TicketViewer/sidePaneDocs.ts",
+      "kind": "runtime",
+      "sourceRef": "architecture.md"
+    },
+    {
+      "id": "ART-reader-toolbar",
+      "path": "frontend/src/components/TicketViewer/ReaderPaneToolbar.tsx",
+      "kind": "runtime",
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "ART-reader-toolbar-css",
+      "path": "frontend/src/components/TicketViewer/reader-pane-toolbar.css",
+      "kind": "runtime",
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "ART-reader-toolbar-cases",
+      "path": "frontend/src/styleguide/readerToolbars.tsx",
+      "kind": "runtime",
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "ART-reader-toolbar-spec",
+      "path": "docs/design/surfaces/reader-pane-toolbar.spec.md",
+      "kind": "doc",
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "ART-reader-copy",
+      "path": "frontend/src/components/DocumentsView/CopyPathButton.tsx",
+      "kind": "runtime",
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "ART-reference-chip-placement",
+      "path": "frontend/src/components/SmartLink/useReferenceChipPlacement.ts",
+      "kind": "runtime",
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "ART-smart-link-tests",
+      "path": "frontend/src/components/SmartLink/index.test.tsx",
+      "kind": "test",
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "ART-reader-tree-realtime",
+      "path": "frontend/src/components/TicketViewer/useTicketDocumentRealtime.ts",
+      "kind": "runtime",
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "ART-reader-tree-realtime-tests",
+      "path": "frontend/src/components/TicketViewer/useTicketDocumentRealtime.test.tsx",
+      "kind": "test",
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "ART-document-metadata",
+      "path": "frontend/src/components/shared/DocumentMetadata.tsx",
+      "kind": "runtime",
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "ART-relative-timestamp",
+      "path": "frontend/src/components/shared/RelativeTimestamp.tsx",
+      "kind": "runtime",
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "ART-document-timestamps-hook",
+      "path": "frontend/src/hooks/useDocumentFileTimestamps.ts",
+      "kind": "runtime",
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "ART-document-index",
+      "path": "frontend/src/utils/documentExistenceCache.ts",
+      "kind": "runtime",
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "ART-documents-markdown-viewer",
+      "path": "frontend/src/components/DocumentsView/MarkdownViewer.tsx",
+      "kind": "runtime",
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "ART-document-metadata-spec",
+      "path": "docs/design/surfaces/document-metadata.spec.md",
+      "kind": "doc",
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "ART-document-metadata-tests",
+      "path": "frontend/src/components/shared/DocumentMetadata.test.tsx",
+      "kind": "test",
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "ART-reader-pane-layout",
+      "path": "frontend/src/components/TicketViewer/useReaderPaneLayout.ts",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-248/architecture.md"
+    },
+    {
+      "id": "ART-reader-pane-switch",
+      "path": "frontend/src/components/TicketViewer/ReaderPaneSwitch.tsx",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-248/architecture.md"
+    },
+    {
+      "id": "ART-reader-pane-switch-css",
+      "path": "frontend/src/components/TicketViewer/reader-pane-switch.css",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-248/architecture.md"
+    },
+    {
+      "id": "ART-reader-split-layout",
+      "path": "frontend/src/components/TicketViewer/splitLayout.ts",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-248/architecture.md"
+    },
+    {
+      "id": "ART-reader-toc",
+      "path": "frontend/src/components/shared/TableOfContents.tsx",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-248/architecture.md"
+    },
+    {
+      "id": "ART-reader-toc-css",
+      "path": "frontend/src/components/shared/table-of-contents.css",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-248/architecture.md"
+    },
+    {
+      "id": "ART-reader-outline",
+      "path": "frontend/src/components/TicketViewer/ReaderDocumentOutline.tsx",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-248/architecture.md"
+    },
+    {
+      "id": "ART-reader-outline-hook",
+      "path": "frontend/src/components/TicketViewer/useDocumentOutline.ts",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-248/architecture.md"
+    },
+    {
+      "id": "ART-reader-outline-css",
+      "path": "frontend/src/components/TicketViewer/reader-document-outline.css",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-248/architecture.md"
+    },
+    {
+      "id": "ART-reader-outline-spec",
+      "path": "docs/design/surfaces/reader-document-outline.spec.md",
+      "kind": "doc",
+      "sourceRef": "docs/CRs/MDT-248/architecture.md"
+    },
+    {
+      "id": "ART-reference-link",
+      "path": "frontend/src/components/SmartLink/ReferenceLink.tsx",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-248/architecture.md"
+    },
+    {
+      "id": "ART-reader-outline-navigation",
+      "path": "frontend/src/components/TicketViewer/readerOutlineNavigation.ts",
+      "kind": "runtime",
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "ART-picker-navigation",
+      "path": "frontend/src/components/TicketViewer/ticketDocumentPickerNavigation.ts",
+      "kind": "runtime",
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "ART-picker-row",
+      "path": "frontend/src/components/TicketViewer/TicketDocumentPickerRow.tsx",
+      "kind": "runtime",
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "ART-reader-case-model",
+      "path": "frontend/src/styleguide/readerToolbarCaseModel.ts",
+      "kind": "runtime",
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "ART-reader-case-pane",
+      "path": "frontend/src/styleguide/ReaderToolbarCasePane.tsx",
+      "kind": "runtime",
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "ART-main-history",
+      "path": "frontend/src/components/TicketViewer/useMainPaneHistory.ts",
+      "kind": "runtime",
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "ART-main-history-tests",
+      "path": "frontend/src/components/TicketViewer/useMainPaneHistory.test.tsx",
+      "kind": "test",
+      "sourceRef": "CR:MDT-248"
     }
   ],
   "testPlans": [
@@ -1163,6 +1846,191 @@
       ],
       "file": "tests/e2e/ticket/side-doc-pane.spec.ts",
       "sourceRef": "docs/CRs/MDT-248/tests.md"
+    },
+    {
+      "id": "TEST-reader-reference-resolution",
+      "kind": "unit",
+      "title": "Authoritative ticket paths, cross-project rejection, missing/stale requests and actual search ancestry",
+      "covers": [
+        "BR-1.21",
+        "BR-1.13",
+        "C8",
+        "Edge-8"
+      ],
+      "file": "frontend/src/components/TicketViewer/useTicketReferenceDelivery.test.tsx",
+      "sourceRef": "tests.md"
+    },
+    {
+      "id": "TEST-reader-reference-entry",
+      "kind": "e2e",
+      "title": "Reference entry, .tickets outside documentPaths, actual Main/title and owner picker, visible split glyph and single focus treatment",
+      "covers": [
+        "BR-1.21",
+        "BR-1.13",
+        "BR-1.15",
+        "BR-1.7",
+        "C2",
+        "C3",
+        "C6",
+        "C8",
+        "Edge-8"
+      ],
+      "file": "tests/e2e/ticket/side-doc-pane.spec.ts",
+      "sourceRef": "tests.md"
+    },
+    {
+      "id": "TEST-reader-toolbar",
+      "kind": "e2e",
+      "title": "Shared pane labels, ownership, copy/hover/close/hand-off, bilateral transfer, main Back and production styleguide case matrix",
+      "covers": [
+        "BR-1.15",
+        "BR-1.22",
+        "BR-1.14",
+        "C2",
+        "C3",
+        "C4",
+        "C8"
+      ],
+      "file": "tests/e2e/ticket/side-doc-pane.spec.ts",
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "TEST-reader-reference-lifecycle",
+      "kind": "unit",
+      "title": "New owner tree does not delete predecessor selection; actual same-owner removals still reconcile",
+      "covers": [
+        "BR-1.14",
+        "BR-1.21",
+        "C8",
+        "Edge-8"
+      ],
+      "file": "frontend/src/components/TicketViewer/useTicketDocumentRealtime.test.tsx",
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "TEST-reader-document-metadata",
+      "kind": "e2e",
+      "title": "Both reader panes use exact source file dates with labelled tooltip/toggle and repository metadata persistence",
+      "covers": [
+        "BR-1.15",
+        "C2",
+        "C4",
+        "C8",
+        "Edge-8"
+      ],
+      "file": "tests/e2e/ticket/side-doc-pane.spec.ts",
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "TEST-document-metadata-unit",
+      "kind": "unit",
+      "title": "Created/Updated labels match active date in Radix and native non-interactive tooltips",
+      "covers": [
+        "BR-1.15",
+        "C4"
+      ],
+      "file": "frontend/src/components/shared/RelativeTimestamp.test.tsx",
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "TEST-document-index-metadata",
+      "kind": "unit",
+      "title": "Repository timestamp index uses exact path and owning project, unknown stays absent",
+      "covers": [
+        "C8",
+        "Edge-8"
+      ],
+      "file": "frontend/src/utils/documentExistenceCache.test.ts",
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "TEST-document-source-identity",
+      "kind": "unit",
+      "title": "Unknown dates omit metadata; identical paths/dates in another project reset timestamp meaning",
+      "covers": [
+        "BR-1.15",
+        "C8"
+      ],
+      "file": "frontend/src/components/shared/DocumentMetadata.test.tsx",
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "TEST-reader-reference-chip",
+      "kind": "e2e",
+      "title": "Labelled primary action contrast, zero-flow geometry, pointer bridge, keyboard/touch access, edge clamp/flip and mirrored delivery",
+      "covers": [
+        "BR-1.21",
+        "BR-1.14",
+        "C2",
+        "C3",
+        "C6",
+        "C8",
+        "Edge-8"
+      ],
+      "file": "tests/e2e/ticket/side-doc-pane.spec.ts",
+      "sourceRef": "docs/CRs/MDT-248/tests.md"
+    },
+    {
+      "id": "TEST-reader-document-outline",
+      "kind": "e2e",
+      "title": "Icon-only source outlines, duplicate/live headings, per-pane scroll, bottom-row visibility, compact/height and repository bilateral SmartLinks",
+      "covers": [
+        "BR-1.24",
+        "BR-1.25",
+        "BR-1.23",
+        "BR-1.14",
+        "C2",
+        "C3",
+        "C4",
+        "C8",
+        "Edge-8"
+      ],
+      "file": "tests/e2e/ticket/side-doc-pane.spec.ts",
+      "sourceRef": "docs/CRs/MDT-248/tests.md"
+    },
+    {
+      "id": "TEST-repository-comparison-unit",
+      "kind": "unit",
+      "title": "Repository actions use source-pane direction, preserve normal delivery and exclude outside/missing/other-project contexts",
+      "covers": [
+        "BR-1.25",
+        "C6",
+        "C8",
+        "Edge-8"
+      ],
+      "file": "frontend/src/components/SmartLink/index.test.tsx",
+      "sourceRef": "docs/CRs/MDT-248/tests.md"
+    },
+    {
+      "id": "TEST-main-history-unit",
+      "kind": "unit",
+      "title": "Resolved navigation before paint, duplicate render scroll preservation, project identity and per-viewer-open reset",
+      "covers": [
+        "BR-1.14",
+        "C2",
+        "C8",
+        "Edge-5"
+      ],
+      "file": "frontend/src/components/TicketViewer/useMainPaneHistory.test.tsx",
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "TEST-reader-responsive-layout",
+      "kind": "e2e",
+      "title": "Compact switching and resize preserve sources and scroll; whole card fits short viewports; per-pane icon-only outline, promotion and fullscreen",
+      "covers": [
+        "BR-1.9",
+        "BR-1.14",
+        "BR-1.17",
+        "BR-1.18",
+        "BR-1.23",
+        "BR-1.24",
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "file": "tests/e2e/ticket/side-doc-pane.spec.ts",
+      "sourceRef": "CR:MDT-248"
     }
   ],
   "tasks": [
@@ -1300,23 +2168,6 @@
       "sourceRef": "tasks.md#task-8"
     },
     {
-      "id": "TASK-9",
-      "title": "Narrow-viewport overlay variant (M4)",
-      "ownsArtifactIds": [
-        "ART-side-pane-css",
-        "ART-side-pane-component"
-      ],
-      "makesGreenIds": [
-        "narrow_viewport_pane_overlays",
-        "TEST-side-doc-pane"
-      ],
-      "skills": [
-        "mdt-frontend",
-        "playwright-cli"
-      ],
-      "sourceRef": "tasks.md#task-9"
-    },
-    {
       "id": "TASK-10",
       "title": "Baseline regression closure and final UX-doc reconciliation (r12 adds current target)",
       "ownsArtifactIds": [
@@ -1446,6 +2297,261 @@
         "mdt-frontend"
       ],
       "sourceRef": "docs/CRs/MDT-248/tasks.md"
+    },
+    {
+      "id": "TASK-14",
+      "title": "UAT r13: explicit ticket comparison, configured-path source reads and owner-scoped dropdown closure",
+      "ownsArtifactIds": [
+        "ART-ticket-reference-action",
+        "ART-ticket-reference-intent",
+        "ART-reference-paths",
+        "ART-picker",
+        "ART-picker-rows",
+        "ART-document-delivery",
+        "ART-smart-link",
+        "ART-smart-link-css",
+        "ART-ticket-viewer",
+        "ART-side-pane-component",
+        "ART-side-pane-css",
+        "ART-reference-resolution-tests",
+        "ART-reference-content",
+        "ART-e2e-spec",
+        "ART-selectors"
+      ],
+      "makesGreenIds": [
+        "ticket_reference_outside_document_paths",
+        "ticket_reference_opens_beside",
+        "document_picker_search_and_keyboard",
+        "TEST-reader-reference-entry",
+        "TEST-reader-reference-resolution"
+      ],
+      "skills": [
+        "mdt-frontend",
+        "playwright-cli"
+      ],
+      "sourceRef": "tasks.md"
+    },
+    {
+      "id": "TASK-15",
+      "title": "UAT r14: symmetric production pane toolbar and live styleguide case matrix",
+      "ownsArtifactIds": [
+        "ART-reader-toolbar",
+        "ART-reader-toolbar-css",
+        "ART-reader-toolbar-cases",
+        "ART-reader-toolbar-spec",
+        "ART-reader-copy",
+        "ART-ticket-viewer",
+        "ART-side-pane-component",
+        "ART-picker",
+        "ART-reference-paths",
+        "ART-document-delivery",
+        "ART-e2e-spec",
+        "ART-selectors"
+      ],
+      "makesGreenIds": [
+        "pane_toolbar_identity_and_actions",
+        "reference_picker_opens_in_main",
+        "toolbar_styleguide_cases",
+        "TEST-reader-toolbar"
+      ],
+      "skills": [
+        "mdt-frontend",
+        "mdt-ux-designer",
+        "playwright-cli"
+      ],
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "TASK-16",
+      "title": "UAT r15: floating compact ticket comparison, mirrored source-pane delivery and owner-safe history",
+      "ownsArtifactIds": [
+        "ART-ticket-reference-action",
+        "ART-reference-chip-placement",
+        "ART-smart-link",
+        "ART-smart-link-css",
+        "ART-document-delivery",
+        "ART-ticket-viewer",
+        "ART-ticket-reference-intent",
+        "ART-reader-toolbar-cases",
+        "ART-reader-toolbar-spec",
+        "ART-smart-link-tests",
+        "ART-reference-resolution-tests",
+        "ART-reader-tree-realtime",
+        "ART-reader-tree-realtime-tests",
+        "ART-e2e-spec"
+      ],
+      "makesGreenIds": [
+        "ticket_reference_chip_preserves_flow",
+        "reference_ticket_link_opens_in_main",
+        "TEST-reader-reference-chip",
+        "TEST-reader-reference-lifecycle"
+      ],
+      "skills": [
+        "mdt-frontend",
+        "mdt-ux-designer",
+        "playwright-cli"
+      ],
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "TASK-17",
+      "title": "UAT r16: shared document metadata and explicit Created/Updated tooltip labels",
+      "ownsArtifactIds": [
+        "ART-document-metadata",
+        "ART-relative-timestamp",
+        "ART-document-timestamps-hook",
+        "ART-document-index",
+        "ART-documents-markdown-viewer",
+        "ART-document-metadata-spec",
+        "ART-document-metadata-tests",
+        "ART-ticket-viewer",
+        "ART-side-pane-component",
+        "ART-reference-content",
+        "ART-reader-toolbar-cases",
+        "ART-e2e-spec"
+      ],
+      "makesGreenIds": [
+        "document_metadata_follows_displayed_source",
+        "TEST-reader-document-metadata",
+        "TEST-document-metadata-unit",
+        "TEST-document-index-metadata",
+        "TEST-document-source-identity"
+      ],
+      "skills": [
+        "mdt-frontend",
+        "mdt-ux-designer",
+        "playwright-cli"
+      ],
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "TASK-18",
+      "title": "UAT r17 measured compact pane switching, bounded whole reader and contained main scrolling/ToC",
+      "ownsArtifactIds": [
+        "ART-reader-pane-layout",
+        "ART-reader-pane-switch",
+        "ART-reader-pane-switch-css",
+        "ART-reader-split-layout",
+        "ART-reader-toc",
+        "ART-reader-toc-css",
+        "ART-ticket-viewer",
+        "ART-ticket-viewer-css",
+        "ART-side-pane-component",
+        "ART-side-pane-css",
+        "ART-header",
+        "ART-reader-toolbar-cases",
+        "ART-reader-toolbar-spec",
+        "ART-reader-uat-tests",
+        "ART-unit-tests",
+        "ART-e2e-spec",
+        "ART-selectors",
+        "ART-spec-doc",
+        "ART-viewer-spec",
+        "ART-interactions-doc",
+        "ART-viewer-interactions",
+        "ART-side-mockups",
+        "ART-viewer-mockups",
+        "ART-reader-ux"
+      ],
+      "makesGreenIds": [
+        "narrow_viewport_pane_overlays",
+        "compact_reader_switch_preserves_both_documents",
+        "reader_height_stays_within_viewport",
+        "TEST-reader-responsive-layout"
+      ],
+      "skills": [
+        "mdt-frontend",
+        "mdt:uat"
+      ],
+      "sourceRef": "docs/CRs/MDT-248/tasks.md"
+    },
+    {
+      "id": "TASK-9",
+      "title": "Compact responsive pane presentation (M4, refined by TASK-18 in r17)",
+      "ownsArtifactIds": [
+        "ART-side-pane-css",
+        "ART-side-pane-component"
+      ],
+      "makesGreenIds": [
+        "narrow_viewport_pane_overlays",
+        "TEST-side-doc-pane"
+      ],
+      "sourceRef": "docs/CRs/MDT-248/tasks.md"
+    },
+    {
+      "id": "TASK-19",
+      "title": "UAT r18: labelled high-contrast floating Open beside in both pane directions",
+      "ownsArtifactIds": [
+        "ART-ticket-reference-action",
+        "ART-reference-chip-placement",
+        "ART-smart-link-css",
+        "ART-reader-toolbar-cases",
+        "ART-reader-toolbar-spec",
+        "ART-reader-ux",
+        "ART-e2e-spec",
+        "ART-smart-link-tests"
+      ],
+      "makesGreenIds": [
+        "ticket_reference_chip_preserves_flow",
+        "ticket_reference_action_is_discoverable",
+        "reference_ticket_link_opens_in_main",
+        "TEST-reader-reference-chip"
+      ],
+      "skills": [
+        "mdt-frontend",
+        "mdt:uat"
+      ],
+      "sourceRef": "docs/CRs/MDT-248/tasks.md"
+    },
+    {
+      "id": "TASK-20",
+      "title": "UAT r19 shared icon-only per-pane outline and repository/ticket comparison parity",
+      "ownsArtifactIds": [
+        "ART-reader-outline",
+        "ART-reader-outline-hook",
+        "ART-reader-outline-css",
+        "ART-reader-outline-spec",
+        "ART-reference-link",
+        "ART-ticket-viewer",
+        "ART-side-pane-component",
+        "ART-reader-toolbar",
+        "ART-reader-toolbar-cases",
+        "ART-reader-toolbar-spec",
+        "ART-reader-ux",
+        "ART-e2e-spec",
+        "ART-selectors",
+        "ART-spec-doc",
+        "ART-viewer-spec",
+        "ART-interactions-doc",
+        "ART-viewer-interactions",
+        "ART-side-mockups",
+        "ART-viewer-mockups",
+        "ART-ticket-viewer-css",
+        "ART-side-pane-css",
+        "ART-reference-chip-placement",
+        "ART-ticket-reference-action",
+        "ART-smart-link",
+        "ART-smart-link-css",
+        "ART-document-delivery",
+        "ART-smart-link-tests",
+        "ART-reader-outline-navigation",
+        "ART-picker-navigation",
+        "ART-picker-row",
+        "ART-reader-case-model",
+        "ART-reader-case-pane",
+        "ART-main-history",
+        "ART-main-history-tests"
+      ],
+      "makesGreenIds": [
+        "reader_outline_is_pane_scoped",
+        "repository_smart_link_opens_in_main",
+        "TEST-reader-document-outline",
+        "TEST-repository-comparison-unit",
+        "TEST-main-history-unit",
+        "main_history_restores_ticket_document",
+        "reference_ticket_link_opens_in_main"
+      ],
+      "sourceRef": "CR:MDT-248"
     }
   ]
 }

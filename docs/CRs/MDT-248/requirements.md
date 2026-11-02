@@ -1,6 +1,6 @@
 # Requirements: MDT-248
 
-Current target: UAT r12, 2026-10-31. [Canonical requirements projection](requirements.trace.md), [current brief](uat.md), [UX contract](ux-design.md).
+Implemented contract through UAT r19; closure review 2026-11-02 (retains prior contracts except explicit refinements below). [Canonical requirements projection](requirements.trace.md), [current brief](uat.md), [UX contract](ux-design.md).
 
 ## Outcome and boundary
 
@@ -22,13 +22,13 @@ Refined in place: BR-1.7 (ticket navigation), C1 (current divider/fullscreen geo
 | BR-1.4 | behavior / bdd | WHEN the Escape key is pressed while the pane is visible, the system shall hide the pane and preserve the session (current document, history, scroll positions). |
 | BR-1.5 | behavior / bdd | WHILE a session exists and the pane is hidden, the system shall show a reveal affordance naming the current document, and WHEN it is activated the system shall reveal the pane on that document with scroll position restored. |
 | BR-1.6 | behavior / bdd | WHEN the pane close control is activated, the system shall discard the session and return the modal to single-column layout. |
-| BR-1.7 | behavior / bdd | WHEN a ticket or epic link is activated inside the viewer, the system shall replace the main ticket/document in place; same-project navigation shall keep the reference pane unchanged, while a project change shall activate only that destination project's saved reference history. |
+| BR-1.7 | behavior / bdd | WHEN a ticket or epic link is activated normally inside the viewer, the system shall replace the main ticket/document in place; same-project navigation shall keep the reference pane unchanged, while a project change shall activate only that destination project's saved reference history. |
 | BR-1.8 | behavior / bdd | WHEN the pane hand-off control is activated, the system shall open the Documents view on the pane current document. |
-| BR-1.9 | behavior / bdd | WHILE the viewport is narrower than 1100px with the pane open, the system shall present the pane as a full-cover view with an explicit return-to-ticket control that hides the pane keeping the session. |
+| BR-1.9 | behavior / bdd | WHILE an open comparison has less than 689px of reader-body width (two 340px columns and the 9px divider), show one full-width pane and explicit Main / Reference controls. Preserve both sources, histories and scroll; opening reference selects Reference, main navigation selects Main. Switching does not hide/discard reference. Keep Use reference as main reachable; restore both columns when space allows and retain the last interacted pane for later compact transitions. |
 | BR-1.10 | behavior / bdd | WHEN the Escape key is pressed while the pane is not visible and no trace shell is open, the system shall close the ticket modal as it does today. |
 | BR-1.11 | behavior / bdd | WHEN the pane history back or forward control is right-clicked, THEN the system shall show that direction's history entries as menu rows (document title over mono file path) and activating an entry shall jump the pane to it without truncating the history stack. |
 | BR-1.12 | behavior / bdd | WHEN a link inside a pane document names a ticket file (authored root-style as {ticketsPath}/{ticket key}[-slug].md, or a ticket subdoc path), THEN the system shall route it to the ticket view (column swap in the modal) instead of the documents world, from any source document. |
-| C1 | constraint / tests | In framed split layout the modal shall be capped at min(94vw, 1560px), use the default main-column width clamp(420px,46%,640px), and allow a persisted draggable divider with a 340px floor per column; below 1100px use an overlay; fullscreen fills the viewport. |
+| C1 | constraint / tests | The whole framed reader card, including header/details/switch/toolbars, fits within 100dvh minus gap-md (16px) per vertical edge; fullscreen uses 100dvh. Bodies take remaining flex space and scroll internally. Split width min(94vw,1560px); default main clamp(420px,46%,640px), remembered percentage clamped for two 340px columns plus 9px divider. Compact switch below 689px available reader-body width. |
 | C2 | constraint / tests | Opening, hiding, discarding, promoting, resizing and changing reader header state shall preserve the surviving documents' reading positions; content scrolls beneath pinned chrome and mode changes shall not reset either pane's document or history. |
 | C3 | constraint / tests | All pane controls shall be keyboard-operable with keyboard-only focus-visible rings, and Escape shall walk outward one layer per press in the order trace shell, pane, modal. |
 | C4 | constraint / tests | Pane content shall render through the same markdown pipeline, theme tokens, and density setting as ticket prose (document prose variant). |
@@ -38,13 +38,13 @@ Refined in place: BR-1.7 (ticket navigation), C1 (current divider/fullscreen geo
 | Edge-1 | edge_case / tests | IF a document link is clicked while the pane is hidden, THEN the pane shall reveal on that document pushed onto the kept session history. |
 | Edge-2 | edge_case / tests | IF the pane document fetch fails, THEN the system shall notify via toast and retain any previously loaded document with the session intact; with no previous document loaded, the pane shall show an inline empty error state naming the path. |
 | Edge-3 | edge_case / tests | IF document navigation occurs in rapid succession, THEN history shall match the committed click order and scroll memory shall not corrupt. |
-| Edge-4 | edge_case / tests | IF the viewport crosses the 1100px breakpoint while the pane is open, THEN presentation shall switch between split and overlay live without losing the session. |
+| Edge-4 | edge_case / tests | IF available reader-body width crosses 689px while comparison is open, THEN switch live between readable split columns and compact Main / Reference presentation without losing either source/session/history/scroll. |
 | Edge-5 | edge_case / tests | IF the viewer closes, THEN retain only new-format project-keyed reference sessions (50 entries per project, oldest evicted) and restore them hidden on reopening the project; main-pane history resets; right-pane Close clears only the active project's reference session; first r12 load ignores all legacy project+ticket snapshots so each project starts with empty new-format history. |
 | Edge-6 | edge_case / tests | IF a pane document target becomes invalid mid-session, THEN the link renders flagged and non-clickable and the current pane document is retained. |
 | Edge-7 | edge_case / tests | IF the pane subtree throws during render, THEN the error shall be contained by a boundary: the pane shows an inline fallback naming the ticket as unharmed while the ticket column, modal chrome, and session keep working. |
 | BR-1.13 | behavior / bdd | WHEN a ticket document picker is opened, the system shall show a searchable document tree including Main; selecting a name opens it in that pane and activating its separately labelled Open beside action opens it in the right pane without changing the main document or scroll. |
 | BR-1.14 | behavior / bdd | WHEN Back or Forward is activated in either pane, the system shall restore that pane's visited ticket/document location and scroll independently; main-pane history exists only for the current viewer-open lifetime and resets on close, while only reference sessions persist; these controls represent visit history, not board ordering. |
-| BR-1.15 | behavior / bdd | WHILE reading in single, split or fullscreen mode, the system shall keep a compact shared identity header and aligned pane navigation toolbars visible, place priority before the main ticket key, expose Copy path for both documents, identify the right document's source, and offer Trace Graph as an icon only when available. |
+| BR-1.15 | behavior / bdd | WHILE reading in single, split or fullscreen mode, the system shall keep a compact shared identity header and aligned pane toolbars visible, priority before the main ticket key, visible ghost Copy path for both documents, filename/namespace labels instead of Markdown H1/external keys, source path below, a separate key only for another ticket, aligned standard Close, repository-only Documents hand-off and Trace Graph only when available. |
 | BR-1.16 | behavior / bdd | WHEN the highlighted ticket-details control is clicked or keyboard-activated, the system shall toggle the badge row immediately below the title and remember that state device-wide across tickets, projects and viewer reopen; hover or focus shows a tooltip, not another badge dropdown, and repository documents hide badges without resetting the preference. |
 | BR-1.17 | behavior / bdd | WHEN the main pane is closed while two panes are visible, the right document shall become the single main document with scroll preserved; a ticket document supplies its owner's title, key, priority and metadata, while a repository document supplies its own title/path without ticket-only controls; Back shall restore the prior main reading location. |
 | BR-1.18 | behavior / bdd | WHEN Fullscreen or Restore is activated, the reader shall toggle between viewport and framed layout without losing documents, selected paths, pane histories, scroll positions or the split preference; Close viewer remains distinct from pane close. |
@@ -60,3 +60,45 @@ The history-leak screenshot and source analysis are captured in uat.md/tests.md.
 ## Locked review follow-up
 
 BR-1.14 now explicitly limits main history to one viewer-open lifetime. BR-1.19/Edge-5 lock DROP legacy snapshots and 50 entries per project with oldest eviction. Added BR-1.20 for repository promotion URL/deep-link/Back/Close behavior. Only reference sessions persist across viewer close; details disclosure is an independent device preference.
+
+## UAT r13 — reference entry and document dropdown
+
+Refine BR-1.7 in place: ordinary ticket-link activation still replaces main. Add BR-1.21 for explicit comparison intent. Refine BR-1.13 without changing its identity: filtering must reveal matching descendants and only their real ancestors, both pickers label their own current document correctly, arrows navigate/expand/collapse the tree, Escape closes only the picker, and outside activation dismisses it. File paths disambiguate repeated names.
+
+| ID | Kind / route | Contract |
+| --- | --- | --- |
+| BR-1.21 | behavior / bdd | Offer same-project ticket-reference comparison as a labelled absolute zero-flow Open beside button above the whole hovered/focused link, with solid primary fill/contrasting foreground, standard control sizing, pointer bridge and touch access; clamp to source edges and flip below when needed. Main points/opens right, reference points/opens left, matching the context menu; preserve the source pane and main Back history. Resolve actual Main/subdocuments via ticket APIs, including ticketsPath outside documentPaths. Native navigation, repository policy, cross-project/outside-reader and stale/missing protections remain. |
+
+R13 configured-path correction (same BR-1.21 intent): ticket Main/subdocuments must remain readable beside main when ticketsPath is outside documentPaths (including .tickets). The Documents workspace keeps its configured-path policy. Picker Open beside has a visible standard split glyph; search has one focus signal and source markers use compact text rather than outlined uppercase badges.
+
+## UAT r14 — symmetric production toolbar
+
+Refine BR-1.15 in place: one shared toolbar component for both sides; filename/namespace labels rather than Markdown H1 or external keys; a separate owner key only for another ticket; source path below the label; visible ghost Copy path on both panes; trailing aligned standard close; Documents hand-off only for repository sources.
+
+Add BR-1.22: both pickers have a separately labelled opposite-pane action. ArrowRightToLine sends main selection right; ArrowLeftToLine sends reference selection left while retaining the reference/session and main visit history. Both share visible ghost hover/press/focus; transfer hover differs from an already hovered row. A production-backed styleguide case matrix covers single, same-ticket, other-ticket, repository, long names and narrow layouts. Ordinary file selection remains in its own pane.
+
+## UAT r15 baseline — floating, pane-aware ticket-reference action (visual geometry superseded by r18)
+
+Refine BR-1.21 in place. The explicit Open {ticket} beside action floats absolutely relative to the inline ticket link, consuming no sentence width at rest, hover, focus or touch. Its visual chip hugs the inherited text line, uses icon plus minimal padding, and retains a minimum 24px invisible hit target. Link-ending a wrapped line must not create horizontal overflow or reflow text; inset-overlay the link when space is unavailable. Hover/focus reveals it on fine pointers; touch retains an explicit reachable action.
+
+The source pane determines the comparison destination and icon: main opens right with ArrowRightToLine; reference opens left with ArrowLeftToLine while retaining the right document/session/scroll and main Back history. Both inline and context-menu actions use the same icon and unchanged Open {ticket} beside label. Keep authoritative Main/subdocument resolution, path policy, normal link navigation, missing/stale protection, and outside-reader/cross-project behavior. BR-1.22 supplies the matching picker convention.
+
+## UAT r16 — source-owned shared document metadata
+
+Refine BR-1.15 in place: both reader panes use the same standard metadata block above content as Documents view. Right-align it in normal document flow so it cannot overlap headings. Show only the displayed file's known Created/Updated dates; ticket subdocuments never fall back to parent-ticket dates, and changing main cannot replace reference metadata. Unknown metadata stays hidden. Tooltip/native title explicitly says Updated at or Created at followed by the full localized date/time; toggling updates both meaning and value. Repository metadata reuses the existing project document index; do not add per-document metadata requests. Existing sync-state behavior stays in the shared block.
+
+## UAT r17 — compact comparison and viewport bounds
+
+Refine BR-1.9, C1 and Edge-4 in place; add BR-1.23 (behavior / bdd): the complete reader stays inside the browser viewport in single/split/compact/fullscreen states, including wrapped title and expanded details. Global Close and active-pane controls remain reachable. Content scrolls under pinned chrome; main ToC is confined to main and Top scrolls only main. C2 keeps the same preservation intent, now implemented with one stable internal main scroller in every mode. Main / Reference switching is presentation only; Escape/hide, reference discard and promotion retain separate meanings. Mobile picker sheet and dedicated table-navigation enhancements remain pending.
+
+## UAT r18 — discoverable bilateral comparison action
+
+Refine BR-1.21 in place: replace the barely visible inline ghost arrow with a floating, labelled Open beside button above the hovered/focused ticket link. Use solid primary background plus primary-foreground icon/text in both themes; minimum 24px target, clear hover/press/focus feedback and a pointer bridge. Main points/opens right; reference points/opens left. Keep the action out of text flow, clamp to source edges and flip below when needed. Touch remains reachable. Native links, context menu, authoritative source resolution, opposite-pane delivery and history/scroll/path-policy behavior retain their existing contracts.
+
+## Current UAT r19 — per-document outline and repository comparison
+
+Refine BR-1.23: retain whole-card viewport bounds and reachable chrome, replace the main-only floating ToC with source-owned toolbar section navigation. Top/heading selection affects only its own scroll root; no persistent outline overlay may cover the last content row.
+
+Add BR-1.24 (behavior / bdd): each main/reference toolbar exposes an icon-only Contents control when the rendered document has headings. It opens a searchable source-scoped outline with Top, hierarchy and current section; selecting closes it and scrolls only that pane without changing URL/history. Escape/outside dismiss, focus returns to trigger, live/source changes reconcile heading identity, and compact/fullscreen retain access. Hide empty/HTML outlines. Keep existing toolbar height and ignore legacy ticket ToC expansion for these transient menus.
+
+Add BR-1.25 (behavior / bdd): eligible same-project repository-document SmartLinks offer the same labelled opposite-pane action and context menu as ticket links. Main points/opens right; reference points/opens left through the existing main route authority, preserving source document/session/scroll and main Back to the prior ticket subdocument. Native document following remains in its current pane. Outside-reader, other-project, external and known-missing targets gain no comparison action; existing document read policy remains.

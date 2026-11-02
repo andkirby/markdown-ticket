@@ -4,7 +4,7 @@ import * as React from 'react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { authFetch } from '@/auth/authFetch'
-import { RelativeTimestamp } from '@/components/shared/RelativeTimestamp'
+import { DocumentMetadata } from '@/components/shared/DocumentMetadata'
 import TableOfContents from '@/components/shared/TableOfContents'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import {
@@ -181,17 +181,7 @@ export default function MarkdownViewer({ projectId, filePath, fileInfo, refreshT
         <div className="document-viewer__body">
           <div className="document-viewer__content">
             {fileInfo && (
-              <div className="relative-timestamp__floating">
-                <RelativeTimestamp
-                  createdAt={fileInfo.dateCreated}
-                  updatedAt={fileInfo.lastModified}
-                />
-                {updateState !== 'idle' && (
-                  <span className="relative-timestamp__sync-state">
-                    {updateState === 'syncing' ? 'Syncing...' : 'Updated'}
-                  </span>
-                )}
-              </div>
+              <DocumentMetadata projectId={projectId} sourcePath={filePath} createdAt={fileInfo.dateCreated} updatedAt={fileInfo.lastModified} updateState={updateState} />
             )}
             {content && (
               <>

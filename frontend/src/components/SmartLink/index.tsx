@@ -3,12 +3,15 @@ import type { ParsedLink } from '../../utils/linkProcessor'
 
 import { ExternalLink, File, FileCode, FileText, Hash } from 'lucide-react'
 import * as React from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { useLocation } from 'react-router-dom'
 import { ensureGlobalLinkConfig, getLinkConfig, subscribeGlobalLinkConfig } from '../../config/linkConfig'
+import { cn } from '../../lib/utils'
 import { ensureDocumentIndex, getCachedDocumentIndex, subscribeDocumentIndex } from '../../utils/documentExistenceCache'
 import { classifyAndNormalizeLink, createLinkContextFromProject, LinkType } from '../../utils/linkProcessor'
 import { carryViewParam } from '../routes/viewModeDerivation'
-import { documentTargetFromHref, useDocumentDelivery } from './documentDelivery'
+import { documentTargetFromHref, ticketReferenceFromHref, useDocumentDelivery } from './documentDelivery'
+import { ReferenceLink } from './ReferenceLink'
+import { TicketReferenceLink } from './TicketReferenceLink'
 
 interface SmartLinkProps {
   link: ParsedLink
@@ -35,9 +38,7 @@ const SmartLink: React.FC<SmartLinkProps> = ({
   ariaLabel,
 }) => {
   // Force hot reload - showIcon should hide icons
-  const baseClassName = showIcon
-    ? `inline-flex items-center gap-1 ${className}`
-    : `inline ${className}`
+  const baseClassName = cn(showIcon ? 'smart-link--with-icon' : 'smart-link--text-only', className)
 
   const linkConfig = getLinkConfig()
 
@@ -93,6 +94,7 @@ const SmartLink: React.FC<SmartLinkProps> = ({
   const location = useLocation()
   const isTicketLikeLink
     = effectiveLink.type === LinkType.TICKET || effectiveLink.type === LinkType.CROSS_PROJECT
+      || (effectiveLink.type === LinkType.DOCUMENT && ticketReferenceFromHref(effectiveLink.href, currentProject) !== null)
   const ticketHref = isTicketLikeLink
     ? carryViewParam(effectiveLink.href, location.pathname, location.search)
     : effectiveLink.href
@@ -141,9 +143,16 @@ const SmartLink: React.FC<SmartLinkProps> = ({
   // reading pane instead of navigating. No provider (every other surface)
   // falls through to router navigation — byte-identical to before (C6).
   const delivery = useDocumentDelivery()
+  const referenceTicket = isTicketLikeLink && delivery?.projectCode && delivery.openTicket
+    ? ticketReferenceFromHref(ticketHref, delivery.projectCode)
+    : null
   const paneTarget = delivery && !documentMissing
     ? (normalizedLink?.filePath ?? documentTargetFromHref(effectiveLink.href))
     : null
+  const referenceDocument = effectiveLink.type === LinkType.DOCUMENT && !documentMissing && !referenceTicket && delivery?.projectCode
+    ? documentTargetFromHref(effectiveLink.href, delivery.projectCode)
+    : null
+  const openDocumentBeside = referenceDocument && (delivery?.pane === 'reference' ? delivery.openMainDocument : delivery?.openDocument)
 
   // If auto-linking is disabled, render as plain text
   if (!linkConfig.enableAutoLinking) {
@@ -195,21 +204,29 @@ const SmartLink: React.FC<SmartLinkProps> = ({
 
     case LinkType.TICKET:
       return (
-        <Link
+        <TicketReferenceLink
           to={ticketHref}
+          ticketKey={referenceTicket?.ticketKey}
+          pane={delivery?.pane}
+          onOpenBeside={referenceTicket ? () => delivery?.openTicket?.(ticketHref) : undefined}
           className={`${baseClassName} smart-link`}
           data-link-type="ticket"
           aria-label={ariaLabel}
         >
           {showIcon && <FileText className="smart-link__icon" />}
           {children}
-        </Link>
+        </TicketReferenceLink>
       )
 
     case LinkType.DOCUMENT:
       return (
-        <Link
-          to={effectiveLink.href}
+        <ReferenceLink
+          to={ticketHref}
+          ticketKey={referenceTicket?.ticketKey}
+          pane={delivery?.pane}
+          sourcePath={referenceDocument ?? undefined}
+          referenceLabel={referenceDocument ? `Open ${effectiveLink.text || referenceDocument} beside` : undefined}
+          onOpenBeside={referenceTicket ? () => delivery?.openTicket?.(ticketHref) : openDocumentBeside ? () => openDocumentBeside(referenceDocument!) : undefined}
           onClick={paneTarget
             ? (event) => {
                 event.preventDefault()
@@ -222,7 +239,7 @@ const SmartLink: React.FC<SmartLinkProps> = ({
         >
           {showIcon && <FileCode className="smart-link__icon" />}
           {children}
-        </Link>
+        </ReferenceLink>
       )
 
     case LinkType.ANCHOR:
@@ -255,8 +272,11 @@ const SmartLink: React.FC<SmartLinkProps> = ({
 
     case LinkType.CROSS_PROJECT:
       return (
-        <Link
+        <TicketReferenceLink
           to={ticketHref}
+          ticketKey={referenceTicket?.ticketKey}
+          pane={delivery?.pane}
+          onOpenBeside={referenceTicket ? () => delivery?.openTicket?.(ticketHref) : undefined}
           className={`${baseClassName} smart-link`}
           data-link-type="cross-project"
           aria-label={ariaLabel}
@@ -266,7 +286,7 @@ const SmartLink: React.FC<SmartLinkProps> = ({
           <span className="smart-link__project-badge">
             {effectiveLink.projectCode || normalizedLink?.targetProject}
           </span>
-        </Link>
+        </TicketReferenceLink>
       )
 
     case LinkType.UNKNOWN:

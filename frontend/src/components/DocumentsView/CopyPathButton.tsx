@@ -4,12 +4,13 @@ import { useToast } from '@/hooks/useToast'
 
 interface CopyPathButtonProps {
   path: string
+  variant?: 'inline' | 'toolbar'
 }
 
 const COPIED_FEEDBACK_MS = 1200
 const TOAST_DURATION_MS = 2000
 
-export default function CopyPathButton({ path }: CopyPathButtonProps) {
+export default function CopyPathButton({ path, variant = 'inline' }: CopyPathButtonProps) {
   const [copied, setCopied] = useState(false)
   const toast = useToast()
 
@@ -36,7 +37,7 @@ export default function CopyPathButton({ path }: CopyPathButtonProps) {
   return (
     <button
       type="button"
-      className="copy-path-btn"
+      className={variant === 'toolbar' ? 'copy-path-btn copy-path-btn--toolbar' : 'copy-path-btn'}
       data-copied={copied ? '' : undefined}
       onClick={handleClick}
       title={`Copy path: ${path}`}

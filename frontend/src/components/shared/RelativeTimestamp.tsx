@@ -55,7 +55,7 @@ export function RelativeTimestamp({ createdAt, updatedAt, className = '', fixed 
     return (
       <span
         className={cn('relative-timestamp', 'relative-timestamp--static', className)}
-        title={formatFullDateTime(activeDate)}
+        title={`${activeLabel} at ${formatFullDateTime(activeDate)}`}
       >
         {formatRelativeTime(activeDate)}
       </span>
@@ -95,7 +95,7 @@ export function RelativeTimestamp({ createdAt, updatedAt, className = '', fixed 
           sideOffset={2}
           className="relative-timestamp__tooltip"
         >
-          {formatFullDateTime(activeDate)}
+          {`${activeLabel} at ${formatFullDateTime(activeDate)}`}
         </TooltipContent>
       </Tooltip>
     </TooltipProvider>

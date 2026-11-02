@@ -20,7 +20,7 @@ DocumentsLayout
 │   └── FileTree
 └── MarkdownViewer
     ├── FrontmatterDisclosure
-    ├── FloatingRelativeTimestamp
+    ├── DocumentMetadata
     ├── UpdateIndicator
     ├── MarkdownContent
     └── TableOfContents
@@ -223,3 +223,5 @@ Documents should not write date frontmatter automatically. For configured docume
 - If event volume becomes a problem, add a client-to-server subscription endpoint or connect Documents View to `/api/events?topics=documents:{projectId}` only while mounted.
 - The first implementation should prefer always watching configured document paths for active projects and filtering updates on the frontend; it is simpler and keeps the UX reliable.
 - Keep frontmatter rendering dependency-free unless semantic document metadata becomes a product requirement.
+
+Shared metadata presentation now follows [document-metadata.spec.md](document-metadata.spec.md): in-flow right-aligned file timestamp, labelled Updated at / Created at tooltip and existing sync indicator, shared with reader panes.

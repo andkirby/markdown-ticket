@@ -17,7 +17,7 @@ import * as path from 'node:path'
 import { expect, test } from '../fixtures/test-fixtures.js'
 import { buildScenario } from '../setup/index.js'
 import { waitForBoardReady, openTicketDetail } from '../utils/helpers.js'
-import { subdocSelectors, ticketSelectors } from '../utils/selectors.js'
+import { mainPaneSelectors, subdocSelectors, ticketSelectors } from '../utils/selectors.js'
 
 const TICKETS_PATH = 'docs/CRs'
 
@@ -55,12 +55,14 @@ test.describe('Sub-Document Preload', () => {
 
     const detailPanel = page.locator(ticketSelectors.detailPanel)
 
-    // Click on requirements tab
-    await detailPanel.locator(subdocSelectors.tabTrigger('requirements')).click()
+    // Select requirements via the picker
+    await detailPanel.locator(mainPaneSelectors.pickerTrigger).click()
+    await detailPanel.page().locator(mainPaneSelectors.pickerSearch).fill('requirements')
+    await detailPanel.page().locator(`${mainPaneSelectors.pickerRow}[data-doc-path="requirements"] button.ticket-doc-picker__file`).first().click()
 
-    // Tab should become active
-    const requirementsTab = detailPanel.locator(subdocSelectors.tabTrigger('requirements'))
-    await expect(requirementsTab).toHaveAttribute('data-state', 'active')
+    // Trigger reflects the selection
+    const requirementsTab = detailPanel.locator(mainPaneSelectors.pickerTrigger)
+    await expect(requirementsTab).toContainText('Requirements')
 
     // Content should appear smoothly without a "loading" placeholder appearing AFTER tab switch
     // The key is that we should see content appear, not a loading state after the tab is already active
@@ -90,12 +92,14 @@ test.describe('Sub-Document Preload', () => {
 
     const detailPanel = page.locator(ticketSelectors.detailPanel)
 
-    // Click requirements tab and immediately check for loading indicator
-    await detailPanel.locator(subdocSelectors.tabTrigger('requirements')).click()
+    // Select requirements via the picker and check for the loading indicator
+    await detailPanel.locator(mainPaneSelectors.pickerTrigger).click()
+    await detailPanel.page().locator(mainPaneSelectors.pickerSearch).fill('requirements')
+    await detailPanel.page().locator(`${mainPaneSelectors.pickerRow}[data-doc-path="requirements"] button.ticket-doc-picker__file`).first().click()
 
-    // Tab should become active
-    const requirementsTab = detailPanel.locator(subdocSelectors.tabTrigger('requirements'))
-    await expect(requirementsTab).toHaveAttribute('data-state', 'active')
+    // Trigger reflects the selection
+    const requirementsTab = detailPanel.locator(mainPaneSelectors.pickerTrigger)
+    await expect(requirementsTab).toContainText('Requirements')
 
     // Loading indicator should be visible in the content area during fetch
     await expect(detailPanel.locator(subdocSelectors.loading)).toBeVisible()
@@ -117,13 +121,15 @@ test.describe('Sub-Document Preload', () => {
 
     const detailPanel = page.locator(ticketSelectors.detailPanel)
 
-    // Rapidly click multiple tabs
-    await detailPanel.locator(subdocSelectors.tabTrigger('requirements')).click()
-    await detailPanel.locator(subdocSelectors.tabTrigger('architecture')).click()
-    await detailPanel.locator(subdocSelectors.tabTrigger('tasks')).click()
+    // Rapidly select multiple documents
+    for (const name of ['requirements', 'architecture', 'tasks']) {
+      await detailPanel.locator(mainPaneSelectors.pickerTrigger).click()
+      await detailPanel.page().locator(mainPaneSelectors.pickerSearch).fill(name)
+      await detailPanel.page().locator(`${mainPaneSelectors.pickerRow}[data-doc-path="${name}"] button.ticket-doc-picker__file`).first().click()
+    }
 
-    // Should settle on the last tab with correct content
-    await expect(detailPanel.locator(subdocSelectors.tabTrigger('tasks'))).toHaveAttribute('data-state', 'active')
+    // Should settle on the last selection with correct content
+    await expect(detailPanel.locator(mainPaneSelectors.pickerTrigger)).toContainText('Tasks')
     await expect(detailPanel.locator(subdocSelectors.content)).toContainText('Tasks')
   })
 
@@ -144,12 +150,14 @@ test.describe('Sub-Document Preload', () => {
     // Intercept the sub-document fetch to simulate a load failure
     await page.route('**/subdocuments/requirements', (route) => route.abort())
 
-    await detailPanel.locator(subdocSelectors.tabTrigger('requirements')).click()
+    await detailPanel.locator(mainPaneSelectors.pickerTrigger).click()
+    await detailPanel.page().locator(mainPaneSelectors.pickerSearch).fill('requirements')
+    await detailPanel.page().locator(`${mainPaneSelectors.pickerRow}[data-doc-path="requirements"] button.ticket-doc-picker__file`).first().click()
 
     // Error message appears in content area
     await expect(detailPanel.locator(subdocSelectors.error)).toBeVisible()
 
     // Tab should be active (not stuck in loading state)
-    await expect(detailPanel.locator(subdocSelectors.tabTrigger('requirements'))).toHaveAttribute('data-state', 'active')
+    await expect(detailPanel.locator(mainPaneSelectors.pickerTrigger)).toContainText('Requirements')
   })
 })

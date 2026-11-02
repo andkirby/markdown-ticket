@@ -79,6 +79,20 @@
     @apply h-4 w-4;
   }
 
+  .ticket-viewer-action--icon {
+    inline-size: var(--sz-control);
+    block-size: var(--sz-control);
+    flex: none;
+    justify-content: center;
+    padding: 0;
+    border-color: transparent;
+    background: transparent;
+    color: var(--text-muted);
+  }
+  .ticket-viewer-action--icon:active {
+    background: var(--state-press-bg);
+  }
+
   /* MDT-246 jump variant: the trailing arrow-right tucks against the label —
      label + arrow read as one "Epics →" unit (styleguide § epic board CTA). */
   .ticket-viewer-action--jump .ticket-viewer-action__arrow {
@@ -138,7 +152,7 @@
   }
 
   /* MDT-221 UAT r2 — sandboxed HTML subdocument preview inside the ticket
-     modal. The modal body scrolls rather than being a fixed-height panel, so
+     modal. The main content region scrolls internally, so
      the preview gets an explicit viewport instead of the iframe's intrinsic
      300x150 default (BR-1.12 parity). */
   .ticket-html-preview {
@@ -155,90 +169,15 @@
   }
 
   /* MDT-248 — split layout while the side reading pane is visible: the body
-     stops free-growing and hosts two internal scroll regions (C1/C2).
+     hosts two internal scroll regions (C1/C2); single mode uses the same main scroller.
      UAT r1: split mode is a work surface, not a document glance — reclaim the
      document-mode whitespace (3dvh anchor, 0.5rem card margins). */
   .modal__body.ticket-viewer-body--split {
     @apply flex overflow-hidden;
     /* Stretch to top/bottom: a fixed work-surface height, not a cap —
        content scrolls inside each column regardless of its length. */
-    height: calc(100dvh - 1.5rem);
-  }
-
-  .ticket-viewer-body--split .ticket-viewer-content {
-    @apply flex min-h-0 flex-col;
-    flex: 0 0 clamp(420px, 46%, 640px);
-    /* percent basis (persisted wall) can dip below the readable floor when
-       the window shrinks — hold the same 340px minimum the drag clamps to */
-    min-width: 340px;
-    overflow: hidden;
-  }
-
-  /* Pinned chrome: header + tabs stay fixed; only the content scrolls. The
-     card-absolute close × always sits over the pinned title bar, never over
-     prose, and the tabs' own `sticky` is inert (nothing scrolls above them). */
-  .ticket-viewer-body--split .ticket-viewer-content > * {
-    flex: none;
-  }
-
-  .ticket-viewer-body--split .ticket-viewer-content > .subdoc-content {
-    flex: 1 1 0%;
-    min-height: 0;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-  }
-
-  /* Split-mode frame overrides — beat the base modal rules via specificity.
-     UAT r2: stretch to top/bottom — 0.75rem breathing room instead of the
-     document-mode anchor and margins. */
-  .ticket-detail-overlay--split .modal__container {
-    padding-top: 0.75rem;
-    padding-bottom: 0.75rem;
-  }
-
-  .ticket-detail-overlay--split .modal-content {
-    margin-top: 0;
-    margin-bottom: 0;
-    /* The pane's opaque fill reaches the card's right/top/bottom edges and
-       paints square corners over the card radius (a parent's border-radius
-       never clips children). Split mode only: document mode scrolls on the
-       outer overlay and its sticky tabs bind to that scrollport. */
-    overflow: hidden;
-  }
-
-  /* Below the split breakpoint the pane overlays the modal (single column);
-     the ticket column returns to free layout underneath it. */
-  @media (max-width: 1099.98px) {
-    .ticket-viewer-body--split .ticket-viewer-content {
-      flex: none;
-      overflow: visible;
-    }
-
-    .ticket-viewer-body--split .ticket-viewer-content > .subdoc-content {
-      flex: none;
-      overflow: visible;
-    }
-  }
-
-  /* Split mode: the modal-level close stays scoped to the ticket column —
-     it must not stack over the pane's own controls (pane × discards the
-     session; modal × closes the ticket). Tracks the dragged column width
-     via the --ticket-col-width var (falls back to the default clamp). */
-  .modal__close--split {
-    right: auto;
-    left: calc(var(--ticket-col-width, clamp(420px, 46%, 640px)) - 2.75rem);
-  }
-
-  @media (max-width: 1099.98px) {
-    /* Overlay mode: the pane covers the whole card, and its header already
-       owns the top-right close (pane × discards the session). The modal ×
-       has no ticket-column surface to sit on here — showing both is a
-       duplicate-close drift, so the modal × tucks with the pane (UAT r11).
-       Hide/discard the pane and it returns. Compound selector because
-       modal.css (imported later) owns .modal__close's display at (0,1,0). */
-    .modal__close--absolute.modal__close--split {
-      display: none;
-    }
+    flex: 1;
+    min-block-size: 0;
   }
 
   .ticket-not-found {
@@ -284,4 +223,123 @@
   .ticket-viewer__section {
     @apply relative;
   }
+}
+
+/* ---------------------------------------------------------------------------
+ * TASK-12b — shared reader identity header: pinned above both pane toolbars,
+ * one H1 for the main document, details disclosure + viewer actions trailing.
+ * ------------------------------------------------------------------------- */
+.modal-content.ticket-detail-modal {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+  transition: none;
+}
+.ticket-detail-overlay { overflow: hidden; }
+.ticket-detail-overlay .modal-content.ticket-detail-modal {
+  block-size: calc(100dvh - var(--gap-md) * 2);
+  max-block-size: calc(100dvh - var(--gap-md) * 2);
+}
+.ticket-detail-overlay .modal__container { box-sizing: border-box; padding-block: var(--gap-md); }
+.ticket-detail-overlay .modal-content { margin-block: 0; overflow: hidden; }
+.modal__body.ticket-viewer-body { display: flex; flex: 1; min-block-size: 0; overflow: hidden; }
+.ticket-viewer-content { position: relative; display: flex; flex: 1; min-block-size: 0; flex-direction: column; overflow: hidden; }
+.ticket-viewer-content > .subdoc-content { scroll-padding-block-start: var(--gap-md); flex: 1; min-block-size: 0; overflow-y: auto; overscroll-behavior: contain; }
+.ticket-viewer-body--split > .ticket-viewer-content {
+  flex: 0 0 clamp(var(--reader-column-min), var(--ticket-col-width, clamp(420px, 46%, 640px)), calc(100% - var(--reader-column-min) - var(--reader-divider-width)));
+  min-inline-size: var(--reader-column-min);
+}
+.ticket-viewer-body--split[data-compact='true'] > .ticket-side-pane__divider { display: none; }
+.ticket-viewer-body--split[data-compact='true'] > .ticket-viewer-content,
+.ticket-viewer-body--split[data-compact='true'] .ticket-side-pane {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+.ticket-viewer-body--split[data-compact='true'][data-active-pane='reference'] > .ticket-viewer-content,
+.ticket-viewer-body--split[data-compact='true'][data-active-pane='main'] .ticket-side-pane { visibility: hidden; }
+/* Visibility preserves both laid-out scroll regions while excluding the
+   inactive one from pointer, focus and the accessibility tree. */
+.modal-content.ticket-detail-modal.modal--viewport {
+  block-size: 100dvh;
+  max-block-size: 100dvh;
+}
+.reader-header .compact-ticket-header__headline {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: clip;
+}
+
+.reader-header {
+  @apply flex-none border-b;
+  border-color: oklch(var(--border));
+}
+
+.reader-header .compact-ticket-header__title-section {
+  @apply flex min-h-[48px] items-center justify-between gap-2 py-1;
+  /* ModalCloseButton is positioned over the card corner. Reserve its 32px
+     target and the surrounding gap here: modal__section's later px-4 rule
+     otherwise overrides the legacy title-section pr-14 reservation. */
+  padding-inline-end: calc(var(--sz-control) + var(--gap-lg));
+}
+
+.compact-ticket-header__controls {
+  @apply flex shrink-0 items-center gap-1;
+}
+
+.compact-ticket-header__details-toggle {
+  @apply inline-flex items-center text-sm;
+  min-block-size: var(--sz-control);
+  gap: var(--gap-xs);
+  padding-inline: var(--gap-sm);
+  border: 1px solid transparent;
+  border-radius: var(--radius-input);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .compact-ticket-header__details-toggle:hover {
+    background: var(--state-hover-bg);
+  }
+}
+
+.compact-ticket-header__details-toggle:active {
+  background: var(--state-press-bg);
+}
+
+.compact-ticket-header__details-toggle:focus-visible {
+  outline: 2px solid oklch(var(--ring));
+  outline-offset: 2px;
+}
+
+.compact-ticket-header__details-toggle.is-expanded {
+  color: var(--state-active-fg);
+}
+
+.compact-ticket-header__status-icon {
+  @apply h-4 w-4;
+}
+
+.compact-ticket-header__ref-count {
+  @apply text-xs tabular-nums;
+}
+
+.compact-ticket-header__chevron {
+  @apply h-4 w-4;
+}
+
+/* Reader fullscreen (TASK-12b): unlayered so the size-tier max-width from
+   modal.css (unlayered too) cannot out-rank the viewport fill in split mode. */
+.modal-content.modal--viewport {
+  @apply h-[100dvh] w-[100dvw] max-w-none rounded-none shadow-none;
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+.ticket-detail-overlay.modal--viewport .modal__container {
+  @apply h-[100dvh] w-[100dvw] items-stretch justify-stretch p-0;
 }

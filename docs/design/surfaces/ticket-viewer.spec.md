@@ -2,7 +2,7 @@
 
 A ticket/document reader for following references, comparing documents and returning to previous reading locations.
 
-**Design status:** MDT-248 UAT r12 approved target (2026-10-31); implementation and browser acceptance are pending. The source anchors below still contain the previous tabs, badge bar and ticket-only host. This is the canonical composition contract, not a statement that the target is shipped.
+**Design status:** implemented through MDT-248 UAT r19; closure review 2026-11-02. Current verification is recorded in [MDT-248 UAT](../../CRs/MDT-248/uat.md). Later refinements in this document supersede historical drawings.
 
 Related artifacts:
 - [Main reader interactions](ticket-viewer.interactions.md)
@@ -22,7 +22,7 @@ Related artifacts:
 - Reference lifecycle/project partition: ticket-side-doc.interactions.md.
 - Markdown internals: markdown-content.spec.md. Documents workspace: documents-view-navigation.spec.md.
 - Global search, editing, board-order Previous/Next, arbitrary extra panes, or graph-dashboard internals.
-- Modal focus/portal/body-lock primitives: frontend/src/MODALS.md. The pinned single-reader/fullscreen composition is a proposed reader-specific extension to its current free-growing layout.
+- Modal focus/portal/body-lock primitives: frontend/src/MODALS.md. The reader uses a viewport-bounded flex composition in single, split, compact and fullscreen modes, with one stable internal main scroll region.
 
 ## Composition
 
@@ -36,7 +36,7 @@ Modal reader
 └── Reading area
     ├── Main pane
     │   ├── Pinned toolbar: Back, Forward, document selector/title, Copy path, hand-off, Close left pane
-    │   ├── Searchable ticket-document picker (popover/sheet, when open)
+    │   ├── Searchable ticket-document picker (collision-aware popover, when open)
     │   ├── Document scroll region with timestamp/content/loading/error
     │   └── Reveal pill (reference hidden)
     ├── Divider (split only)
@@ -51,7 +51,8 @@ TraceGraphShell (existing isolated full-viewport tool)
 - Priority stays immediately before the ticket key. Do not move it into the trailing metadata control. Do not repeat the main key in its document toolbar.
 - Title yields space through truncation before controls disappear. Full title remains accessible through its complete accessible name and tooltip.
 - Trailing order: ticket-details disclosure, epic board action if applicable, Trace Graph if available, Fullscreen/Restore, Close viewer.
-- Ticket-details is a single recognizably clickable control containing compact current-ticket metadata glyphs and a chevron. Neutral hover/focus, selected tint/up-chevron while expanded. Accessible name Show ticket details or Hide ticket details; aria-expanded and aria-controls.
+- Trace and Fullscreen/Restore use compact square ghost controls. Reserve a separate close-control slot at the header's trailing edge so the absolute modal close never overlaps actions, including in repository, split and fullscreen modes.
+- Ticket-details is a single ghost control containing compact current-ticket metadata glyphs and a chevron. Transparent at rest with no visible border in either disclosure state. Neutral hover, neutral press feedback and a visible keyboard focus ring. Expanded state uses an up-chevron and accent foreground, without a persistent tinted fill. Accessible name Show ticket details or Hide ticket details; aria-expanded and aria-controls.
 - Hover/focus shows a tooltip only. Click/Enter/Space toggles the in-flow badge row beneath the title; there is no hover badge dropdown.
 - Disclosure is one browser/device-wide preference across projects, tickets, promotion and reopen. Default collapsed; unavailable/corrupt storage falls back safely without disabling in-memory operation. Repository mode hides the control/row without resetting this preference.
 - Badge row starts at 36px and wraps. It uses existing badge components/order: status, priority, type subject to TicketCode type suppression, phase, assignee, worktree, related, depends, blocks, external refs. Existing external-ref grouping/+N/unavailable states remain. Board badge filters do not remove viewer metadata.
@@ -70,7 +71,7 @@ TraceGraphShell (existing isolated full-viewport tool)
 - Selected ticket-document title is the picker trigger, replacing both horizontal tabs and a separate Documents button. Even a ticket with only Main retains history/copy; its picker includes Main.
 - Picker is a searchable, scrollable tree scoped to that pane's document-owning ticket. Include Main, preserve nested folders and distinguish full paths.
 - Folder activation expands/collapses in the picker; it does not add another toolbar row.
-- Selecting a document name navigates that pane. A separate split-icon action Open {document} beside opens it on the right without changing main. Always reachable on focus/touch; selected rows retain the action; pointer hover may reveal it for other rows.
+- Selecting a document name navigates that pane. A separate directional action opens it in the opposite pane: ArrowRightToLine from main opens right without changing main; ArrowLeftToLine from reference opens left while retaining reference. Always reachable on focus/touch; selected rows retain the action; pointer hover may reveal it for other rows.
 - Show Main pane/Beside markers only for matching full source identity. Search uses names and relative paths while retaining useful ancestry; no matches shows No matching documents with Clear search.
 - Opening beside replaces the single reference, adds reference history, and deduplicates consecutive same-document opens. A picker on the reference remains scoped to its owner after main changes; there is no third pane.
 - Repository documents have no ticket-picker chevron. Keep Open in Documents as the explicit full-workspace hand-off.
@@ -79,10 +80,10 @@ TraceGraphShell (existing isolated full-viewport tool)
 ## Framed, split and fullscreen layouts
 
 - Use the base Modal and its existing dim/blur, focus trapping and body lock.
-- Framed single width uses xl; split uses min(94vw,1560px). Shared header and pane toolbars stay pinned in both modes; document bodies scroll internally. This replaces the previous free-growing ticket-modal/tab-only sticky behavior.
+- The complete framed card is bounded to `100dvh - 2 * var(--gap-md)` including expanded details and a title clamped to two lines (full title via native tooltip); body takes the remaining height. Framed single width uses xl; split uses min(94vw,1560px). Shared header and pane toolbars stay pinned in both modes; document bodies scroll internally. This replaces the previous free-growing ticket-modal/tab-only sticky behavior.
 - Fullscreen fills the app viewport without card margins. Restore returns to the prior frame and split preference. Both document locations, histories and scroll offsets survive. Browser Fullscreen API is not required; fullscreen is independent of the Trace shell.
 - Split geometry and project-owned reference state belong to ticket-side-doc.spec.md. Neither column drops below 340px; retain remembered divider position and keyboard resize/reset.
-- The Table of Contents stays associated with main content and never overlaps reference chrome. A hidden-reference pill remains reachable above ToC.
+- Both pane toolbars expose the same icon-only Contents control, before Copy path. The source-scoped searchable outline closes after selection; no persistent ToC overlays the last body row. See reader-document-outline.spec.md. The reference reveal pill retains its existing session affordance.
 - Prose retains existing density/theme, document-source resolution, markdown pipeline and sandboxed HTML behavior. Wide tables scroll within the pane; a separate table inspection/expansion feature is not committed by r12.
 - Timestamp stays above/beside content without covering a heading. Fetch failures show the existing inline error/loading treatment. Deleted main subdocs fall back to Main; removal of a reference target retains the error/session contract.
 
@@ -128,7 +129,7 @@ Close left pane is distinct from global Close viewer and reference Close. Toolti
 | Single ticket | Ticket opens | Shared ticket header, toolbar, content; saved details state |
 | Picker open | Document title activated | Search/tree and explicit Open beside actions |
 | Split | Open beside/reference link | Two aligned toolbars and independent bodies |
-| Reference hidden | Escape/Return to main | Single main with source-naming reveal pill |
+| Reference hidden | Escape | Single main with source-naming reveal pill |
 | Details expanded | Disclosure activated | Badge flow below title; reader position retained |
 | Project change | Navigate to a different project | Only that project's reference session is active |
 | Promoted ticket/repository | Close left pane | One main document with its own source-specific header |
@@ -137,16 +138,16 @@ Close left pane is distinct from global Close viewer and reference Close. Toolti
 | Missing ticket | Invalid ticket destination | Ticket Not Found; Close and return remain usable |
 | Live update/removal | SSE changes current file | Refresh content/tree or fall back to Main without corrupting other history |
 
-New-state verification is pending. Existing unit/E2E anchors prove only their recorded baseline; see the current UAT tests plan.
+Current reader, navigation and regression evidence is recorded in [MDT-248 UAT](../../CRs/MDT-248/uat.md). Historical round results retain their original scope.
 
 ## Entry points and discovery
 
-Returning-user walkthrough (design reasoning, not browser evidence): the selected document title/chevron occupies the former pinned-tab location; opening it exposes the full tree and search. A selected row's persistent split action exposes comparison. The outlined details control restores badges even when the device preference begins collapsed. Both pane histories remain visible while scrolling. Clear source labels prevent a surviving reference being mistaken for the new main ticket.
+Returning-user walkthrough (design reasoning, not browser evidence): the selected document title/chevron occupies the former pinned-tab location; opening it exposes the full tree and search. A selected row's persistent split action exposes comparison. The details glyph group and chevron, with neutral hover feedback and a Show ticket details tooltip, expose the action that restores badges when the device preference begins collapsed. Both pane histories remain visible while scrolling. Clear source labels prevent a surviving reference being mistaken for the new main ticket.
 
 ## Responsive and accessibility
 
-- >=1100px: split toolbars below the shared header. <1100px: full-cover reference with Return to main and Use as main; exact controls/lifecycle in ticket-side-doc.spec.md.
-- <640px: ticket picker is a sheet. Title truncates, icon controls keep full accessible names and visible focus. The expanded badge flow may wrap; it never becomes a hidden horizontal menu.
+- At >=689px of measured reader-body width, show both panes (340px minimum each plus 9px divider). Below that, show explicit Main / Reference switches and one full-width pane; Use reference as main remains available. Both documents, histories and scroll positions survive resizing and switching. Viewer Close stays reachable.
+- Narrow screens retain the collision-aware picker popover. Title truncates, icon controls keep full accessible names and visible focus. The expanded badge flow may wrap; it never becomes a hidden horizontal menu. A sheet presentation is a separate [MDT-267 follow-up](../../CRs/MDT-267-adapt-the-ticket-document-picker-for-narrow-screen.md).
 - One active overlay consumes Escape at a time; details are changed through the disclosure, not Escape.
 - Reuse ModalCloseButton styles with distinct names Close viewer, Close left pane and Close right pane. Only global Close remains when a single document is shown.
 - Preserve keyboard tree navigation, named pane/history controls, focus restoration to picker triggers, and source announcements on navigation/promotion.
@@ -157,7 +158,7 @@ Returning-user walkthrough (design reasoning, not browser evidence): the selecte
 | Element | Existing anchor | Contract |
 | --- | --- | --- |
 | Header/title | .modal__headline; --foreground | Main identity, not repeated in left toolbar |
-| Disclosure | --state-hover-bg; --state-active-bg/fg; --ring | Neutral hover, selected expanded state, keyboard focus |
+| Disclosure | --state-hover-bg; --state-press-bg; --state-active-fg; --ring | Ghost control; accent foreground/up-chevron when expanded; visible keyboard focus |
 | Key/priority | TicketCode/PriorityIcon template | Stable priority-before-key |
 | Badges | .badge[data-*] | Existing meanings, order and grouping |
 | Reader chrome | .modal__close; existing 32px/20px controls | Shared styling, distinct scope labels |
@@ -169,8 +170,22 @@ Returning-user walkthrough (design reasoning, not browser evidence): the selecte
 | Anchor | Path | Scope |
 | --- | --- | --- |
 | Host | frontend/src/components/TicketViewer/index.tsx | Main context, modal, reference, scroll |
-| Header | frontend/src/components/TicketViewer/CompactTicketHeader.tsx | Current header starting point |
-| Document navigation | frontend/src/components/TicketViewer/useTicketDocumentNavigation.ts | Current path authority; picker replaces tab presentation |
+| Header | frontend/src/components/TicketViewer/CompactTicketHeader.tsx | Compact identity and device details disclosure |
+| Document navigation | frontend/src/components/TicketViewer/useTicketDocumentNavigation.ts | Canonical path authority; searchable picker presentation |
 | Reference | frontend/src/components/TicketViewer/TicketSidePane.tsx | Source, copy, history and rendering |
 | Behavioral contract | docs/CRs/MDT-248/requirements.trace.md | Approved canonical requirement identities |
-| Verification | tests/e2e/ticket/side-doc-pane.spec.ts | Baseline and planned r12 journeys; no new-pass claim |
+| Verification | tests/e2e/ticket/side-doc-pane.spec.ts | Reader and regression journeys; evidence in MDT-248/uat.md |
+
+## UAT r13 — document-dropdown review
+
+Keep the selected document title as the only picker trigger. Use tree semantics, keyboard arrows for movement/folder expansion, Enter for file selection and a separately focusable Open beside action. Searching expands matching ancestry without altering saved expansion and matches real file paths as well as names. Display full relative paths for repeated names. Escape restores trigger focus without hiding the reference/reader; outside pointer activation dismisses while allowing the target action. Mark current selection Main pane or Beside according to the pane, and mark the other document only when its full source identity matches. Ticket-reference Open beside is defined in ticket-side-doc.interactions.md; no global search is added here.
+
+Picker presentation: use a visible standard --sz-icon split glyph inside each Open beside control; a single shared focus outline on search (no stacked forms-plugin ring); compact mixed-case, unbordered pane labels; selection tint spans the whole row with its accent check. Folder chevrons point right when collapsed and down when expanded, including during search.
+
+## UAT r14 — shared toolbar standard
+
+[Reader pane toolbar](reader-pane-toolbar.spec.md) owns both pane navigation lines, filename/owner/source identity, copy states, aligned actions and the bilateral picker transfer. It supersedes earlier single-row path-placement and duplicated owner-label examples. Same-ticket references omit the redundant key; different-ticket references expose the owning key separately. Open in Documents is repository-only. Both menus support opening a source in the opposite pane without consuming their current document.
+
+## UAT r16 — shared document metadata
+
+[Document metadata](document-metadata.spec.md) owns the timestamp block above content on both sides. It is in document flow, not pane-specific floating chrome. Source-owned dates and Updated at / Created at tooltips are shared with Documents view. Unknown dates stay absent; a subdocument never inherits parent-ticket dates.

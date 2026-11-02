@@ -84,10 +84,6 @@ mock.module('./CompactTicketHeader', () => ({
   ),
 }))
 
-mock.module('./TicketDocumentTabs', () => ({
-  TicketDocumentTabs: () => <div data-testid="ticket-document-tabs" />,
-}))
-
 // MDT-221 UAT r2: assert the routing props, not the minting (the real viewer
 // mints a preview token over authFetch, which has no server in unit tests).
 mock.module('../DocumentsView/HtmlSandboxViewer', () => ({
@@ -330,7 +326,7 @@ describe('TicketViewer', () => {
     const markdown = screen.getByTestId('markdown-content')
     expect(markdown).not.toHaveStyle('padding-top: 2.25rem')
     expect(markdown.parentElement).not.toHaveAttribute('style')
-    expect(screen.getByRole('button', { name: /toggle timestamp display/i }).closest('.relative-timestamp__floating')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /toggle timestamp display/i }).closest('.document-metadata')).toBeTruthy()
     await waitFor(() => expect(fetchTraceStoreMetadata).toHaveBeenCalled())
   })
 

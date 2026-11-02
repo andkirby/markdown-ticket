@@ -71,3 +71,7 @@ These live in this repo's "Project-wide patterns" `.gitignore` section and preda
 ---
 
 *Source ticket: [MDT-143](./CRs/MDT-143-cli-entrypoint-alternative-to-mcp.md) — UAT session 2026-09-03. Survey method: filesystem glob + `git check-ignore --no-index` + `git ls-files -i -c --exclude-standard`.*
+
+## Repository-only review images
+
+This repository ignores new `*.png` files at any depth. MDT-248 review screenshots are disposable pre-development aids and may be deleted after implementation/UAT; retain the specs, embedded mockups and executable styleguide as the durable record. Already tracked PNGs stay tracked. This repository/user preference is outside the managed project-init scaffold; do not apply it to other projects through `projectGitignore.ts`.

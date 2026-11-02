@@ -72,7 +72,7 @@ describe('MarkdownViewer', () => {
     mock.restore()
   })
 
-  it('renders document metadata with the shared floating timestamp class', async () => {
+  it('renders document metadata with the shared document metadata block', async () => {
     const { container } = renderMarkdownViewer()
 
     await waitFor(() => {
@@ -81,7 +81,7 @@ describe('MarkdownViewer', () => {
 
     const viewer = screen.getByTestId('file-viewer')
     expect(viewer).toHaveClass('document-viewer')
-    expect(container.querySelector('.relative-timestamp__floating')).toBeInTheDocument()
+    expect(container.querySelector('.document-metadata')).toBeInTheDocument()
     expect(screen.getByRole('button')).toHaveClass('relative-timestamp', 'relative-timestamp--interactive')
     expect(screen.getByRole('button')).toHaveTextContent('1h ago')
   })
@@ -117,7 +117,7 @@ describe('MarkdownViewer', () => {
 
     const syncState = screen.getByText('Updated')
     expect(syncState).toHaveClass('relative-timestamp__sync-state')
-    expect(container.querySelector('.relative-timestamp__floating')).toContainElement(syncState)
+    expect(container.querySelector('.document-metadata')).toContainElement(syncState)
   })
 
   it('renders valid leading frontmatter as a collapsed raw disclosure above the markdown body', async () => {

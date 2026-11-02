@@ -38,6 +38,7 @@ export function routePatternToRegex(pattern: string): RegExp {
 export const ROUTE_PROJECT = '/prj/:projectCode' as const
 export const ROUTE_PROJECT_LIST = '/prj/:projectCode/list' as const
 export const ROUTE_PROJECT_EPICS = '/prj/:projectCode/epics' as const
+export const ROUTE_PROJECT_READ = '/prj/:projectCode/read' as const
 export const ROUTE_PROJECT_DOCUMENTS = '/prj/:projectCode/documents' as const
 export const ROUTE_PROJECT_DOCUMENTS_WILDCARD = '/prj/:projectCode/documents/*' as const
 export const ROUTE_TICKET = '/prj/:projectCode/ticket/:ticketKey' as const
@@ -108,6 +109,11 @@ export function buildDocumentPath(projectCode: string, documentPath: string): st
   if (!documentPath?.trim())
     throw new Error('Document path is required')
   return `${generatePath(ROUTE_PROJECT_DOCUMENTS, { projectCode })}?file=${encodeURIComponent(documentPath)}`
+}
+
+/** MDT-248 UAT r12: the dedicated repository-reader URL (BR-1.20). */
+export function buildReaderPath(projectCode: string, documentPath: string): string {
+  return `${generatePath(ROUTE_PROJECT_READ, { projectCode })}?doc=${encodeURIComponent(documentPath)}`
 }
 
 export function buildDocumentPathWithAnchor(projectCode: string, documentPath: string, anchor?: string): string {

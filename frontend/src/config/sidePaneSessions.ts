@@ -1,26 +1,30 @@
 import { readStorageString, writeStorageString } from './settingsPreferences'
 
 /**
- * MDT-248 UAT r7 — per-ticket reading-session snapshots for the side pane.
+ * MDT-248 UAT r12 — project-keyed reference reading sessions.
  *
- * A modal close no longer loses the reading context: each ticket keeps one
- * snapshot (history + index + scrolls + last-known titles) in localStorage,
- * restored hidden (pill shows) the next time that ticket opens. Snapshots are
- * scoped by project AND ticket (keys collide across projects otherwise).
+ * Each project owns ONE reference session (browser-tab history + index +
+ * per-entry scrolls + last-known titles), restored hidden (pill shows) when
+ * the viewer reopens that project. Keys are the owning project id; entry
+ * paths are that project's canonical relative paths, so identity is always
+ * project + path (C8) and equal paths in two projects never collide.
  *
- * Obsolescence control is a FILO cap: at most MAX_SESSION_RECORDS tickets are
- * remembered, most recently used first; saving a new or re-touched ticket
- * evicts the oldest beyond the cap. Deleted documents degrade gracefully at
- * restore time (pane failure UX, Edge-2). Key follows the settingsPreferences
- * `mdt-settings-*` convention.
+ * Obsolescence control: at most MAX_REFERENCE_HISTORY_ENTRIES entries per
+ * project, oldest evicted first; the current index is adjusted and evicted
+ * scroll/title keys are pruned on every save.
+ *
+ * DROP policy (BR-1.19/Edge-5): the r7 per-ticket store
+ * (`mdt-settings-ticket-side-pane-sessions`) is legacy — it is never read,
+ * migrated, or reinterpreted. First r12 use starts every project empty.
+ * This store is versioned; anything not matching the version/shape is
+ * ignored.
  */
-const SESSIONS_KEY = 'mdt-settings-ticket-side-pane-sessions'
+const SESSIONS_KEY_V2 = 'mdt-settings-side-pane-reference-sessions-v2'
 
-export const MAX_SESSION_RECORDS = 5
+export const MAX_REFERENCE_HISTORY_ENTRIES = 50
+const STORE_VERSION = 2
 
-export interface SidePaneSessionRecord {
-  projectId: string
-  ticketKey: string
+export interface ProjectReferenceSnapshot {
   hist: string[]
   hi: number
   scrolls: Record<string, number>
@@ -28,13 +32,11 @@ export interface SidePaneSessionRecord {
   updatedAt: number
 }
 
-function isValidRecord(value: unknown): value is SidePaneSessionRecord {
+function isValidSnapshot(value: unknown): value is ProjectReferenceSnapshot {
   if (typeof value !== 'object' || value === null)
     return false
-  const r = value as Partial<SidePaneSessionRecord>
-  return typeof r.projectId === 'string'
-    && typeof r.ticketKey === 'string'
-    && Array.isArray(r.hist)
+  const r = value as Partial<ProjectReferenceSnapshot>
+  return Array.isArray(r.hist)
     && r.hist.length > 0
     && r.hist.every(p => typeof p === 'string')
     && typeof r.hi === 'number'
@@ -42,47 +44,79 @@ function isValidRecord(value: unknown): value is SidePaneSessionRecord {
     && r.hi >= 0
     && r.hi < r.hist.length
     && typeof r.scrolls === 'object'
+    && r.scrolls !== null
     && typeof r.titles === 'object'
+    && r.titles !== null
     && typeof r.updatedAt === 'number'
 }
 
-function readAll(): SidePaneSessionRecord[] {
+function readStore(): Record<string, ProjectReferenceSnapshot> {
   let parsed: unknown
   try {
-    parsed = JSON.parse(readStorageString(SESSIONS_KEY, ''))
+    parsed = JSON.parse(readStorageString(SESSIONS_KEY_V2, ''))
   }
   catch {
-    return []
+    return {}
   }
-  if (!Array.isArray(parsed))
-    return []
-  // No-migration policy: invalid entries fall out; the rest stay.
-  return parsed.filter(isValidRecord)
-}
-
-function writeAll(records: SidePaneSessionRecord[]): void {
-  writeStorageString(SESSIONS_KEY, JSON.stringify(records))
-}
-
-/** Snapshot for this ticket, or null when nothing (valid) is remembered. */
-export function loadSidePaneSessionRecord(projectId: string, ticketKey: string): SidePaneSessionRecord | null {
-  return readAll().find(r => r.projectId === projectId && r.ticketKey === ticketKey) ?? null
-}
-
-/** Upsert by project+ticket, moved to the front; evicts oldest beyond the cap. */
-export function saveSidePaneSessionRecord(record: SidePaneSessionRecord): void {
-  const rest = readAll().filter(r => !(r.projectId === record.projectId && r.ticketKey === record.ticketKey))
-  const live = new Set(record.hist)
-  const pruned = {
-    ...record,
-    // Forward-stack truncation drops entries; their scroll/title keys go too.
-    scrolls: Object.fromEntries(Object.entries(record.scrolls).filter(([p]) => live.has(p))),
-    titles: Object.fromEntries(Object.entries(record.titles).filter(([p]) => live.has(p))),
+  if (typeof parsed !== 'object' || parsed === null)
+    return {}
+  const store = parsed as { version?: unknown, projects?: unknown }
+  if (store.version !== STORE_VERSION || typeof store.projects !== 'object' || store.projects === null)
+    return {}
+  const projects: Record<string, ProjectReferenceSnapshot> = {}
+  for (const [projectId, snapshot] of Object.entries(store.projects)) {
+    if (projectId && isValidSnapshot(snapshot))
+      projects[projectId] = snapshot
   }
-  writeAll([pruned, ...rest].slice(0, MAX_SESSION_RECORDS))
+  return projects
 }
 
-/** Forget this ticket's snapshot (pane × discard). */
-export function clearSidePaneSessionRecord(projectId: string, ticketKey: string): void {
-  writeAll(readAll().filter(r => !(r.projectId === projectId && r.ticketKey === ticketKey)))
+function writeStore(projects: Record<string, ProjectReferenceSnapshot>): void {
+  writeStorageString(SESSIONS_KEY_V2, JSON.stringify({ version: STORE_VERSION, projects }))
+}
+
+/** This project's persisted reference session, or null when none is valid. */
+export function loadProjectReferenceSession(projectId: string): ProjectReferenceSnapshot | null {
+  if (!projectId)
+    return null
+  return readStore()[projectId] ?? null
+}
+
+/** Upsert this project's session, capped at MAX_REFERENCE_HISTORY_ENTRIES (oldest evicted). */
+export function saveProjectReferenceSession(projectId: string, snapshot: ProjectReferenceSnapshot): void {
+  if (!projectId)
+    return
+  const projects = readStore()
+  if (snapshot.hist.length === 0) {
+    delete projects[projectId]
+    writeStore(projects)
+    return
+  }
+  const overflow = Math.max(0, snapshot.hist.length - MAX_REFERENCE_HISTORY_ENTRIES)
+  const hist = overflow > 0 ? snapshot.hist.slice(overflow) : snapshot.hist
+  // Deep-back positions can land inside the evicted range; clamp to the
+  // oldest survivor so the index always stays valid.
+  const hi = overflow > 0 ? Math.max(0, snapshot.hi - overflow) : snapshot.hi
+  const live = new Set(hist)
+  projects[projectId] = {
+    hist,
+    hi,
+    // Forward-stack truncation/eviction drops entries; their scroll/title
+    // keys go too.
+    scrolls: Object.fromEntries(Object.entries(snapshot.scrolls).filter(([p]) => live.has(p))),
+    titles: Object.fromEntries(Object.entries(snapshot.titles).filter(([p]) => live.has(p))),
+    updatedAt: Date.now(),
+  }
+  writeStore(projects)
+}
+
+/** Forget this project's reference session (pane × discard). */
+export function clearProjectReferenceSession(projectId: string): void {
+  if (!projectId)
+    return
+  const projects = readStore()
+  if (!(projectId in projects))
+    return
+  delete projects[projectId]
+  writeStore(projects)
 }

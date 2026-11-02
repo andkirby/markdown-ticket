@@ -32,6 +32,10 @@
 @import './components/SmartLink/smart-link.css';
 @import './components/TicketViewer/ticket-viewer.css';
 @import './components/TicketViewer/ticket-side-pane.css';
+@import './components/TicketViewer/reader-pane-toolbar.css';
+@import './components/TicketViewer/reader-document-outline.css';
+@import './components/TicketViewer/reader-pane-switch.css';
+@import './styleguide/reader-toolbars.css';
 @import './components/TicketCard/ticket.css';
 @import './components/Column/column.css';
 @import './components/ui/context-menu.css';
@@ -39,6 +43,7 @@
 @import './components/SettingsModal/settings.css';
 @import './components/DocumentsView/documents-view.css';
 @import './components/shared/relative-timestamp.css';
+@import './components/shared/table-of-contents.css';
 @import './styles/entities/fav-star.css';
 @import './components/ProjectSelector/project-selector.css';
 @import './components/QuickSearch/quick-search.css';

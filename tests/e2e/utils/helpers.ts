@@ -4,7 +4,7 @@
  * Utility functions for E2E tests.
  */
 
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import { expect } from '@playwright/test'
 import { boardSelectors, commonSelectors, listSelectors, selectorSelectors, ticketSelectors } from './selectors.js'
 
@@ -277,4 +277,30 @@ export async function dragTicketToColumn(
 
   // Wait for drop to complete
   await page.waitForTimeout(500)
+}
+
+/**
+ * MDT-248 UAT r12 — open a main-pane ticket document via the document picker
+ * (the tabs row was replaced by the searchable tree picker).
+ * `name` matches the row's data-doc-name (file or folder); `path` matches the
+ * row's data-doc-path when given (disambiguates dot/slash forms).
+ */
+export async function openTicketDocument(
+  detailPanel: Locator,
+  name: string,
+  options: { path?: string, beside?: boolean } = {},
+): Promise<void> {
+  await detailPanel.locator('[data-testid="main-doc-picker-trigger"]').click()
+  await detailPanel.page().locator('[data-testid="main-doc-picker-search"]').fill(name)
+  let row = detailPanel.page().locator(`[data-testid="main-doc-picker-row"][data-doc-name="${name}"]`)
+  if (options.path) {
+    row = detailPanel.page().locator(`[data-testid="main-doc-picker-row"][data-doc-path="${options.path}"]`)
+  }
+  await row.first().scrollIntoViewIfNeeded()
+  if (options.beside) {
+    await row.first().locator('[data-testid="main-doc-picker-beside"]').click()
+  }
+  else {
+    await row.first().locator('button.ticket-doc-picker__file').first().click()
+  }
 }

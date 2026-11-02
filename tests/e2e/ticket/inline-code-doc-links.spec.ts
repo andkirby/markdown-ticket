@@ -16,8 +16,8 @@ import * as path from 'node:path'
 
 import { expect, test } from '../fixtures/test-fixtures.js'
 import { buildScenario } from '../setup/index.js'
-import { waitForBoardReady, openTicketDetail } from '../utils/helpers.js'
-import { subdocSelectors, ticketSelectors } from '../utils/selectors.js'
+import { openTicketDocument, waitForBoardReady, openTicketDetail } from '../utils/helpers.js'
+import { subdocSelectors, ticketSelectors, mainPaneSelectors } from '../utils/selectors.js'
 
 const TICKETS_PATH = 'docs/CRs'
 
@@ -52,7 +52,7 @@ test.describe('MDT-237: inline-code document references', () => {
     await openTicketDetail(page, ticketCode)
 
     const detailPanel = page.locator(ticketSelectors.detailPanel)
-    await detailPanel.locator(subdocSelectors.tabTrigger('architecture')).click()
+    await openTicketDocument(detailPanel, 'architecture')
     await expect(page.locator('[data-testid="subdoc-content"]')).toBeVisible()
 
     // The inline-code ref becomes a link (code span inside an anchor)
@@ -78,7 +78,7 @@ test.describe('MDT-237: inline-code document references', () => {
     await openTicketDetail(page, ticketCode)
 
     const detailPanel = page.locator(ticketSelectors.detailPanel)
-    await detailPanel.locator(subdocSelectors.tabTrigger('architecture')).click()
+    await openTicketDocument(detailPanel, 'architecture')
     await expect(page.locator('[data-testid="subdoc-content"]')).toBeVisible()
 
     // Mark the window; a full reload would destroy the marker
@@ -105,7 +105,7 @@ test.describe('MDT-237: inline-code document references', () => {
     await openTicketDetail(page, ticketCode)
 
     const detailPanel = page.locator(ticketSelectors.detailPanel)
-    await detailPanel.locator(subdocSelectors.tabTrigger('architecture')).click()
+    await openTicketDocument(detailPanel, 'architecture')
     await expect(page.locator('[data-testid="subdoc-content"]')).toBeVisible()
 
     await expect(page.locator('a.smart-link')).toHaveCount(0)
@@ -126,7 +126,7 @@ test.describe('MDT-237: inline-code document references', () => {
     await openTicketDetail(page, ticketCode)
 
     const detailPanel = page.locator(ticketSelectors.detailPanel)
-    await detailPanel.locator(subdocSelectors.tabTrigger('architecture')).click()
+    await openTicketDocument(detailPanel, 'architecture')
     await expect(page.locator('[data-testid="subdoc-content"]')).toBeVisible()
 
     await expect(page.locator('a.smart-link')).toHaveCount(0)
@@ -147,7 +147,7 @@ test.describe('MDT-237: inline-code document references', () => {
     await openTicketDetail(page, ticketCode)
 
     const detailPanel = page.locator(ticketSelectors.detailPanel)
-    await detailPanel.locator(subdocSelectors.tabTrigger('architecture')).click()
+    await openTicketDocument(detailPanel, 'architecture')
     await expect(page.locator('[data-testid="subdoc-content"]')).toBeVisible()
 
     // The document index loads via /api/documents; once known-missing,
@@ -173,7 +173,7 @@ test.describe('MDT-237: inline-code document references', () => {
     await openTicketDetail(page, ticketCode)
 
     const detailPanel = page.locator(ticketSelectors.detailPanel)
-    await detailPanel.locator(subdocSelectors.tabTrigger('architecture')).click()
+    await openTicketDocument(detailPanel, 'architecture')
     await expect(page.locator('[data-testid="subdoc-content"]')).toBeVisible()
 
     // Falls back to the project-root interpretation via the documents route
@@ -200,7 +200,7 @@ test.describe('MDT-237: inline-code document references', () => {
     await openTicketDetail(page, ticketCode)
 
     const detailPanel = page.locator(ticketSelectors.detailPanel)
-    await detailPanel.locator(subdocSelectors.tabTrigger('architecture')).click()
+    await openTicketDocument(detailPanel, 'architecture')
     await expect(page.locator('[data-testid="subdoc-content"]')).toBeVisible()
 
     const docLink = page.locator('a.smart-link[data-link-type="document"]')

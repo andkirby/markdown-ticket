@@ -1,8 +1,12 @@
 # Tests: MDT-248
 
-## Current verification intent — UAT r12
+## Closure evidence — 2026-11-02
 
-Canonical coverage: [tests.trace.md](tests.trace.md). Target UX: [ux-design.md](ux-design.md). This is a test plan, not a report that the new behaviors pass.
+Current results: affected Chromium 110 passed/1 existing skip without retries; repeated history journeys 10/10; full frontend units 1,346/1,346; final focused SmartLink/picker/history units 21/21; changed-file TypeScript, production/styleguide build, scoped ESLint/semantic/knip and canonical all-stage trace checks passed. See [uat.md](uat.md) for commands, scope, inherited warnings/skip/complexity debt and final placement-helper browser confirmation. Historical evidence below retains its original dates and does not imply current gaps. Mobile picker sheet and wide-table enhancements are separate MDT-267/MDT-268 follow-ups.
+
+## Current verification intent — UAT r19 (prior reader regressions retained)
+
+Canonical coverage: [tests.trace.md](tests.trace.md). Target UX: [ux-design.md](ux-design.md). The plan below defines coverage; current pass/fail evidence is recorded in the closure section and [uat.md](uat.md).
 
 ### Project isolation — first blocking slice
 
@@ -20,7 +24,7 @@ Canonical coverage: [tests.trace.md](tests.trace.md). Target UX: [ux-design.md](
 - Main Back/Forward restores visited tickets/subdocs/scroll independently within one viewer-open lifetime. Close/reopen clears main Back/Forward; reference history still restores hidden. Reference Back/Forward and jump menus remain independent.
 - Same-ticket, different-ticket and repository provenance remains correct after main navigation and promotion. Copy actual main/subdoc paths on both sides.
 - Details toggle: click/Enter/Space; tooltip on focus; no hover dropdown; expanded state survives tickets/projects/reopen and unavailable storage degrades safely. Repository mode does not reset the preference.
-- Fullscreen/Restore preserves both document locations, histories, scroll and split preference. Header/toolbars remain pinned; narrow overlay and picker sheet preserve all state.
+- Fullscreen/Restore preserves both document locations, histories, scroll and split preference. Header/toolbars remain pinned; compact pane switching and the collision-aware picker popover preserve all state. A picker sheet is a separate MDT-267 follow-up.
 
 ### Promotion and dedicated reader route
 
@@ -45,3 +49,62 @@ Initial spec-trace all-stage check: requirements, BDD, architecture and tests pa
 ## Execution gates
 
 TASK-12a closes navigation/copy through TEST-reader-navigation-truth and the picker/main-history scenarios. TASK-12b separately closes header/details/fullscreen through TEST-reader-navigation-header and its three scenarios. TASK-13 adds repository_reader_route_entry_and_exit and verifies against canonical designs; optional local images are cleaned up after implementation and UAT are complete.
+
+## UAT r13 verification
+
+- ticket_reference_opens_beside: same-project ticket A -> B/Main without changing A URL/scroll; explicit icon, keyboard/touch and context-menu access; B's right picker selects a nested subdocument and returns to B/Main; replacement/history; normal ticket navigation unchanged.
+- document_picker_search_and_keyboard: collapsed nested search, actual file-path matching, repeated names without unrelated ancestors, pane-correct markers, arrow navigation, selection, Escape focus and outside dismissal.
+- Guard missing-ticket/path and delayed resolution after project change/viewer close/replacement. Keep existing reference/history/promotion and link-classification regression tests.
+- Commands/results for this round are recorded in uat.md after execution; this plan does not claim acceptance.
+
+## Evidence collected 2026-11-01 — UAT r13
+
+- 31 Chromium regression checks passed; final focused entry run passed 3 checks (two overlap the regression run). Exact E2E commands and durations are in uat.md.
+- 49 unit/component tests passed, 154 assertions, covering picker, reference resolver, side pane, project isolation and SmartLink. Existing isolated localhost config/index warnings remain; no service was restarted.
+- Production build, standalone styleguide build, targeted ESLint and scoped whitespace checks passed. All canonical spec-trace stages report zero issues.
+- Browser checks cover explicit ticket-reference comparison, actual slug/path resolution, right-owner Main/subdocuments, context menu, keyboard/outside/Escape dismissal, replacement/history, root/subdocument promotion, normal ticket navigation, namespace aliases, narrow overlay, fullscreen and preload regressions.
+- Final human acceptance and the complete E2E suite remain unverified; no ticket closure is implied.
+
+### R13 reported-gap regression — configured .tickets
+
+A dedicated fixture uses ticketsPath=.tickets and documentPaths=[docs/site]. The test first asserts Documents API 403, then verifies real Main content/title, right subdocument/Main switching, zero load error, visible 16px split SVG, one search focus outline and unbordered mixed-case pane markers. This catches the source-routing failure missed by docs/CRs fixtures.
+
+Focused run after correction: 5 Chromium checks passed (14.3s): ticket_reference_outside_document_paths, ticket_reference_opens_beside (ticket and repository main), document_picker_search_and_keyboard and ticket_document_picker_opens_beside. Build and targeted lint passed.
+
+## UAT r14 verification scope
+
+TEST-reader-toolbar: pane_toolbar_identity_and_actions, reference_picker_opens_in_main and toolbar_styleguide_cases in side-doc-pane.spec.ts. Verify both copy paths and hover fill, filename/namespace identity despite mismatched H1/Jira title, conditional owner key, path below label, repository-only hand-off, right-edge close, opposite icon directions, nested hover, retained reference and main Back. Live six-case styleguide uses real production components, supports history/selection and has no toolbar overflow at 320px in light/dark. Retain r13 .tickets read-policy regression, independent navigation/promotion/history, narrow overlay and existing component tests. Automated results do not imply human acceptance.
+
+R14 result (2026-11-01): full side-doc-pane.spec.ts Chromium run 31/31 passed (1.1m); focused unit/component run 57/57 passed with 178 assertions. Production/styleguide build, TypeScript, scoped ESLint, semantic-class and whitespace checks passed; all trace stages have zero issues. Successful toolbar and light/dark matrix screenshots inspected. Test artifacts remain ignored. Main-open metadata race was fixed by reusing the existing reference resolver and rejecting empty path normalization. Full-suite/human acceptance is not claimed. See current uat.md for commands and limitations.
+
+## UAT r15 verification scope
+
+TEST-reader-reference-chip covers zero-flow geometry (including complete chip removal), reveal/focus, compact visual size, enlarged minimum target, clipped line-end placement/no horizontal overflow, light/dark production styleguide cases, and coarse-pointer reachability. reference_ticket_link_opens_in_main proves both inline and context-menu left glyph/delivery, retained right source/scroll and main Back. SmartLink unit coverage proves pane context, native href and outside-reader/cross-project exclusion; resolver coverage rejects a superseded main navigation. Re-run full reader Chromium journeys, focused units, build/TypeScript, scoped lint/semantic/whitespace and all-stage trace validation.
+
+R15 supporting lifecycle gate: useTicketDocumentRealtime.test.tsx verifies that a new owner's tree cannot remove the previous owner's still-settling selection, while real same-owner removals still reconcile. Repeat the new left-ticket journey and main-history/reference regressions; the full reader spec must pass after this guard.
+
+R15 closure (2026-11-01): final full reader Chromium run 33/33 passed (1.0m); seven-file focused unit/component run 72/72 passed with 208 assertions. Build/TypeScript/scoped lint/semantic/whitespace and all-stage trace checks pass. Final light/dark chip screenshots inspected. Earlier run failures led to the owner-transition guard and accurate source-link hover interaction after context-menu dismissal; see current UAT brief for evidence and limitations. This does not close outstanding mobile/ToC/table-navigation work or human acceptance.
+
+## UAT r16 verification scope
+
+TEST-reader-document-metadata: browser dates from actual ticket subdocument stat and repository stat, labelled Updated/Created tooltip toggle, shared placement/source identity and reference persistence across main navigation. Supporting tests cover shared RelativeTimestamp Radix/native labels, Documents viewer/sync-state parity and project-qualified index metadata. Run full reader journeys and applicable unit/build/lint/TS/trace gates; retain earlier reader gaps and human acceptance status.
+
+R16 closure (2026-11-01): full reader Chromium 34/34 passed (1.2m); 99/99 focused unit/component tests, 272 assertions across 11 files; production/styleguide build, frontend TypeScript, scoped lint/semantic/whitespace and all trace stages pass. Inspected shared metadata presentation in the production styleguide. Metadata uses exact file/project sources; unknown dates remain hidden. No full-suite/human acceptance or ticket closure claimed.
+
+## UAT r17 — responsive comparison and reader bounds
+
+Direct GREEN targets: narrow_viewport_pane_overlays (refined), compact_reader_switch_preserves_both_documents and reader_height_stays_within_viewport; TEST-reader-responsive-layout covers C1/C2/C3 plus promotion/fullscreen/history invariants. Exercise real production components at short/narrow sizes, actual source paths, independent scroll regions and ToC containment/Top. Full reader regression and focused unit suites remain required. R16 evidence above remains historical; latest run results are recorded after completion.
+
+TASK-18 implementation/focused verification complete: Chromium 53 passed, 1 existing skip (36/36 reader journeys plus 17/18 subdocument-navigation checks, 1.2m); 99/99 units (272 assertions), build/TS/scoped lint/semantic/whitespace and all-stage trace validation pass. Complete-card and compact-state screenshots inspected. Portal/body lifecycle and cached-content history restore regressions are corrected. No commit/push; human acceptance remains pending. Mobile picker sheet and dedicated table-navigation enhancements remain separate open work.
+
+## UAT r18 — labelled action contrast and bilateral reachability
+
+Direct GREEN targets: ticket_reference_chip_preserves_flow (refined), ticket_reference_action_is_discoverable, reference_ticket_link_opens_in_main and TEST-reader-reference-chip. Verify no prose reflow, above-link geometry, whole-link hover/focus, mouse travel across the gap, light/dark contrast >=4.5:1, edge clamping/flipping, touch reachability and actual main-right/reference-left delivery with histories preserved. Full reader regression, existing focused units, build/TS/lint/semantic/whitespace and canonical validation remain supporting gates. R17 evidence above remains historical; r18 results follow verification.
+
+TASK-19 implementation/focused verification complete: final reader Chromium 37/37 (1.0m, retries enabled but none used), focused units 99/99 (272 assertions), production/styleguide build, frontend TypeScript, scoped lint/semantic/whitespace and all-stage trace validation pass. Production light/dark screenshots inspected for both directions. Actual inset positioning fixes the scrollable-overflow union caused by negative transforms; pointer-step, Tab, touch, contrast and clipping checks pass. Earlier full attempt's picker timeout coincided with startup styleguide page reload; the complete fresh run is green. No commit/push or human acceptance; earlier separate gaps remain pending.
+
+## UAT r19 — icon-only per-pane outline and document hand-off
+
+Direct GREEN: reader_outline_is_pane_scoped, repository_smart_link_opens_in_main and TEST-reader-document-outline. Supporting: mirrored ticket comparison, main/reference history, compact/fullscreen bounds, production styleguide, full reader/subdocument-navigation Chromium and focused units. Verify real rendered duplicate heading IDs, independent source scroll/current section, unobstructed final table row, keyboard/search/Escape, no empty outline and exact Back to prior subdocument. New SmartLink unit cases cover both repository directions, normal following, outside/other-project and known-missing isolation. Final evidence follows verification.
+
+TASK-20 implementation/focused verification complete: final combined Chromium 56 passed, 1 existing skip (39/39 reader and 17/18 subdocument-navigation; 1.2m, no retries used), 103/103 focused unit/component checks (284 assertions), production/styleguide build, frontend TypeScript, scoped lint/semantic/whitespace and all-stage trace validation pass. Both-bottom-rows and compact reference-outline screenshots inspected. Shared icon-only Contents, DOM/source/live heading scope, conditional popup and bilateral ticket/repository actions are implemented. No commit/push or human acceptance; earlier separate gaps remain pending.

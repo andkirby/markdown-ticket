@@ -12,6 +12,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 interface UseTicketDocumentRealtimeOptions {
   initialSubdocuments: SubDocument[]
+  /** A new owner is navigation, never evidence that its predecessor lost a file. */
+  ownerKey?: string
   selectedPath: string
   onActiveRemoved: () => void
 }
@@ -66,7 +68,7 @@ function pathExistsInTree(path: string, docs: SubDocument[]): boolean {
 export function useTicketDocumentRealtime(
   options: UseTicketDocumentRealtimeOptions,
 ): UseTicketDocumentRealtimeResult {
-  const { initialSubdocuments, selectedPath, onActiveRemoved } = options
+  const { initialSubdocuments, selectedPath, onActiveRemoved, ownerKey } = options
 
   const [subdocuments, setSubdocuments] = useState<SubDocument[]>(initialSubdocuments)
   const onActiveRemovedRef = useRef(onActiveRemoved)
@@ -82,12 +84,15 @@ export function useTicketDocumentRealtime(
   const selectedPathRef = useRef(selectedPath)
   selectedPathRef.current = selectedPath
 
+  const previousOwnerRef = useRef(ownerKey)
   useEffect(() => {
+    const ownerChanged = previousOwnerRef.current !== ownerKey
+    previousOwnerRef.current = ownerKey
     setSubdocuments(initialSubdocuments)
-    if (initialSubdocuments.length > 0 && selectedPathRef.current !== 'main' && !pathExistsInTree(selectedPathRef.current, initialSubdocuments)) {
+    if (!ownerChanged && initialSubdocuments.length > 0 && selectedPathRef.current !== 'main' && !pathExistsInTree(selectedPathRef.current, initialSubdocuments)) {
       onActiveRemovedRef.current()
     }
-  }, [initialSubdocuments])
+  }, [initialSubdocuments, ownerKey])
 
   const handleSSEUpdate = useCallback(
     (updated: SubDocument[]) => {

@@ -12,8 +12,8 @@ import * as path from 'node:path'
 
 import { expect, test } from '../fixtures/test-fixtures.js'
 import { buildScenario } from '../setup/index.js'
-import { waitForBoardReady, openTicketDetail } from '../utils/helpers.js'
-import { subdocSelectors, ticketSelectors } from '../utils/selectors.js'
+import { waitForBoardReady, openTicketDetail, openTicketDocument } from '../utils/helpers.js'
+import { subdocSelectors, ticketSelectors, mainPaneSelectors } from '../utils/selectors.js'
 
 const TICKETS_PATH = 'docs/CRs'
 
@@ -50,7 +50,7 @@ test.describe('MDT-150: SmartLink Anchor Passthrough', () => {
 
     // Select the architecture subdoc
     const detailPanel = page.locator(ticketSelectors.detailPanel)
-    await detailPanel.locator(subdocSelectors.tabTrigger('architecture')).click()
+    await openTicketDocument(detailPanel, 'architecture')
 
     // Wait for subdoc content to load
     await expect(page.locator('[data-testid="subdoc-content"]')).toBeVisible()

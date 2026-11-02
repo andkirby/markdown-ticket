@@ -182,3 +182,6 @@ scripts/verify-pin-rail.mjs
 **/.*.yaml
 # Ticket files must stay trackable even when a slug collides with a pattern above
 !docs/CRs/MDT-*.md
+
+# PNG images
+*.png
