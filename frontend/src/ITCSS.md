@@ -81,7 +81,7 @@ Current state, audited against `frontend/src/index.css` import order.
 |---|---|---|---|---|
 | 1 | **Settings** | `styles/design-tokens.css` (`:root` + `.dark`) | `@layer base` | ✅ consolidated |
 | 2 | **Tools** | `styles/animations.css` (keyframes) | unlayered | ⚠️ no formal mixins; `@apply` + `color-mix()` are the ad-hoc tools |
-| 3 | **Generic** | `styles/base.css` (reset portion, `*`, `html`, `body` box rules, reduced-motion guard) | `@layer base` | ⚠️ combined with Elements |
+| 3 | **Generic** | `styles/base.css` (reset portion, `*`, `html`, `body` box rules, reduced-motion guard) + `styles/scrollbars.css` (native bars) | `@layer base` | ⚠️ combined with Elements |
 | 4 | **Elements** | `styles/base.css` (`h1`–`h6`, `a`, `code`, type scale) | `@layer base` | ⚠️ combined with Generic |
 | 5 | **Objects** | `styles/components/{buttons,forms,tabs,overlays,loading,layout}.css` | `@layer components` | ✅ shared primitives, UI-agnostic |
 | 6 | **Components** | `components/**/*.css` + `styles/prose.css` + `styles/wireloom-annotations.css` + `styles/entities/fav-star.css` | `@layer components` (mostly) | ✅ all layered and token-driven |
@@ -215,7 +215,7 @@ overrides.
   component's CSS instead.
 
 **Former drift, resolved:** `.sr-only`, `.not-sr-only`, print/responsive, and
-the custom-scrollbar block all sit inside `@layer utilities` — no unlayered
+the explicit scrollbar-hide utility sit inside `@layer utilities` — no unlayered
 rules remain in the file.
 
 ---
@@ -330,3 +330,7 @@ it.
   rationale.
 - This repo: [STYLING.md](STYLING.md) (class taxonomy, surface contract),
   [THEME.md](THEME.md) (token reference), `frontend/src/index.css` (import order).
+
+### Shared scrollbar ownership
+
+Native scrollbar normalization/presentation lives in styles/scrollbars.css (`@layer base`), below explicit hidden-strip utilities and Radix viewport rules. Shared custom ScrollArea anatomy lives in components/ui/scroll-area.css (`@layer components`). Both consume the same mode-aware token family; utilities.css owns only explicit scrollbar hiding, not a competing palette.

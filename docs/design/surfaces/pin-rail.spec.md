@@ -209,7 +209,7 @@ aside.pin-rail (w-12, border-r border-app, bg-subtle, flex-col, items-center, py
   `designs/board-zai/design3.html` prototype.
 - Border is a single `border-r` using the structural border token (`border-app` → `var(--border)`).
 - Scroll: the rail body uses `overflow-y-auto` and inherits the project-standard global scrollbar
-  (6px wide, matching columns and the filter popover). No custom scrollbar CSS.
+  (board-standard theme-aware thumb and transparent track, matching the filter popover). No custom scrollbar CSS.
 
 ### PinItem
 

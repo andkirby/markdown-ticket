@@ -556,42 +556,31 @@ Rules:
 
 ## Scrollable Regions
 
-All in-component scroll regions use `<ScrollArea>` (from `ui/scroll-area.tsx`). It renders a Radix-based scrollbar that appears on hover and fades after 600ms.
+All app-owned scrollable surfaces share the board-column appearance: transparent track, rounded muted thumb and stronger thumb hover/drag. `--scrollbar-size`, `--scrollbar-inset`, `--scrollbar-thumb` and `--scrollbar-thumb-hover` in design-tokens.css own geometry/palette in both themes. Never create a page-local scrollbar palette.
 
-### Required recipe
+- Shared `<ScrollArea>` (`ui/scroll-area.tsx` + scroll-area.css) is the default for new bounded component scrollers. It retains hover reveal and the 600ms hide delay used by board columns.
+- Native scrollers use the same tokens automatically through `styles/scrollbars.css` in the base layer: both reader panes, pickers/outlines, menus, tables/code blocks, modal overlays and horizontal overflow. Visibility remains browser/OS controlled; Firefox uses its native thin size. Do not replace a scroll/history owner just to change its appearance.
+- Radix viewports retain their hidden native bars so only one scrollbar is rendered. Explicit `.scrollbar-hide` tab/chip strips remain hidden. Embedded/sandboxed documents retain their own styling boundary. Forced-colors uses system scrollbar colors.
+- The live [styleguide](styleguide.html#scrollbars) compares production ScrollArea and native two-axis scrolling under the same theme toggle.
+
+### Required bounded-component recipe
 
 ```tsx
-<ScrollArea type="hover" scrollHideDelay={600} className="flex-1 min-h-0 overflow-hidden">
-  {content}
+<ScrollArea type="hover" scrollHideDelay={600} className="my-panel__scroll">
+  <div className="my-panel__content">{content}</div>
 </ScrollArea>
 ```
 
-All three classes are required — without any one of them the ScrollArea will expand to fit content instead of scrolling:
+```css
+@layer components {
+  .my-panel__scroll { flex: 1; min-block-size: 0; overflow: hidden; }
+  .my-panel__content { padding: var(--gap-md); }
+}
+```
 
-| Class | Why |
-|-------|-----|
-| `flex-1` | Grow to fill available flex space |
-| `min-h-0` | Allow flex item to shrink below content size |
-| `overflow-hidden` | Clip overflow so Radix viewport detects scrollable content |
+The parent must have a constrained height (explicit height or bounded flex layout). The scroll root must grow into available space, be allowed to shrink and clip overflow. Content padding belongs inside ScrollArea. Keep any existing scroller ref, scroll-padding, scroll-position persistence, overscroll containment and per-axis overflow policy with its current owner.
 
-The parent **must** have a constrained height (explicit `height` or `flex` with `overflow: hidden`). Without a constrained parent, the ScrollArea root expands to fit all content and nothing scrolls.
-
-Content padding goes on a wrapper `div` inside ScrollArea, never on ScrollArea itself.
-
-### Where used
-
-| Consumer | Parent constraint |
-|----------|-----------------|
-| Board columns | `.column` has `flex flex-col h-full` |
-| Project Browser | `.modal__body--constrained` has `height: 80dvh; overflow: hidden` |
-| Quick Search results | `.modal__body--constrained` |
-| Add/Edit Project | `ScrollArea` with explicit `style={{ height: 'calc(100vh - 300px)' }}` |
-| Folder Browser | `ScrollArea` with explicit `style={{ height: 'calc(80vh - 180px)' }}` |
-
-### When NOT to use ScrollArea
-
-- `.modal` outer overlay — native `overflow-y-auto` for full-page scroll of long-document modals
-- Horizontal tab overflow — `.scrollbar-hide` (scrollbar hidden entirely)
+Existing ScrollArea consumers include board columns, Project Browser, Quick Search, Add/Edit Project, Folder Browser and Documents navigation/content. The ticket reader deliberately retains native scroll roots for its per-source history/outline restoration; these now use the same visual tokens.
 
 ## SVG Icons
 

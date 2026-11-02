@@ -1,0 +1,10 @@
+@layer components {
+  .scrollbar-cases { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: var(--gap-md); margin-block-start: var(--gap-md); }
+  .scrollbar-cases h3 { font-size: var(--fs-ui); color: oklch(var(--foreground)); }
+  .scrollbar-cases__area { block-size: calc(var(--sz-control) * 5); min-inline-size: 0; border: 1px solid oklch(var(--border)); border-radius: var(--radius-input); }
+  .scrollbar-cases__native { overflow: auto; }
+  .scrollbar-cases__native:focus-visible { outline: 2px solid oklch(var(--ring)); outline-offset: 2px; }
+  .scrollbar-cases__content { padding: var(--gap-sm); color: var(--text-muted); }
+  .scrollbar-cases__content p { margin: 0; line-height: 2; }
+  .scrollbar-cases__wide { inline-size: calc(var(--sz-control) * 24); }
+}

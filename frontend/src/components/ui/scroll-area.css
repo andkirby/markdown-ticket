@@ -1,0 +1,20 @@
+@layer components {
+  .scroll-area { position: relative; overflow: hidden; }
+  .scroll-area__viewport { inline-size: 100%; block-size: 100%; border-radius: inherit; }
+  .scroll-area__viewport > div { min-inline-size: 0 !important; display: block !important; }
+  .scroll-area__viewport--shadow > div { padding: var(--gap-md); }
+  .scroll-area__track { display: flex; touch-action: none; user-select: none; padding: var(--scrollbar-inset); }
+  .scroll-area__track[data-orientation='vertical'] { block-size: 100%; inline-size: var(--scrollbar-size); }
+  .scroll-area__track[data-orientation='horizontal'] { inline-size: 100%; block-size: var(--scrollbar-size); flex-direction: column; }
+  .scroll-area__thumb { position: relative; flex: 1; border-radius: var(--radius-pill); background: var(--scrollbar-thumb); }
+  @media (hover: hover) and (pointer: fine) {
+    .scroll-area__thumb:hover { background: var(--scrollbar-thumb-hover); }
+  }
+  .scroll-area__thumb:active { background: var(--scrollbar-thumb-hover); }
+  @media (prefers-reduced-motion: no-preference) {
+    .scroll-area__thumb { transition: background-color 150ms linear; }
+  }
+  @media (forced-colors: active) {
+    .scroll-area__thumb { background: CanvasText; }
+  }
+}

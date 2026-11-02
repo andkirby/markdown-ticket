@@ -125,3 +125,15 @@ Inline reader references: `ReferenceLink` owns native navigation plus a zero-flo
 ## Reader pane switching and document outline (MDT-248 r19)
 
 ReaderPaneSwitch is the shared compact Main / Reference control with aria-pressed state and document subtitles; it uses reader-pane-switch.css and the toolbar ghost action for Use reference as main. Runtime switching is based on measured reader-body width (689px floor), not browser breakpoints. ReaderDocumentOutline supplies an icon-only ListTree/Contents action in both pane headers. useDocumentOutline reads source-local rendered heading IDs and live changes; a transient searchable Popover closes on section selection and scrolls only that source. No floating ToC is mounted in the reader. Default Documents ToC keeps its separate owner. Contract: docs/design/surfaces/reader-document-outline.spec.md.
+
+## Scrollbar presentation
+
+| Class | Purpose | Source |
+| --- | --- | --- |
+| `.scroll-area` | Shared Radix root; caller owns bounded layout | components/ui/scroll-area.css |
+| `.scroll-area__viewport` | Actual scrolling viewport; native bars suppressed by Radix | components/ui/scroll-area.css |
+| `.scroll-area__viewport--shadow` | Existing optional internal shadow padding | components/ui/scroll-area.css |
+| `.scroll-area__track` | Transparent vertical/horizontal interaction track | components/ui/scroll-area.css |
+| `.scroll-area__thumb` | Rounded theme-aware board-standard thumb | components/ui/scroll-area.css |
+
+Native scrolling uses the same tokens globally through styles/scrollbars.css; it needs no per-surface class. Existing hidden-scrollbar strips remain explicit exceptions.

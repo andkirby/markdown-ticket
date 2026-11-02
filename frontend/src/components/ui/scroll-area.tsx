@@ -10,17 +10,10 @@ const ScrollBar = React.forwardRef<
   <ScrollAreaPrimitive.ScrollAreaScrollbar
     ref={ref}
     orientation={orientation}
-    className={cn(
-      'flex touch-none select-none transition-colors',
-      orientation === 'vertical'
-      && 'h-full w-2.5 border-l border-l-transparent p-[1px]',
-      orientation === 'horizontal'
-      && 'h-2.5 flex-col border-t border-t-transparent p-[1px]',
-      className,
-    )}
+    className={cn('scroll-area__track', className)}
     {...props}
   >
-    <ScrollAreaPrimitive.ScrollAreaThumb className="relative flex-1 rounded-full bg-border opacity-50 hover:opacity-100 transition-opacity" />
+    <ScrollAreaPrimitive.ScrollAreaThumb className="scroll-area__thumb" />
   </ScrollAreaPrimitive.ScrollAreaScrollbar>
 ))
 ScrollBar.displayName = ScrollAreaPrimitive.ScrollAreaScrollbar.displayName
@@ -33,10 +26,10 @@ const ScrollArea = React.forwardRef<
     ref={ref}
     type={type}
     scrollHideDelay={scrollHideDelay}
-    className={cn('relative overflow-hidden', className)}
+    className={cn('scroll-area', className)}
     {...props}
   >
-    <ScrollAreaPrimitive.Viewport className={cn('size-full rounded-[inherit] [&>div]:!min-w-0 [&>div]:!block', shadowPadding && '[&>div]:p-4')}>
+    <ScrollAreaPrimitive.Viewport className={cn('scroll-area__viewport', shadowPadding && 'scroll-area__viewport--shadow')}>
       {children}
     </ScrollAreaPrimitive.Viewport>
     <ScrollBar />

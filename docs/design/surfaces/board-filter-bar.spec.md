@@ -153,7 +153,7 @@ All three elements render inline inside `header__left`, **right-aligned** within
 ### FilterPopover (opens from FilterButton, overlays content)
 
 - Anchored below-right of the FilterButton (right-aligned to the button, matching the header right alignment). Width ~440px to fit the two-column facet grid. Overlays the board — does NOT insert a row.
-- **Scroll**: the popover body uses `overflow-y-auto` with `max-h-[70vh]` and inherits the project-standard global `::-webkit-scrollbar` (6px wide, gray-400 thumb, gray-100 track) — the same scrollbar columns use. No custom scrollbar CSS.
+- **Scroll**: the popover body uses `overflow-y-auto` with `max-h-[70vh]` and inherits the project-standard shared native scrollbar standard (transparent track and theme-aware rounded thumb) — the same scrollbar columns use. No custom scrollbar CSS.
 - Contents, top to bottom:
   1. **ResultCount** + **ClearAll** — a header row: `Showing N of M tickets` (`aria-live="polite"`, left) and `Clear all` (right, only when ≥1 value active).
   2. **FacetGrid** — two-column `grid grid-cols-2 gap-x-4` of collapsible checkbox lists in the order: type, status (row 1), priority, assignee (row 2). OR within a facet, AND across facets.
@@ -210,7 +210,7 @@ All three elements render inline inside `header__left`, **right-aligned** within
 | filter block alignment | `justify-end` within `header__left` dead zone | right-aligned next to sort + hamburger; never left-anchored to ProjectSelector |
 | facet grid | `grid grid-cols-2 gap-x-4` | two-column layout; type/status row, priority/assignee row |
 | popover chip | reuses `Badge` styling (`frontend/src/components/Badge/`); container uses `gap-2` (project standard) | filter chips and ticket badges share one visual vocabulary |
-| popover scroll | desktop: global `::-webkit-scrollbar` (6px, gray-400 thumb, gray-100 track); mobile: Radix `ScrollArea` (`type="hover"`) inside the constrained `<Modal>` body | matches the project browser's scroll pattern (MODALS.md Pattern B) |
+| popover scroll | desktop: shared native scrollbar standard (transparent track, rounded theme-aware thumb); mobile: Radix `ScrollArea` (`type="hover"`) inside the constrained `<Modal>` body | matches the project browser's scroll pattern (MODALS.md Pattern B) |
 | mobile menu Filter row | `border-t border-b border-border` separators | visually groups Filter as a distinct menu section (mirrors the Sort block) |
 | mobile strip | horizontally scrollable chip row | never wraps; never shows an empty state |
 

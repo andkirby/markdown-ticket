@@ -1,0 +1,30 @@
+/* Native scrolling keeps its DOM/position owner and shares the board palette. */
+@layer base {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) transparent;
+  }
+
+  @supports selector(::-webkit-scrollbar) {
+    /* Non-auto standard properties suppress WebKit pseudo-element styling. */
+    * { scrollbar-width: auto; scrollbar-color: auto; }
+    ::-webkit-scrollbar { width: var(--scrollbar-size); height: var(--scrollbar-size); }
+    ::-webkit-scrollbar-track,
+    ::-webkit-scrollbar-corner { background: transparent; }
+    ::-webkit-scrollbar-thumb {
+      border: var(--scrollbar-inset) solid transparent;
+      border-radius: var(--radius-pill);
+      background: var(--scrollbar-thumb);
+      background-clip: padding-box;
+    }
+    @media (hover: hover) and (pointer: fine) {
+      ::-webkit-scrollbar-thumb:hover { background-color: var(--scrollbar-thumb-hover); }
+    }
+    ::-webkit-scrollbar-thumb:active { background-color: var(--scrollbar-thumb-hover); }
+  }
+
+  @media (forced-colors: active) {
+    * { scrollbar-color: auto; }
+    ::-webkit-scrollbar-thumb { background-color: CanvasText; }
+  }
+}

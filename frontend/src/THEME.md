@@ -327,3 +327,7 @@ import { Icon } from '../shared/Icon'
 
 **See also:** [STYLING.md](STYLING.md) - SVG icons pattern
 
+
+## Scrollbars
+
+`--scrollbar-size` (10px) and `--scrollbar-inset` (1px) define the shared bar/rounded-thumb geometry. `--scrollbar-thumb` is the board's border color at 50% alpha; `--scrollbar-thumb-hover` uses the full border color. Both themes declare the pair. Consume via bare var(), including native scrollbar pseudo-elements and ui/ScrollArea. Tracks remain transparent. Browser-native thin sizing is used where pixel-sized pseudo-elements are unavailable; hide/reveal timing is owned by ScrollArea or the native browser, not by these color tokens.

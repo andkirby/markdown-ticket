@@ -1661,6 +1661,9 @@ test.describe('MDT-248: ticket side reading pane', () => {
         // A clipped top edge flips the same action below its link.
         const body = surface.locator('.reader-toolbar-cases__document')
         await body.evaluate(el => { el.style.height = '56px' })
+        // Keep the synthetic clipping surface inside the browser viewport;
+        // shrinking this long styleguide page can otherwise scroll it offscreen.
+        await body.scrollIntoViewIfNeeded()
         await link.evaluate(el => {
           const body = el.closest('.reader-toolbar-cases__document')!
           body.scrollTop += el.getBoundingClientRect().top - body.getBoundingClientRect().top
