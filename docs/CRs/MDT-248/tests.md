@@ -112,3 +112,7 @@ TASK-20 implementation/focused verification complete: final combined Chromium 56
 ## Post-closure reference fragment regression
 
 The new reference_heading_anchors_stay_in_own_pane journey first reproduced the exact main URL pollution (#common-section), then passed with source-local handling. It checks matching IDs across panes, duplicate heading suffixes, click/Enter, ordinary fragments, missing local targets, correct scroll padding and unchanged main URL/scroll/reference history. Current execution evidence is appended in uat.md.
+
+## Source-pane ticket following regression
+
+Ordinary same-project reference ticket Main/subdocument activation now invokes its normal-follow authority, independent from Open beside. Unit coverage includes both route forms, separate action handlers and native main/Ctrl/Cmd behavior. Browser coverage follows a root ticket from repository prose, restores own Back/Forward, follows a nested ticket document from reference, then uses button/context menu to open it in main while retaining reference. Earlier identity/promotion fixtures now use the explicit opposite-pane action when they intentionally change main from reference. Final reader/subdocument/document-link run: 60 passed, 1 existing path-traversal skip, zero retries.

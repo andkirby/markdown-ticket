@@ -89,8 +89,12 @@ These behaviors are planned acceptance targets; the UAT brief records current ev
 
 UAT r14 toolbar refinement: [shared toolbar standard](reader-pane-toolbar.spec.md) and the production styleguide case matrix supersede earlier toolbar drawings. File selection stays in its pane; a separate directional action opens it in the opposite pane. Both sides expose copy with ghost hover/focus states. Source path sits beneath the filename; only another ticket adds an owner key. Repository sources alone expose Documents hand-off.
 
-UAT r15: inline Open {ticket} beside is an out-of-flow, line-sized ghost chip with a 24px hit target. Main comparison points/opens right; reference comparison points/opens left while retaining the reference and main Back history. Inline/context-menu icons and behavior agree; normal link navigation is unchanged. See shared toolbar spec for flow and line-end rules.
+UAT r15: inline Open {ticket} beside is an out-of-flow, line-sized ghost chip with a 24px hit target. Main comparison points/opens right; reference comparison points/opens left while retaining the reference and main Back history. Inline/context-menu icons and behavior agree; ordinary same-project ticket links follow their source pane; modified/cross-project navigation retains existing browser handling. See shared toolbar spec for flow and line-end rules.
 
 ## Current r19 document navigation
 
 The toolbar includes an icon-only ListTree/Contents control before Copy path on each side, without a visible Contents label or an extra row. Its source-scoped On this page popup/search/hierarchy/Top replaces any earlier floating ToC depiction. Selection scrolls only its own document and closes; Escape restores the trigger without hiding reference/reader. Current contract: [reader document outline](reader-document-outline.spec.md); live production styleguide cases govern current controls. Prior contained-main-only ToC annotations are superseded.
+
+## Ordinary ticket following versus comparison
+
+A normal same-project ticket Main/subdocument link follows its current pane. Main follows main; reference follows reference and joins reference history while main URL/document/scroll stay unchanged. Open beside and its context-menu action target the opposite pane. Shared header identity remains owned by main. Existing repository-document delivery, cross-project navigation and explicit browser modified/new-tab behavior retain their policy.

@@ -305,3 +305,9 @@ TASK-20 implementation/focused verification complete: final combined Chromium 56
 Own useReferenceFragmentNavigation, reference scroll-root composition, the source-local heading/fragment regression and owner contracts. GREEN gates: reference_heading_anchors_stay_in_own_pane and TEST-reader-reference-fragments. Preserve main permalink behavior, source/visit history and unrelated shared-scrollbar work. Requirement refinement: BR-1.24; supporting constraints C2/C8.
 
 TASK-21 complete: original URL-pollution reproduction is green; full reader/SmartLink-anchor Chromium 41/41 without retries, focused units 67/67, build/TS/lint/semantic/metrics and all canonical stages passed. Exact evidence is in uat.md.
+
+## Post-closure correction — TASK-22
+
+Separate source-pane ticket following from explicit opposite-pane comparison. Own DocumentDelivery/SmartLink, reference host wiring, shared ticket resolver/error wording, production styleguide cases and regression/spec/trace sync. GREEN: reference_ticket_following_stays_in_reference, ticket_file_ref_routes_to_ticket_view, ticket_link_swaps_column_pane_survives, reference_ticket_link_opens_in_main, TEST-reader-ticket-following and TEST-reader-ticket-following-unit. BR-1.7/BR-1.12/BR-1.21 refine the earlier either-pane-to-main decision.
+
+TASK-22 implemented: ordinary root/nested right-pane following preserves main URL/document/scroll, own Back/Forward works, explicit comparison still opens opposite. Browser reader/subdoc/document-link regressions: 60 passed, 1 existing skip without retries; focused units 51/51; build/TS/lint/semantic passed. Current evidence is in uat.md. Unrelated MDT-206 work stays untouched.

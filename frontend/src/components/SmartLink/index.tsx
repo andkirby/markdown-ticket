@@ -146,6 +146,15 @@ const SmartLink: React.FC<SmartLinkProps> = ({
   const referenceTicket = isTicketLikeLink && delivery?.projectCode && delivery.openTicket
     ? ticketReferenceFromHref(ticketHref, delivery.projectCode)
     : null
+  const followTicket = referenceTicket && delivery?.pane === 'reference' ? delivery.followTicket : undefined
+  const handleTicketFollow: React.MouseEventHandler<HTMLAnchorElement> | undefined = followTicket
+    ? (event) => {
+        if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey)
+          return
+        event.preventDefault()
+        followTicket(ticketHref)
+      }
+    : undefined
   const paneTarget = delivery && !documentMissing
     ? (normalizedLink?.filePath ?? documentTargetFromHref(effectiveLink.href))
     : null
@@ -209,6 +218,7 @@ const SmartLink: React.FC<SmartLinkProps> = ({
           ticketKey={referenceTicket?.ticketKey}
           pane={delivery?.pane}
           onOpenBeside={referenceTicket ? () => delivery?.openTicket?.(ticketHref) : undefined}
+          onClick={handleTicketFollow}
           className={`${baseClassName} smart-link`}
           data-link-type="ticket"
           aria-label={ariaLabel}
@@ -227,12 +237,12 @@ const SmartLink: React.FC<SmartLinkProps> = ({
           sourcePath={referenceDocument ?? undefined}
           referenceLabel={referenceDocument ? `Open ${effectiveLink.text || referenceDocument} beside` : undefined}
           onOpenBeside={referenceTicket ? () => delivery?.openTicket?.(ticketHref) : openDocumentBeside ? () => openDocumentBeside(referenceDocument!) : undefined}
-          onClick={paneTarget
+          onClick={handleTicketFollow ?? (paneTarget
             ? (event) => {
                 event.preventDefault()
                 delivery?.openDocument(paneTarget)
               }
-            : undefined}
+            : undefined)}
           className={`${baseClassName} smart-link`}
           data-link-type="document"
           aria-label={ariaLabel}
@@ -277,6 +287,7 @@ const SmartLink: React.FC<SmartLinkProps> = ({
           ticketKey={referenceTicket?.ticketKey}
           pane={delivery?.pane}
           onOpenBeside={referenceTicket ? () => delivery?.openTicket?.(ticketHref) : undefined}
+          onClick={handleTicketFollow}
           className={`${baseClassName} smart-link`}
           data-link-type="cross-project"
           aria-label={ariaLabel}

@@ -34,7 +34,7 @@ Following references should preserve the current reading context. MDT-248 provid
 
 Reuse existing document/ticket read policy, path resolution, link classification, Markdown/sandbox rendering, themes, density, modal focus and SSE updates. A source is qualified by its project and actual file; stale requests cannot retarget it to the active ticket or another project. No backend API, polling or new UI dependency is introduced.
 
-Ordinary ticket clicks navigate main; ordinary repository following retains its existing pane delivery. Explicit comparison actions preserve the source pane. Missing targets remain inert or fail visibly without stale identity. Escape hides reference first and closes the reader only when reference is hidden; hiding preserves state, while reference Close discards it.
+Ordinary same-project ticket clicks follow their source pane: main stays main and reference stays reference, with independent history. Ordinary repository following retains its existing pane delivery. Explicit comparison actions preserve the source pane. Missing targets remain inert or fail visibly without stale identity. Escape hides reference first and closes the reader only when reference is hidden; hiding preserves state, while reference Close discards it.
 
 Out of scope: editing, more than two panes, pane tabs, global ticket search inside the picker, board-order Previous/Next, and URLs encoding the reference session. The shipped picker is a collision-aware popover. A mobile sheet is tracked in [MDT-267](MDT-267-adapt-the-ticket-document-picker-for-narrow-screen.md); dedicated wide-table inspection/navigation is tracked in [MDT-268](MDT-268-explore-navigation-and-inspection-controls-for-wid.md). These are follow-ups, not incomplete delivered requirements.
 

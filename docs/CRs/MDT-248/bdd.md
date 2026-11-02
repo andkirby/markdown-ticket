@@ -143,3 +143,7 @@ Main visits follow the committed URL even while an earlier ticket/document is pa
 ## Reference heading/fragment isolation
 
 reference_heading_anchors_stay_in_own_pane covers pointer and Enter activation with matching IDs in both panes, renderer duplicate suffixes, ordinary fragment links and a target found only in main. Reference resolves locally and keeps main URL/scroll plus reference visit history unchanged.
+
+## Source-pane ticket following
+
+reference_ticket_following_stays_in_reference covers ordinary Main/nested ticket activation within reference, own Back/Forward restoration and a subsequent explicit Open beside/context-menu transfer to main. ticket_file_ref_routes_to_ticket_view now means ticket-owned reading in its source pane, preserving actual file classification/read policy. ticket_link_swaps_column_pane_survives remains the ordinary main-pane case. Historical either-pane-to-main semantics are superseded.

@@ -148,6 +148,44 @@ describe('MDT-248: pane-aware ticket reference action', () => {
     expect(openTicket).toHaveBeenCalledWith(href)
   })
 
+  it.each([
+    '/prj/ABC/ticket/ABC-003',
+    '/prj/ABC/ticket/ABC-003/notes/plan.md',
+  ])('normal ticket following stays in reference: %s', (href) => {
+    const followTicket = mock(() => {})
+    const openTicket = mock(() => {})
+    render(
+      <MemoryRouter>
+        <DocumentDeliveryContext.Provider value={{ projectCode: 'ABC', pane: 'reference', openDocument: () => {}, openTicket, followTicket }}>
+          <SmartLink link={classifyLink(href, 'ABC')} currentProject="ABC">ABC-003</SmartLink>
+        </DocumentDeliveryContext.Provider>
+      </MemoryRouter>,
+    )
+    fireEvent.click(screen.getByRole('link'))
+    expect(followTicket).toHaveBeenCalledWith(href)
+    expect(openTicket).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Open ABC-003 beside' }))
+    expect(openTicket).toHaveBeenCalledWith(href)
+    expect(followTicket).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    { pane: 'main', ctrlKey: false, metaKey: false },
+    { pane: 'reference', ctrlKey: true, metaKey: false },
+    { pane: 'reference', ctrlKey: false, metaKey: true },
+  ] as const)('preserves native ticket activation for %j', ({ pane, ctrlKey, metaKey }) => {
+    const followTicket = mock(() => {})
+    render(
+      <MemoryRouter>
+        <DocumentDeliveryContext.Provider value={{ projectCode: 'ABC', pane, openDocument: () => {}, openTicket: () => {}, followTicket }}>
+          <SmartLink link={classifyLink('/prj/ABC/ticket/ABC-003', 'ABC')} currentProject="ABC">ABC-003</SmartLink>
+        </DocumentDeliveryContext.Provider>
+      </MemoryRouter>,
+    )
+    fireEvent.click(screen.getByRole('link'), { ctrlKey, metaKey })
+    expect(followTicket).not.toHaveBeenCalled()
+  })
+
   it('keeps outside-reader and cross-project links without a comparison chip', () => {
     const { rerender } = render(<MemoryRouter><SmartLink link={{ type: LinkType.TICKET, href: '/prj/ABC/ticket/ABC-003', text: 'ABC-003' }} currentProject="ABC">ABC-003</SmartLink></MemoryRouter>)
     expect(screen.queryByTestId('ticket-reference-beside')).toBeNull()

@@ -46,7 +46,7 @@ Repository promotion uses /prj/{sourceProject}/read?doc={encodedProjectRelativeP
 
 ## R13 entry and dropdown closure
 
-Use the sibling Open {ticket key} beside action or context-menu action on a same-project ticket reference. Normal clicks keep opening main. The right document dropdown stays scoped to that referenced ticket, including its actual Main file; no global ticket search is added. Portaled dropdowns avoid split clipping, support keyboard/outside/Escape dismissal, show accurate pane markers and reveal matching search ancestry. Source-safe root promotion and transitional-history guards are included in the verification slice.
+Use the sibling Open {ticket key} beside action or context-menu action on a same-project ticket reference. Normal same-project ticket clicks follow their source pane; reference stays reference and Open beside opens main. The right document dropdown stays scoped to that referenced ticket, including its actual Main file; no global ticket search is added. Portaled dropdowns avoid split clipping, support keyboard/outside/Escape dismissal, show accurate pane markers and reveal matching search ancestry. Source-safe root promotion and transitional-history guards are included in the verification slice.
 
 ## UAT r14 toolbar correction
 

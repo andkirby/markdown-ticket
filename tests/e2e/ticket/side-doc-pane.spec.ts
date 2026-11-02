@@ -641,12 +641,19 @@ test.describe('MDT-248: ticket side reading pane', () => {
     await expect(pane).toBeVisible()
     await expect(page.locator(sidePaneSelectors.title)).toHaveText('Surface')
 
-    // The backticked ticket-file ref is a TICKET link: column swaps, pane stays
+    // Ordinary ticket following stays in reference and joins its history.
+    const originalUrl = page.url()
     const ticketRef = pane.locator('a.smart-link[data-link-type="ticket"]').first()
     await expect(ticketRef).toBeVisible()
     await ticketRef.click()
-    await expect(page.locator(ticketSelectors.title)).toContainText(siblingCode)
-    await expect(pane).toBeVisible() // session survives the ticket hop (state 8)
+    await expect(pane.locator(sidePaneSelectors.path)).toContainText(siblingCode)
+    await expect(pane.locator(sidePaneSelectors.header)).toContainText(siblingCode)
+    await expect(page).toHaveURL(originalUrl)
+    await expect(page.locator(ticketSelectors.title)).toContainText(ticketCode)
+    await pane.locator(sidePaneSelectors.back).click()
+    await expect(page.locator(sidePaneSelectors.title)).toHaveText('Surface')
+    await pane.locator(sidePaneSelectors.forward).click()
+    await expect(pane.locator(sidePaneSelectors.path)).toContainText(siblingCode)
   })
 
   test('@MDT-248 project_switch_restores_own_reference_history (BR-1.7, BR-1.19, UAT r12)', async ({ page, e2eContext }) => {
@@ -948,8 +955,8 @@ test.describe('MDT-248: ticket side reading pane', () => {
       'implementation.md': '# Implementation\n\nB-side implementation body.',
     })
 
-    // Main: A/architecture beside, then hop main to B via the pane's ticket
-    // link (BR-1.12 column swap) — reference stays A/architecture (BR-1.7)
+    // Compare A/architecture, then explicitly open B beside (left).
+    // The reference remains A/architecture while main adopts B's identity.
     const detailPanel = await openSubdocWithGuideLink(page, scenario.projectCode, codeA)
     void detailPanel
     await page.goto(`/prj/${scenario.projectCode}`)
@@ -963,7 +970,8 @@ test.describe('MDT-248: ticket side reading pane', () => {
     await expect(pane).toBeVisible()
     await expect(page.locator(sidePaneSelectors.title)).toHaveText('Architecture')
 
-    await pane.locator('a.smart-link[data-link-type="ticket"]').first().click()
+    await pane.locator('a.smart-link[data-link-type="ticket"]').first().hover()
+    await pane.getByRole('button', { name: `Open ${codeB} beside`, exact: true }).click()
     await expect(page).toHaveURL(new RegExp(`/ticket/${codeB}`))
     await expect(page.locator(sidePaneSelectors.title)).toHaveText('Architecture')
 
@@ -1142,7 +1150,8 @@ test.describe('MDT-248: ticket side reading pane', () => {
     await detailPanel.page().locator(`${mainPaneSelectors.pickerBeside}[data-doc-name="architecture"]`).click()
     await expect(pane).toBeVisible()
     await expect(page.locator(sidePaneSelectors.title)).toHaveText('Architecture')
-    await pane.locator('a.smart-link[data-link-type="ticket"]').first().click()
+    await pane.locator('a.smart-link[data-link-type="ticket"]').first().hover()
+    await pane.getByRole('button', { name: `Open ${codeA} beside`, exact: true }).click()
     await expect(page).toHaveURL(new RegExp(`/ticket/${codeA}`))
     await expect(page.locator(sidePaneSelectors.title)).toHaveText('Architecture')
     // scroll AFTER the hop: the link click's scroll-into-view would undo it
@@ -1508,7 +1517,7 @@ test.describe('MDT-248: ticket side reading pane', () => {
     await expect(main.locator('.ticket-doc-picker__label')).toHaveText('Implementation')
   })
 
-  test('@MDT-248 reference_ticket_link_opens_in_main with mirrored context menu (UAT r15)', async ({ page, e2eContext }) => {
+  test('@MDT-248 reference_ticket_following_stays_in_reference; reference_ticket_link_opens_in_main with mirrored context menu (UAT r15)', async ({ page, e2eContext }) => {
     const scenario = await buildScenario(e2eContext.projectFactory, 'simple')
     const [a, b, c] = scenario.crCodes
     createSubDocFiles(scenario.projectDir, a, { 'architecture.md': `# Architecture\n\nCompare [${b}](/prj/${scenario.projectCode}/ticket/${b}/review.md) with the current design.` })
@@ -1533,6 +1542,14 @@ test.describe('MDT-248: ticket side reading pane', () => {
     const refLink = pane.locator(`a[href*="/ticket/${c}/"]`).first()
     await refLink.scrollIntoViewIfNeeded()
     const beforeScroll = await refScroll.evaluate(el => el.scrollTop)
+    // Normal ticket-subdocument activation follows within reference. The
+    // separately labelled action below still opens the opposite (main) pane.
+    await refLink.click()
+    await expect(pane.locator(sidePaneSelectors.path)).toHaveText(`${TICKETS_PATH}/${c}/notes/plan.md`)
+    await expect(page).toHaveURL(startUrl)
+    await pane.locator(sidePaneSelectors.back).click()
+    await expect(pane.locator(sidePaneSelectors.path)).toHaveText(refPath)
+    await expect.poll(() => refScroll.evaluate(el => el.scrollTop)).toBe(beforeScroll)
     const refAction = pane.locator(`${mainPaneSelectors.ticketReferenceBeside}[data-ticket-key="${c}"]`)
     await expect(refAction.locator('svg')).toHaveClass(/lucide-arrow-left-to-line/)
     await refLink.hover()

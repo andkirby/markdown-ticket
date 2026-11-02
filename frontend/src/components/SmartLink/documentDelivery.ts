@@ -14,7 +14,10 @@ export interface DocumentDelivery {
   projectCode?: string
   /** Host pane determines the opposite-side ticket-reference affordance. */
   pane?: 'main' | 'reference'
+  /** Explicit Open beside action: deliver to the opposite pane. */
   openTicket?: (href: string) => void
+  /** Ordinary same-project ticket activation in reference: follow in reference. */
+  followTicket?: (href: string) => void
   openMainDocument?: (filePath: string) => void
 }
 

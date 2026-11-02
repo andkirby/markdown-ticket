@@ -753,8 +753,8 @@ const TicketViewer: React.FC<TicketViewerProps> = ({ ticket, isOpen, onClose, ti
   )
   const openTicketInMain = useTicketReferenceDelivery(projectCode, ticketsPath, isOpen || docModeActive, sidePaneCurrentPath, openMainDocument, location.pathname)
   const referenceDelivery = useMemo(
-    () => ({ ...sidePaneDelivery, pane: 'reference' as const, openTicket: openTicketInMain }),
-    [sidePaneDelivery, openTicketInMain],
+    () => ({ ...sidePaneDelivery, pane: 'reference' as const, openTicket: openTicketInMain, followTicket: openTicketBeside }),
+    [sidePaneDelivery, openTicketInMain, openTicketBeside],
   )
 
   const traceStoreAvailability = useTraceStoreAvailability({

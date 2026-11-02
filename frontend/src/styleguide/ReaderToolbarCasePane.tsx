@@ -68,7 +68,7 @@ export function ReaderToolbarCasePane({ pane, session, sampleId, mainOwner, canC
             data-link-type="ticket"
             onClick={(event) => {
               event.preventDefault()
-              onSelect('main', ticketMain('ABC-021'))
+              onSelect(pane, ticketMain('ABC-021'))
             }}
             onOpenBeside={() => onSelect(pane === 'main' ? 'reference' : 'main', ticketMain('ABC-021'))}
           >
@@ -87,7 +87,7 @@ export function ReaderToolbarCasePane({ pane, session, sampleId, mainOwner, canC
             data-link-type="ticket"
             onClick={(event) => {
               event.preventDefault()
-              onSelect('main', ticketMain('ABC-022'))
+              onSelect(pane, ticketMain('ABC-022'))
             }}
             onOpenBeside={() => onSelect(pane === 'main' ? 'reference' : 'main', ticketMain('ABC-022'))}
           >

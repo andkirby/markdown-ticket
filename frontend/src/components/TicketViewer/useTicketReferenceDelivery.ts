@@ -6,7 +6,7 @@ import { ticketReferenceFromHref } from '../SmartLink/documentDelivery'
 import { flattenPickerRows } from './ticketDocumentPickerRows'
 import { projectRelativeTicketFile } from './ticketReferencePaths'
 
-/** Resolve explicit comparison intent before changing the reference session. */
+/** Resolve a source-owned ticket document before following or comparing it. */
 export function useTicketReferenceDelivery(
   projectCode: string | undefined,
   ticketsPath: string | undefined,
@@ -50,7 +50,7 @@ export function useTicketReferenceDelivery(
     catch (error) {
       if (version !== requestRef.current)
         return
-      notify.error(`Couldn't open ${target.ticketKey} beside: ${error instanceof Error ? error.message : 'Unable to load ticket'}`)
+      notify.error(`Couldn't open ${target.ticketKey}: ${error instanceof Error ? error.message : 'Unable to load ticket'}`)
     }
   }, [projectCode, ticketsPath, isOpen, openDocument, notify])
 }

@@ -39,11 +39,13 @@ Corrupt/unavailable new-format storage degrades safely. Reference history is bro
 | Input | Delivery |
 | --- | --- |
 | Ordinary repository DOCUMENT link in either pane | Reference, using source-qualified resolution |
-| Ticket/epic key or ticket-file reference in either pane | Main ticket/document; same-project reference survives, project change selects its own session |
+| Same-project ticket/epic key or ticket-file reference in main | Main ticket/document; reference unchanged |
+| Same-project ticket/epic key or ticket-file reference in reference | Follow actual Main/subdocument in reference and push its Back/Forward history; main URL/document/scroll unchanged |
+| Cross-project ticket reference | Existing project navigation; activate destination project/session |
 | Current ticket subdocument name in main picker | Main document selection |
 | Current ticket subdocument name in reference picker | Reference document selection |
-| Explicit Open {ticket} beside on a same-project ticket reference | Resolve actual Main/linked file into reference; preserve main URL/scroll; inline ghost action and context menu |
-| Explicit Open {document} beside | Reference, including internal ticket documents; main unchanged |
+| Explicit Open {ticket} beside on a same-project ticket reference | Resolve actual Main/linked file into the opposite pane: main to reference, reference to main; retain source and its scroll |
+| Explicit Open {document} beside | Opposite pane; source unchanged |
 | Known-missing target | Flagged/inert; no new pane |
 | External link | Existing browser-tab behavior |
 | In-page anchor / heading permalink in reference | Resolve the renderer ID inside reference and scroll only its body; no main URL/hash or visit-history change. An absent local target never resolves in main |
@@ -83,13 +85,13 @@ The sf-api-under-MDT history defect is recorded in UAT r12; store unit tests alo
 
 ## UAT r13 entry clarification
 
-A same-project ticket reference in either pane exposes a separate Open {ticket key} beside button and the same context-menu action. Normal link activation still changes main. The inline action is visible on touch and keyboard focus (pointer hover may reveal it without layout shift). Other-project tickets retain ordinary navigation; this round does not add cross-project comparison or ticket search to the document dropdown. Resolution failure keeps the prior reference and reports the failed target. A stale completion after another open, project change or viewer close is ignored. Root-ticket Main files are ticket-owned references with a document-picker chevron, just like their subdocuments.
+A same-project ticket reference in either pane exposes a separate Open {ticket key} beside button and the same context-menu action. Ordinary same-project ticket activation follows its source pane: main stays main, reference stays reference. The inline action is visible on touch and keyboard focus (pointer hover may reveal it without layout shift). Other-project tickets retain ordinary navigation; this round does not add cross-project comparison or ticket search to the document dropdown. Resolution failure keeps the prior reference and reports the failed target. A stale completion after another open, project change or viewer close is ignored. Root-ticket Main files are ticket-owned references with a document-picker chevron, just like their subdocuments.
 
 Ticket-owned source reads use the existing ticket Main/subdocument APIs even when ticketsPath lies outside repository documentPaths. This does not widen the Documents API's configured-path policy. Root ticket titles come from ticket metadata, not prettified filenames.
 
 UAT r14 toolbar refinement: [shared toolbar standard](reader-pane-toolbar.spec.md) and the production styleguide case matrix supersede earlier toolbar drawings. File selection stays in its pane; a separate directional action opens it in the opposite pane. Both sides expose copy with ghost hover/focus states. Source path sits beneath the filename; only another ticket adds an owner key. Repository sources alone expose Documents hand-off.
 
-UAT r18: inline Open {ticket} beside is a labelled, out-of-flow Open beside button with solid primary fill and contrasting text/icon, shown above the hovered/focused ticket link; retain minimum 24px target and a pointer bridge across the gap. Clamp within source edges and flip below pinned chrome when needed. Main comparison points/opens right; reference comparison points/opens left while retaining the reference and main Back history. Inline/context-menu icons and behavior agree; normal link navigation is unchanged. See shared toolbar spec for contrast, pointer/focus, flow and clipping rules.
+UAT r18: inline Open {ticket} beside is a labelled, out-of-flow Open beside button with solid primary fill and contrasting text/icon, shown above the hovered/focused ticket link; retain minimum 24px target and a pointer bridge across the gap. Clamp within source edges and flip below pinned chrome when needed. Main comparison points/opens right; reference comparison points/opens left while retaining the reference and main Back history. Inline/context-menu icons and behavior agree; ordinary same-project ticket activation follows its source pane; modified and cross-project navigation retain existing browser handling. See shared toolbar spec for contrast, pointer/focus, flow and clipping rules.
 
 ## Current r19 document navigation
 

@@ -56,3 +56,7 @@ Toolbars retain identical anatomy on either side. When two 340px columns plus 9p
 ## Icon-only document Contents (r19)
 
 Place the shared ReaderDocumentOutline control first in the actions group, before Copy path, on either side. It uses the existing 32px ghost toolbar button and ListTree glyph, Contents tooltip and source-specific accessible name; no visible Contents text. The conditional transient popup and source heading/navigation rules belong to [reader-document-outline.spec.md](reader-document-outline.spec.md). This adds no toolbar row or height. Heading-free/sandboxed sources hide the control. Repository SmartLinks also use the bilateral labelled action through shared ReferenceLink, preserving native current-pane following.
+
+## Ticket follow intent
+
+Normal same-project ticket links follow within their source pane, including Main and nested ticket files. Reference updates its own document/owner/picker/history and leaves main URL/scroll intact. The separate Open beside button/context-menu action opens the opposite pane. Normal reference following and comparison use distinct delivery intents backed by the same source-safe ticket resolver.

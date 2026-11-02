@@ -182,13 +182,6 @@
       "routePolicy": "bdd"
     },
     {
-      "id": "BR-1.12",
-      "kind": "behavior",
-      "text": "WHEN a link inside a pane document names a ticket file (authored root-style as {ticketsPath}/{ticket key}[-slug].md, or a ticket subdoc path), THEN the system shall route it to the ticket view (column swap in the modal) instead of the documents world, from any source document.",
-      "sourceRef": "UAT r9",
-      "routePolicy": "bdd"
-    },
-    {
       "id": "Edge-7",
       "kind": "edge_case",
       "text": "IF the pane subtree throws during render, THEN the error shall be contained by a boundary: the pane shows an inline fallback naming the ticket as unharmed while the ticket column, modal chrome, and session keep working.",
@@ -266,13 +259,6 @@
       "routePolicy": "bdd"
     },
     {
-      "id": "BR-1.7",
-      "kind": "behavior",
-      "text": "WHEN a ticket or epic link is activated normally inside the viewer, the system shall replace the main ticket/document in place; same-project navigation shall keep the reference pane unchanged, while a project change shall activate only that destination project's saved reference history.",
-      "sourceRef": "requirements.md",
-      "routePolicy": "bdd"
-    },
-    {
       "id": "BR-1.13",
       "kind": "behavior",
       "text": "WHEN a ticket document picker is opened, show a searchable owner-scoped tree including Main; name selection changes its pane and separately labelled Open beside changes only reference; search reveals matching descendants and only actual ancestors, matches relative file paths, markers identify each pane, arrows navigate/expand/collapse, Escape restores trigger focus, and outside activation dismisses without consuming the target.",
@@ -315,13 +301,6 @@
       "routePolicy": "tests"
     },
     {
-      "id": "BR-1.21",
-      "kind": "behavior",
-      "text": "WHEN a same-project ticket reference appears inside the reader, offer a separately focusable labelled Open beside action and matching Open {ticket} beside context-menu action. Reveal the floating button above the whole link on fine-pointer hover/focus, with solid primary fill and contrasting primary-foreground text/icon in both themes, standard control sizing, visible hover/press/focus and a pointer bridge. Keep zero flow width and unchanged sentence wrapping at rest/hover/focus/touch; clamp inside source/viewport edges and flip below when top chrome leaves no room. Touch retains a reachable explicit action. Source main uses trailing ArrowRightToLine and opens right while preserving main URL/document/scroll; source reference uses leading ArrowLeftToLine and opens left while retaining reference/session/scroll and main Back history. Resolve actual Main/linked subdocument through existing ticket APIs even outside documentPaths. Native links, context-menu direction, repository policy, outside-reader/cross-project behavior and stale/missing protections remain unchanged.",
-      "sourceRef": "docs/CRs/MDT-248/requirements.md",
-      "routePolicy": "bdd"
-    },
-    {
       "id": "BR-1.23",
       "kind": "behavior",
       "text": "WHILE reading in single, split, compact or fullscreen mode, the complete reader shall remain inside the current viewport including wrapped title/details. Viewer Close and active-pane controls remain reachable; bodies scroll under pinned chrome. Section navigation belongs to each document's toolbar, appears only on request and must not persistently cover the last body row; Top scrolls only its owning source.",
@@ -339,6 +318,27 @@
       "id": "BR-1.24",
       "kind": "behavior",
       "text": "WHEN a rendered reader document has headings, its main/reference toolbar shall expose the same icon-only Contents control without increasing toolbar height. It opens a searchable source-scoped outline with Top, hierarchy, actual renderer heading IDs and current section. Selection closes it and scrolls only that source without changing URL or visit history. Escape/outside dismiss and restore trigger focus without hiding the reference/reader. Live/source changes reconcile headings; compact/fullscreen retain access; empty/sandboxed HTML sources hide the control. Menus start closed independently of legacy ticket ToC expansion; the Documents workspace keeps its separate ToC. Unmodified heading permalinks and same-document fragment links within reference scroll only that source, without changing the main URL or either visit history; unknown fragments never fall back to another pane.",
+      "sourceRef": "CR:MDT-248",
+      "routePolicy": "bdd"
+    },
+    {
+      "id": "BR-1.7",
+      "kind": "behavior",
+      "text": "WHEN a same-project ticket or epic link is activated normally inside the viewer, open it in its source pane: main activation replaces main and preserves reference; reference activation follows within reference, pushes its history and preserves the main URL, document and scroll. Explicit Open beside targets the opposite pane. Cross-project normal navigation retains project switching and activates only the destination project's saved reference history.",
+      "sourceRef": "CR:MDT-248",
+      "routePolicy": "bdd"
+    },
+    {
+      "id": "BR-1.12",
+      "kind": "behavior",
+      "text": "WHEN a link inside a pane document names a ticket file (root-style {ticketsPath}/{ticket key}[-slug].md or a ticket subdocument), resolve its actual ticket-owned Main/subdocument through ticket read policy instead of a repository Documents target. Ordinary same-project activation follows in its source pane; reference following preserves main URL/document/scroll and joins reference Back/Forward history. Explicit comparison remains opposite-pane.",
+      "sourceRef": "CR:MDT-248",
+      "routePolicy": "bdd"
+    },
+    {
+      "id": "BR-1.21",
+      "kind": "behavior",
+      "text": "WHEN a same-project ticket reference appears inside the reader, offer a separately focusable labelled Open beside action and matching Open {ticket} beside context-menu action. Reveal the floating button above the whole link on fine-pointer hover/focus, with solid primary fill and contrasting primary-foreground text/icon in both themes, standard control sizing, visible hover/press/focus and a pointer bridge. Keep zero flow width and unchanged sentence wrapping at rest/hover/focus/touch; clamp inside source/viewport edges and flip below when top chrome leaves no room. Touch retains a reachable explicit action. Source main uses trailing ArrowRightToLine and opens right while preserving main URL/document/scroll; source reference uses leading ArrowLeftToLine and opens left while retaining reference/session/scroll and main Back history. Resolve actual Main/linked subdocument through existing ticket APIs even outside documentPaths. Ordinary same-project ticket activation follows its source pane; native modified activation, context-menu direction, repository policy, outside-reader/cross-project behavior and stale/missing protections remain unchanged.",
       "sourceRef": "CR:MDT-248",
       "routePolicy": "bdd"
     }
@@ -432,28 +432,6 @@
       "when": "the back control is right-clicked and a history entry is activated",
       "then": "the menu lists that direction's entries as title over file path and the pane jumps to the chosen document with the stack intact",
       "sourceRef": "UAT r7"
-    },
-    {
-      "id": "ticket_file_ref_routes_to_ticket_view",
-      "title": "Ticket-file reference routes to the ticket view",
-      "covers": [
-        "BR-1.12"
-      ],
-      "given": "a pane document contains a root-style ticket-file reference",
-      "when": "the reference is activated",
-      "then": "the ticket column swaps to that ticket with the pane session surviving, and no documents navigation occurs",
-      "sourceRef": "UAT r9"
-    },
-    {
-      "id": "ticket_link_swaps_column_pane_survives",
-      "title": "Same-project ticket navigation preserves the reference",
-      "covers": [
-        "BR-1.7"
-      ],
-      "given": "Ticket A and a reference document are open in one project.",
-      "when": "A related ticket B is followed in that project.",
-      "then": "B becomes main and the reference document, history and scroll remain unchanged.",
-      "sourceRef": "docs/CRs/MDT-248/bdd.md"
     },
     {
       "id": "ticket_document_picker_opens_beside",
@@ -757,6 +735,42 @@
       "when": "The user clicks a reference heading or fragment link or activates a heading with Enter",
       "then": "Only reference scrolls to its renderer-assigned target with scroll padding; main URL, main scroll and visit histories remain unchanged; a target absent from reference cannot resolve in main",
       "sourceRef": "tests/e2e/ticket/side-doc-pane.spec.ts"
+    },
+    {
+      "id": "ticket_file_ref_routes_to_ticket_view",
+      "title": "Ticket-file references follow as ticket-owned documents in their source pane",
+      "covers": [
+        "BR-1.12"
+      ],
+      "given": "A reference repository document contains a same-project root-style ticket-file reference",
+      "when": "The user activates the ticket reference normally and then uses reference Back/Forward",
+      "then": "Its actual Main file opens in reference and joins that pane's history; main URL/title/scroll stay unchanged; Back restores the repository document",
+      "sourceRef": "tests/e2e/ticket/side-doc-pane.spec.ts"
+    },
+    {
+      "id": "ticket_link_swaps_column_pane_survives",
+      "title": "Main-pane ticket navigation preserves the reference",
+      "covers": [
+        "BR-1.7"
+      ],
+      "given": "Main contains a same-project ticket link and an independent reference is open",
+      "when": "The user follows the main-pane link normally",
+      "then": "Main adopts the target ticket and reference remains unchanged",
+      "sourceRef": "tests/e2e/ticket/side-doc-pane.spec.ts"
+    },
+    {
+      "id": "reference_ticket_following_stays_in_reference",
+      "title": "Ordinary reference ticket links follow reference while explicit comparison opens main",
+      "covers": [
+        "BR-1.7",
+        "BR-1.12",
+        "BR-1.21",
+        "BR-1.14"
+      ],
+      "given": "A reference ticket document links to another same-project Main or nested ticket document",
+      "when": "The user activates its ordinary link, steps Back, then activates Open beside or its context-menu action",
+      "then": "Ordinary activation updates only reference/history and preserves main URL/document/scroll; Back restores the source; explicit comparison opens main and retains reference",
+      "sourceRef": "tests/e2e/ticket/side-doc-pane.spec.ts"
     }
   ],
   "obligations": [
@@ -892,23 +906,6 @@
         "ART-use-side-pane"
       ],
       "sourceRef": "tests.md"
-    },
-    {
-      "id": "OBL-context-survival",
-      "title": "Same-project ticket hops preserve reference; cross-project hops select destination session",
-      "derivedFrom": [
-        "BR-1.7",
-        "BR-1.19",
-        "C8",
-        "Edge-8"
-      ],
-      "artifactIds": [
-        "ART-ticket-viewer",
-        "ART-use-side-pane",
-        "ART-side-pane-component",
-        "ART-session-store"
-      ],
-      "sourceRef": "docs/CRs/MDT-248/architecture.md"
     },
     {
       "id": "OBL-project-isolation",
@@ -1289,6 +1286,53 @@
         "ART-e2e-spec",
         "ART-interactions-doc",
         "ART-reader-outline-spec"
+      ],
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "OBL-reader-ticket-following",
+      "title": "Separate normal source-pane ticket following from explicit opposite-pane comparison",
+      "derivedFrom": [
+        "BR-1.7",
+        "BR-1.12",
+        "BR-1.21",
+        "BR-1.14",
+        "C2",
+        "C6",
+        "C8",
+        "Edge-8"
+      ],
+      "artifactIds": [
+        "ART-document-delivery",
+        "ART-smart-link",
+        "ART-ticket-viewer",
+        "ART-ticket-reference-intent",
+        "ART-smart-link-tests",
+        "ART-reference-resolution-tests",
+        "ART-e2e-spec",
+        "ART-reader-case-pane",
+        "ART-interactions-doc",
+        "ART-spec-doc"
+      ],
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "OBL-context-survival",
+      "title": "Main ticket hops preserve reference; reference following preserves main; cross-project navigation selects destination session",
+      "derivedFrom": [
+        "BR-1.7",
+        "BR-1.19",
+        "C8",
+        "Edge-8"
+      ],
+      "artifactIds": [
+        "ART-ticket-viewer",
+        "ART-use-side-pane",
+        "ART-side-pane-component",
+        "ART-session-store",
+        "ART-smart-link",
+        "ART-document-delivery",
+        "ART-ticket-reference-intent"
       ],
       "sourceRef": "CR:MDT-248"
     }
@@ -2077,6 +2121,36 @@
       ],
       "file": "tests/e2e/ticket/side-doc-pane.spec.ts",
       "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "TEST-reader-ticket-following",
+      "kind": "e2e",
+      "title": "Ordinary root/nested reference ticket following, own Back/Forward, unchanged main and explicit opposite-pane actions",
+      "covers": [
+        "BR-1.7",
+        "BR-1.12",
+        "BR-1.21",
+        "C2",
+        "C6",
+        "C8"
+      ],
+      "file": "tests/e2e/ticket/side-doc-pane.spec.ts",
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "TEST-reader-ticket-following-unit",
+      "kind": "unit",
+      "title": "Root and subdocument normal-follow versus comparison handlers; main and modified clicks retain native navigation",
+      "covers": [
+        "BR-1.7",
+        "BR-1.12",
+        "BR-1.21",
+        "C2",
+        "C6",
+        "C8"
+      ],
+      "file": "frontend/src/components/SmartLink/index.test.tsx",
+      "sourceRef": "CR:MDT-248"
     }
   ],
   "tasks": [
@@ -2612,6 +2686,30 @@
       "makesGreenIds": [
         "reference_heading_anchors_stay_in_own_pane",
         "TEST-reader-reference-fragments"
+      ],
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "TASK-22",
+      "title": "Correct normal ticket following in reference independently of Open beside",
+      "ownsArtifactIds": [
+        "ART-document-delivery",
+        "ART-smart-link",
+        "ART-ticket-viewer",
+        "ART-ticket-reference-intent",
+        "ART-smart-link-tests",
+        "ART-e2e-spec",
+        "ART-reader-case-pane",
+        "ART-interactions-doc",
+        "ART-spec-doc"
+      ],
+      "makesGreenIds": [
+        "reference_ticket_following_stays_in_reference",
+        "ticket_file_ref_routes_to_ticket_view",
+        "ticket_link_swaps_column_pane_survives",
+        "reference_ticket_link_opens_in_main",
+        "TEST-reader-ticket-following",
+        "TEST-reader-ticket-following-unit"
       ],
       "sourceRef": "CR:MDT-248"
     }
