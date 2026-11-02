@@ -73,6 +73,10 @@ First r12 use drops/ignores all legacy project+ticket snapshots without migratio
 
 The reveal pill names the current document (and owner when needed); accessible name Show {document title} side pane. It remains a single button at the main content's bottom-right. Restore/history rules are defined only in the interaction contract.
 
+## Divider junction
+
+The separator is a 1px visible rule. Its 9px pointer/focus resize target overlaps the pane edges rather than reserving a blank gutter, so both toolbar bottom borders meet the vertical rule. Keep the conservative 689px split threshold and existing resize floors, drag/keyboard/reset behavior. Hover/focus/drag accents the same centered rule; compact mode hides the divider.
+
 ## Responsive
 
 | Available reader-body width | Presentation |

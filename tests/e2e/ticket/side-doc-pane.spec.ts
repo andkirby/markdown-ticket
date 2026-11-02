@@ -371,7 +371,15 @@ test.describe('MDT-248: ticket side reading pane', () => {
 
     // Pointer drag widens the ticket column
     const w1 = await stableColumnWidth()
+    const mainToolbar = await page.locator(mainPaneSelectors.toolbar).boundingBox()
+    const referenceToolbar = await page.locator(sidePaneSelectors.header).boundingBox()
     const d1 = await divider.boundingBox()
+    // The generous resize target overlaps both panes: only the 1px rule
+    // separates their aligned toolbar borders, as in the design reference.
+    expect(referenceToolbar!.x - (mainToolbar!.x + mainToolbar!.width)).toBeCloseTo(1, 1)
+    expect(referenceToolbar!.y + referenceToolbar!.height).toBeCloseTo(mainToolbar!.y + mainToolbar!.height, 1)
+    expect(d1!.width).toBe(9)
+    expect(d1!.x + d1!.width / 2).toBeCloseTo(mainToolbar!.x + mainToolbar!.width + 0.5, 1)
     await page.mouse.move(d1!.x + d1!.width / 2, d1!.y + 60)
     await page.mouse.down()
     await page.mouse.move(d1!.x + d1!.width / 2 + 240, d1!.y + 60, { steps: 4 })

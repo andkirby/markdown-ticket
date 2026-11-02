@@ -63,3 +63,9 @@ This records the r19 focused run before closure. The 2026-11-02 closure section 
 - Resolve scroll-padding/label-gap to pixels before arithmetic. Portal focus restoration and host click snapshots must settle before section smooth-scroll starts; cancel pending frames on unmount.
 - Main history follows committed source URLs independently of delayed ticket paint; cross-mode Back navigates to the complete ticket subdocument URL and restores after its content is ready.
 - Preserve unrelated dirty work and sanitized sample vocabulary. The delivered picker is a collision-aware popover. Mobile sheet exploration is MDT-267; dedicated wide-table navigation/inspection is MDT-268. They are separate Proposed follow-ups.
+
+## Post-closure divider junction correction — 2026-11-02
+
+User review found that the production split reserved the full 9px resize target as a blank gutter, disconnecting the toolbar rules at the central divider. The resize target now overlaps the pane edges while only the centered 1px rule occupies flow. Keep the conservative 689px compact threshold, source state and resize behavior. The production junction matches the connected-line reference without restoring the obsolete visible Contents label.
+
+Verified: production/styleguide build and CSS parse/whitespace passed; targeted Chromium divider and compact-switch journeys passed 2/2 without retries (11.0s). Geometry assertions pin aligned toolbar bottoms, a 1px visual separation and the centered 9px resize hit area. The existing journey also checks drag clamping, double-click reset, keyboard nudges and persisted split restoration.

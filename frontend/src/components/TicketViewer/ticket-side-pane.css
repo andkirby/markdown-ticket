@@ -11,11 +11,13 @@
     background-color: oklch(var(--background));
   }
 
-  /* Draggable wall between the columns (SplitDivider). 9px hit area with a
-     centered 1px rule; hover/focus/drag accent it in the primary family. */
+  /* Keep the 9px resize target over the pane edges, with only its centered
+     1px rule in flow. Toolbar borders meet that rule without a blank gutter. */
   .ticket-side-pane__divider {
     position: relative;
+    z-index: 1;
     flex: 0 0 var(--reader-divider-width, 9px);
+    margin-inline: calc((1px - var(--reader-divider-width, 9px)) / 2);
     cursor: col-resize;
     touch-action: none;
   }
