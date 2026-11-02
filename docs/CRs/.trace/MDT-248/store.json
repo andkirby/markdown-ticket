@@ -329,17 +329,17 @@
       "routePolicy": "bdd"
     },
     {
-      "id": "BR-1.24",
-      "kind": "behavior",
-      "text": "WHEN a rendered reader document has headings, its main/reference toolbar shall expose the same icon-only Contents control without increasing toolbar height. It opens a searchable source-scoped outline with Top, hierarchy, actual renderer heading IDs and current section. Selection closes it and scrolls only that source without changing URL or visit history. Escape/outside dismiss and restore trigger focus without hiding the reference/reader. Live/source changes reconcile headings; compact/fullscreen retain access; empty/sandboxed HTML sources hide the control. Menus start closed independently of legacy ticket ToC expansion; the Documents workspace keeps its separate ToC.",
-      "sourceRef": "docs/CRs/MDT-248/requirements.md",
-      "routePolicy": "bdd"
-    },
-    {
       "id": "BR-1.25",
       "kind": "behavior",
       "text": "WHEN an eligible same-project repository-document SmartLink appears in the reader, offer the shared labelled Open beside action/context menu: main points/opens right; reference points/opens left through the existing main route authority. Preserve the source document/session/scroll and main Back to the prior ticket subdocument. Ordinary document following stays in the current pane. Outside-reader, other-project, external and known-missing targets gain no comparison action; existing document read policy remains. Ticket-reference bilateral actions remain unchanged.",
       "sourceRef": "docs/CRs/MDT-248/requirements.md",
+      "routePolicy": "bdd"
+    },
+    {
+      "id": "BR-1.24",
+      "kind": "behavior",
+      "text": "WHEN a rendered reader document has headings, its main/reference toolbar shall expose the same icon-only Contents control without increasing toolbar height. It opens a searchable source-scoped outline with Top, hierarchy, actual renderer heading IDs and current section. Selection closes it and scrolls only that source without changing URL or visit history. Escape/outside dismiss and restore trigger focus without hiding the reference/reader. Live/source changes reconcile headings; compact/fullscreen retain access; empty/sandboxed HTML sources hide the control. Menus start closed independently of legacy ticket ToC expansion; the Documents workspace keeps its separate ToC. Unmodified heading permalinks and same-document fragment links within reference scroll only that source, without changing the main URL or either visit history; unknown fragments never fall back to another pane.",
+      "sourceRef": "CR:MDT-248",
       "routePolicy": "bdd"
     }
   ],
@@ -745,6 +745,17 @@
       "given": "An open reader has visited multiple main ticket or repository documents with independent reference state",
       "when": "The user steps Back/Forward, including before a newer destination has painted, then closes and reopens the viewer",
       "then": "Main restores the exact prior source URL/document/scroll without changing reference; a duplicate render cannot overwrite saved offsets; reopening starts one fresh main visit with Back and Forward disabled",
+      "sourceRef": "tests/e2e/ticket/side-doc-pane.spec.ts"
+    },
+    {
+      "id": "reference_heading_anchors_stay_in_own_pane",
+      "title": "Reference heading and fragment activation stays within its source",
+      "covers": [
+        "BR-1.24"
+      ],
+      "given": "Main and reference contain identical heading IDs, including duplicate slug suffixes, with independent scroll positions",
+      "when": "The user clicks a reference heading or fragment link or activates a heading with Enter",
+      "then": "Only reference scrolls to its renderer-assigned target with scroll padding; main URL, main scroll and visit histories remain unchanged; a target absent from reference cannot resolve in main",
       "sourceRef": "tests/e2e/ticket/side-doc-pane.spec.ts"
     }
   ],
@@ -1263,6 +1274,23 @@
         "ART-picker-row"
       ],
       "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "OBL-reference-fragments",
+      "title": "Reference fragments use source-local IDs and scroll roots without native main-URL navigation",
+      "derivedFrom": [
+        "BR-1.24",
+        "C2",
+        "C8"
+      ],
+      "artifactIds": [
+        "ART-reference-fragment-navigation",
+        "ART-side-pane-component",
+        "ART-e2e-spec",
+        "ART-interactions-doc",
+        "ART-reader-outline-spec"
+      ],
+      "sourceRef": "CR:MDT-248"
     }
   ],
   "artifacts": [
@@ -1679,6 +1707,12 @@
       "path": "frontend/src/components/TicketViewer/useMainPaneHistory.test.tsx",
       "kind": "test",
       "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "ART-reference-fragment-navigation",
+      "path": "frontend/src/components/TicketViewer/useReferenceFragmentNavigation.ts",
+      "kind": "runtime",
+      "sourceRef": "CR:MDT-248"
     }
   ],
   "testPlans": [
@@ -2028,6 +2062,18 @@
         "C1",
         "C2",
         "C3"
+      ],
+      "file": "tests/e2e/ticket/side-doc-pane.spec.ts",
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "TEST-reader-reference-fragments",
+      "kind": "e2e",
+      "title": "Matching pane headings, duplicate IDs, pointer/Enter activation, ordinary fragments and absent local targets preserve main URL/scroll/history",
+      "covers": [
+        "BR-1.24",
+        "C2",
+        "C8"
       ],
       "file": "tests/e2e/ticket/side-doc-pane.spec.ts",
       "sourceRef": "CR:MDT-248"
@@ -2550,6 +2596,22 @@
         "TEST-main-history-unit",
         "main_history_restores_ticket_document",
         "reference_ticket_link_opens_in_main"
+      ],
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "TASK-21",
+      "title": "Correct reference heading and fragment navigation isolation",
+      "ownsArtifactIds": [
+        "ART-reference-fragment-navigation",
+        "ART-side-pane-component",
+        "ART-e2e-spec",
+        "ART-interactions-doc",
+        "ART-reader-outline-spec"
+      ],
+      "makesGreenIds": [
+        "reference_heading_anchors_stay_in_own_pane",
+        "TEST-reader-reference-fragments"
       ],
       "sourceRef": "CR:MDT-248"
     }

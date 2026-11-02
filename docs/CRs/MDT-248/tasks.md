@@ -299,3 +299,9 @@ One editing owner implements ReaderDocumentOutline/useDocumentOutline/CSS, compo
 Direct GREEN: reader_outline_is_pane_scoped, repository_smart_link_opens_in_main, TEST-reader-document-outline. Supporting: existing mirrored ticket actions/context menus, full reader/subdocument-navigation journeys, focused units, build/TS/scoped lint/semantic/whitespace and all canonical stages. Preserve unrelated dirty work. No commit/push or server restart; human acceptance, mobile picker sheet and dedicated table-navigation enhancements remain pending.
 
 TASK-20 implementation/focused verification complete: final combined Chromium 56 passed, 1 existing skip (39/39 reader and 17/18 subdocument-navigation; 1.2m, no retries used), 103/103 focused unit/component checks (284 assertions), production/styleguide build, frontend TypeScript, scoped lint/semantic/whitespace and all-stage trace validation pass. Both-bottom-rows and compact reference-outline screenshots inspected. Shared icon-only Contents, DOM/source/live heading scope, conditional popup and bilateral ticket/repository actions are implemented. No commit/push or human acceptance; earlier separate gaps remain pending.
+
+## Post-closure correction — TASK-21
+
+Own useReferenceFragmentNavigation, reference scroll-root composition, the source-local heading/fragment regression and owner contracts. GREEN gates: reference_heading_anchors_stay_in_own_pane and TEST-reader-reference-fragments. Preserve main permalink behavior, source/visit history and unrelated shared-scrollbar work. Requirement refinement: BR-1.24; supporting constraints C2/C8.
+
+TASK-21 complete: original URL-pollution reproduction is green; full reader/SmartLink-anchor Chromium 41/41 without retries, focused units 67/67, build/TS/lint/semantic/metrics and all canonical stages passed. Exact evidence is in uat.md.

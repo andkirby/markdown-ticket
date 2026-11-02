@@ -139,3 +139,7 @@ repository_smart_link_opens_in_main: a document link in the right pane offers a 
 ## Closure lifecycle and pending-navigation regression
 
 Main visits follow the committed URL even while an earlier ticket/document is painted. Immediate Back returns to the complete previous source URL; restore waits for its content and preserves the saved offset across duplicate renders. Close/reopen resets Main Back/Forward while retaining only the owning project's reference session. Canonical scenario: main_history_restores_ticket_document; unit model gate: TEST-main-history-unit.
+
+## Reference heading/fragment isolation
+
+reference_heading_anchors_stay_in_own_pane covers pointer and Enter activation with matching IDs in both panes, renderer duplicate suffixes, ordinary fragment links and a target found only in main. Reference resolves locally and keeps main URL/scroll plus reference visit history unchanged.

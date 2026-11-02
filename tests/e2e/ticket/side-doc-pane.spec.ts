@@ -1836,6 +1836,51 @@ test.describe('MDT-248: ticket side reading pane', () => {
     }
   })
 
+  test('@MDT-248 reference_heading_anchors_stay_in_own_pane', async ({ page, e2eContext }) => {
+    const scenario = await buildScenario(e2eContext.projectFactory, 'simple')
+    const ticket = scenario.crCodes[0]
+    createSubDocFiles(scenario.projectDir, ticket, {
+      'architecture.md': `# Architecture\n\n${filler(12)}\n\n## Common section\n\n${filler(12)}\n\n## Main only\n\n${filler(8)}`,
+      'review.md': `# Review\n\n[Jump to common](#common-section) and [Unavailable here](#main-only).\n\n${filler(10)}\n\n## Common section\n\n${filler(12)}\n\n## Common section\n\n${filler(12)}`,
+    })
+    await page.goto(`/prj/${scenario.projectCode}`)
+    await waitForBoardReady(page)
+    await openTicketDetail(page, ticket)
+    const detail = page.locator(ticketSelectors.detailPanel)
+    await openTicketDocument(detail, 'architecture')
+    await openTicketDocument(detail, 'review', { beside: true })
+    const pane = page.locator(sidePaneSelectors.pane)
+    const main = detail.locator(subdocSelectors.content)
+    const reference = pane.locator(sidePaneSelectors.scroll)
+    const originalUrl = page.url()
+    await main.evaluate(el => { el.scrollTop = 250 })
+    const mainPosition = await main.evaluate(el => el.scrollTop)
+    const common = reference.locator('a.header-anchor[href="#common-section"]')
+    await common.click()
+    await expect(page).toHaveURL(originalUrl)
+    await expect.poll(() => main.evaluate(el => el.scrollTop)).toBe(mainPosition)
+    const atOwnHeading = async (id: string) => {
+      await expect.poll(async () => {
+        const heading = await reference.locator(`[id="${id}"]`).boundingBox()
+        const body = await reference.boundingBox()
+        return Math.abs(heading!.y - body!.y - 16)
+      }).toBeLessThan(2)
+      await expect(page).toHaveURL(originalUrl)
+      expect(await main.evaluate(el => el.scrollTop)).toBe(mainPosition)
+    }
+    await atOwnHeading('common-section')
+    const duplicate = reference.locator('a.header-anchor[href="#common-section-1"]')
+    await duplicate.focus()
+    await duplicate.press('Enter')
+    await atOwnHeading('common-section-1')
+    await reference.getByRole('link', { name: 'Jump to common', exact: true }).click()
+    await atOwnHeading('common-section')
+    await reference.getByRole('link', { name: 'Unavailable here', exact: true }).click()
+    await expect(page).toHaveURL(originalUrl)
+    expect(await main.evaluate(el => el.scrollTop)).toBe(mainPosition)
+    await expect(pane.locator(sidePaneSelectors.back)).toBeDisabled()
+  })
+
   test('@MDT-248 reader_outline_is_pane_scoped (UAT r19)', async ({ page, e2eContext }, testInfo) => {
     const scenario = await buildScenario(e2eContext.projectFactory, 'simple')
     const [a, b] = scenario.crCodes

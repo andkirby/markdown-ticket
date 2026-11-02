@@ -20,6 +20,7 @@ import { clampTicketColumnWidth } from './splitLayout'
 import TicketDocumentPicker from './TicketDocumentPicker'
 import { flattenPickerRows } from './ticketDocumentPickerRows'
 import { projectRelativeTicketFile, ticketDocumentLabel, ticketOwnerFromPath } from './ticketReferencePaths'
+import { useReferenceFragmentNavigation } from './useReferenceFragmentNavigation'
 import 'prismjs/components/prism-yaml'
 
 /**
@@ -195,6 +196,7 @@ export const TicketSidePane: React.FC<TicketSidePaneProps> = ({
   const scrollRef = useRef<HTMLDivElement>(null)
   const headerRef = useRef<HTMLDivElement>(null)
   const getOutlineScroll = useCallback(() => scrollRef.current, [])
+  const handleFragmentClick = useReferenceFragmentNavigation(`${projectId}:${doc?.path}`, visible)
   const notify = useToast()
   const currentPath = hist[hi] ?? null
   const visibleIsTicket = Boolean(doc?.path && ticketsPath && ticketOwnerFromPath(doc.path, ticketsPath))
@@ -437,6 +439,7 @@ export const TicketSidePane: React.FC<TicketSidePaneProps> = ({
           ref={scrollRef}
           data-testid="ticket-side-pane-scroll"
           onScroll={handleLiveScroll}
+          onClick={handleFragmentClick}
         >
           {loading && !doc && <div className="ticket-side-pane__loading">Loading…</div>}
           {errorPath && !doc && (

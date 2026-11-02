@@ -102,3 +102,7 @@ Refine BR-1.23: retain whole-card viewport bounds and reachable chrome, replace 
 Add BR-1.24 (behavior / bdd): each main/reference toolbar exposes an icon-only Contents control when the rendered document has headings. It opens a searchable source-scoped outline with Top, hierarchy and current section; selecting closes it and scrolls only that pane without changing URL/history. Escape/outside dismiss, focus returns to trigger, live/source changes reconcile heading identity, and compact/fullscreen retain access. Hide empty/HTML outlines. Keep existing toolbar height and ignore legacy ticket ToC expansion for these transient menus.
 
 Add BR-1.25 (behavior / bdd): eligible same-project repository-document SmartLinks offer the same labelled opposite-pane action and context menu as ticket links. Main points/opens right; reference points/opens left through the existing main route authority, preserving source document/session/scroll and main Back to the prior ticket subdocument. Native document following remains in its current pane. Outside-reader, other-project, external and known-missing targets gain no comparison action; existing document read policy remains.
+
+## Post-closure reference fragment correction
+
+BR-1.24 also covers unmodified reference heading-permalink and same-document fragment activation: only its source scrolls; main URL/hash and visit histories remain unchanged. Unknown fragments cannot target a matching heading in main. This closes the native-browser duplicate-ID escape without changing main-pane permalink behavior.

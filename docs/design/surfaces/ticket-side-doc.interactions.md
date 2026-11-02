@@ -46,7 +46,7 @@ Corrupt/unavailable new-format storage degrades safely. Reference history is bro
 | Explicit Open {document} beside | Reference, including internal ticket documents; main unchanged |
 | Known-missing target | Flagged/inert; no new pane |
 | External link | Existing browser-tab behavior |
-| In-page anchor | The current document region |
+| In-page anchor / heading permalink in reference | Resolve the renderer ID inside reference and scroll only its body; no main URL/hash or visit-history change. An absent local target never resolves in main |
 | Open in Documents | Full Documents workspace on the displayed document's source project/file |
 
 Ticket-file classification remains authoritative for normal links, including root-style ticket/subdoc refs from repository prose. Explicit Open beside is a user-selected document destination, not a rewrite of global ticket-link classification.

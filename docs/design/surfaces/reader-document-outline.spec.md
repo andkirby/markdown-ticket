@@ -29,6 +29,8 @@ Read headings from the displayed source's scroll root, retaining renderer-assign
 
 Current section follows the source scroll position; at the end of a scrolling document select the last section. Selection respects the scroll root's resolved scroll-padding and reduced-motion preference. Begin scroll after portal focus restoration and click snapshots settle so those cannot cancel navigation. Keep each source's reading position, toolbar and histories independent. Menus start closed; the old persisted ticket ToC expansion does not auto-open them.
 
+Reference heading permalinks and ordinary same-document fragment links follow the same source boundary. Unmodified primary clicks and Enter resolve actual IDs only inside reference, including duplicate-slug suffixes and encoded fragments. Keep the main URL/hash, main reading position and visit histories unchanged. Unknown local targets do nothing rather than resolving in another pane. The anchor href remains available for copying; explicit new-tab/download intents retain browser handling.
+
 ## Keyboard and styling
 
 Native trigger button, labelled search, section navigation landmark, focus-visible rings. ArrowDown/Up moves between search/results; Home/End works on results while input editing retains its native keys; Enter selects. Existing Popover focus/portal/Escape rules apply. Current section uses aria-current=location and shared selected tokens.
