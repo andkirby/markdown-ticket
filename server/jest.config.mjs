@@ -23,6 +23,7 @@ export default {
     '<rootDir>/tests/utils/setupTests.ts',
   ],
   moduleNameMapper: {
+    '^@mdt/shared/utils/buildIdentity(\\.node)?\\.js$': '<rootDir>/../shared/utils/buildIdentity$1.ts',
     '^@mdt/shared/services/TicketService\\.js$': '<rootDir>/../shared/services/TicketService.ts',
     '^@mdt/shared/services/project/ProjectConfigService\\.js$': '<rootDir>/../shared/services/project/ProjectConfigService.ts',
     '^@mdt/shared/services/search/(.*)\\.js$': '<rootDir>/../shared/services/search/$1',

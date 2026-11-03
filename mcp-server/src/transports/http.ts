@@ -1,4 +1,5 @@
 /* eslint-disable ts/no-unsafe-type-assertion -- MDT-258 baseline: pre-existing casts, strip as they are rewritten */
+import type { BuildIdentity } from '@mdt/domain-contracts'
 import type {
   JSONRPCError,
   JSONRPCResponse,
@@ -6,15 +7,17 @@ import type {
 import type { Express, Request, Response } from 'express'
 import type { MCPTools } from '../tools/index.js'
 import type { HttpTransportSecurityConfig } from './httpSecurity.js'
-
 import process from 'node:process'
+import { buildIdentityVersion, parseBuildIdentity, unknownBuildIdentity } from '@mdt/shared/utils/buildIdentity.js'
 
 import cors from 'cors'
-import express from 'express'
 
+import express from 'express'
 import { RateLimitManager } from '../utils/rateLimitManager.js'
+
 import { Sanitizer } from '../utils/sanitizer.js'
 import { ToolError } from '../utils/toolError.js'
+import { buildIdentityResourceReply } from './buildIdentity.js'
 import { getCallerIdentity, validateHttpTransportConfig } from './httpSecurity.js'
 import { createAuthMiddleware, createOriginValidationMiddleware } from './middleware.js'
 import { SessionManager } from './sessionManager.js'
@@ -42,9 +45,10 @@ interface HttpTransportApp {
 export async function startHttpTransport(
   mcpTools: MCPTools,
   config: HttpTransportConfig,
+  identity: BuildIdentity = unknownBuildIdentity('mcp'),
 ): Promise<void> {
   const host = config.host || '127.0.0.1'
-  const { app, sessionManager } = createHttpTransportApp(mcpTools, config)
+  const { app, sessionManager } = createHttpTransportApp(mcpTools, config, identity)
 
   // Start HTTP server
   const httpServer = app.listen(config.port, host, () => {
@@ -72,7 +76,9 @@ export async function startHttpTransport(
 export function createHttpTransportApp(
   mcpTools: MCPTools,
   config: HttpTransportConfig,
+  identity: BuildIdentity = unknownBuildIdentity('mcp'),
 ): HttpTransportApp {
+  const buildIdentity = parseBuildIdentity(identity, 'mcp')
   const app = express()
   validateHttpTransportConfig(config)
   app.set('trust proxy', config.trustProxy || false)
@@ -161,6 +167,10 @@ export function createHttpTransportApp(
       const method = data.method
       const params = data.params || {}
 
+      const resourceReply = buildIdentityResourceReply(method, params, buildIdentity)
+      if (resourceReply)
+        return res.status(200).json({ jsonrpc: '2.0', id: request_id, ...resourceReply })
+
       console.error(`📨 Method: ${method}, ID: ${request_id}`)
 
       // Handle JSON-RPC 2.0 requests exactly like Python server
@@ -172,11 +182,12 @@ export function createHttpTransportApp(
             protocolVersion: '2025-06-18',
             capabilities: {
               tools: {},
+              resources: {},
               logging: {},
             },
             serverInfo: {
               name: 'markdown-ticket',
-              version: '1.0.0',
+              version: buildIdentityVersion(buildIdentity),
             },
           },
         }
@@ -602,6 +613,7 @@ export async function _handleJsonRpcRequest(
   mcpTools: MCPTools,
   request: Record<string, unknown>,
   _sessionManager: SessionManager,
+  buildIdentity: BuildIdentity = unknownBuildIdentity('mcp'),
 ): Promise<JSONRPCResponse | JSONRPCError> {
   console.error(`🔧 _handleJsonRpcRequest called with:`, `${JSON.stringify(request).substring(0, 100)}...`)
 
@@ -725,6 +737,12 @@ export async function _handleJsonRpcRequest(
         }
       }
 
+      case 'resources/list':
+      case 'resources/read': {
+        const resourceReply = buildIdentityResourceReply(request.method, request.params, buildIdentity)
+        return { jsonrpc: '2.0', id: request.id as string | number, ...(resourceReply ?? { error: { code: -32601, message: 'Unknown resource method' } }) }
+      }
+
       case 'initialize': {
         // Return server capabilities
         return {
@@ -734,11 +752,12 @@ export async function _handleJsonRpcRequest(
             protocolVersion: MCP_PROTOCOL_VERSION,
             capabilities: {
               tools: {},
+              resources: {},
               logging: {}, // Logging support like Python server
             },
             serverInfo: {
               name: 'markdown-ticket',
-              version: '1.0.0',
+              version: buildIdentityVersion(buildIdentity),
             },
           },
         }

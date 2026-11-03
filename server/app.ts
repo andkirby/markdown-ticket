@@ -1,6 +1,8 @@
+import type { BuildIdentity } from '@mdt/domain-contracts'
 import type { Express, Router } from 'express'
 /* eslint-disable ts/no-unsafe-type-assertion -- MDT-258 transferred composition casts; retained adapter surface */
 import type { RuntimeOptions } from './bootstrap/types.js'
+import { parseBuildIdentity } from '@mdt/shared/utils/buildIdentity.js'
 import { logger } from '@mdt/shared/utils/server-logger.js'
 import cors from 'cors'
 import express from 'express'
@@ -26,6 +28,7 @@ interface FileInvokerAdapter {
   invalidateFile: (filePath: string) => void
 }
 export interface ApplicationOptions extends Omit<RuntimeOptions, 'runtimeConfig'> {
+  buildIdentity?: BuildIdentity
   runtimeConfig?: RuntimeOptions['runtimeConfig']
   preAuthRouter?: Router
   docsRouter?: Router
@@ -105,7 +108,7 @@ export function createApplication(options: ApplicationOptions = {}) {
   app.use('/api/events', createSSERouter(fileWatcher, originPolicy, projectDiscovery))
 
   // System routes (status, directories, filesystem, config)
-  app.use('/api', createSystemRouter(fileWatcher, systemController, projectDiscovery, documentService.fileInvoker as FileInvokerAdapter))
+  app.use('/api', createSystemRouter(fileWatcher, systemController, projectDiscovery, documentService.fileInvoker as FileInvokerAdapter, parseBuildIdentity(options.buildIdentity, 'backend')))
 
   // Configuration management routes (MDT-168): thin extracted config endpoints.
   // Owner-only via the /api/config prefix in accessPolicy.ts. Real post-write side

@@ -25,7 +25,7 @@
     "build:server": "bun run --cwd server build",
     "build:mcp": "bun run --cwd mcp-server build",
     "build:cloud": "bun run --cwd cloud build",
-    "build:all": "bun run build:domain-contracts && bun run build:shared && bun run build:server && bun run build:mcp && bun run build:cloud && bun run build",
+    "build:all": "bun run build:domain-contracts && bun run build:shared && bun run build:server && bun run build:mcp && bun run build:cli && bun run build:cloud && bun run build",
     "build:domain-contracts": "bun run --cwd domain-contracts build",
     "server": "bun run --cwd server start",
     "server:dev": "bun run --cwd server dev",
@@ -122,7 +122,8 @@
     "test:modules": "bun test scripts/check-module-boundaries.test.ts",
     "test:boundaries": "bun test scripts/check-boundary-validation.test.ts",
     "check:full": "bun run check && bun run format:check && bun run knip",
-    "postinstall": "lefthook install"
+    "postinstall": "lefthook install",
+    "build:cli": "bun run --cwd cli build"
   },
   "dependencies": {
     "zod": "^4.6.7",

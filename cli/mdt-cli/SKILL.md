@@ -109,3 +109,9 @@ Exit 0 means clean or not applicable; exit 1 means unfinished content or a valid
 Use `mdt-cli cloud --help` to select provisioning/binding, login, status/doctor, members or credentials commands. Cloud management has no native plugin wrapper. Existing cloud configuration still governs ordinary ticket commands.
 
 Use `--json` for machine-readable results or `--yaml` where supported. Failures retain diagnostics; a failed command is not a successful empty result. Rename returns text. Paths default to project-relative; `cli.ticket.absolutePath=true` in `~/.config/mdt/cli.toml` requests absolute paths. Colors apply on TTY and are suppressed when piped or `NO_COLOR=1`.
+
+## Native build identity (MDT-270)
+
+- `mdt-cli version --json` (or `--yaml`) reports this CLI process artifact in the normal structured envelope under `data.build`; human mode reports the same fields. It needs no project, credential, network or Git.
+- For the compiled consumer use `node cli/dist/index.js version --json`; `--version` prints its captured version label. Existing source launchers remain source launchers and report unknown when no adjacent source manifest exists; they never borrow `dist/` identity.
+- Rebuild with `bun run --cwd cli build` after contracts/shared; the root `build:all` now includes CLI. See `docs/BUILD_IDENTITY.md` for the full provenance/lifetime contract.

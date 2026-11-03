@@ -6,7 +6,9 @@ import process from 'node:process'
  * This is the single owner of CLI command registration and help output.
  */
 
+import { buildIdentityVersion } from '@mdt/shared/utils/buildIdentity.js'
 import { Command, Option } from 'commander'
+import { cliBuildIdentity } from './buildIdentity.js'
 import { ATTR_HELP } from './commands/attrMeta.js'
 import { generateGuide } from './output/guide.js'
 import { assertSingleOutputFormat, getRequestedOutputFormat, writeStructuredError } from './output/structured.js'
@@ -31,7 +33,7 @@ export function main(): void {
     program
       .name('mdt-cli')
       .description('CLI tool for Markdown Ticket management')
-      .version('1.0.0')
+      .version(buildIdentityVersion(cliBuildIdentity))
     // Register full command tree first so guide can reflect it
     registerCommands(program)
     // Check scope
@@ -55,7 +57,7 @@ export function main(): void {
   program
     .name('mdt-cli')
     .description('CLI tool for Markdown Ticket management')
-    .version('1.0.0')
+    .version(buildIdentityVersion(cliBuildIdentity))
     .option('--json', 'Output as JSON')
     .option('--yaml', 'Output as YAML')
 
@@ -68,6 +70,14 @@ export function main(): void {
  * Register all commands on the program
  */
 function registerCommands(program: Command): void {
+  program.command('version')
+    .description('Show this CLI artifact build identity (offline)')
+    .option('-j, --json', 'Output as JSON')
+    .option('--yaml', 'Output as YAML')
+    .action(async (options) => {
+      const { versionAction } = await import('./commands/version.js')
+      await runCliAction(program, 'version', options, async merged => versionAction(merged))
+    })
   // ====================================================================
   // TICKET NAMESPACE
   // ====================================================================

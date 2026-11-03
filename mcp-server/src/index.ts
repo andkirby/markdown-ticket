@@ -1,18 +1,21 @@
 #!/usr/bin/env node
 
 import process from 'node:process'
-
 import { MarkdownService } from '@mdt/shared/services/MarkdownService.js'
+
 import { ProjectService } from '@mdt/shared/services/ProjectService.js'
 import { TemplateService } from '@mdt/shared/services/TemplateService.js'
 import { TitleExtractionService } from '@mdt/shared/services/TitleExtractionService.js'
 import { WorktreeService } from '@mdt/shared/services/WorktreeService.js'
+import { readBuildIdentity } from '@mdt/shared/utils/buildIdentity.node.js'
 import { ConfigService } from './config/index.js'
 import { CRService } from './services/crService.js'
 import { MCPTools } from './tools/index.js'
 import { startHttpTransport } from './transports/http.js'
 import { startStdioTransport } from './transports/stdio.js'
 import { selectMcpTransport } from './transports/transportSelection.js'
+
+const buildIdentity = readBuildIdentity(new URL('./build-identity.json', import.meta.url), 'mcp')
 
 class MCPCRServer {
   private configService!: ConfigService
@@ -148,10 +151,10 @@ class MCPCRServer {
       const transportSelection = selectMcpTransport(process.env)
 
       if (transportSelection.mode === 'http') {
-        await startHttpTransport(this.mcpTools!, transportSelection.httpConfig!)
+        await startHttpTransport(this.mcpTools!, transportSelection.httpConfig!, buildIdentity)
       }
       else {
-        await startStdioTransport(this.mcpTools!)
+        await startStdioTransport(this.mcpTools!, buildIdentity)
       }
     }
     catch (error) {

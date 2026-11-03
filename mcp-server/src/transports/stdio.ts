@@ -1,32 +1,43 @@
+import type { BuildIdentity } from '@mdt/domain-contracts'
 import type { MCPTools } from '../tools/index.js'
+import { buildIdentityVersion, parseBuildIdentity, unknownBuildIdentity } from '@mdt/shared/utils/buildIdentity.js'
 import { Server } from '@modelcontextprotocol/sdk/server/index.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
-import { CallToolRequestSchema, ErrorCode, ListToolsRequestSchema, McpError } from '@modelcontextprotocol/sdk/types.js'
+import { CallToolRequestSchema, ErrorCode, ListResourcesRequestSchema, ListToolsRequestSchema, McpError, ReadResourceRequestSchema } from '@modelcontextprotocol/sdk/types.js'
 import { z } from 'zod'
 import { RateLimitManager } from '../utils/rateLimitManager.js'
 import { Sanitizer } from '../utils/sanitizer.js'
 import { ToolError } from '../utils/toolError.js'
+import { BUILD_IDENTITY_RESOURCE, buildIdentityContents } from './buildIdentity.js'
 
 /**
  * Start stdio transport for MCP server
  * This is the traditional transport that always runs
  */
-export async function startStdioTransport(mcpTools: MCPTools): Promise<void> {
+export async function startStdioTransport(mcpTools: MCPTools, identity: BuildIdentity = unknownBuildIdentity('mcp')): Promise<void> {
+  const buildIdentity = parseBuildIdentity(identity, 'mcp')
   // Initialize rate limit manager
   const rateLimitManager = RateLimitManager.fromEnvironment()
   const server = new Server(
     {
       name: 'markdown-ticket',
-      version: '1.0.0',
+      version: buildIdentityVersion(buildIdentity),
     },
     {
       capabilities: {
         tools: {},
+        resources: {},
       },
     },
   )
 
   // Register request handlers
+  server.setRequestHandler(ListResourcesRequestSchema, async () => ({ resources: [BUILD_IDENTITY_RESOURCE] }))
+  server.setRequestHandler(ReadResourceRequestSchema, async (request) => {
+    if (request.params.uri !== BUILD_IDENTITY_RESOURCE.uri)
+      throw new McpError(ErrorCode.InvalidParams, 'Unknown resource URI')
+    return buildIdentityContents(buildIdentity)
+  })
   server.setRequestHandler(ListToolsRequestSchema, async () => {
     return {
       tools: mcpTools.getTools(),

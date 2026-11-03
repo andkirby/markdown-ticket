@@ -224,6 +224,7 @@ Interaction rules:
 
 | Setting | Storage | Control | Default |
 |---------|---------|---------|---------|
+| Build identity (owner only) | immutable frontend artifact + protected backend snapshot | Read-only frontend/backend JSON diagnostics | unknown when provenance is unavailable |
 | Event History | localStorage `markdown-ticket-event-history-force-hidden` | Switch toggle (on = show) | shown |
 | Clear Cache | action only | Button "Clear Cache" | n/a |
 
@@ -341,3 +342,9 @@ Settings opens from the **hamburger menu** via ⚙ Settings item for owner/admin
 - The backend denial path is authoritative: a read-only visitor who directly
   calls a configuration mutation endpoint receives 403. UI hiding is not
   security.
+
+## Build identity capability boundary (MDT-270)
+
+- Advanced mounts BuildIdentityInfo only when `canUseOwnerEndpoints` is true. Anonymous, locked and read-only sessions never mount it or issue its protected API request. Unmount on access downgrade discards the section state and prevents late responses from rendering.
+- The section displays this frontend artifact and backend identity separately, with accessible group and output labels. It uses the existing settings-group/label/desc classes. No editing, update checking or reload action is introduced.
+- Backend loading/failure remains local to the section; missing or invalid provenance is unknown. Existing public health/status do not expose operational identity.

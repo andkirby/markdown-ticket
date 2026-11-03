@@ -8,13 +8,17 @@
  * call formatter functions and console.log/print the result.
  */
 
-import type { StagedTicketValidationResult, TicketDiagnostic } from '@mdt/domain-contracts'
+import type { BuildIdentity, StagedTicketValidationResult, TicketDiagnostic } from '@mdt/domain-contracts'
 import type { Project } from '@mdt/shared/models/Project.js'
 import type { Ticket } from '@mdt/shared/models/Ticket.js'
 import type { AttrOperation } from '@mdt/shared/services/ticket/types.js'
 import { readdirSync, statSync } from 'node:fs'
 import { dirname, isAbsolute, relative, resolve } from 'node:path'
 import { getCliConfig } from '../utils/cliConfig.js'
+
+export function formatBuildIdentity(identity: BuildIdentity): string {
+  return JSON.stringify(identity, null, 2)
+}
 import { colorizePath, colorizePriority, colorizeProjectCode, colorizeProjectId, colorizeStatus, colorizeTicketKey, colorizeTitle, colorizeType, shouldUseColor, statusDisplayLabel, visiblePadEnd } from './colors.js'
 
 /** Present shared diagnostic data; policy and message construction stay shared. */

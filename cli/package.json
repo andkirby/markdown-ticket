@@ -7,7 +7,7 @@
     "mdt-cli": "./bin/mdt-cli"
   },
   "scripts": {
-    "build": "tsc --project tsconfig.json",
+    "build": "tsc --project tsconfig.json && bun ../scripts/write-build-identity.ts cli dist/build-identity.json",
     "dev": "bun run src/index.ts",
     "test": "bun test",
     "test:watch": "bun test --watch",

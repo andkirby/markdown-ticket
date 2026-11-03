@@ -1,3 +1,4 @@
+import type { BuildIdentity } from '@mdt/domain-contracts'
 import type { Request, Response } from 'express'
 import type FileWatcherService from '../../services/fileWatcher/index.js'
 import type { SystemController } from './SystemController.js'
@@ -5,6 +6,7 @@ import * as path from 'node:path'
 import {
   SelectorStateSchema,
 } from '@mdt/domain-contracts'
+import { unknownBuildIdentity } from '@mdt/shared/utils/buildIdentity.js'
 import { logger } from '@mdt/shared/utils/server-logger.js'
 import { Router } from 'express'
 import { getRuntimeConfig } from '../../config/runtimeConfig.js'
@@ -46,9 +48,27 @@ export function createSystemRouter(
   systemController: Pick<SystemController, 'getSystemDirectories' | 'getFileSystemTree'>,
   projectDiscovery: ProjectDiscovery,
   fileInvoker: FileInvoker,
+  buildIdentity: BuildIdentity = unknownBuildIdentity('backend'),
 ): Router {
   const router = Router()
   const system = new SystemService(projectDiscovery)
+
+  /**
+   * @openapi
+   * /api/system/build:
+   *   get:
+   *     tags: [System]
+   *     summary: Owner-only running backend artifact identity
+   *     description: Validated startup snapshot; public health and status stay minimal.
+   *     responses:
+   *       200:
+   *         description: Native backend build identity
+   *       403:
+   *         description: Owner access required
+   */
+  router.get('/system/build', (_req: Request, res: Response) => {
+    res.set('Cache-Control', 'no-store').json(buildIdentity)
+  })
 
   /**
    * @openapi

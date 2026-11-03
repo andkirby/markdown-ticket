@@ -1,6 +1,7 @@
 import * as path from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
+import { readBuildIdentity } from '@mdt/shared/utils/buildIdentity.node.js'
 import { DEFAULT_PORTS } from '@mdt/shared/utils/constants.js'
 import { parsePortEnv } from '@mdt/shared/utils/env.js'
 import { logger } from '@mdt/shared/utils/server-logger.js'
@@ -16,7 +17,10 @@ config({ path: path.resolve(rootDir, '.env') })
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   setupLogInterception()
-  const handle = createApplication({ docsRouter: createDocsRouter() })
+  const handle = createApplication({
+    docsRouter: createDocsRouter(),
+    buildIdentity: readBuildIdentity(new URL('./build-identity.json', import.meta.url), 'backend'),
+  })
   const port = parsePortEnv('BACKEND_PORT', 'PORT', DEFAULT_PORTS.BACKEND)
   const host = process.env.API_BIND_ADDRESS?.trim() || '127.0.0.1'
   const sockets = new Set<import('node:net').Socket>()

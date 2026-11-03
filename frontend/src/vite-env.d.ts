@@ -1,6 +1,8 @@
 /// <reference types="vite/client" />
 
 interface ImportMetaEnv {
+  /** This frontend artifact's provenance, embedded by Vite. */
+  readonly MDT_BUILD_IDENTITY: unknown
   readonly VITE_FRONTEND_LOGGING_AUTOSTART: string
   // MDT-117: complete typings for the live Vite vars. Optional vars are
   // `string | undefined` so runtime guards (`|| ''`) stay type-honest.

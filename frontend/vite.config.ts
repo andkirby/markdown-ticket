@@ -2,6 +2,7 @@
 import type http from 'node:http'
 import type { IncomingHttpHeaders } from 'node:http'
 import path from 'node:path'
+import { captureBuildIdentity } from '@mdt/shared/utils/buildIdentity.node.js'
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv } from 'vite'
 
@@ -689,6 +690,7 @@ export default defineConfig(({ mode }) => {
       emptyOutDir: true,
     },
     define: {
+      'import.meta.env.MDT_BUILD_IDENTITY': JSON.stringify(captureBuildIdentity('frontend', path.resolve(__dirname, '..'))),
       // Inject the resolved backend port so non-browser code can build an absolute
       // backend URL without hardcoding it. Browser code uses same-origin through the
       // /api proxy (which tracks BACKEND_PORT) and never needs this. (MDT-117)

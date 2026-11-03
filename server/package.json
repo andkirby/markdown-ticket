@@ -20,7 +20,7 @@
     "start": "node dist/server.js",
     "dev": "bunx tsx server.ts",
     "dev:watch": "bunx tsx watch server.ts",
-    "build": "tsc --build tsconfig.build.json && tsc-alias",
+    "build": "tsc --build tsconfig.build.json && tsc-alias && bun ../scripts/write-build-identity.ts backend dist/build-identity.json",
     "build:watch": "tsc --watch",
     "create-samples": "bunx tsx createSampleTickets.ts",
     "test": "jest",

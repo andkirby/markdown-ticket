@@ -31,6 +31,7 @@ import {
 } from './DevTools/useEventHistoryState'
 import { SELECTOR_STATE_SYNC_EVENT } from './ProjectSelector/useSelectorData'
 import { BackendConfigSection } from './SettingsModal/BackendConfigSection'
+import { BuildIdentityInfo } from './SettingsModal/BuildIdentityInfo'
 import { ProjectAccents } from './SettingsModal/ProjectAccents'
 import { ReadAccessTokens } from './SettingsModal/ReadAccessTokens'
 import { Modal, ModalBody, ModalHeader } from './ui/Modal'
@@ -744,6 +745,7 @@ export function SettingsModal({
             {/* MDT-168: backend-owned configuration (global/user editable
                 selectors). Owner-only; browser-only prefs stay in other tabs. */}
             <BackendConfigSection enabled={canUseOwnerEndpoints} />
+            {canUseOwnerEndpoints && <BuildIdentityInfo />}
 
             <div className="settings-group-row">
               <div>

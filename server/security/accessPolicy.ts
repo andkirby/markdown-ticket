@@ -18,6 +18,7 @@ const TICKET_IDENTITY_DIAGNOSTICS = /^\/api\/projects\/[^/]+\/ticket-identities(
 const CREATION_RECOVERY = /^\/api\/projects\/[^/]+\/cloud-sync\/creation-recovery(?:\/|$)/i
 
 const OwnerOnlyApiPrefix = {
+  BUILD: '/api/system/build',
   CACHE: '/api/cache',
   CONFIG: '/api/config',
   DIRECTORIES: '/api/directories',
@@ -53,6 +54,7 @@ export function isReadOnlyMutationCandidate(path: string, method: string): boole
 
 export function isOwnerOnlyRoute(path: string): boolean {
   return TICKET_IDENTITY_DIAGNOSTICS.test(path.split('?')[0] ?? path)
+    || path.startsWith(OwnerOnlyApiPrefix.BUILD)
     || CREATION_RECOVERY.test(path.split('?')[0] ?? path)
     || path.startsWith(OwnerOnlyApiPrefix.CACHE)
     || path.startsWith(OwnerOnlyApiPrefix.CONFIG)

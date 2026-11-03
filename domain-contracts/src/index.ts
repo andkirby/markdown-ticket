@@ -11,6 +11,8 @@ export * from './app-config'
 
 export type { BoundarySchema } from './boundary'
 
+export * from './build-identity'
+
 // Export cloud sync coordination contracts (MDT-200) — pure DTOs that cross the
 // coordination HTTP boundary; shared by cloud/ and local application packages.
 export * from './cloud-sync'
