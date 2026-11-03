@@ -147,3 +147,7 @@ reference_heading_anchors_stay_in_own_pane covers pointer and Enter activation w
 ## Source-pane ticket following
 
 reference_ticket_following_stays_in_reference covers ordinary Main/nested ticket activation within reference, own Back/Forward restoration and a subsequent explicit Open beside/context-menu transfer to main. ticket_file_ref_routes_to_ticket_view now means ticket-owned reading in its source pane, preserving actual file classification/read policy. ticket_link_swaps_column_pane_survives remains the ordinary main-pane case. Historical either-pane-to-main semantics are superseded.
+
+## Raw frontmatter remains outside prose
+
+ticket_subdocument_frontmatter_stays_out_of_prose reproduces the main-pane missing disclosure, then checks source-local raw YAML, independent expansion, exclusion from prose/outline, ticket and repository promotion, and disappearance on a plain source. Existing Documents-view unit coverage retains escaping/highlighting and non-leading/unterminated behavior.

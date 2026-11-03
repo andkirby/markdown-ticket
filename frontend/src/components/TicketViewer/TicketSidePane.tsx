@@ -1,9 +1,8 @@
 import type { SubDocument } from '@mdt/shared/models/SubDocument'
 import type { PaneDoc } from './sidePaneDocs'
-import parse from 'html-react-parser'
-import Prism from 'prismjs'
 import * as React from 'react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { DocumentFrontmatter } from '@/components/shared/DocumentFrontmatter'
 import { DocumentMetadata } from '@/components/shared/DocumentMetadata'
 import { getMarkdownDensity, getMarkdownDensityClass, MARKDOWN_DENSITY_CHANGE_EVENT } from '@/config/settingsPreferences'
 import { useToast } from '@/hooks/useToast'
@@ -21,7 +20,6 @@ import TicketDocumentPicker from './TicketDocumentPicker'
 import { flattenPickerRows } from './ticketDocumentPickerRows'
 import { projectRelativeTicketFile, ticketDocumentLabel, ticketOwnerFromPath } from './ticketReferencePaths'
 import { useReferenceFragmentNavigation } from './useReferenceFragmentNavigation'
-import 'prismjs/components/prism-yaml'
 
 /**
  * @testid ticket-side-pane — the pane (aside) while visible
@@ -454,16 +452,7 @@ export const TicketSidePane: React.FC<TicketSidePaneProps> = ({
           {doc && <DocumentMetadata projectId={projectId} sourcePath={doc.path} createdAt={doc.dateCreated ?? repositoryDates.createdAt} updatedAt={doc.lastModified ?? repositoryDates.updatedAt} />}
           {doc && !doc.isHtml && (
             <>
-              {doc.frontmatter && (
-                <details className="document-frontmatter">
-                  <summary className="document-frontmatter__summary">Frontmatter</summary>
-                  <pre className="document-frontmatter__code language-yaml">
-                    <code className="language-yaml">
-                      {parse(Prism.highlight(doc.frontmatter, Prism.languages.yaml, 'yaml'))}
-                    </code>
-                  </pre>
-                </details>
-              )}
+              <DocumentFrontmatter key={`${projectId}:${doc.path}`} source={doc.frontmatter} />
               <MarkdownContent
                 markdown={doc.body}
                 currentProject={projectId}

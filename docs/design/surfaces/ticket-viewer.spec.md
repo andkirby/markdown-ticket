@@ -189,3 +189,7 @@ Picker presentation: use a visible standard --sz-icon split glyph inside each Op
 ## UAT r16 — shared document metadata
 
 [Document metadata](document-metadata.spec.md) owns the timestamp block above content on both sides. It is in document flow, not pane-specific floating chrome. Source-owned dates and Updated at / Created at tooltips are shared with Documents view. Unknown dates stay absent; a subdocument never inherits parent-ticket dates.
+
+## Leading document frontmatter
+
+Ticket subdocuments and repository document mode use the same [raw frontmatter contract](documents-view-file-updates.spec.md#frontmatter-display) as Documents view and reference. Split a leading delimited block before rendering prose; show one source-keyed, initially collapsed Frontmatter disclosure after source timestamps. Its raw escaped YAML never becomes a heading, outline entry, link or derived ticket attribute. Plain/invalid/unterminated inputs retain existing extraction policy. Root ticket metadata and sandboxed HTML keep their existing owners.

@@ -69,7 +69,7 @@ Documents View should match the mdopen frontmatter model for rendered document p
 - Empty extracted frontmatter does not render a disclosure.
 - Frontmatter display is preview-only. Document tree title/date metadata keeps using the existing document metadata contract.
 
-The disclosure is part of `MarkdownViewer`, above `MarkdownContent`, and below the floating timestamp/update status area.
+The shared `DocumentFrontmatter` component renders this disclosure above `MarkdownContent` and after the source timestamp/status block. `MarkdownViewer`, the reference pane and both main-reader modes reuse it. Ticket subdocuments run the same `extractDocumentFrontmatter` split before prose rendering; promoted repository documents retain the already-extracted block. Key the disclosure by displayed project/file so a new source begins collapsed. Root-ticket metadata retains its upstream attribute pipeline; HTML retains its sandboxed rendering. Raw frontmatter does not enter headings/outline extraction or override ticket/status/date metadata.
 
 ## Current Findings
 

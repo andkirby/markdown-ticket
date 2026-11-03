@@ -341,6 +341,13 @@
       "text": "WHEN a same-project ticket reference appears inside the reader, offer a separately focusable labelled Open beside action and matching Open {ticket} beside context-menu action. Reveal the floating button above the whole link on fine-pointer hover/focus, with solid primary fill and contrasting primary-foreground text/icon in both themes, standard control sizing, visible hover/press/focus and a pointer bridge. Keep zero flow width and unchanged sentence wrapping at rest/hover/focus/touch; clamp inside source/viewport edges and flip below when top chrome leaves no room. Touch retains a reachable explicit action. Source main uses trailing ArrowRightToLine and opens right while preserving main URL/document/scroll; source reference uses leading ArrowLeftToLine and opens left while retaining reference/session/scroll and main Back history. Resolve actual Main/linked subdocument through existing ticket APIs even outside documentPaths. Ordinary same-project ticket activation follows its source pane; native modified activation, context-menu direction, repository policy, outside-reader/cross-project behavior and stale/missing protections remain unchanged.",
       "sourceRef": "CR:MDT-248",
       "routePolicy": "bdd"
+    },
+    {
+      "id": "BR-1.26",
+      "kind": "behavior",
+      "text": "WHEN a ticket subdocument or repository Markdown source has a leading standalone --- block with a later standalone closing ---, remove that block from prose and show its raw escaped YAML in a collapsed Frontmatter disclosure above the body. Main, reference and promoted repository reading reuse the Documents-view presentation. Metadata must not become headings, outline entries, links or derived ticket/date fields. Absent, empty, non-leading and unterminated blocks retain the existing extraction/body policy; source changes begin collapsed, root-ticket metadata stays in its existing upstream pipeline, and sandboxed HTML is unchanged.",
+      "sourceRef": "docs/design/surfaces/documents-view-file-updates.spec.md#frontmatter-display",
+      "routePolicy": "bdd"
     }
   ],
   "scenarios": [
@@ -770,6 +777,17 @@
       "given": "A reference ticket document links to another same-project Main or nested ticket document",
       "when": "The user activates its ordinary link, steps Back, then activates Open beside or its context-menu action",
       "then": "Ordinary activation updates only reference/history and preserves main URL/document/scroll; Back restores the source; explicit comparison opens main and retains reference",
+      "sourceRef": "tests/e2e/ticket/side-doc-pane.spec.ts"
+    },
+    {
+      "id": "ticket_subdocument_frontmatter_stays_out_of_prose",
+      "title": "Raw frontmatter stays collapsed and separate from prose in every reader mode",
+      "covers": [
+        "BR-1.26"
+      ],
+      "given": "A ticket subdocument and repository note contain leading delimited YAML, alongside a plain document",
+      "when": "The user reads main, opens the same document beside, expands metadata, promotes reference and switches sources",
+      "then": "Each source has an independent collapsed Frontmatter disclosure with escaped raw YAML, prose/outline contain only the document body, plain documents omit the disclosure and promoted repository metadata remains available",
       "sourceRef": "tests/e2e/ticket/side-doc-pane.spec.ts"
     }
   ],
@@ -1335,6 +1353,27 @@
         "ART-ticket-reference-intent"
       ],
       "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "OBL-document-frontmatter",
+      "title": "Extract source frontmatter before prose and reuse one raw disclosure across main/reference/Documents",
+      "derivedFrom": [
+        "BR-1.26",
+        "C4",
+        "C8"
+      ],
+      "artifactIds": [
+        "ART-document-frontmatter",
+        "ART-document-frontmatter-parser",
+        "ART-document-frontmatter-spec",
+        "ART-document-frontmatter-unit-tests",
+        "ART-ticket-viewer",
+        "ART-side-pane-component",
+        "ART-reference-content",
+        "ART-documents-markdown-viewer",
+        "ART-e2e-spec"
+      ],
+      "sourceRef": "CR:MDT-248"
     }
   ],
   "artifacts": [
@@ -1757,6 +1796,30 @@
       "path": "frontend/src/components/TicketViewer/useReferenceFragmentNavigation.ts",
       "kind": "runtime",
       "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "ART-document-frontmatter",
+      "path": "frontend/src/components/shared/DocumentFrontmatter.tsx",
+      "kind": "runtime",
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "ART-document-frontmatter-parser",
+      "path": "frontend/src/utils/documentFrontmatter.ts",
+      "kind": "runtime",
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "ART-document-frontmatter-spec",
+      "path": "docs/design/surfaces/documents-view-file-updates.spec.md",
+      "kind": "doc",
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "ART-document-frontmatter-unit-tests",
+      "path": "frontend/src/components/DocumentsView/MarkdownViewer.test.tsx",
+      "kind": "test",
+      "sourceRef": "CR:MDT-248"
     }
   ],
   "testPlans": [
@@ -2150,6 +2213,30 @@
         "C8"
       ],
       "file": "frontend/src/components/SmartLink/index.test.tsx",
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "TEST-reader-frontmatter",
+      "kind": "e2e",
+      "title": "Leading metadata excluded from main prose/outline, independent raw disclosures, source switching and ticket/repository promotion",
+      "covers": [
+        "BR-1.26",
+        "C4",
+        "C8"
+      ],
+      "file": "tests/e2e/ticket/side-doc-pane.spec.ts",
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "TEST-document-frontmatter-unit",
+      "kind": "unit",
+      "title": "Shared raw metadata disclosure preserves highlighting/escaping and non-leading/unterminated extraction behavior",
+      "covers": [
+        "BR-1.26",
+        "C4",
+        "C8"
+      ],
+      "file": "frontend/src/components/DocumentsView/MarkdownViewer.test.tsx",
       "sourceRef": "CR:MDT-248"
     }
   ],
@@ -2710,6 +2797,27 @@
         "reference_ticket_link_opens_in_main",
         "TEST-reader-ticket-following",
         "TEST-reader-ticket-following-unit"
+      ],
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "TASK-23",
+      "title": "Repair main subdocument frontmatter and share disclosure across reader sources",
+      "ownsArtifactIds": [
+        "ART-document-frontmatter",
+        "ART-document-frontmatter-parser",
+        "ART-document-frontmatter-spec",
+        "ART-document-frontmatter-unit-tests",
+        "ART-ticket-viewer",
+        "ART-side-pane-component",
+        "ART-documents-markdown-viewer",
+        "ART-e2e-spec"
+      ],
+      "makesGreenIds": [
+        "ticket_subdocument_frontmatter_stays_out_of_prose",
+        "TEST-reader-frontmatter",
+        "TEST-document-frontmatter-unit",
+        "TEST-side-doc-pane-unit"
       ],
       "sourceRef": "CR:MDT-248"
     }

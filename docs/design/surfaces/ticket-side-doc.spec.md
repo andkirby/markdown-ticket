@@ -135,3 +135,7 @@ Ticket Main and internal references remain readable with a separate .tickets con
 ## UAT r16 — shared document metadata
 
 [Document metadata](document-metadata.spec.md) owns the timestamp block above content on both sides. It is in document flow, not pane-specific floating chrome. Source-owned dates and Updated at / Created at tooltips are shared with Documents view. Unknown dates stay absent; a subdocument never inherits parent-ticket dates.
+
+## Raw frontmatter parity
+
+Reference, main ticket subdocuments and promoted repository reading share `DocumentFrontmatter` with Documents view. The block starts collapsed for a new source and expands independently per pane; preserve raw escaped YAML, line breaks and highlighting. Render only the extracted Markdown body as prose/heading navigation. See [the frontmatter display contract](documents-view-file-updates.spec.md#frontmatter-display).

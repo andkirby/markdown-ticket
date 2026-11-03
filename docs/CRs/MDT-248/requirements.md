@@ -110,3 +110,7 @@ BR-1.24 also covers unmodified reference heading-permalink and same-document fra
 ## Source-pane ticket following — user correction
 
 BR-1.7/BR-1.12/BR-1.21 distinguish ordinary following from explicit comparison. Same-project ticket Main/subdocument clicks in reference update only reference and its history. Open beside and its context-menu equivalent target the opposite pane. Main ordinary links retain main navigation; repository delivery and cross-project/modified/outside-reader behavior retain their existing policy. This supersedes earlier statements that every ticket click changes main.
+
+## Raw frontmatter parity — BR-1.26
+
+Leading delimited YAML in ticket subdocuments and repository Markdown is extracted before prose and displayed in one collapsed Frontmatter disclosure, shared across main/reference/Documents and preserved through promotion. A new source starts collapsed; expansion is pane-local. Raw metadata must not become headings, outline entries, links or derived ticket/date fields. Keep the existing absent/empty/non-leading/unterminated extraction policy, root-ticket attribute pipeline and HTML sandbox behavior.

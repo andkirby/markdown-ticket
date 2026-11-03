@@ -8,6 +8,7 @@ import { AlertTriangle, Maximize2, Minimize2, Network } from 'lucide-react'
 import * as React from 'react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
+import { DocumentFrontmatter } from '@/components/shared/DocumentFrontmatter'
 import { DocumentMetadata } from '@/components/shared/DocumentMetadata'
 import { getReaderDetailsExpanded, setReaderDetailsExpanded } from '../../config/readerPreferences'
 import {
@@ -28,6 +29,7 @@ import { cn } from '../../lib/utils'
 import { buildDocumentPath, buildReaderPath, buildTicketPath, buildTicketSubDocPath, isTraceGraphHash, TRACE_GRAPH_HASH_FRAGMENT } from '../../routes'
 import { dataLayer } from '../../services/dataLayer'
 import { useEventBus } from '../../services/eventBus'
+import { extractDocumentFrontmatter } from '../../utils/documentFrontmatter'
 import { apiPathToUrlPath, extractSubDocPath, filePathToApiPath, urlPathToApiPath } from '../../utils/subdocPathValidation'
 import { isEpicTicket } from '../../utils/ticketLevels'
 import { processContentForDisplay } from '../../utils/titleExtraction'
@@ -796,6 +798,8 @@ const TicketViewer: React.FC<TicketViewerProps> = ({ ticket, isOpen, onClose, ti
     onContentLoaded: confirmPathSwitch,
   })
 
+  const parsedSubdocContent = useMemo(() => extractDocumentFrontmatter(subdocContent), [subdocContent])
+
   // Apply a pending main-history scroll restore once content is ready.
   useEffect(() => {
     if (!readerActive) {
@@ -1160,6 +1164,7 @@ const TicketViewer: React.FC<TicketViewerProps> = ({ ticket, isOpen, onClose, ti
                             {docContent && !docContent.isHtml && (
                               <div className="ticket-viewer__section modal__section--content">
                                 <DocumentMetadata projectId={projectCode ?? ''} sourcePath={docContent.path} {...repositoryDates} />
+                                <DocumentFrontmatter key={`${projectCode}:${docContent.path}`} source={docContent.frontmatter} />
                                 <MarkdownContent
                                   markdown={docContent.body}
                                   currentProject={projectCode}
@@ -1214,8 +1219,9 @@ const TicketViewer: React.FC<TicketViewerProps> = ({ ticket, isOpen, onClose, ti
                                             createdAt={selectedPath === ROOT_DOCUMENT_PATH ? currentTicket!.dateCreated : activeTimestamps?.dateCreated}
                                             updatedAt={selectedPath === ROOT_DOCUMENT_PATH ? currentTicket!.lastModified : activeTimestamps?.lastModified}
                                           />
+                                          <DocumentFrontmatter key={`${projectCode}:${mainCopyPath}`} source={parsedSubdocContent.frontmatter} />
                                           <MarkdownContent
-                                            markdown={subdocContent}
+                                            markdown={parsedSubdocContent.body}
                                             currentProject={projectCode}
                                             sourcePath={markdownSourcePath}
                                             ticketsPath={ticketsPath}

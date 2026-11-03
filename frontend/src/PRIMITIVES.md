@@ -137,3 +137,7 @@ ReaderPaneSwitch is the shared compact Main / Reference control with aria-presse
 | `.scroll-area__thumb` | Rounded theme-aware board-standard thumb | components/ui/scroll-area.css |
 
 Native scrolling uses the same tokens globally through styles/scrollbars.css; it needs no per-surface class. Existing hidden-scrollbar strips remain explicit exceptions.
+
+## Raw document frontmatter
+
+`DocumentFrontmatter` in components/shared/ owns the collapsed Frontmatter disclosure reused by Documents view, reference and main-reader ticket/repository documents. It renders only raw escaped/highlighted metadata, with no field conversion or heading/link processing. `extractDocumentFrontmatter` splits source text before Markdown rendering; source-keyed instances start collapsed when the displayed file changes. Root-ticket attributes and HTML stay in their existing pipelines. The existing `.document-frontmatter`, `.document-frontmatter__summary` and `.document-frontmatter__code` styles live in components/DocumentsView/documents-view.css. Canonical behavior: docs/design/surfaces/documents-view-file-updates.spec.md, Frontmatter Display.

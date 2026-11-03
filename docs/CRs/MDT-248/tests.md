@@ -116,3 +116,7 @@ The new reference_heading_anchors_stay_in_own_pane journey first reproduced the 
 ## Source-pane ticket following regression
 
 Ordinary same-project reference ticket Main/subdocument activation now invokes its normal-follow authority, independent from Open beside. Unit coverage includes both route forms, separate action handlers and native main/Ctrl/Cmd behavior. Browser coverage follows a root ticket from repository prose, restores own Back/Forward, follows a nested ticket document from reference, then uses button/context menu to open it in main while retaining reference. Earlier identity/promotion fixtures now use the explicit opposite-pane action when they intentionally change main from reference. Final reader/subdocument/document-link run: 60 passed, 1 existing path-traversal skip, zero retries.
+
+## Main/subdocument frontmatter regression
+
+The new browser case starts from raw leading YAML with status/date/ticket fields. The main reader must show a collapsed raw disclosure and only document-body headings in prose/outline. Open the same source beside, expand independently, promote ticket/repository references and switch to a plain document. Existing MarkdownViewer/TicketSidePane units check raw escaping/highlighting and absent/non-leading/unterminated cases. Final evidence: 45 browser checks and 53 focused units passed, with build/TypeScript/lint/semantic and canonical trace gates green. See uat.md for exact scope.

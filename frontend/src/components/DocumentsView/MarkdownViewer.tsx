@@ -1,9 +1,8 @@
-import parse from 'html-react-parser'
-import Prism from 'prismjs'
 import * as React from 'react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { authFetch } from '@/auth/authFetch'
+import { DocumentFrontmatter } from '@/components/shared/DocumentFrontmatter'
 import { DocumentMetadata } from '@/components/shared/DocumentMetadata'
 import TableOfContents from '@/components/shared/TableOfContents'
 import { ScrollArea } from '@/components/ui/scroll-area'
@@ -16,7 +15,6 @@ import {
 import { extractDocumentFrontmatter } from '@/utils/documentFrontmatter'
 import { extractTableOfContents } from '@/utils/tableOfContents'
 import MarkdownContent from '../MarkdownContent'
-import 'prismjs/components/prism-yaml'
 
 interface DocumentFile {
   name: string
@@ -84,13 +82,6 @@ export default function MarkdownViewer({ projectId, filePath, fileInfo, refreshT
   const tocItems = useMemo(() => {
     return extractTableOfContents(parsedContent.body)
   }, [parsedContent.body])
-
-  const highlightedFrontmatter = useMemo(() => {
-    if (!parsedContent.frontmatter)
-      return null
-
-    return Prism.highlight(parsedContent.frontmatter, Prism.languages.yaml, 'yaml')
-  }, [parsedContent.frontmatter])
 
   const loadFile = useCallback(async () => {
     try {
@@ -185,16 +176,7 @@ export default function MarkdownViewer({ projectId, filePath, fileInfo, refreshT
             )}
             {content && (
               <>
-                {parsedContent.frontmatter && (
-                  <details className="document-frontmatter">
-                    <summary className="document-frontmatter__summary">Frontmatter</summary>
-                    <pre className="document-frontmatter__code language-yaml">
-                      <code className="language-yaml">
-                        {parse(highlightedFrontmatter || '')}
-                      </code>
-                    </pre>
-                  </details>
-                )}
+                <DocumentFrontmatter key={`${projectId}:${filePath}`} source={parsedContent.frontmatter} />
                 {parsedContent.body && (
                   <MarkdownContent
                     key={`${filePath}:${refreshToken}`}

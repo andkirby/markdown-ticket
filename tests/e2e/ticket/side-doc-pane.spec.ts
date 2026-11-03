@@ -1853,6 +1853,62 @@ test.describe('MDT-248: ticket side reading pane', () => {
     }
   })
 
+  test('@MDT-248 ticket_subdocument_frontmatter_stays_out_of_prose', async ({ page, e2eContext }, testInfo) => {
+    const scenario = await buildScenario(e2eContext.projectFactory, 'simple')
+    const ticket = scenario.crCodes[0]
+    const yaml = `status: draft\ndate: 2026-11-02\nticket: ${ticket}`
+    createSubDocFiles(scenario.projectDir, ticket, {
+      'caching.md': `---\n${yaml}\n---\n\n# Cache document trees\n\n## Status and approval record\n\nDraft body, outside metadata.`,
+      'plain.md': '# Plain document\n\nNo metadata here.\n\nRead the [repository note](../../frontmatter-guide.md).',
+    })
+    createProjectDocs(scenario.projectDir, { 'frontmatter-guide.md': `---\n${yaml}\n---\n\n# Repository note\n\n## Repository body\n\nReadable prose.` })
+    await page.goto(`/prj/${scenario.projectCode}`)
+    await waitForBoardReady(page)
+    await openTicketDetail(page, ticket)
+    const detail = page.locator(ticketSelectors.detailPanel)
+    await openTicketDocument(detail, 'caching')
+    const main = detail.locator(subdocSelectors.content)
+    await expect(main.getByText('Draft body, outside metadata.', { exact: true })).toBeVisible()
+    await expect(main.locator('h1,h2,h3,h4,h5,h6').filter({ hasText: 'status: draft' })).toHaveCount(0)
+    const mainMetadata = main.locator('details.document-frontmatter')
+    await expect(mainMetadata).toBeVisible()
+    await expect(mainMetadata).not.toHaveAttribute('open')
+    await expect(main.getByText('Draft body, outside metadata.', { exact: true })).toBeVisible()
+    await detail.screenshot({ path: testInfo.outputPath('frontmatter-collapsed.png') })
+    await mainMetadata.locator('summary').click()
+    await expect(mainMetadata.locator('code')).toHaveText(yaml)
+    await mainMetadata.locator('summary').click()
+    await detail.locator(`${readerOutlineSelectors.trigger}[data-pane="main"]`).click()
+    const outline = page.locator(readerOutlineSelectors.panel)
+    await expect(outline.getByRole('button', { name: 'Status and approval record', exact: true })).toBeVisible()
+    await expect(outline).not.toContainText('status: draft')
+    await page.keyboard.press('Escape')
+
+    await openTicketDocument(detail, 'caching', { beside: true })
+    const reference = page.locator(sidePaneSelectors.pane)
+    const referenceMetadata = reference.locator('details.document-frontmatter')
+    await expect(referenceMetadata).toBeVisible()
+    await expect(referenceMetadata).not.toHaveAttribute('open')
+    await referenceMetadata.locator('summary').click()
+    await expect(referenceMetadata.locator('code')).toHaveText(yaml)
+    await expect(mainMetadata).not.toHaveAttribute('open')
+    await detail.locator('[data-testid="main-pane-close"]').click()
+    await expect(reference).toBeHidden()
+    await expect(mainMetadata).toBeVisible()
+    await openTicketDocument(detail, 'plain')
+    await expect(mainMetadata).toHaveCount(0)
+    await expect(main.getByText('No metadata here.', { exact: true })).toBeVisible()
+    await main.getByRole('link', { name: 'repository note', exact: true }).click()
+    await expect(referenceMetadata).toBeVisible()
+    await detail.locator('[data-testid="main-pane-close"]').click()
+    await expect(detail.locator('[data-testid="reader-doc-title"]')).toHaveText('Repository note')
+    await expect(mainMetadata).toBeVisible()
+    await expect(mainMetadata).not.toHaveAttribute('open')
+    await mainMetadata.locator('summary').click()
+    await expect(mainMetadata.locator('code')).toHaveText(yaml)
+    await expect(main.getByText('Readable prose.', { exact: true })).toBeVisible()
+  })
+
   test('@MDT-248 reference_heading_anchors_stay_in_own_pane', async ({ page, e2eContext }) => {
     const scenario = await buildScenario(e2eContext.projectFactory, 'simple')
     const ticket = scenario.crCodes[0]

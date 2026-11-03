@@ -1,8 +1,7 @@
 /**
- * Leading YAML frontmatter extraction for arbitrary markdown documents
- * (docs/, ideas/, …). Shared by the documents viewer and the ticket side
- * pane — without it the closing `---` renders the whole block as a setext
- * heading. Ticket markdown is handled upstream by the ticket pipeline.
+ * Leading delimited frontmatter extraction for Markdown document readers,
+ * including ticket subdocuments. Without extraction, the closing `---` can
+ * turn raw YAML into a setext heading. Root-ticket metadata stays upstream.
  */
 
 export interface ParsedDocumentContent {
