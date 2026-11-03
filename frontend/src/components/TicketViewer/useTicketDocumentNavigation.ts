@@ -7,7 +7,7 @@
  * Covers: BR-4.1, BR-4.2, BR-4.3, BR-4.4, C4
  */
 
-import type { SubDocument } from '@mdt/shared/models/SubDocument.js'
+import type { SubDocument } from '@mdt/domain-contracts'
 import type { Location } from 'react-router-dom'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'

@@ -1,4 +1,4 @@
-import type { SubDocument } from '@mdt/shared/models/SubDocument'
+import type { SubDocument } from '@mdt/domain-contracts'
 import type { PaneDoc } from './sidePaneDocs'
 import * as React from 'react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'

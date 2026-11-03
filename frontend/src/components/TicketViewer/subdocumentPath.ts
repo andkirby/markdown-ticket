@@ -1,4 +1,4 @@
-import type { SubDocument } from '@mdt/shared/models/SubDocument'
+import type { SubDocument } from '@mdt/domain-contracts'
 
 export const ROOT_DOCUMENT_PATH = 'main'
 

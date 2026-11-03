@@ -61,6 +61,8 @@ buildIdentityVersion(identity: BuildIdentity): string
 
 ## Architecture review
 
+- Clean-build prerequisite discovered during execution: six frontend consumers and one colocated test import the retired `@mdt/shared/models/SubDocument` module, which does not exist in the tracked baseline. Its canonical type is already exported by `@mdt/domain-contracts`. Correct only those type imports in a separate prerequisite commit, rather than restore a compatibility shim. This does not change data shape or runtime behavior; re-establish the feature verification baseline afterward. Knip also lacks the actual `server/server.ts` executable entry, leaving it and its documentation adapter falsely unused; declare that entry rather than suppressing findings.
+
 - Reviewed against current source, auth policy, build scripts, SDK resource support and dirty-worktree baseline before implementation.
 - Alternatives rejected: per-request git describe (wrong running artifact); package versions (placeholders); one shared runtime manifest (different consumers can remain stale); generated tracked source constants (builds dirty source); new version-service abstraction (no concrete payoff).
 - User authorized autonomous architecture/implementation and scoped commits. No additional product choice is needed for this additive local diagnostic feature; final ticket closure remains a separate user review.

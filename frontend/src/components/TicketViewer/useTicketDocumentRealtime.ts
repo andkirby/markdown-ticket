@@ -7,7 +7,7 @@
  * Covers: BR-5.1, BR-5.2, BR-5.4, C5
  */
 
-import type { SubDocument } from '@mdt/shared/models/SubDocument.js'
+import type { SubDocument } from '@mdt/domain-contracts'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 interface UseTicketDocumentRealtimeOptions {

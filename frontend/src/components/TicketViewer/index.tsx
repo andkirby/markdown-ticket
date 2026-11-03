@@ -1,4 +1,4 @@
-import type { SubDocument } from '@mdt/shared/models/SubDocument'
+import type { SubDocument } from '@mdt/domain-contracts'
 import type { CSSProperties } from 'react'
 import type { TypedEvent } from '../../services/eventBus'
 import type { Ticket } from '../../types'

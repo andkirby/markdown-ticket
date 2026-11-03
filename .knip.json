@@ -16,6 +16,7 @@
     },
     "server": {
       "entry": [
+        "server.ts",
         "scripts/**/*.ts"
       ],
       "project": [

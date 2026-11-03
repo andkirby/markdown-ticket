@@ -1,4 +1,4 @@
-import type { SubDocument } from '@mdt/shared/models/SubDocument'
+import type { SubDocument } from '@mdt/domain-contracts'
 import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it, mock } from 'bun:test'
 import { useTicketDocumentRealtime } from './useTicketDocumentRealtime'
