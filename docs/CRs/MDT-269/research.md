@@ -1,14 +1,15 @@
 # Self-update and notification integration research
 
 - Ticket: [MDT-269](../MDT-269-research-self-update-and-notifications.md).
-- Parent epic: [MDT-251 — Make MDT available as an app](../MDT-251-mdt-app.md); research and delivery tickets MDT-269–274 belong to its update lifecycle track.
+- Parent epic: [MDT-251 — Make MDT available as an app](../MDT-251-mdt-app.md); research and delivery tickets MDT-269–274 and MDT-276 belong to its update lifecycle track.
 - Researched: 2026-11-03; local HEAD `5d54b38c`, described as `v0.34.0-22-g5d54b38c-dirty`.
 - Status: research complete; recommendations are **OPEN_PROPOSAL**, not accepted architecture or implemented behavior.
+- User scope decision: delivery targets native local MDT installations. Docker/Compose build/update integration, image publication and container-specific validation are out of scope. Docker observations below are retained as background research and do not create implementation obligations.
 - Method: repository/documentation inspection, live read-only GitHub API checks and official primary sources. No updater prototype, deployment, release publication or service restart was performed.
 
 ## Recommendation
 
-Deliver build identity, release discovery and a persistent in-app update notice first. Reuse Sonner for transient feedback and SSE for invalidation. Keep installation replacement with an explicitly supported host installer/supervisor. A browser reload, a new build on disk and a restarted process are different outcomes.
+Deliver native local build identity, release discovery and a persistent in-app update notice first. Reuse Sonner for transient feedback and SSE for invalidation. Keep local installation replacement with an explicitly supported host installer/supervisor. A browser reload, a new build on disk and a restarted process are different outcomes. Docker updating is excluded.
 
 Source checkouts initially receive release notes and manual guidance. A later managed-install updater should stage a pinned release separately, verify it, switch through its supervisor and prove recovery. Do not expose a generic shell runner or rebuild the serving checkout from an HTTP request.
 
@@ -48,7 +49,7 @@ Tags exist but published Releases do not currently provide a feed. This 404 must
 ### Proposed policy
 
 - Publish release notes against a verified tag/commit as an explicit release step. Start with stable only; define preview selection before adding it. Do not silently switch between tag and Release feeds.
-- Embed a manifest in frontend/backend builds; expose CLI/MCP build identity through suitable diagnostics. Include release version when known, commit SHA, build ID, source kind and development/dirty indication. Git is a build input, not a runtime dependency in production images; CI/Docker must supply identity when `.git` is absent.
+- Embed a manifest in native local frontend/backend builds; expose CLI/MCP build identity through suitable diagnostics. Include release version when known, commit SHA, build ID, source kind and development/dirty indication. Git is a build input, not a runtime dependency in prebuilt local artifacts; missing build provenance must remain unknown. Docker provenance injection is not required by this track.
 - Normalize and compare SemVer for recognized releases; retain commit identity separately. Ahead-of-tag, unknown and custom builds must not produce false upgrade/downgrade claims from placeholder package versions or unequal strings.
 - Use a dedicated protected update-status read model. Keep public health minimal; any public build ID needs a disclosure decision. Compare the frontend's embedded identity with the backend's running identity to detect an old open tab.
 - One backend-owned check per installation, suggested daily with jitter, plus rate-limited “Check now”. Persist validated metadata, ETag, attempt/success time, next allowed attempt and sanitized failure outside the checkout. Single-flight concurrent checks; coordinate processes sharing a cache or scope caches by installation. CLI/MCP must not each start periodic checks.
@@ -85,8 +86,8 @@ In-app notices need no browser permission. OS notifications need intentional per
 | Installation | First behavior | Later execution owner | Prerequisites/limits |
 |---|---|---|---|
 | Source checkout/worktree | Notice and manual release guidance | Explicit operator command or separate managed-install mode | Identify exact repo/worktree/commit; refuse dirty/diverged trees; never auto-stash/reset; installing/building source executes scripts |
-| Current Docker Compose | Notice plus pinned-source host build/recreate guidance | Host builds relevant images and recreates matching stack | [Base](../../../docker-compose.yml)/[production](../../../docker-compose.prod.yml) use `build:` without a release `image:` feed; pull alone cannot fetch a new MDT version |
-| Future published images | Notice with verified image availability | Host supervisor pulls pinned digests, recreates services and verifies identity/health | Publish correlated frontend/backend/MCP images, compatibility and persistent data rules first; no Docker socket in MDT |
+| Current Docker Compose | Out of scope by user decision | Existing operator deployment workflow, outside native local self-update | [Base](../../../docker-compose.yml)/[production](../../../docker-compose.prod.yml) observations are background only; no Docker adapter or validation gate is required |
+| Future published images | Out of scope by user decision | Separate distribution decision | No registry publication, image checks or container replacement in this delivery track |
 | CLI | Explicit check/status using shared policy | Installer/package manager, if such distribution is introduced | Package metadata does not prove npm publishing; an npm notifier cannot represent the whole app |
 | MCP stdio/HTTP | Build diagnostics, no periodic checks per tool call | Client/launcher for stdio; service supervisor for HTTP | Protocol-only stdout; independent lifetime; updated disk files do not reload a running process |
 | Hosted app/cloud Worker | Operator release information | Deployment owner/CI | Browser reload cannot deploy server/Worker; local update never implicitly deploys cloud migrations |
@@ -110,7 +111,7 @@ Docker pull downloads without starting containers; up can recreate them and pres
 1. Owner selects an exact release and sees an installation-specific plan/capability. Host-code execution additionally requires operator opt-in, same-origin/CSRF protection and a fixed allowlisted action; ordinary ticket-write access is insufficient.
 2. Host-owned supervisor obtains an exclusive installation lock and journals operation ID, target and progress outside release directories. Accept no arbitrary client command/path/repository/download URL.
 3. Fetch/verify into a separate directory, install frozen dependencies and build all supported consumers while the current release serves.
-4. Establish compatibility and recovery before activation. Retain previous code/images and back up affected mutable state. Forward-only cloud migrations or incompatible data/config changes can prohibit downgrade; record recovery instructions rather than promise rollback.
+4. Establish compatibility and recovery before activation. Retain previous local code/build artifacts and back up affected mutable state. Forward-only cloud migrations or incompatible data/config changes can prohibit downgrade; record recovery instructions rather than promise rollback.
 5. Gracefully drain owned services and activate the candidate. Verify actual frontend/backend/MCP identities and health; record mixed-version/partial failure explicitly.
 6. Mark success only after verification. Restore previous code only when data compatibility is proved; otherwise retain evidence and mark recovery required. Progress must survive web-process exit and a closed requesting tab.
 7. Offer reload after new assets are serving. [Reload](https://developer.mozilla.org/en-US/docs/Web/API/Location/reload) is not installation. A service worker adds activation/cache coordination and is unnecessary for the MVP. [Service-worker lifecycle](https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API/Using_Service_Workers).
@@ -119,12 +120,13 @@ Docker pull downloads without starting containers; up can recreate them and pres
 
 | Slice | Proposed bounded work | Evidence before promotion |
 |---|---|---|
-| 1. Identity/publication | Build manifest, protected version endpoint, tagged GitHub Release publication, stable comparison | Source/Docker builds expose known SHA; unknown/dev versions are honest; published release readable; no package-version false positives |
+| 1a. Local identity (MDT-270) | Native local build manifest and protected diagnostics | Local builds expose known SHA; prebuilt local artifacts need no runtime Git/network; unknown/dev versions are honest; no package-version false positives |
+| 1b. Publication (MDT-276) | Verified stable GitHub Release publication, independent of local identity implementation | Exact tag/commit/notes read-back, failure/conflict/replay handling; no synthetic production release for tests |
 | 2. Discovery/notices | Shared comparison/read-model contracts; runtime-owned cache/checks; owner settings and persistent notice; Sonner and SSE integration | Offline startup; 200/304/404/403/429/invalid responses; persistent cache/backoff; multi-tab/reconnect/dedup; read-scope isolation/auth downgrade; no per-project timers |
 | 3. Managed-install POC | One platform/layout, pinned staged build, supervisor journal and recovery | Throwaway-install failure drills: interrupted build/switch, closed browser/crashed process, concurrency, dirty tree, failed health, identity mismatch, compatible rollback; prove local data/journals preserved |
 | 4. Optional execution/channels | Expose proven adapter through explicit owner action; separately consider push/new packaging | Authorization and cross-origin denial; recovery across restart; exact-target integrity; permission/secure-context/closed-app delivery tests if channels added |
 
-Follow-up tickets were created at the user's request: MDT-270 (identity/publication), MDT-271 (discovery), MDT-272 (persistent notices), MDT-273 (managed-install POC) and MDT-274 (owner-controlled execution). See [gap analysis and acceptance mapping](./gap-analysis.md). All remain Proposed; creation does not approve implementation. Discovery does not depend on the managed-installer POC. The first slices need normal requirements/architecture/BDD and focused tests; runtime replacement needs isolated failure drills before use on a real installation.
+Follow-up tickets were created at the user's request: MDT-270 (native local identity), MDT-276 (stable publication), MDT-271 (discovery), MDT-272 (persistent notices), MDT-273 (managed-install POC) and MDT-274 (owner-controlled execution). See [gap analysis and acceptance mapping](./gap-analysis.md). Identity and publication are independent; discovery requires both, while the POC needs identity plus controlled local source fixtures. All remain Proposed; creation does not approve implementation. Discovery does not depend on the managed-installer POC. The first slices need normal requirements/architecture/BDD and focused tests; runtime replacement needs isolated failure drills before use on a real installation.
 
 ### Remaining consequential decisions
 

@@ -5,7 +5,7 @@ status: Proposed
 dateCreated: 2026-11-03T20:37:22.707Z
 type: Research
 priority: Medium
-relatedTickets: MDT-089,MDT-183,MDT-168,MDT-248,MDT-270,MDT-271,MDT-272,MDT-273,MDT-274
+relatedTickets: MDT-089,MDT-183,MDT-168,MDT-248,MDT-270,MDT-271,MDT-272,MDT-273,MDT-274,MDT-276
 phaseEpic: MDT-251
 ---
 
@@ -24,11 +24,11 @@ phaseEpic: MDT-251
 - Parent epic: [MDT-251 — Make MDT available as an app](./MDT-251-mdt-app.md).
 - User requested autonomous investigation on 2026-11-03.
 - Initial search found existing Sonner feedback and SSE architecture, but no dedicated self-update research ticket.
-- Source checkout and Docker deployment must be evaluated independently.
+- User scope decision: self-update targets native local MDT installations; Docker/Compose deployment and updating are out of scope. Earlier Docker observations remain background evidence, not delivery requirements.
 
 ### Scope
-- In scope: current implementation inventory; release/version authority; update discovery; persistent in-app notification behavior; installation-specific execution, safety and recovery; staged delivery recommendation.
-- Out of scope: implementing an updater, restarting services, publishing releases, deploying infrastructure, or changing ticket storage.
+- In scope: native local installation inventory; release/version authority; update discovery; persistent in-app notification behavior; local update execution, safety and recovery; staged delivery recommendation.
+- Out of scope: Docker/Compose build/update integration or validation, implementing an updater during research, restarting services, publishing releases, deploying infrastructure, or changing ticket storage.
 
 ## 2. Research Questions
 
@@ -37,7 +37,7 @@ phaseEpic: MDT-251
 | RQ1 | What existing components and installation types can be reused? | Identify source owners and current gaps with file evidence. | High |
 | RQ2 | How should releases and installed versions be discovered? | Compare official release sources, version identity, caching, channels and failure behavior. | High |
 | RQ3 | How should update notifications integrate with MDT? | Recommend persistence, audience, dismissal, transport and notification surfaces. | High |
-| RQ4 | Which self-update mechanisms are feasible and safe? | Compare checkout, Docker, CLI/MCP, artifact verification, restart and rollback boundaries. | High |
+| RQ4 | Which native local self-update mechanisms are feasible and safe? | Compare local checkout and CLI/MCP ownership, artifact verification, restart and rollback boundaries; exclude Docker. | High |
 | RQ5 | What is the smallest useful delivery sequence? | Provide alternatives, recommendation, acceptance gates and unresolved decisions. | High |
 
 ## 3. Validation Approach
@@ -85,5 +85,6 @@ phaseEpic: MDT-251
 
 ### Next Steps After Research
 - Record recommendations and remaining uncertainty; keep proposed implementation separate from current architecture.
-- Follow-up tickets created at the user's request: MDT-270 (identity/publication), MDT-271 (discovery), MDT-272 (notifications), MDT-273 (managed-update POC), MDT-274 (owner-controlled execution).
+- Follow-up tickets created at the user's request: MDT-270 (native local build identity), MDT-276 (stable release publication), MDT-271 (discovery), MDT-272 (notifications), MDT-273 (managed-update POC), MDT-274 (owner-controlled execution).
+- Identity and publication were split at the user's request. MDT-271 depends on both; MDT-273 depends only on identity and can use controlled local source fixtures.
 - All follow-ups remain Proposed; specify them in dependency order. Production execution requires positive MDT-273 evidence, not only a completed research status.

@@ -22,16 +22,16 @@ phaseEpic: MDT-251
 - Planning status: Proposed; this ticket does not establish delivered behavior.
 
 ### Research Objective
-- Determine whether one managed host installation can activate an exact release and recover from failure while preserving local ticket/configuration/journal data.
+- Determine whether one native local managed installation can activate an exact release and recover from failure while preserving local ticket/configuration/journal data.
 
 ### Affected Areas
-- Build/installer tooling, `server/` lifecycle, `cli/`, `mcp-server/`, source/Docker deployment and recovery documentation.
+- Local build/installer tooling, `server/` lifecycle, `cli/`, `mcp-server/`, native source installation and recovery documentation.
 
 ### Gap Analysis
 
 | Gap | Current state | Required evidence |
 |---|---|---|
-| G8 | No managed installation identity/capability; source and Compose layouts differ | One documented supported disposable layout with explicit host supervisor ownership |
+| G8 | No native local managed installation identity/capability or established supervisor ownership | One documented supported disposable local layout with explicit host supervisor ownership |
 | G9 | Builds overwrite serving output; branch pull does not pin a release | Separate staged exact-target build and verified activation |
 | G10 | Start script kills by port; no updater journal or recovery contract | Owned graceful stop, persistent operation state and fault-injection recovery |
 | G11 | Data/migration downgrade compatibility is unproved | A decision distinguishing safe code rollback from recovery-required |
@@ -48,7 +48,7 @@ phaseEpic: MDT-251
 ## 3. Validation Approach
 
 - Depend on known build identity; run only against disposable installations and representative copied/fixture data, never the user's active checkout.
-- Select and document one POSIX host installation/platform for the POC; compare applicability to existing source-built Docker without claiming both are implemented.
+- Select and document one native local POSIX installation/platform for the POC. Docker/Compose builds, image workflows, container replacement and Docker validation are excluded.
 - Inject download/install/build/verification/stop/switch/start/health failures and supervisor/browser interruption.
 - Record exact input versions, commands, logs, resulting process/artifact identities and before/after data evidence.
 
@@ -74,5 +74,5 @@ phaseEpic: MDT-251
 
 ## 5. Dependencies and Next Steps
 
-- Build identity is required; persistent notification delivery is not a POC prerequisite.
+- Build identity (MDT-270) is required; GitHub publication (MDT-276) and persistent notification delivery are not POC prerequisites. Use controlled exact-tag/source fixtures for the disposable installation drills.
 - Follow with production owner-controlled execution only after reviewing a positive report and the supported adapter boundary.

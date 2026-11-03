@@ -43,6 +43,7 @@ phaseEpic: MDT-251
 - Existing Sonner handles brief manual-action feedback; a typed notification model permits later producers without converting every ticket event into a notice.
 
 ### Constraints and Scope
+- Update notices serve the native local installation track; Docker-specific notices, image checks and container update controls are out of scope.
 - Depend on authoritative release discovery and running build identity.
 - Installation-wide notice facts survive backend restart outside the checkout; personal read/dismiss/snooze is browser-only and scoped by installation/notice.
 - Reuse existing SSE with snapshot/resync, preserving lazy file watchers.

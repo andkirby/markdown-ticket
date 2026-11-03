@@ -1,8 +1,9 @@
 # Self-update and notifications: gap analysis and delivery tickets
 
 - Source: [MDT-269 research](./research.md); evidence snapshot 2026-11-03.
-- Parent epic: [MDT-251 — Make MDT available as an app](../MDT-251-mdt-app.md); MDT-269–274 are grouped here alongside existing app navigation work.
-- Ticket creation authorized by the user; all five follow-ups remain Proposed. Creation does not approve implementation or make these target behaviors current architecture.
+- Parent epic: [MDT-251 — Make MDT available as an app](../MDT-251-mdt-app.md); MDT-269–274 and MDT-276 are grouped here alongside existing app navigation work.
+- User scope decision: self-update is for native local installations. Docker/Compose builds, image workflows, container updating and Docker-specific acceptance tests are excluded from this delivery track.
+- Ticket creation/split authorized by the user; all six follow-ups remain Proposed. Creation does not approve implementation or make these target behaviors current architecture.
 - Each primary ticket contains its own gap analysis, scope, numbered acceptance criteria and verification obligations. This register maps shared gaps to their delivery owner.
 - Existing Sonner, SSE, configuration and auth infrastructure are reuse candidates, not evidence that persistent notices or safe self-update already exist.
 
@@ -10,8 +11,9 @@
 
 | Order | Ticket | Scope | Depends on | Acceptance criteria |
 |---|---|---|---|---|
-| 1 | [MDT-270](../MDT-270-release-identity-and-publication.md) | Running build identity and stable GitHub Release publication | None | AC-1–AC-10 |
-| 2 | [MDT-271](../MDT-271-cached-release-discovery.md) | Cached, opt-in installation-owned release discovery | MDT-270 | AC-1–AC-12 |
+| 1a | [MDT-270](../MDT-270-local-build-identity.md) | Native local running build identity | None | AC-1–AC-7 |
+| 1b, independent of 1a | [MDT-276](../MDT-276-verified-stable-release-publication.md) | Verified stable GitHub Release publication | None | AC-1–AC-7 |
+| 2 | [MDT-271](../MDT-271-cached-release-discovery.md) | Cached, opt-in installation-owned release discovery | MDT-270, MDT-276 | AC-1–AC-12 |
 | 3 | [MDT-272](../MDT-272-persistent-update-notifications.md) | Persistent owner notices, personal state, audience filtering and reload awareness | MDT-271 | AC-1–AC-12 |
 | Parallel after 1 | [MDT-273](../MDT-273-managed-update-recovery-poc.md) | Disposable managed-install POC and explicit safety verdict | MDT-270 | AC-1–AC-12 |
 | After 3 and positive POC | [MDT-274](../MDT-274-owner-controlled-managed-updates.md) | Production plan/apply/progress UI over a proved host adapter | MDT-272, MDT-273 | AC-1–AC-12 |
@@ -19,20 +21,21 @@
 - Discovery and notifications can ship without managed replacement.
 - A negative/inconclusive MDT-273 outcome leaves execution disabled. A terminal research status alone is insufficient for MDT-274: its acceptance gate requires reviewed positive evidence for the actual adapter/platform/layout.
 - MDT-269 is linked as research context, not a blocking dependency; its Proposed lifecycle status does not prevent follow-up specification.
-- Native `dependsOn` relations express sequencing. MDT-269–274 use the existing Approved MDT-251 epic; their own Proposed statuses and dependency order remain unchanged.
+- Native `dependsOn` relations express sequencing. MDT-269–274 and MDT-276 use the existing Approved MDT-251 epic and remain Proposed. MDT-271 requires identity plus publication; MDT-273 requires identity alone.
+- Split ownership: former MDT-270 AC-7–AC-9 publication outcomes now belong to MDT-276; former AC-10 documentation responsibilities are separated into MDT-270 AC-7 (build/diagnostics) and MDT-276 AC-7 (publication). MDT-270 AC-1–AC-6 retain their meanings.
 
 ## Gap register
 
 | Gap | Verified current state and evidence | Missing capability / consequence | Owner and closure criteria |
 |---|---|---|---|
-| G1: release identity | Root package `0.0.0`; server/CLI/MCP `1.0.0`; CLI/MCP hardcoded versions; no build identity in system status. [Research RQ1](./research.md#rq1-current-capabilities-and-integration-seams) | Cannot prove which code each process/browser serves or compare safely | MDT-270 AC-1–AC-6: embedded per-consumer identity, source/Docker parity, honest unknown/dev states, protected diagnostics and clean MCP stdout |
-| G2: published release feed | Live Releases list empty; latest 404; tags through v0.34.0; local procedure only pushes tags. [Publication evidence](./research.md#live-publication-evidence) | A Releases-based checker has no usable feed | MDT-270 AC-7–AC-10: exact-tag publication, failure/idempotency behavior and authorized read-back evidence |
+| G1: release identity | Root package `0.0.0`; server/CLI/MCP `1.0.0`; CLI/MCP hardcoded versions; no build identity in system status. [Research RQ1](./research.md#rq1-current-capabilities-and-integration-seams) | Cannot prove which code each process/browser serves or compare safely | MDT-270 AC-1–AC-7: embedded native-local per-consumer identity, Gitless prebuilt-runtime support, honest unknown/dev states, protected diagnostics, clean MCP stdout and build guidance |
+| G2: published release feed | Live Releases list empty; latest 404; tags through v0.34.0; local procedure only pushes tags. [Publication evidence](./research.md#live-publication-evidence) | A Releases-based checker has no usable feed | MDT-276 AC-1–AC-7: exact-tag publication, source validation, explicit failure/conflict/idempotency behavior, read-back and release guidance |
 | G3: discovery/read model | No application release checker/cache. [Discovery policy proposal](./research.md#proposed-policy) | Cannot distinguish newer/equal/development/unknown/offline states | MDT-271 AC-2–AC-3, AC-5–AC-8: correct comparison, durable conditional cache and explicit failure/freshness |
 | G4: check ownership/settings | Existing runtime/config ownership, no update check policy. [Runtime/config seams](./research.md#rq1-current-capabilities-and-integration-seams) | Duplicate callers could bypass cooldown or outlive shutdown; unexpected outbound requests | MDT-271 AC-1, AC-4, AC-9–AC-12: opt-in, single-flight/backoff, protected configuration, no post-stop work, offline ticket access |
 | G5: persistent notices | Sonner is transient; EventBus/EventHistory are bounded in-memory diagnostics. [Notifications](./research.md#rq3-notification-integration) | Update facts disappear; no per-version read/dismiss/snooze semantics | MDT-272 AC-1–AC-5, AC-8, AC-11–AC-12: durable notice facts, isolated personal state and accessible actions |
 | G6: notification privacy/resync | SSE reconnect is lossy; projectless events can reach scoped readers. [Current seams](./research.md#rq1-current-capabilities-and-integration-seams) | New owner notices could leak or remain stale after disconnect/auth downgrade | MDT-272 AC-6–AC-7: authoritative resync and privacy at API, SSE and browser-cache boundaries |
 | G7: new release versus stale tab | No shared frontend/backend build comparison. [Notice states](./research.md#rq3-notification-integration) | Reload may be confused with successful installation; input may be lost | MDT-272 AC-9–AC-10: separate mismatch state, explicit reload and unsaved-input protection |
-| G8: managed installation boundary | Source and locally built Compose supported; no managed updater identity/supervisor. [Feasibility](./research.md#rq4-execution-feasibility-and-recovery) | Cwd/ports do not safely identify the replaceable installation | MDT-273 AC-1, AC-5, AC-10–AC-12: supported layout/process owner, unmanaged refusal and go/no-go report |
+| G8: managed installation boundary | Native local source deployment exists, but no managed updater identity/supervisor is established. [Feasibility](./research.md#rq4-execution-feasibility-and-recovery) | Cwd/ports do not safely identify the replaceable local installation | MDT-273 AC-1, AC-5, AC-10–AC-12: supported native local layout/process owner, unmanaged refusal and go/no-go report |
 | G9: pinned/staged candidate | Branch pull can exceed advertised version; builds overwrite output and Vite empties dist. [Earlier proposal corrections](./research.md#corrections-to-the-august-updater-proposal) | Failed build may damage serving assets or install an unintended commit | MDT-273 AC-2–AC-3, AC-10: trusted exact target and separate frozen-dependency build with old release preserved |
 | G10: operation lifecycle | Start script kills by port; no update operation record/lock/recovery protocol. [Managed transaction proposal](./research.md#proposed-managed-update-transaction) | Requester/backend exit can leave ambiguous partial activation | MDT-273 AC-4–AC-7, AC-11–AC-12: persistent ownership, graceful stop and interruption drills |
 | G11: rollback/data compatibility | No proof that old code can read changed data/config; cloud migrations have separate deployment authority. [Recovery limits](./research.md#proposed-managed-update-transaction) | Code rollback may be unsafe; credentials/tickets/journals must survive | MDT-273 AC-8–AC-9, AC-11–AC-12: compatible rollback, incompatible recovery-required and before/after preservation evidence |
@@ -45,14 +48,14 @@
 - Stable-only, operator-enabled discovery; a new installation makes no background release request until enabled. This is a scoped proposed MVP default, not an existing setting.
 - Execution requires a separate operator opt-in plus owner authorization and a positive POC. Enabling discovery does not enable replacement.
 - Installation-wide facts persist outside the serving tree; personal notice state initially remains browser-local, isolated per installation.
-- Source checkout and current Docker deployment receive manual guidance until a managed adapter is proved. No automatic `git pull`, stash/reset or broad port kill.
+- Native local source checkouts receive manual guidance until a local managed adapter is proved. No automatic `git pull`, stash/reset or broad port kill. Docker deployment is outside this delivery track.
 - Architecture still chooses contracts, scheduling limits, trusted identity policy, state layout, UX placement, retention and the first supported managed platform; those decisions must be explicit before dependent implementation.
 
-## Deferred gaps and triggers
+## Excluded and deferred capabilities
 
 | Deferred capability | Current gap / reason to defer | Trigger for a separate ticket |
 |---|---|---|
-| Published Docker image updates | Compose currently builds source; no verified correlated image/digest feed | Operator chooses registry distribution; define reproducible frontend/backend/MCP artifacts and trust policy first |
+| Docker/Compose update support | Explicitly excluded by the user; includes builds, identity parity, image publication, replacement and container-specific tests | Revisit only through a separate explicit scope decision; no prerequisite or closure gate for native local self-update |
 | OS/browser push and email | No permission/subscription/sender infrastructure; plain HTTP LAN may lack secure-context APIs | Explicit closed-app delivery need and a running sender; then research opt-in, secure contexts and channel preferences |
 | npm updater or native desktop/binary | Package metadata is not proof of distribution; no supported binary installer established | Confirmed publication/installer decision and package-manager ownership |
 | Cross-device personal inbox | Browser-local preference model has no per-human server identity | Requirement for synchronized read/dismiss state and identity/storage model |
@@ -66,4 +69,4 @@
 - Tests must exercise outcomes and actual boundaries: release/build read-back, request coordination and retry clocks, browser/API/SSE privacy, multi-tab/reconnect and supervisor failure drills.
 - Fixture/unit checks do not establish live publication, browser behavior or restart/rollback readiness. Record each lane separately.
 - Update canonical owner documentation only when the corresponding behavior is implemented and supported by its required evidence.
-- Planning verification passed: native ticket retrieval confirms all five Proposed tickets and their dependency lists; Markdown lint passes for all eight scoped documents; local-link/H1/whitespace checks pass; AC numbering totals 58 unchecked criteria and the register contains G1–G14 exactly once.
+- Planning verification is refreshed after the split: six Proposed delivery tickets, 62 unchecked acceptance criteria and G1–G14; identity and publication are independently deliverable, with both feeding discovery. Documentation and native dependency checks are recorded separately from software readiness.

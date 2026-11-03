@@ -32,9 +32,10 @@ level: epic
 - In scope: an installable MDT app experience; launch and return-to-app behavior; external ticket/document links; configured website origin; setup and removal; lifecycle and recovery expectations.
 - In scope: running build identity, stable release publication/discovery, persistent owner update notifications, and explicit managed updates only for installation types supported by positive recovery evidence.
 - Initial platform: macOS, starting with evaluation of the existing Safari MDT app.
-- Shared identity/discovery/notification work also serves existing source and Docker deployments; this does not select a desktop framework or imply bundled local services or additional desktop-platform support.
+- The self-update track targets users running MDT natively on their own machine, initially through a local source installation. A browser or Safari wrapper connected to a remote server does not make that server a local update target.
+- Docker/Compose builds, image publication, container replacement and Docker-specific validation are outside this self-update track. Existing Docker deployment remains separate from native local update delivery.
 - First child: MDT-250, context-aware ticket/document links and delivery to the existing app.
-- Update lifecycle research and delivery are grouped under this epic through MDT-269–274; detailed ownership and sequencing are listed below.
+- Update lifecycle research and delivery are grouped under this epic through MDT-269–274 and MDT-276; detailed ownership and sequencing are listed below.
 - Out of scope: implementing the epic during intake, selecting a desktop framework now, replacing ticket storage, or committing to additional operating systems before requirements are established.
 
 ## 2. Desired Outcome
@@ -92,8 +93,9 @@ level: epic
 |---|---|---|---|
 | App navigation | [MDT-250](./MDT-250-context-aware-app-links.md) | External ticket/document links and app delivery | Existing app handoff verification |
 | Update research | [MDT-269](./MDT-269-research-self-update-and-notifications.md) | Current-state evidence, gap analysis and delivery criteria | Research review; does not block identity specification |
-| Update foundation | [MDT-270](./MDT-270-release-identity-and-publication.md) | Running build identity and stable publication | First implementation foundation |
-| Release discovery | [MDT-271](./MDT-271-cached-release-discovery.md) | Cached operator-enabled checks | Depends on MDT-270 |
+| Update foundation | [MDT-270](./MDT-270-local-build-identity.md) | Native local running build identity | Independent of release publication |
+| Release publication | [MDT-276](./MDT-276-verified-stable-release-publication.md) | Verified stable GitHub Releases and read-back | Independent of local identity implementation |
+| Release discovery | [MDT-271](./MDT-271-cached-release-discovery.md) | Cached operator-enabled checks | Depends on MDT-270 and MDT-276 |
 | Notifications | [MDT-272](./MDT-272-persistent-update-notifications.md) | Persistent private owner notices and reload awareness | Depends on MDT-271 |
 | Managed-install POC | [MDT-273](./MDT-273-managed-update-recovery-poc.md) | Exact-target staged activation and recovery verdict | Depends on MDT-270; can run alongside discovery/notices |
 | Managed execution | [MDT-274](./MDT-274-owner-controlled-managed-updates.md) | Owner-reviewed plan/apply and durable progress | Depends on MDT-272 and reviewed positive MDT-273 evidence |
@@ -109,7 +111,8 @@ level: epic
 - [ ] MDT-250 delivers verified context-aware external links to the intended app surface.
 - [ ] The app's website-origin configuration and server lifecycle expectations are explicit.
 - [ ] Users have documented setup, removal, and recovery procedures for the selected delivery approach.
-- [ ] MDT-270 demonstrates source/Docker build identity and a verified stable-release publication path; frontend/backend/CLI/MCP identify their own artifacts honestly.
+- [ ] MDT-270 demonstrates native local build identity; frontend/backend/CLI/MCP identify their own artifacts honestly, including startup of prebuilt local artifacts without Git or network access.
+- [ ] MDT-276 demonstrates exact-tag stable-release publication, explicit failure/conflict/replay handling and verified read-back; a tag push alone is not publication success.
 - [ ] MDT-271 distinguishes newer/current/non-comparable/unavailable release states, persists operator choice/cache/backoff, and remains independent of offline ticket operations.
 - [ ] MDT-272 delivers persistent deduplicated owner notices, browser-local read/dismiss/snooze state, reconnect recovery and explicit input-safe reload; public/scoped viewers cannot access private notice state.
 - [ ] MDT-273 records reproducible staging/activation/interruption/data-preservation evidence and an explicit go/no-go verdict for one documented managed installation.

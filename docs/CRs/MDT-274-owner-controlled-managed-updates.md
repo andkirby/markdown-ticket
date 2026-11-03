@@ -43,10 +43,11 @@ phaseEpic: MDT-251
 - Unsupported installations retain useful manual guidance.
 
 ### Constraints and Scope
+- Target only the user's native local MDT installation through the proved local adapter; a client browser's location is not authority to update a remote server.
 - Hard entry gate: a reviewed positive managed-update POC for the exact adapter/platform/layout, plus persistent notification/discovery capability.
 - Default execution disabled; host operator opt-in is separate from browser owner authentication and background-check preference.
 - Only the supervisor/installer owns replacement; web handlers request fixed operations and render state.
-- Exclude universal source mutation, silent auto-apply, arbitrary shell/URLs, Docker socket access from MDT, new registries, cloud deployment and unsupported operating systems.
+- Exclude Docker/Compose integration, image builds/publication, container updates and Docker-specific validation; also exclude universal source mutation, silent auto-apply, arbitrary shell/URLs, new registries, cloud deployment and unsupported operating systems.
 
 ## 3. Open Questions
 

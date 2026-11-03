@@ -6,7 +6,7 @@ dateCreated: 2026-11-03T20:58:45.601Z
 type: Feature Enhancement
 priority: Medium
 relatedTickets: MDT-269
-dependsOn: MDT-270
+dependsOn: MDT-270,MDT-276
 phaseEpic: MDT-251
 ---
 
@@ -42,7 +42,8 @@ phaseEpic: MDT-251
 - One authoritative snapshot reports current identity, candidate release, comparison outcome, last attempt/success, freshness, error category and next permitted check.
 
 ### Constraints and Scope
-- Depend on build identity/publication; use shared comparison policy with thin REST/CLI presentation.
+- Target native local MDT installations; Docker-specific discovery/build integration and container updating are out of scope.
+- Depend on local build identity from MDT-270 and the stable published feed from MDT-276; use shared comparison policy with thin REST/CLI presentation. These prerequisites are independently deliverable.
 - Initial default: checks disabled until operator enables them; stable-only selection. Persist the choice in operator/global configuration.
 - Public repository checks require no token. Any optional credential remains server-side.
 - Exclude installing releases, persistent notification UI, preview selection and new CLI/MCP periodic schedulers.
