@@ -1,0 +1,486 @@
+{
+  "version": 1,
+  "ticket": {
+    "key": "MDT-270"
+  },
+  "requirements": [
+    {
+      "id": "BR-1.1",
+      "kind": "behavior",
+      "text": "WHEN a native artifact is built from a clean exact stable tag, the system shall embed normalized version, full commit, component and unique build identity.",
+      "sourceRef": "docs/CRs/MDT-270-local-build-identity.md#AC-1",
+      "routePolicy": "bdd",
+      "tags": [
+        "timing:now"
+      ]
+    },
+    {
+      "id": "BR-1.2",
+      "kind": "behavior",
+      "text": "WHEN a prebuilt native artifact starts without Git or checkout metadata, the system shall report its embedded identity without resolving current source.",
+      "sourceRef": "docs/CRs/MDT-270-local-build-identity.md#AC-2",
+      "routePolicy": "bdd",
+      "tags": [
+        "timing:now"
+      ]
+    },
+    {
+      "id": "BR-1.3",
+      "kind": "behavior",
+      "text": "WHEN provenance is dirty, ahead, ambiguous or unavailable, the system shall report development or unknown rather than a placeholder release.",
+      "sourceRef": "docs/CRs/MDT-270-local-build-identity.md#AC-3",
+      "routePolicy": "bdd",
+      "tags": [
+        "timing:now"
+      ]
+    },
+    {
+      "id": "BR-1.4",
+      "kind": "behavior",
+      "text": "WHEN frontend, backend, CLI or MCP diagnostics are inspected, the system shall report that consumer's immutable artifact snapshot.",
+      "sourceRef": "docs/CRs/MDT-270-local-build-identity.md#AC-4",
+      "routePolicy": "bdd",
+      "tags": [
+        "timing:now"
+      ]
+    },
+    {
+      "id": "BR-1.5",
+      "kind": "behavior",
+      "text": "WHEN a non-owner requests backend or frontend operational diagnostics, the system shall deny identity access while retaining public health behavior.",
+      "sourceRef": "docs/CRs/MDT-270-local-build-identity.md#AC-5",
+      "routePolicy": "bdd",
+      "tags": [
+        "timing:now"
+      ]
+    },
+    {
+      "id": "BR-1.6",
+      "kind": "behavior",
+      "text": "WHEN local CLI or MCP identity is inspected offline, the system shall return identity through its presentation/protocol without stdout banners in MCP.",
+      "sourceRef": "docs/CRs/MDT-270-local-build-identity.md#AC-6",
+      "routePolicy": "bdd",
+      "tags": [
+        "timing:now"
+      ]
+    },
+    {
+      "id": "BR-1.7",
+      "kind": "behavior",
+      "text": "The system shall provide documented native build and diagnostic commands that require no release publication.",
+      "sourceRef": "docs/CRs/MDT-270-local-build-identity.md#AC-7",
+      "routePolicy": "bdd",
+      "tags": [
+        "timing:now"
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "native_provenance",
+      "title": "Native artifact preserves honest build provenance",
+      "covers": [
+        "BR-1.1",
+        "BR-1.2",
+        "BR-1.3",
+        "BR-1.4"
+      ],
+      "given": "A tagged, dirty, ahead or metadata-less native source fixture",
+      "when": "The artifact is built and its own diagnostics are read from another cwd",
+      "then": "Its captured provenance remains accurate and does not track later source or manifest changes",
+      "sourceRef": "CR:MDT-270"
+    },
+    {
+      "id": "owner_diagnostics",
+      "title": "Owner-only build diagnostics preserve public health",
+      "covers": [
+        "BR-1.5"
+      ],
+      "given": "An owner, anonymous caller or scoped read session",
+      "when": "The caller opens Advanced diagnostics or requests build identity",
+      "then": "Only the owner receives operational identity; public health remains minimal",
+      "sourceRef": "CR:MDT-270"
+    },
+    {
+      "id": "offline_consumers",
+      "title": "Offline CLI and MCP report artifact identity",
+      "covers": [
+        "BR-1.6",
+        "BR-1.7"
+      ],
+      "given": "Compiled local CLI and MCP artifacts with documented launch commands",
+      "when": "They run without Git/network and diagnostics are requested",
+      "then": "CLI returns structured identity and MCP returns protocol identity without extra stdout",
+      "sourceRef": "CR:MDT-270"
+    }
+  ],
+  "obligations": [
+    {
+      "id": "OBL-identity",
+      "title": "Capture once at build; validate and freeze per-consumer diagnostics under existing access and protocol boundaries",
+      "derivedFrom": [
+        "BR-1.1",
+        "BR-1.2",
+        "BR-1.3",
+        "BR-1.4",
+        "BR-1.5",
+        "BR-1.6",
+        "BR-1.7"
+      ],
+      "artifactIds": [
+        "ART-1",
+        "ART-2",
+        "ART-3",
+        "ART-4",
+        "ART-5",
+        "ART-6",
+        "ART-7",
+        "ART-8",
+        "ART-9",
+        "ART-10",
+        "ART-11",
+        "ART-12",
+        "ART-13",
+        "ART-14",
+        "ART-15",
+        "ART-16",
+        "ART-17",
+        "ART-18",
+        "ART-19",
+        "ART-20",
+        "ART-21",
+        "ART-22",
+        "ART-23",
+        "ART-24",
+        "ART-25",
+        "ART-26",
+        "ART-27",
+        "ART-28",
+        "ART-29",
+        "ART-30",
+        "ART-31",
+        "ART-32",
+        "ART-33",
+        "ART-34",
+        "ART-35"
+      ],
+      "sourceRef": "docs/CRs/MDT-270/architecture.md"
+    }
+  ],
+  "artifacts": [
+    {
+      "id": "ART-1",
+      "path": "domain-contracts/src/build-identity.ts",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-270/architecture.md"
+    },
+    {
+      "id": "ART-2",
+      "path": "shared/utils/buildIdentity.ts",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-270/architecture.md"
+    },
+    {
+      "id": "ART-3",
+      "path": "shared/utils/buildIdentity.node.ts",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-270/architecture.md"
+    },
+    {
+      "id": "ART-4",
+      "path": "scripts/write-build-identity.ts",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-270/architecture.md"
+    },
+    {
+      "id": "ART-5",
+      "path": "scripts/build-identity.test.ts",
+      "kind": "test",
+      "sourceRef": "docs/CRs/MDT-270/architecture.md"
+    },
+    {
+      "id": "ART-6",
+      "path": "scripts/probe-build-identity.ts",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-270/architecture.md"
+    },
+    {
+      "id": "ART-7",
+      "path": "frontend/src/config/buildIdentity.ts",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-270/architecture.md"
+    },
+    {
+      "id": "ART-8",
+      "path": "frontend/src/components/SettingsModal/BuildIdentityInfo.tsx",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-270/architecture.md"
+    },
+    {
+      "id": "ART-9",
+      "path": "cli/src/buildIdentity.ts",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-270/architecture.md"
+    },
+    {
+      "id": "ART-10",
+      "path": "cli/src/commands/version.ts",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-270/architecture.md"
+    },
+    {
+      "id": "ART-11",
+      "path": "mcp-server/src/transports/buildIdentity.ts",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-270/architecture.md"
+    },
+    {
+      "id": "ART-12",
+      "path": "server/tests/api/build-identity.test.ts",
+      "kind": "test",
+      "sourceRef": "docs/CRs/MDT-270/architecture.md"
+    },
+    {
+      "id": "ART-13",
+      "path": "tests/e2e/settings/build-identity.spec.ts",
+      "kind": "test",
+      "sourceRef": "docs/CRs/MDT-270/architecture.md"
+    },
+    {
+      "id": "ART-14",
+      "path": "docs/BUILD_IDENTITY.md",
+      "kind": "doc",
+      "sourceRef": "docs/CRs/MDT-270/architecture.md"
+    },
+    {
+      "id": "ART-15",
+      "path": "domain-contracts/src/index.ts",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-270/architecture.md"
+    },
+    {
+      "id": "ART-16",
+      "path": "package.json",
+      "kind": "config",
+      "sourceRef": "docs/CRs/MDT-270/architecture.md"
+    },
+    {
+      "id": "ART-17",
+      "path": "server/package.json",
+      "kind": "config",
+      "sourceRef": "docs/CRs/MDT-270/architecture.md"
+    },
+    {
+      "id": "ART-18",
+      "path": "cli/package.json",
+      "kind": "config",
+      "sourceRef": "docs/CRs/MDT-270/architecture.md"
+    },
+    {
+      "id": "ART-19",
+      "path": "mcp-server/package.json",
+      "kind": "config",
+      "sourceRef": "docs/CRs/MDT-270/architecture.md"
+    },
+    {
+      "id": "ART-20",
+      "path": "frontend/vite.config.ts",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-270/architecture.md"
+    },
+    {
+      "id": "ART-21",
+      "path": "frontend/src/vite-env.d.ts",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-270/architecture.md"
+    },
+    {
+      "id": "ART-22",
+      "path": "frontend/src/components/SettingsModal.tsx",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-270/architecture.md"
+    },
+    {
+      "id": "ART-23",
+      "path": "cli/src/index.ts",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-270/architecture.md"
+    },
+    {
+      "id": "ART-24",
+      "path": "cli/src/output/formatter.ts",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-270/architecture.md"
+    },
+    {
+      "id": "ART-25",
+      "path": "cli/mdt-cli/SKILL.md",
+      "kind": "doc",
+      "sourceRef": "docs/CRs/MDT-270/architecture.md"
+    },
+    {
+      "id": "ART-26",
+      "path": "mcp-server/src/index.ts",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-270/architecture.md"
+    },
+    {
+      "id": "ART-27",
+      "path": "mcp-server/src/transports/stdio.ts",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-270/architecture.md"
+    },
+    {
+      "id": "ART-28",
+      "path": "mcp-server/src/transports/http.ts",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-270/architecture.md"
+    },
+    {
+      "id": "ART-29",
+      "path": "server/app.ts",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-270/architecture.md"
+    },
+    {
+      "id": "ART-30",
+      "path": "server/server.ts",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-270/architecture.md"
+    },
+    {
+      "id": "ART-31",
+      "path": "server/modules/system/router.ts",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-270/architecture.md"
+    },
+    {
+      "id": "ART-32",
+      "path": "server/security/accessPolicy.ts",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-270/architecture.md"
+    },
+    {
+      "id": "ART-33",
+      "path": "server/jest.config.mjs",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-270/architecture.md"
+    },
+    {
+      "id": "ART-34",
+      "path": "server/openapi.yaml",
+      "kind": "config",
+      "sourceRef": "docs/CRs/MDT-270/architecture.md"
+    },
+    {
+      "id": "ART-35",
+      "path": "docs/design/surfaces/settings.spec.md",
+      "kind": "doc",
+      "sourceRef": "docs/CRs/MDT-270/architecture.md"
+    }
+  ],
+  "testPlans": [
+    {
+      "id": "TEST-provenance",
+      "kind": "unit",
+      "title": "TEST-provenance",
+      "covers": [
+        "BR-1.1",
+        "BR-1.2",
+        "BR-1.3",
+        "BR-1.4",
+        "OBL-identity"
+      ],
+      "file": "scripts/build-identity.test.ts",
+      "sourceRef": "docs/CRs/MDT-270/tests.md"
+    },
+    {
+      "id": "TEST-api",
+      "kind": "integration",
+      "title": "TEST-api",
+      "covers": [
+        "BR-1.4",
+        "BR-1.5"
+      ],
+      "file": "server/tests/api/build-identity.test.ts",
+      "sourceRef": "docs/CRs/MDT-270/tests.md"
+    },
+    {
+      "id": "TEST-consumers",
+      "kind": "integration",
+      "title": "TEST-consumers",
+      "covers": [
+        "BR-1.2",
+        "BR-1.4",
+        "BR-1.6",
+        "BR-1.7"
+      ],
+      "file": "scripts/probe-build-identity.ts",
+      "sourceRef": "docs/CRs/MDT-270/tests.md"
+    },
+    {
+      "id": "TEST-browser",
+      "kind": "e2e",
+      "title": "TEST-browser",
+      "covers": [
+        "BR-1.4",
+        "BR-1.5"
+      ],
+      "file": "tests/e2e/settings/build-identity.spec.ts",
+      "sourceRef": "docs/CRs/MDT-270/tests.md"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "TASK-1",
+      "title": "Expose native artifact identity across consumers",
+      "ownsArtifactIds": [
+        "ART-1",
+        "ART-2",
+        "ART-3",
+        "ART-4",
+        "ART-5",
+        "ART-6",
+        "ART-7",
+        "ART-8",
+        "ART-9",
+        "ART-10",
+        "ART-11",
+        "ART-12",
+        "ART-13",
+        "ART-14",
+        "ART-15",
+        "ART-16",
+        "ART-17",
+        "ART-18",
+        "ART-19",
+        "ART-20",
+        "ART-21",
+        "ART-22",
+        "ART-23",
+        "ART-24",
+        "ART-25",
+        "ART-26",
+        "ART-27",
+        "ART-28",
+        "ART-29",
+        "ART-30",
+        "ART-31",
+        "ART-32",
+        "ART-33",
+        "ART-34",
+        "ART-35"
+      ],
+      "makesGreenIds": [
+        "TEST-provenance",
+        "TEST-api",
+        "TEST-consumers",
+        "TEST-browser",
+        "native_provenance",
+        "owner_diagnostics",
+        "offline_consumers"
+      ],
+      "sourceRef": "docs/CRs/MDT-270/tasks.md"
+    }
+  ]
+}

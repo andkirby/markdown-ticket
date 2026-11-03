@@ -1,7 +1,7 @@
 ---
 code: MDT-270
 creationId: b683c9e8-0982-415d-834e-8ed487499b8c
-status: Proposed
+status: In Progress
 dateCreated: 2026-11-03T20:58:42.554Z
 type: Feature Enhancement
 priority: Medium
@@ -19,7 +19,7 @@ phaseEpic: MDT-251
 - Source research: [MDT-269](./MDT-269-research-self-update-and-notifications.md), [findings](./MDT-269/research.md).
 - Gap register: [gap-analysis.md](./MDT-269/gap-analysis.md).
 - Release publication was split into [MDT-276](./MDT-276-verified-stable-release-publication.md); it is not a prerequisite for this ticket.
-- Planning status: Proposed; this ticket does not establish delivered behavior.
+- Implementation status: In Progress under the user-authorized autonomous delivery. [Architecture](./MDT-270/architecture.md), [test plan](./MDT-270/tests.md) and [tasks](./MDT-270/tasks.md) define the implementation boundary; this ticket does not yet establish delivered behavior.
 
 ### Problem
 - Operators cannot identify the running MDT release reliably or compare it with a published release.
