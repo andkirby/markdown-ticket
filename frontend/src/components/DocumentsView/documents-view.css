@@ -261,8 +261,11 @@
 
   .document-frontmatter__code {
     @apply m-0 overflow-x-auto p-3 text-sm;
+    max-inline-size: 100%;
+    border: 0;
+    border-radius: 0;
     color: oklch(var(--code-fg));
-    background: oklch(var(--code-bg));
+    background: transparent;
   }
 
   .document-frontmatter__code code {

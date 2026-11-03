@@ -1877,6 +1877,17 @@ test.describe('MDT-248: ticket side reading pane', () => {
     await detail.screenshot({ path: testInfo.outputPath('frontmatter-collapsed.png') })
     await mainMetadata.locator('summary').click()
     await expect(mainMetadata.locator('code')).toHaveText(yaml)
+    // Metadata has one outer frame, with no nested code-block panel.
+    const initialDark = await page.evaluate(() => document.documentElement.classList.contains('dark'))
+    for (const dark of [false, true]) {
+      await page.evaluate(value => document.documentElement.classList.toggle('dark', value), dark)
+      await expect(mainMetadata).toHaveCSS('border-top-width', '1px')
+      await expect(mainMetadata.locator('pre')).toHaveCSS('border-top-width', '0px')
+      await expect(mainMetadata.locator('pre')).toHaveCSS('border-radius', '0px')
+      await expect(mainMetadata.locator('pre')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+      await mainMetadata.screenshot({ path: testInfo.outputPath(`frontmatter-single-frame-${dark ? 'dark' : 'light'}.png`) })
+    }
+    await page.evaluate(value => document.documentElement.classList.toggle('dark', value), initialDark)
     await mainMetadata.locator('summary').click()
     await detail.locator(`${readerOutlineSelectors.trigger}[data-pane="main"]`).click()
     const outline = page.locator(readerOutlineSelectors.panel)

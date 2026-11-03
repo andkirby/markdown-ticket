@@ -62,7 +62,7 @@ Documents View should match the mdopen frontmatter model for rendered document p
 - Detect only valid leading frontmatter: file starts with standalone `---` and has a later standalone closing `---`.
 - Remove valid leading frontmatter from the markdown body before normal markdown rendering.
 - Render the extracted metadata above the document body as one collapsed disclosure labeled `Frontmatter`.
-- Show raw escaped metadata text when expanded, preserving line breaks and indentation.
+- Show raw escaped metadata text when expanded, preserving line breaks and indentation. The disclosure owns one outer border and its header separator; the inner code block is transparent, borderless and square-cornered.
 - Do not parse YAML/TOML into fields, badges, chips, or a table.
 - Do not render a disclosure when no valid leading frontmatter exists.
 - Treat invalid, non-leading, or unterminated markers as normal markdown content.
