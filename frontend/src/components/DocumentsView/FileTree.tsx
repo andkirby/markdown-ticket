@@ -1,26 +1,14 @@
+import type { DocumentFile } from '../../types/document'
 import { ChevronDown, ChevronRight, File, FileCode, Folder } from 'lucide-react'
 import * as React from 'react'
 import { useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 // eslint-disable-next-line no-restricted-imports
 import { Icon } from '../shared/Icon'
+
 import CopyPathButton from './CopyPathButton'
 
-export type DocumentKind = 'markdown' | 'html'
-
-export interface DocumentFile {
-  name: string
-  path: string
-  type: 'file' | 'folder'
-  /** Server-derived document kind. Absent on folders and unclassified files. */
-  kind?: DocumentKind
-  title?: string
-  children?: DocumentFile[]
-  dateCreated?: Date | string
-  lastModified?: Date | string
-  favorite?: boolean
-  favoritedAt?: string
-}
+export type { DocumentFile, DocumentKind } from '../../types/document'
 
 interface FileTreeProps {
   files: DocumentFile[]

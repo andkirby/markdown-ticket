@@ -35,16 +35,6 @@
       ]
     },
     {
-      "id": "BR-2.1",
-      "kind": "behavior",
-      "text": "WHEN user types a query in Global scope, the system shall display results grouped into separate labeled sections for Projects, Tickets, and Documents",
-      "sourceRef": "MDT-179 AC: Functional #5",
-      "routePolicy": "bdd",
-      "tags": [
-        "timing:now"
-      ]
-    },
-    {
       "id": "BR-2.2",
       "kind": "behavior",
       "text": "WHEN search results include multiple entity types, the system shall render each entity type with visually distinct styling (icon, color, or badge)",
@@ -68,16 +58,6 @@
       "id": "BR-2.4",
       "kind": "behavior",
       "text": "WHEN user selects a ticket result, the system shall navigate to the selected ticket and close the search modal",
-      "sourceRef": "MDT-179 AC: Functional #7 (implied)",
-      "routePolicy": "bdd",
-      "tags": [
-        "timing:now"
-      ]
-    },
-    {
-      "id": "BR-2.5",
-      "kind": "behavior",
-      "text": "WHEN user selects a document result, the system shall navigate to the selected document and close the search modal",
       "sourceRef": "MDT-179 AC: Functional #7 (implied)",
       "routePolicy": "bdd",
       "tags": [
@@ -135,39 +115,9 @@
       ]
     },
     {
-      "id": "BR-4.3",
-      "kind": "behavior",
-      "text": "WHEN search scope is set to Documents, the system shall display only document results matching the query",
-      "sourceRef": "MDT-179 AC: Functional #1,#2,#11",
-      "routePolicy": "bdd",
-      "tags": [
-        "timing:now"
-      ]
-    },
-    {
-      "id": "BR-4.4",
-      "kind": "behavior",
-      "text": "WHEN user switches search scope, the system shall either preserve the current query text or clear it according to a visible predictable rule displayed to the user",
-      "sourceRef": "MDT-179 AC: Edge Cases #5",
-      "routePolicy": "bdd",
-      "tags": [
-        "timing:now"
-      ]
-    },
-    {
       "id": "BR-5.1",
       "kind": "behavior",
       "text": "WHEN keyboard focus is inside the search modal, Arrow Up and Arrow Down keys shall navigate across all visible result items in grouped sections sequentially",
-      "sourceRef": "MDT-179 AC: Non-Functional #3",
-      "routePolicy": "bdd",
-      "tags": [
-        "timing:now"
-      ]
-    },
-    {
-      "id": "BR-5.2",
-      "kind": "behavior",
-      "text": "WHEN keyboard focus is inside the search modal, Tab key shall jump to the first item of the next result group and Shift+Tab shall jump to the first item of the previous group",
       "sourceRef": "MDT-179 AC: Non-Functional #3",
       "routePolicy": "bdd",
       "tags": [
@@ -297,9 +247,160 @@
     {
       "id": "BR-1.4",
       "kind": "behavior",
-      "text": "WHEN user presses Tab (or Shift+Tab) in the search modal, the system shall cycle the search scope (All → Tickets → Projects → Documents) without requiring pointer input",
-      "sourceRef": "impl:QuickSearchModal.tsx:Tab-handler",
+      "text": "WHEN a user navigates Quick Search by keyboard, native Tab and Shift+Tab shall traverse controls and links, and Left/Right/Home/End on the entity tabs shall select scope without pointer input.",
+      "sourceRef": "docs/CRs/MDT-179/requirements.md",
+      "routePolicy": "bdd",
+      "tags": [
+        "uat-2026-11-02"
+      ]
+    },
+    {
+      "id": "BR-5.2",
+      "kind": "behavior",
+      "text": "WHEN a user presses Tab or Shift+Tab in Quick Search, the system shall preserve native control/link traversal within the palette boundary; result selection shall not change merely to jump between groups.",
+      "sourceRef": "docs/CRs/MDT-179/requirements.md",
+      "routePolicy": "bdd",
+      "tags": [
+        "uat-2026-11-02"
+      ]
+    },
+    {
+      "id": "BR-2.1",
+      "kind": "behavior",
+      "text": "WHEN a plain query in All scope matches supported entity types, the system shall display separate labeled ticket, project and current-project document groups using the accepted visible group order.",
+      "sourceRef": "docs/CRs/MDT-179/requirements.md",
+      "routePolicy": "bdd",
+      "tags": [
+        "uat-2026-11-02"
+      ]
+    },
+    {
+      "id": "BR-2.5",
+      "kind": "behavior",
+      "text": "WHEN a user clicks a current-project document result or activates that same selected row with Enter, the system shall open the exact project-relative document through existing document navigation and close Quick Search.",
+      "sourceRef": "docs/CRs/MDT-179/requirements.md",
+      "routePolicy": "bdd",
+      "tags": [
+        "uat-2026-11-02"
+      ]
+    },
+    {
+      "id": "BR-4.3",
+      "kind": "behavior",
+      "text": "WHEN Documents entity scope is selected and a current project is available, the system shall display only eligible document results from that current project matching filename or existing default-title metadata.",
+      "sourceRef": "docs/CRs/MDT-179/requirements.md",
+      "routePolicy": "bdd",
+      "tags": [
+        "uat-2026-11-02"
+      ]
+    },
+    {
+      "id": "BR-4.4",
+      "kind": "behavior",
+      "text": "WHEN a user switches Quick Search entity scope, the system shall preserve the current query text and update the visible groups for the selected scope.",
+      "sourceRef": "docs/CRs/MDT-179/requirements.md",
+      "routePolicy": "bdd",
+      "tags": [
+        "uat-2026-11-02"
+      ]
+    },
+    {
+      "id": "BR-7.1",
+      "kind": "behavior",
+      "text": "WHEN a user searches current-project documents with a nonempty query, the system shall match eligible filenames and existing default-title/H1 metadata without introducing document-body search.",
+      "sourceRef": "docs/CRs/MDT-179/requirements.md",
+      "routePolicy": "bdd",
+      "tags": [
+        "uat-2026-11-02"
+      ]
+    },
+    {
+      "id": "BR-7.2",
+      "kind": "behavior",
+      "text": "WHEN an eligible document has no default title, the system shall keep its filename searchable and use the filename as its title fallback.",
+      "sourceRef": "docs/CRs/MDT-179/requirements.md",
+      "routePolicy": "bdd",
+      "tags": [
+        "uat-2026-11-02"
+      ]
+    },
+    {
+      "id": "BR-7.3",
+      "kind": "behavior",
+      "text": "WHEN Quick Search reopens, relevant document changes or reconnection occur, or current project/access context changes, the system shall refresh document results through the existing lifecycle and exclude stale or other-project responses from visible results and activation.",
+      "sourceRef": "docs/CRs/MDT-179/requirements.md",
+      "routePolicy": "bdd",
+      "tags": [
+        "uat-2026-11-02"
+      ]
+    },
+    {
+      "id": "BR-7.4",
+      "kind": "behavior",
+      "text": "WHEN document discovery is loading, unavailable or fails, the system shall expose a document-specific state with retry where appropriate, preserve usable ticket/project results and omit unavailable document rows from keyboard selection.",
+      "sourceRef": "docs/CRs/MDT-179/requirements.md",
+      "routePolicy": "bdd",
+      "tags": [
+        "uat-2026-11-02"
+      ]
+    },
+    {
+      "id": "C7",
+      "kind": "constraint",
+      "text": "Document discovery in Quick Search is restricted to the selected current project; All projects and explicit other-project ticket syntax must never broaden document discovery to other projects.",
+      "sourceRef": "docs/CRs/MDT-179/requirements.md",
+      "routePolicy": "tests",
+      "tags": [
+        "uat-2026-11-02"
+      ]
+    },
+    {
+      "id": "C8",
+      "kind": "constraint",
+      "text": "The document-search match fields are filename and existing default-title metadata only. Relative path identifies/disambiguates results; no new path-only, document-body or ticket-body full-text search, metadata extractor or external tracker request is introduced.",
+      "sourceRef": "docs/CRs/MDT-179/requirements.md",
+      "routePolicy": "tests",
+      "tags": [
+        "uat-2026-11-02"
+      ]
+    },
+    {
+      "id": "C9",
+      "kind": "constraint",
+      "text": "Quick Search reuses existing document-tree eligibility, configured-path/depth/exclusion rules, access policy and viewer-kind behavior; no ticket-subdocument or unsupported-file expansion or HTML preview permission grant is authorized.",
+      "sourceRef": "docs/CRs/MDT-179/requirements.md",
+      "routePolicy": "tests",
+      "tags": [
+        "uat-2026-11-02"
+      ]
+    },
+    {
+      "id": "BR-7.5",
+      "kind": "behavior",
+      "text": "Quick Search and Documents View reuse one browser-session document-tree reader. Loaded trees survive closure and project switches; safe warm access within 60 seconds avoids discovery and concurrent consumers share acquisition.",
+      "sourceRef": "requirements.md",
       "routePolicy": "bdd"
+    },
+    {
+      "id": "C10",
+      "kind": "constraint",
+      "text": "Bound inactive retention to five projects and 2 MiB serialized data. Invalidate on document/project events, auth generation, disconnect/reconnect and focus. Revalidate after 60 seconds on access; read-only activation needs authorized GET before rows. No persistence, polling or backend cache.",
+      "sourceRef": "requirements.md",
+      "routePolicy": "tests"
+    },
+    {
+      "id": "Edge-1",
+      "kind": "edge_case",
+      "text": "All projects affects tickets/projects only. Documents stay labeled with the selected current project; no project means an explanation and no document request.",
+      "sourceRef": "requirements.md#location-policy",
+      "routePolicy": "tests"
+    },
+    {
+      "id": "Edge-2",
+      "kind": "edge_case",
+      "text": "Explicit ticket-key/@CODE syntax suppresses documents without retargeting acquisition. Documents explains current-project filename/title search.",
+      "sourceRef": "requirements.md#location-policy",
+      "routePolicy": "tests"
     }
   ],
   "scenarios": [
@@ -327,18 +428,6 @@
       "sourceRef": "MDT-179 AC: Functional #2"
     },
     {
-      "id": "global_search_grouped_results",
-      "title": "Global search displays grouped results for all entity types",
-      "covers": [
-        "BR-2.1",
-        "BR-2.2"
-      ],
-      "given": "the quick search modal is open in Global scope",
-      "when": "the user types a query matching at least one project, one ticket, and one document",
-      "then": "results are displayed in three separate labeled groups (Projects, Tickets, Documents) AND each group has visually distinct styling (icon, color, or badge)",
-      "sourceRef": "MDT-179 AC: Functional #5,#6"
-    },
-    {
       "id": "ticket_key_priority",
       "title": "Exact ticket key prioritizes ticket lookup",
       "covers": [
@@ -348,18 +437,6 @@
       "when": "the user types 'MDT-179' in the search input",
       "then": "the ticket result for MDT-179 appears with higher prominence than project results",
       "sourceRef": "MDT-179 AC: Functional #9"
-    },
-    {
-      "id": "keyboard_navigation_grouped",
-      "title": "Arrow keys navigate across grouped sections, Tab jumps between groups",
-      "covers": [
-        "BR-5.1",
-        "BR-5.2"
-      ],
-      "given": "the quick search modal shows grouped results with Projects (2 items) and Tickets (3 items)",
-      "when": "the user presses ArrowDown from the last project item",
-      "then": "focus moves to the first ticket item AND pressing Tab from the Tickets group jumps focus to the first item of the Projects group",
-      "sourceRef": "MDT-179 AC: Non-Functional #3"
     },
     {
       "id": "enter_activates_result",
@@ -395,20 +472,6 @@
       "sourceRef": "MDT-179 AC: Functional #12"
     },
     {
-      "id": "scoped_search_filters_entity_type",
-      "title": "Scoped search filters to one entity type and preserves query on scope switch",
-      "covers": [
-        "BR-4.1",
-        "BR-4.2",
-        "BR-4.3",
-        "BR-4.4"
-      ],
-      "given": "the quick search modal is open",
-      "when": "the user types a query matching projects and tickets, then switches scope from Global to Projects",
-      "then": "the query text is preserved AND only project results are displayed",
-      "sourceRef": "MDT-179 AC: Functional #1,#2, Edge Cases #5"
-    },
-    {
       "id": "project_scope_ticket_search",
       "title": "Project-scoped ticket query returns tickets and invalid code does not block project name lookup",
       "covers": [
@@ -429,17 +492,6 @@
       "given": "the quick search modal shows grouped results including tickets",
       "when": "the user clicks a ticket result",
       "then": "the search modal closes AND the application navigates to the ticket",
-      "sourceRef": "MDT-179 AC: Functional #7"
-    },
-    {
-      "id": "select_document_navigates",
-      "title": "Selecting a document result navigates to that document",
-      "covers": [
-        "BR-2.5"
-      ],
-      "given": "the quick search modal shows grouped results including documents",
-      "when": "the user clicks a document result",
-      "then": "the search modal closes AND the application navigates to the document",
       "sourceRef": "MDT-179 AC: Functional #7"
     },
     {
@@ -478,25 +530,153 @@
     },
     {
       "id": "scope_switch_via_keyboard",
-      "title": "User switches scope via Tab key",
+      "title": "Entity scope is reachable with native Tab and roving tab keys",
       "covers": [
         "BR-1.4"
       ],
-      "given": "the quick search modal is open with any scope active",
-      "when": "the user presses the Tab key",
-      "then": "the scope cycles to the next tab (All→Tickets→Projects→Documents→All)",
-      "sourceRef": "impl:QuickSearchModal.tsx:Tab-handler"
+      "given": "Quick Search is open with input focus",
+      "when": "User Tabs to the entity strip and uses Left/Right or Home/End",
+      "then": "Selected entity scope changes visibly without pointer input; Tab remains native traversal",
+      "sourceRef": "docs/CRs/MDT-179/bdd.md"
     },
     {
       "id": "shortcut_cycles_scopes",
-      "title": "Repeated Tab presses cycle scopes with visible indicator; Shift+Tab reverses",
+      "title": "Entity-tab keyboard traversal preserves visible scope and query",
       "covers": [
         "BR-1.4"
       ],
-      "given": "the quick search modal is open on Global scope",
-      "when": "the user presses Tab multiple times",
-      "then": "the scope cycles through All→Tickets→Projects→Documents→All and the active tab indicator updates each time; Shift+Tab cycles backwards",
-      "sourceRef": "impl:QuickSearchModal.tsx:Tab-handler"
+      "given": "A query is present and an entity tab has focus",
+      "when": "User presses Right/Left then Tabs through controls and Shift+Tabs back",
+      "then": "Entity selection remains visible and native Tab does not cycle scope",
+      "sourceRef": "docs/CRs/MDT-179/bdd.md"
+    },
+    {
+      "id": "keyboard_navigation_grouped",
+      "title": "Arrows traverse visible groups and native Tab traverses controls",
+      "covers": [
+        "BR-5.1",
+        "BR-5.2"
+      ],
+      "given": "Quick Search has visible ticket, project and current-project document rows",
+      "when": "User presses Up/Down in the input and Tab/Shift+Tab through controls",
+      "then": "Arrow selection follows visible group order and scrolls into view; Tab stays within native control traversal",
+      "sourceRef": "docs/CRs/MDT-179/bdd.md"
+    },
+    {
+      "id": "global_search_grouped_results",
+      "title": "All displays distinct groups including current-project documents",
+      "covers": [
+        "BR-2.1",
+        "BR-2.2"
+      ],
+      "given": "A plain query matches tickets, projects and eligible current-project documents",
+      "when": "User searches in All",
+      "then": "Each result type appears in its own labeled group using accepted ordering and distinct row identities",
+      "sourceRef": "docs/CRs/MDT-179/bdd.md"
+    },
+    {
+      "id": "select_document_navigates",
+      "title": "Document click and Enter open the same current-project target",
+      "covers": [
+        "BR-2.5"
+      ],
+      "given": "An eligible current-project document result is visible",
+      "when": "User clicks the row or selects it with input arrows and presses Enter",
+      "then": "The same exact project-relative document opens through existing navigation and palette closes",
+      "sourceRef": "docs/CRs/MDT-179/bdd.md"
+    },
+    {
+      "id": "scoped_search_filters_entity_type",
+      "title": "Entity filtering preserves query and current-project document limit",
+      "covers": [
+        "BR-4.1",
+        "BR-4.2",
+        "BR-4.3",
+        "BR-4.4"
+      ],
+      "given": "Query matches tickets, projects and eligible current-project documents",
+      "when": "User changes between Tickets, Projects, Documents and All",
+      "then": "Query stays unchanged and only allowed entity groups contribute selectable results",
+      "sourceRef": "docs/CRs/MDT-179/bdd.md"
+    },
+    {
+      "id": "document_filename_and_title",
+      "title": "Documents match filename and existing default title",
+      "covers": [
+        "BR-7.1"
+      ],
+      "given": "Current project has eligible files with distinct filename and existing-title match tokens",
+      "when": "User searches each token",
+      "then": "Corresponding document rows appear without fetching bodies for search matching",
+      "sourceRef": "docs/CRs/MDT-179/bdd.md"
+    },
+    {
+      "id": "document_without_title",
+      "title": "Documents without title remain searchable by filename",
+      "covers": [
+        "BR-7.2"
+      ],
+      "given": "Eligible document has null default title",
+      "when": "User searches its filename",
+      "then": "A usable document result appears with filename fallback",
+      "sourceRef": "docs/CRs/MDT-179/bdd.md"
+    },
+    {
+      "id": "document_body_not_searched",
+      "title": "Body-only text does not produce a document result",
+      "covers": [
+        "BR-7.1",
+        "BR-7.2"
+      ],
+      "given": "Token occurs only in a document body and not in filename or existing default title",
+      "when": "User searches that token",
+      "then": "The document is absent; filename search still finds it",
+      "sourceRef": "docs/CRs/MDT-179/bdd.md"
+    },
+    {
+      "id": "document_refresh_and_switch",
+      "title": "Document results refresh without cross-project stale responses",
+      "covers": [
+        "BR-7.3"
+      ],
+      "given": "An eligible current-project tree is loaded and a refresh may be pending",
+      "when": "Documents change or palette reopens/reconnects or user switches project/access context",
+      "then": "Results refresh and no stale other-project response can become visible or selectable",
+      "sourceRef": "docs/CRs/MDT-179/bdd.md"
+    },
+    {
+      "id": "document_group_failure_isolated",
+      "title": "Document discovery failure leaves other entity matches usable",
+      "covers": [
+        "BR-7.4"
+      ],
+      "given": "Ticket/project matches exist while document discovery fails",
+      "when": "User searches and then invokes document retry",
+      "then": "Document-specific state is visible, other groups stay usable and failed document rows are not selection targets",
+      "sourceRef": "docs/CRs/MDT-179/bdd.md"
+    },
+    {
+      "id": "documents_current_project_only",
+      "title": "Documents remain current-project only across location controls and explicit syntax",
+      "covers": [
+        "BR-4.3"
+      ],
+      "given": "A selected current project and another project contain eligible documents",
+      "when": "All projects is enabled, or explicit ticket syntax is entered, or no project is selected",
+      "then": "Documents remain current-project labeled; explicit syntax suppresses matches and Documents explains its boundary; no project issues no request",
+      "sourceRef": "bdd.md"
+    },
+    {
+      "id": "retained_document_tree",
+      "title": "Retain safe project trees and share acquisition",
+      "covers": [
+        "BR-7.3",
+        "BR-7.5"
+      ],
+      "given": "An authorized current-project tree is loaded",
+      "when": "The palette reopens or the project is revisited, or discovery is invalidated",
+      "then": "Safe warm access reuses a bounded retained tree; consumers share refresh and old responses cannot publish after context changes",
+      "sourceRef": "bdd.md"
     }
   ],
   "obligations": [
@@ -516,24 +696,6 @@
         "ART-search-types-test"
       ],
       "sourceRef": "Architecture: Search Schema"
-    },
-    {
-      "id": "OBL-grouped-results",
-      "title": "Restructure QuickSearchResults to render N labeled result groups with per-entity-type row components (ProjectResultRow, DocumentResultRow, existing ticket row)",
-      "derivedFrom": [
-        "BR-2.1",
-        "BR-2.2",
-        "BR-2.3",
-        "BR-2.4",
-        "BR-2.5",
-        "BR-6.1"
-      ],
-      "artifactIds": [
-        "ART-quick-search-results",
-        "ART-result-row-project",
-        "ART-result-row-document"
-      ],
-      "sourceRef": "Architecture: Grouped Results"
     },
     {
       "id": "OBL-scope-controls-ui",
@@ -564,34 +726,6 @@
       "sourceRef": "Architecture: Project Matching"
     },
     {
-      "id": "OBL-unified-search-endpoint",
-      "title": "Create new /api/search endpoint with SearchController for unified search across entity types, preserving existing /api/projects/search endpoint",
-      "derivedFrom": [
-        "C5",
-        "BR-4.1",
-        "BR-4.2",
-        "BR-4.3"
-      ],
-      "artifactIds": [
-        "ART-unified-search-endpoint",
-        "ART-search-controller"
-      ],
-      "sourceRef": "Architecture: Backend Endpoint"
-    },
-    {
-      "id": "OBL-access-control",
-      "title": "Unified search must filter results by current session access policy, excluding hidden/unavailable projects, tickets, and documents",
-      "derivedFrom": [
-        "BR-6.2",
-        "C4"
-      ],
-      "artifactIds": [
-        "ART-search-controller",
-        "ART-unified-search-endpoint"
-      ],
-      "sourceRef": "Architecture: Access Control"
-    },
-    {
       "id": "OBL-empty-states",
       "title": "No-results states must identify the active scope and not imply other scopes were searched",
       "derivedFrom": [
@@ -602,26 +736,6 @@
         "ART-quick-search-results"
       ],
       "sourceRef": "Architecture: Empty States"
-    },
-    {
-      "id": "OBL-query-classification",
-      "title": "Extend QueryMode from 3 ticket modes to 6+ modes (global, projects, documents, tickets, ticket_key, project_scope) with scope-aware classification; extend useCrossProjectSearch to use unified search endpoint when available",
-      "derivedFrom": [
-        "BR-3.1",
-        "BR-3.2",
-        "BR-3.3",
-        "BR-3.4",
-        "BR-4.1",
-        "BR-4.2",
-        "BR-4.3",
-        "BR-4.4"
-      ],
-      "artifactIds": [
-        "ART-query-mode-hook",
-        "ART-search-types",
-        "ART-cross-search-hook"
-      ],
-      "sourceRef": "Architecture: Query Classification"
     },
     {
       "id": "OBL-scope-model",
@@ -642,20 +756,227 @@
       "sourceRef": "Architecture: Scope Model"
     },
     {
+      "id": "OBL-query-classification",
+      "title": "Preserve accepted MDT-136 independent entity/query/location policy; document discovery uses actual selected project identity and cannot inherit another ticket target",
+      "derivedFrom": [
+        "BR-3.1",
+        "BR-3.2",
+        "BR-3.3",
+        "BR-3.4",
+        "BR-4.1",
+        "BR-4.2",
+        "BR-4.3",
+        "BR-4.4",
+        "C5",
+        "C7"
+      ],
+      "artifactIds": [
+        "ART-query-mode-hook",
+        "ART-search-types",
+        "ART-cross-search-hook",
+        "ART-quick-search-modal",
+        "ART-document-search-hook"
+      ],
+      "sourceRef": "docs/CRs/MDT-179/architecture.md"
+    },
+    {
       "id": "OBL-keyboard-navigation",
-      "title": "Arrow keys navigate all results across grouped sections; Tab cycles scope tabs (All→Tickets→Projects→Documents); Shift+Tab reverses; Enter activates selected result",
+      "title": "Use identical visible result groups for arrows, counts, selection identity, scroll-follow and Enter; preserve native Tab boundaries, roving entity tabs and opener restoration",
       "derivedFrom": [
         "BR-5.1",
         "BR-5.2",
         "BR-5.3",
         "BR-1.4",
+        "BR-2.5",
         "C3"
       ],
       "artifactIds": [
         "ART-quick-search-modal",
+        "ART-quick-search-results",
+        "ART-quick-search-keyboard",
+        "ART-scope-bar"
+      ],
+      "sourceRef": "docs/CRs/MDT-179/architecture.md"
+    },
+    {
+      "id": "OBL-grouped-results",
+      "title": "Complete distinct document group and filename/title-fallback rows with relative path and highlights, preserving accepted ticket/project order and styling",
+      "derivedFrom": [
+        "BR-2.1",
+        "BR-2.2",
+        "BR-2.3",
+        "BR-2.4",
+        "BR-2.5",
+        "BR-6.1",
+        "BR-7.2"
+      ],
+      "artifactIds": [
+        "ART-quick-search-results",
+        "ART-result-row-project",
+        "ART-result-row-document"
+      ],
+      "sourceRef": "docs/CRs/MDT-179/architecture.md"
+    },
+    {
+      "id": "OBL-unified-search-endpoint",
+      "title": "Preserve existing unified and legacy ticket/project endpoints and access behavior; this round does not require implementing document search in POST /api/search",
+      "derivedFrom": [
+        "C5",
+        "BR-4.1",
+        "BR-4.2"
+      ],
+      "artifactIds": [
+        "ART-unified-search-endpoint",
+        "ART-search-controller"
+      ],
+      "sourceRef": "docs/CRs/MDT-179/architecture.md"
+    },
+    {
+      "id": "OBL-document-discovery",
+      "title": "Reuse selected-project GET document tree; match file nodes by filename and existing default title with no new body/path-only search or extractor",
+      "derivedFrom": [
+        "BR-4.3",
+        "BR-7.1",
+        "BR-7.2",
+        "C7",
+        "C8",
+        "C9"
+      ],
+      "artifactIds": [
+        "ART-document-search-hook",
+        "ART-document-api",
+        "ART-document-tree",
+        "ART-result-row-document"
+      ],
+      "sourceRef": "docs/CRs/MDT-179/architecture.md"
+    },
+    {
+      "id": "OBL-document-lifecycle",
+      "title": "Bound snapshot/request lifecycle to current project/access and palette; refresh on reopen/relevant events/reconnect; isolate loading/error/retry and reject stale responses",
+      "derivedFrom": [
+        "BR-7.3",
+        "BR-7.4",
+        "C4",
+        "C7"
+      ],
+      "artifactIds": [
+        "ART-document-search-hook",
+        "ART-quick-search-modal",
         "ART-quick-search-results"
       ],
-      "sourceRef": "impl:QuickSearchModal.tsx:handleKeyDown"
+      "sourceRef": "docs/CRs/MDT-179/architecture.md"
+    },
+    {
+      "id": "OBL-access-control",
+      "title": "Preserve session access policy and reuse authorized selected-project document API/tree; no hidden names/paths, broader eligibility or HTML preview permissions",
+      "derivedFrom": [
+        "BR-6.2",
+        "C4",
+        "C7",
+        "C9"
+      ],
+      "artifactIds": [
+        "ART-search-controller",
+        "ART-unified-search-endpoint",
+        "ART-document-api",
+        "ART-document-tree",
+        "ART-document-search-hook",
+        "ART-documents-api-test"
+      ],
+      "sourceRef": "docs/CRs/MDT-179/architecture.md"
+    },
+    {
+      "id": "OBL-document-navigation",
+      "title": "Open the same exact current-project document by click or Enter through route composition and existing URL builders, preserving file kind and access behavior",
+      "derivedFrom": [
+        "BR-2.5",
+        "BR-5.1",
+        "BR-5.3",
+        "C3",
+        "C9"
+      ],
+      "artifactIds": [
+        "ART-quick-search-modal",
+        "ART-quick-search-results",
+        "ART-result-row-document",
+        "ART-project-overlays",
+        "ART-document-search-e2e"
+      ],
+      "sourceRef": "docs/CRs/MDT-179/architecture.md"
+    },
+    {
+      "id": "OBL-retained-document-tree",
+      "title": "Share discovery lifecycle including legacy SmartLink index projection",
+      "derivedFrom": [
+        "BR-7.3",
+        "BR-7.5",
+        "C10",
+        "Edge-1",
+        "Edge-2"
+      ],
+      "artifactIds": [
+        "ART-document-tree-reader",
+        "ART-document-tree-provider",
+        "ART-document-tree-hook",
+        "ART-document-tree-model",
+        "ART-document-index",
+        "ART-documents-layout",
+        "ART-auth-session",
+        "ART-document-cache-test",
+        "ART-document-search-hook",
+        "ART-document-search-state"
+      ],
+      "sourceRef": "architecture.md"
+    },
+    {
+      "id": "OBL-search-harness",
+      "title": "Keep existing keyboard, group and scope regression harnesses aligned with provider ownership and enabled Documents",
+      "derivedFrom": [
+        "BR-1.2",
+        "BR-2.1",
+        "BR-5.1",
+        "C5"
+      ],
+      "artifactIds": [
+        "ART-search-keyboard-test",
+        "ART-search-grouped-test",
+        "ART-search-scope-test"
+      ],
+      "sourceRef": "tests.md#preserved-unit-harness"
+    },
+    {
+      "id": "OBL-favorite-preservation",
+      "title": "Preserve favorite persistence after confirmed saves and verify pending-write ordering",
+      "derivedFrom": [
+        "C9",
+        "BR-7.3"
+      ],
+      "artifactIds": [
+        "ART-documents-layout",
+        "ART-document-favs-e2e",
+        "ART-document-search-e2e"
+      ],
+      "sourceRef": "architecture.md#favorite-write-consistency"
+    },
+    {
+      "id": "OBL-project-document-identity",
+      "title": "Keep stable acquisition IDs separate from code-only legacy index references",
+      "derivedFrom": [
+        "BR-4.3",
+        "BR-7.3",
+        "C7",
+        "C10"
+      ],
+      "artifactIds": [
+        "ART-document-tree-reader",
+        "ART-document-tree-hook",
+        "ART-document-index",
+        "ART-document-index-test",
+        "ART-document-timestamps-hook",
+        "ART-document-cache-test",
+        "ART-document-search-hook"
+      ],
+      "sourceRef": "architecture.md#identity-and-refresh-preservation"
     }
   ],
   "artifacts": [
@@ -678,137 +999,229 @@
       "sourceRef": "Architecture: Search module barrel export"
     },
     {
-      "id": "ART-query-mode-hook",
-      "path": "src/hooks/useQuickSearch.ts",
-      "kind": "runtime",
-      "sourceRef": "Architecture: Extended query mode parsing"
-    },
-    {
-      "id": "ART-search-mode-hook",
-      "path": "src/hooks/useSearchScope.ts",
-      "kind": "runtime",
-      "sourceRef": "Architecture: New scope state management hook"
-    },
-    {
-      "id": "ART-project-match",
-      "path": "src/hooks/useProjectSearch.ts",
-      "kind": "runtime",
-      "sourceRef": "Architecture: Client-side project matching hook"
-    },
-    {
-      "id": "ART-quick-search-modal",
-      "path": "src/components/QuickSearch/QuickSearchModal.tsx",
-      "kind": "runtime",
-      "sourceRef": "Architecture: Restructured modal with scope integration"
-    },
-    {
-      "id": "ART-quick-search-input",
-      "path": "src/components/QuickSearch/QuickSearchInput.tsx",
-      "kind": "runtime",
-      "sourceRef": "Architecture: Input with scope controls"
-    },
-    {
-      "id": "ART-quick-search-results",
-      "path": "src/components/QuickSearch/QuickSearchResults.tsx",
-      "kind": "runtime",
-      "sourceRef": "Architecture: Grouped results with entity type sections"
-    },
-    {
-      "id": "ART-scope-bar",
-      "path": "src/components/QuickSearch/SearchScopeBar.tsx",
-      "kind": "runtime",
-      "sourceRef": "Architecture: Scope selector tab bar component"
-    },
-    {
-      "id": "ART-result-row-project",
-      "path": "src/components/QuickSearch/ProjectResultRow.tsx",
-      "kind": "runtime",
-      "sourceRef": "Architecture: Project result row component"
-    },
-    {
-      "id": "ART-result-row-document",
-      "path": "src/components/QuickSearch/DocumentResultRow.tsx",
-      "kind": "runtime",
-      "sourceRef": "Architecture: Document result row component"
-    },
-    {
-      "id": "ART-unified-search-endpoint",
-      "path": "server/routes/search.ts",
-      "kind": "runtime",
-      "sourceRef": "Architecture: New unified search API route"
-    },
-    {
-      "id": "ART-search-controller",
-      "path": "server/controllers/SearchController.ts",
-      "kind": "runtime",
-      "sourceRef": "Architecture: New unified search controller"
-    },
-    {
-      "id": "ART-cross-search-hook",
-      "path": "src/hooks/useCrossProjectSearch.ts",
-      "kind": "runtime",
-      "sourceRef": "Architecture: Extended cross-project search hook"
-    },
-    {
       "id": "ART-search-types-test",
       "path": "domain-contracts/src/search/__tests__/search.test.ts",
       "kind": "test",
       "sourceRef": "Architecture: Schema validation tests"
     },
     {
-      "id": "ART-use-search-scope-test",
-      "path": "src/hooks/__tests__/useSearchScope.test.ts",
-      "kind": "test",
-      "sourceRef": "Architecture: Scope state hook tests"
+      "id": "ART-cross-search-hook",
+      "path": "frontend/src/hooks/useCrossProjectSearch.ts",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-179/architecture.md"
+    },
+    {
+      "id": "ART-project-match",
+      "path": "frontend/src/hooks/useProjectSearch.ts",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-179/architecture.md"
+    },
+    {
+      "id": "ART-query-mode-hook",
+      "path": "frontend/src/hooks/useQuickSearch.ts",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-179/architecture.md"
+    },
+    {
+      "id": "ART-quick-search-input",
+      "path": "frontend/src/components/QuickSearch/QuickSearchInput.tsx",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-179/architecture.md"
+    },
+    {
+      "id": "ART-quick-search-modal",
+      "path": "frontend/src/components/QuickSearch/QuickSearchModal.tsx",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-179/architecture.md"
+    },
+    {
+      "id": "ART-quick-search-results",
+      "path": "frontend/src/components/QuickSearch/QuickSearchResults.tsx",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-179/architecture.md"
+    },
+    {
+      "id": "ART-result-row-document",
+      "path": "frontend/src/components/QuickSearch/DocumentResultRow.tsx",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-179/architecture.md"
+    },
+    {
+      "id": "ART-result-row-project",
+      "path": "frontend/src/components/QuickSearch/ProjectResultRow.tsx",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-179/architecture.md"
+    },
+    {
+      "id": "ART-scope-bar",
+      "path": "frontend/src/components/QuickSearch/SearchScopeBar.tsx",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-179/architecture.md"
+    },
+    {
+      "id": "ART-search-controller",
+      "path": "server/modules/search/SearchController.ts",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-179/architecture.md"
+    },
+    {
+      "id": "ART-search-mode-hook",
+      "path": "frontend/src/hooks/useSearchScope.ts",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-179/architecture.md"
+    },
+    {
+      "id": "ART-unified-search-endpoint",
+      "path": "server/modules/search/router.ts",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-179/architecture.md"
     },
     {
       "id": "ART-use-project-search-test",
-      "path": "src/hooks/__tests__/useProjectSearch.test.ts",
+      "path": "frontend/src/hooks/__tests__/useProjectSearch.test.ts",
       "kind": "test",
-      "sourceRef": "Architecture: Project matching hook tests"
+      "sourceRef": "docs/CRs/MDT-179/architecture.md"
+    },
+    {
+      "id": "ART-use-search-scope-test",
+      "path": "frontend/src/hooks/__tests__/useSearchScope.test.ts",
+      "kind": "test",
+      "sourceRef": "docs/CRs/MDT-179/architecture.md"
+    },
+    {
+      "id": "ART-document-search-hook",
+      "path": "frontend/src/hooks/useDocumentSearch.ts",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-179/architecture.md"
+    },
+    {
+      "id": "ART-project-overlays",
+      "path": "frontend/src/components/routes/ProjectOverlays.tsx",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-179/architecture.md"
+    },
+    {
+      "id": "ART-quick-search-keyboard",
+      "path": "frontend/src/components/QuickSearch/useQuickSearchKeyboard.ts",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-179/architecture.md"
+    },
+    {
+      "id": "ART-document-api",
+      "path": "server/modules/documents/router.ts",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-179/architecture.md"
+    },
+    {
+      "id": "ART-document-tree",
+      "path": "server/services/TreeService.ts",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-179/architecture.md"
+    },
+    {
+      "id": "ART-document-search-e2e",
+      "path": "tests/e2e/quick-search/documents.spec.ts",
+      "kind": "test",
+      "sourceRef": "docs/CRs/MDT-179/architecture.md"
+    },
+    {
+      "id": "ART-documents-api-test",
+      "path": "server/tests/api/documents.test.ts",
+      "kind": "test",
+      "sourceRef": "docs/CRs/MDT-179/architecture.md"
+    },
+    {
+      "id": "ART-document-cache-test",
+      "path": "frontend/src/services/documents/DocumentTreeReader.test.ts",
+      "kind": "test",
+      "sourceRef": "architecture.md#owners"
+    },
+    {
+      "id": "ART-document-tree-reader",
+      "path": "frontend/src/services/documents/DocumentTreeReader.ts",
+      "kind": "runtime",
+      "sourceRef": "architecture.md"
+    },
+    {
+      "id": "ART-document-tree-model",
+      "path": "frontend/src/types/document.ts",
+      "kind": "runtime",
+      "sourceRef": "architecture.md"
+    },
+    {
+      "id": "ART-documents-layout",
+      "path": "frontend/src/components/DocumentsView/DocumentsLayout.tsx",
+      "kind": "runtime",
+      "sourceRef": "architecture.md"
+    },
+    {
+      "id": "ART-auth-session",
+      "path": "frontend/src/auth/AuthSessionProvider.tsx",
+      "kind": "runtime",
+      "sourceRef": "architecture.md"
+    },
+    {
+      "id": "ART-document-tree-provider",
+      "path": "frontend/src/components/DocumentsView/DocumentTreeProvider.tsx",
+      "kind": "runtime",
+      "sourceRef": "architecture.md#owners"
+    },
+    {
+      "id": "ART-document-tree-hook",
+      "path": "frontend/src/hooks/useDocumentTree.ts",
+      "kind": "runtime",
+      "sourceRef": "architecture.md#owners"
+    },
+    {
+      "id": "ART-document-index",
+      "path": "frontend/src/utils/documentExistenceCache.ts",
+      "kind": "runtime",
+      "sourceRef": "architecture.md#owners"
+    },
+    {
+      "id": "ART-document-search-state",
+      "path": "frontend/src/components/QuickSearch/DocumentSearchState.tsx",
+      "kind": "runtime",
+      "sourceRef": "architecture.md#owners"
+    },
+    {
+      "id": "ART-search-keyboard-test",
+      "path": "frontend/src/components/QuickSearch/__tests__/QuickSearchModal.keyboard.test.tsx",
+      "kind": "test",
+      "sourceRef": "tests.md#preserved-unit-harness"
+    },
+    {
+      "id": "ART-search-grouped-test",
+      "path": "frontend/src/components/QuickSearch/__tests__/QuickSearchResults.test.tsx",
+      "kind": "test",
+      "sourceRef": "tests.md#preserved-unit-harness"
+    },
+    {
+      "id": "ART-search-scope-test",
+      "path": "frontend/src/components/QuickSearch/__tests__/SearchScopeBar.test.tsx",
+      "kind": "test",
+      "sourceRef": "tests.md#preserved-unit-harness"
+    },
+    {
+      "id": "ART-document-favs-e2e",
+      "path": "tests/e2e/documents/favs.spec.ts",
+      "kind": "test",
+      "sourceRef": "tests.md#favorite-preservation"
+    },
+    {
+      "id": "ART-document-index-test",
+      "path": "frontend/src/utils/documentExistenceCache.test.ts",
+      "kind": "test",
+      "sourceRef": "architecture.md#identity-and-refresh-preservation"
+    },
+    {
+      "id": "ART-document-timestamps-hook",
+      "path": "frontend/src/hooks/useDocumentFileTimestamps.ts",
+      "kind": "runtime",
+      "sourceRef": "architecture.md#identity-and-refresh-preservation"
     }
   ],
   "testPlans": [
-    {
-      "id": "TEST-search-scope-hook",
-      "kind": "unit",
-      "title": "useSearchScope hook tests",
-      "covers": [
-        "BR-1.1",
-        "BR-1.2",
-        "BR-1.3",
-        "BR-1.4",
-        "BR-4.4"
-      ],
-      "file": "src/hooks/__tests__/useSearchScope.test.ts",
-      "sourceRef": "OBL-scope-model"
-    },
-    {
-      "id": "TEST-project-search-hook",
-      "kind": "unit",
-      "title": "useProjectSearch hook tests - client-side project matching",
-      "covers": [
-        "BR-3.1",
-        "BR-3.2",
-        "BR-6.4"
-      ],
-      "file": "src/hooks/__tests__/useProjectSearch.test.ts",
-      "sourceRef": "OBL-project-matching"
-    },
-    {
-      "id": "TEST-query-mode-extended",
-      "kind": "unit",
-      "title": "Extended query mode parsing with scope-aware classification",
-      "covers": [
-        "BR-3.3",
-        "BR-3.4",
-        "BR-4.1",
-        "BR-4.2",
-        "BR-4.3"
-      ],
-      "file": "src/hooks/useQuickSearch.test.ts",
-      "sourceRef": "OBL-query-classification"
-    },
     {
       "id": "TEST-search-schema",
       "kind": "unit",
@@ -821,32 +1234,6 @@
       ],
       "file": "domain-contracts/src/search/__tests__/search.test.ts",
       "sourceRef": "OBL-unified-search-schema"
-    },
-    {
-      "id": "TEST-quick-search-results-grouped",
-      "kind": "unit",
-      "title": "QuickSearchResults grouped rendering tests",
-      "covers": [
-        "BR-2.1",
-        "BR-2.2",
-        "BR-6.1",
-        "BR-6.3"
-      ],
-      "file": "src/components/QuickSearch/__tests__/QuickSearchResults.test.tsx",
-      "sourceRef": "OBL-grouped-results"
-    },
-    {
-      "id": "TEST-keyboard-navigation",
-      "kind": "unit",
-      "title": "Keyboard navigation across N grouped sections",
-      "covers": [
-        "BR-5.1",
-        "BR-5.2",
-        "BR-5.3",
-        "C3"
-      ],
-      "file": "src/components/QuickSearch/__tests__/QuickSearchModal.keyboard.test.tsx",
-      "sourceRef": "OBL-keyboard-navigation"
     },
     {
       "id": "TEST-unified-search-endpoint",
@@ -888,55 +1275,168 @@
       "sourceRef": "BDD scenarios"
     },
     {
+      "id": "TEST-keyboard-navigation",
+      "kind": "unit",
+      "title": "Existing keyboard baseline: native Tab boundaries and visible-group arrow/Enter dispatch",
+      "covers": [
+        "BR-5.1",
+        "BR-5.2",
+        "BR-5.3",
+        "C3"
+      ],
+      "file": "frontend/src/components/QuickSearch/__tests__/QuickSearchModal.keyboard.test.tsx",
+      "sourceRef": "docs/CRs/MDT-179/tests.md"
+    },
+    {
+      "id": "TEST-project-search-hook",
+      "kind": "unit",
+      "title": "Existing client project matching regression",
+      "covers": [
+        "BR-3.1",
+        "BR-3.2",
+        "BR-6.4"
+      ],
+      "file": "frontend/src/hooks/__tests__/useProjectSearch.test.ts",
+      "sourceRef": "docs/CRs/MDT-179/tests.md"
+    },
+    {
+      "id": "TEST-query-mode-extended",
+      "kind": "unit",
+      "title": "Existing query parsing and accepted MDT-136 location compatibility",
+      "covers": [
+        "BR-3.3",
+        "BR-3.4",
+        "BR-4.1",
+        "BR-4.2",
+        "BR-4.3"
+      ],
+      "file": "frontend/src/hooks/useQuickSearch.test.ts",
+      "sourceRef": "docs/CRs/MDT-179/tests.md"
+    },
+    {
+      "id": "TEST-quick-search-results-grouped",
+      "kind": "unit",
+      "title": "Existing group rendering regression; new document behavior accepted through E2E",
+      "covers": [
+        "BR-2.1",
+        "BR-2.2",
+        "BR-6.1",
+        "BR-6.3"
+      ],
+      "file": "frontend/src/components/QuickSearch/__tests__/QuickSearchResults.test.tsx",
+      "sourceRef": "docs/CRs/MDT-179/tests.md"
+    },
+    {
       "id": "TEST-scope-bar",
       "kind": "unit",
-      "title": "SearchScopeBar component tests",
+      "title": "Existing scope bar baseline and responsive layout",
       "covers": [
         "BR-1.2",
         "BR-1.3",
         "C1",
         "C2"
       ],
-      "file": "src/components/QuickSearch/__tests__/SearchScopeBar.test.tsx",
-      "sourceRef": "OBL-scope-controls-ui"
+      "file": "frontend/src/components/QuickSearch/__tests__/SearchScopeBar.test.tsx",
+      "sourceRef": "docs/CRs/MDT-179/tests.md"
+    },
+    {
+      "id": "TEST-search-scope-hook",
+      "kind": "unit",
+      "title": "Existing entity state hook/query preservation regression",
+      "covers": [
+        "BR-1.1",
+        "BR-1.2",
+        "BR-1.3",
+        "BR-1.4",
+        "BR-4.4"
+      ],
+      "file": "frontend/src/hooks/__tests__/useSearchScope.test.ts",
+      "sourceRef": "docs/CRs/MDT-179/tests.md"
+    },
+    {
+      "id": "TEST-document-discovery",
+      "kind": "e2e",
+      "title": "Current-project filename/default-title matching, no-title fallback, body/path-only nonmatches and current-project exclusion",
+      "covers": [
+        "BR-7.1",
+        "BR-7.2",
+        "BR-4.3",
+        "C7",
+        "C8"
+      ],
+      "file": "tests/e2e/quick-search/documents.spec.ts",
+      "sourceRef": "docs/CRs/MDT-179/tests.md"
+    },
+    {
+      "id": "TEST-document-palette",
+      "kind": "e2e",
+      "title": "Documents scope/group, highlighted readable rows, exact click/Enter navigation and accepted keyboard/layout regressions",
+      "covers": [
+        "BR-1.4",
+        "BR-2.1",
+        "BR-2.2",
+        "BR-2.5",
+        "BR-4.3",
+        "BR-4.4",
+        "BR-5.1",
+        "BR-5.2",
+        "BR-5.3",
+        "C1",
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "file": "tests/e2e/quick-search/documents.spec.ts",
+      "sourceRef": "docs/CRs/MDT-179/tests.md"
+    },
+    {
+      "id": "TEST-document-eligibility",
+      "kind": "integration",
+      "title": "Existing discovery eligibility/metadata serialization and authorized project-read matrix, including ticket/subdocument and file-kind boundaries",
+      "covers": [
+        "BR-6.2",
+        "C4",
+        "C7",
+        "C9"
+      ],
+      "file": "server/tests/api/documents.test.ts",
+      "sourceRef": "docs/CRs/MDT-179/tests.md"
+    },
+    {
+      "id": "TEST-document-lifecycle",
+      "kind": "e2e",
+      "title": "Shared discovery reuse, project return, event/access recovery, isolated failure and favorite-write preservation",
+      "covers": [
+        "BR-7.3",
+        "BR-7.4",
+        "BR-7.5",
+        "C7",
+        "C9",
+        "C10",
+        "Edge-1",
+        "Edge-2"
+      ],
+      "file": "tests/e2e/quick-search/documents.spec.ts",
+      "sourceRef": "tests.md#browser-acceptance"
+    },
+    {
+      "id": "TEST-retained-document-tree",
+      "kind": "unit",
+      "title": "Stable project-ID acquisition and code-only legacy resolution, collision and in-flight isolation, retention/refresh bounds and disposal",
+      "covers": [
+        "BR-7.3",
+        "BR-7.5",
+        "C7",
+        "C10"
+      ],
+      "file": "frontend/src/services/documents/DocumentTreeReader.test.ts",
+      "sourceRef": "tests.md#identity-regression"
     }
   ],
   "tasks": [
     {
-      "id": "TASK-4",
-      "title": "Grouped results rendering with entity type row components",
-      "ownsArtifactIds": [
-        "ART-quick-search-results",
-        "ART-result-row-project",
-        "ART-result-row-document"
-      ],
-      "makesGreenIds": [
-        "TEST-quick-search-results-grouped",
-        "global_search_grouped_results",
-        "ambiguous_query_separate_groups",
-        "empty_state_shows_active_scope"
-      ],
-      "skills": [
-        "mdt-frontend"
-      ],
-      "sourceRef": "tasks.md#task-4"
-    },
-    {
-      "id": "TASK-6",
-      "title": "Unified search backend endpoint with access control",
-      "ownsArtifactIds": [
-        "ART-search-controller",
-        "ART-unified-search-endpoint",
-        "ART-cross-search-hook"
-      ],
-      "makesGreenIds": [
-        "TEST-unified-search-endpoint"
-      ],
-      "sourceRef": "tasks.md#task-6"
-    },
-    {
       "id": "TASK-1",
-      "title": "Walking skeleton: search types, scope enum, schemas, and tests",
+      "title": "Preserve search types/schema compatibility and review local document title/kind typing",
       "ownsArtifactIds": [
         "ART-search-types",
         "ART-search-schema",
@@ -947,13 +1447,15 @@
         "TEST-search-schema"
       ],
       "skills": [
-        "mdt-frontend"
+        "mdt-frontend",
+        "playwright-cli",
+        "mdt-tools"
       ],
-      "sourceRef": "tasks.md#task-1"
+      "sourceRef": "docs/CRs/MDT-179/tasks.md"
     },
     {
       "id": "TASK-2",
-      "title": "Scope state hook, scope bar component, and scope bar tests",
+      "title": "Enable Documents scope with native Tab/roving tabs and preserved query/layout",
       "ownsArtifactIds": [
         "ART-search-mode-hook",
         "ART-scope-bar",
@@ -964,39 +1466,19 @@
         "TEST-scope-bar",
         "scope_controls_visible",
         "scope_switch_via_click",
-        "scope_switch_via_keyboard"
-      ],
-      "skills": [
-        "mdt-frontend"
-      ],
-      "sourceRef": "tasks.md#task-2"
-    },
-    {
-      "id": "TASK-5",
-      "title": "Keyboard navigation across N grouped sections and modal integration",
-      "ownsArtifactIds": [
-        "ART-quick-search-modal",
-        "ART-quick-search-input"
-      ],
-      "makesGreenIds": [
-        "TEST-keyboard-navigation",
-        "TEST-e2e-scoped-search",
-        "keyboard_navigation_grouped",
-        "enter_activates_result",
-        "select_project_navigates",
-        "select_ticket_or_document",
-        "select_document_navigates",
-        "project_scope_returns_tickets",
+        "scope_switch_via_keyboard",
         "shortcut_cycles_scopes"
       ],
       "skills": [
-        "mdt-frontend"
+        "mdt-frontend",
+        "playwright-cli",
+        "mdt-tools"
       ],
-      "sourceRef": "tasks.md#task-5"
+      "sourceRef": "docs/CRs/MDT-179/tasks.md"
     },
     {
       "id": "TASK-3",
-      "title": "Client-side project matching and extended query mode",
+      "title": "Preserve project matching and MDT-136 query/location semantics without retargeting documents",
       "ownsArtifactIds": [
         "ART-project-match",
         "ART-query-mode-hook",
@@ -1012,9 +1494,134 @@
         "project_scope_returns_tickets"
       ],
       "skills": [
+        "mdt-frontend",
+        "playwright-cli",
+        "mdt-tools"
+      ],
+      "sourceRef": "docs/CRs/MDT-179/tasks.md"
+    },
+    {
+      "id": "TASK-4",
+      "title": "Complete grouped current-project document rows and isolated states with existing other groups",
+      "ownsArtifactIds": [
+        "ART-quick-search-results",
+        "ART-result-row-project",
+        "ART-result-row-document"
+      ],
+      "makesGreenIds": [
+        "TEST-quick-search-results-grouped",
+        "global_search_grouped_results",
+        "ambiguous_query_separate_groups",
+        "empty_state_shows_active_scope",
+        "document_without_title",
+        "document_group_failure_isolated"
+      ],
+      "skills": [
+        "mdt-frontend",
+        "playwright-cli",
+        "mdt-tools"
+      ],
+      "sourceRef": "docs/CRs/MDT-179/tasks.md"
+    },
+    {
+      "id": "TASK-6",
+      "title": "Verify reused document API/access eligibility and existing unified/legacy search preservation",
+      "ownsArtifactIds": [
+        "ART-search-controller",
+        "ART-unified-search-endpoint",
+        "ART-cross-search-hook",
+        "ART-document-api",
+        "ART-document-tree",
+        "ART-documents-api-test"
+      ],
+      "makesGreenIds": [
+        "TEST-unified-search-endpoint",
+        "TEST-document-eligibility"
+      ],
+      "skills": [
+        "mdt-frontend",
+        "playwright-cli",
+        "mdt-tools"
+      ],
+      "sourceRef": "docs/CRs/MDT-179/tasks.md"
+    },
+    {
+      "id": "TASK-7",
+      "title": "Source filename/default-title matches from selected-project tree with fresh bounded request lifecycle",
+      "ownsArtifactIds": [
+        "ART-document-search-hook"
+      ],
+      "makesGreenIds": [
+        "TEST-document-discovery",
+        "TEST-document-lifecycle",
+        "document_filename_and_title",
+        "document_without_title",
+        "document_body_not_searched",
+        "documents_current_project_only",
+        "document_refresh_and_switch",
+        "document_group_failure_isolated"
+      ],
+      "skills": [
+        "mdt-frontend",
+        "playwright-cli",
+        "mdt-tools"
+      ],
+      "sourceRef": "docs/CRs/MDT-179/tasks.md"
+    },
+    {
+      "id": "TASK-5",
+      "title": "Integrate documents into visible selection and exact click/Enter route dispatch with browser acceptance and preserved unit harnesses",
+      "ownsArtifactIds": [
+        "ART-quick-search-modal",
+        "ART-quick-search-input",
+        "ART-project-overlays",
+        "ART-quick-search-keyboard",
+        "ART-document-search-e2e",
+        "ART-search-keyboard-test",
+        "ART-search-grouped-test",
+        "ART-search-scope-test"
+      ],
+      "makesGreenIds": [
+        "TEST-keyboard-navigation",
+        "TEST-e2e-scoped-search",
+        "TEST-document-palette",
+        "keyboard_navigation_grouped",
+        "enter_activates_result",
+        "select_project_navigates",
+        "select_ticket_or_document",
+        "select_document_navigates"
+      ],
+      "skills": [
         "mdt-frontend"
       ],
-      "sourceRef": "tasks.md#task-3"
+      "sourceRef": "tasks.md"
+    },
+    {
+      "id": "TASK-8",
+      "title": "Share stable-ID document discovery, bounded lifecycle and existing favorite consistency",
+      "ownsArtifactIds": [
+        "ART-document-tree-reader",
+        "ART-document-tree-provider",
+        "ART-document-tree-hook",
+        "ART-document-tree-model",
+        "ART-document-index",
+        "ART-document-index-test",
+        "ART-document-timestamps-hook",
+        "ART-documents-layout",
+        "ART-auth-session",
+        "ART-document-cache-test",
+        "ART-document-search-state",
+        "ART-document-favs-e2e"
+      ],
+      "makesGreenIds": [
+        "TEST-retained-document-tree",
+        "TEST-document-lifecycle",
+        "retained_document_tree"
+      ],
+      "skills": [
+        "mdt-frontend"
+      ],
+      "sourceRef": "tasks.md#shared-reader"
     }
   ]
 }

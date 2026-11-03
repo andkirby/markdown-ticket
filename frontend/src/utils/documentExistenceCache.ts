@@ -1,15 +1,15 @@
 /**
  * MDT-237: Document existence cache.
  *
- * Per-project, deduplicated document index fed by GET /api/documents.
+ * Per-project existence/timestamp projection of the shared discovery reader.
  * Enables SmartLink to visibly flag converted inline-code .md references
  * that target non-existent documents (BR-2.1) with at most one fetch per
- * project per session (C5) — never one request per rendered span.
+ * project acquisition (C5) — never one request per rendered span.
  *
  * Contract: docs/CRs/MDT-237/architecture.md (D5).
  */
 
-import { authFetch } from '../auth/authFetch'
+import type { DocumentTreeReader } from '../services/documents/DocumentTreeReader'
 
 export interface DocumentFileTimestamps {
   dateCreated?: Date | string | null
@@ -66,20 +66,38 @@ function makeIndex(filePaths: Set<string>, allPaths: Set<string>, timestamps = n
 interface ProjectEntry {
   index: DocumentIndex | null
   subscribers: Set<() => void>
-  loading: boolean
-  /** Terminal state after a completed (successful or failed) load. */
-  settled: boolean
-  /** Timestamp of the last completed load; entries older than the TTL refresh in background. */
-  loadedAt: number
+  unsubscribe?: () => void
+}
+const projects = new Map<string, ProjectEntry>()
+let reader: DocumentTreeReader | null = null
+const indexes = new WeakMap<object, DocumentIndex>()
+function makeEntry(): ProjectEntry {
+  return { index: null, subscribers: new Set() }
 }
 
-/** Max age of a settled index before a background refresh is triggered (ms). */
-const INDEX_TTL_MS = 60_000
+function rebindIndex(code: string, entry: ProjectEntry): void {
+  entry.unsubscribe?.()
+  entry.index = null
+  const id = reader?.projectIdForCode(code)
+  entry.unsubscribe = id ? reader?.subscribe(id, () => notify(entry)) : undefined
+  notify(entry)
+  if (id && entry.subscribers.size)
+    void reader?.read(id)
+}
 
-const projects = new Map<string, ProjectEntry>()
-
-function makeEntry(): ProjectEntry {
-  return { index: null, subscribers: new Set(), loading: false, settled: false, loadedAt: 0 }
+/** Legacy callers supply project codes; only the reader's visible-project registry resolves IDs. */
+export function bindDocumentTreeReader(next: DocumentTreeReader | null): () => void {
+  reader = next
+  const refresh = () => projects.forEach((entry, code) => rebindIndex(code, entry))
+  refresh()
+  const unsubscribeProjects = next?.subscribeProjects(refresh)
+  return () => {
+    unsubscribeProjects?.()
+    if (reader !== next)
+      return
+    reader = null
+    refresh()
+  }
 }
 
 function flattenPaths(nodes: DocumentTreeNode[], files: Set<string>, all: Set<string>, timestamps: Map<string, DocumentFileTimestamps>): void {
@@ -108,67 +126,45 @@ function notify(entry: ProjectEntry): void {
  * share one in-flight request). Safe to call from render-affecting code —
  * it only starts the fetch; results arrive via subscription.
  */
-export function ensureDocumentIndex(projectId: string): void {
-  const entry = projects.get(projectId) ?? makeEntry()
-  projects.set(projectId, entry)
-  if (entry.loading) {
-    return
-  }
-  // Stale settled entries refresh in the background; the current index stays
-  // serveable until the refresh lands (PV-2: no permanent staleness).
-  if (entry.settled && Date.now() - entry.loadedAt < INDEX_TTL_MS) {
-    return
-  }
-  entry.loading = true
-
-  void authFetch(`/api/documents?projectId=${encodeURIComponent(projectId)}`)
-    .then(async (response) => {
-      const current = projects.get(projectId)
-      if (current) {
-        current.loading = false
-        current.settled = true
-        current.loadedAt = Date.now()
-      }
-      // 404 (no document paths configured) or error => no signal, index stays null
-      if (!response.ok || !current) {
-        return
-      }
-      const data = (await response.json()) as DocumentTreeNode[]
-      const files = new Set<string>()
-      const all = new Set<string>()
-      const timestamps = new Map<string, DocumentFileTimestamps>()
-      flattenPaths(Array.isArray(data) ? data : [], files, all, timestamps)
-      current.index = makeIndex(files, all, timestamps)
-      notify(current)
-    })
-    .catch((error) => {
-      console.warn('MDT-237: document index load failed', error)
-      const current = projects.get(projectId)
-      if (current) {
-        current.loading = false
-        current.settled = true
-        current.loadedAt = Date.now()
-      }
-    })
+export function ensureDocumentIndex(projectCode: string): void {
+  const id = reader?.projectIdForCode(projectCode)
+  if (id)
+    void reader?.read(id)
 }
 
-/**
- * Synchronous lookup. Returns null while the index is unknown (loading or
- * failed) — callers must treat null as "no signal", not "missing".
- */
+/** Null means unknown, unavailable or failed, never proof that a path is missing. */
 export function getCachedDocumentIndex(projectId: string): DocumentIndex | null {
-  return projects.get(projectId)?.index ?? null
+  const seeded = projects.get(projectId)?.index
+  if (seeded)
+    return seeded
+  const id = reader?.projectIdForCode(projectId)
+  const snapshot = id ? reader?.snapshot(id) : undefined
+  if (!snapshot || snapshot.status !== 'ready')
+    return null
+  const cached = indexes.get(snapshot)
+  if (cached)
+    return cached
+  const files = new Set<string>()
+  const all = new Set<string>()
+  const timestamps = new Map<string, DocumentFileTimestamps>()
+  flattenPaths(snapshot.files, files, all, timestamps)
+  const index = makeIndex(files, all, timestamps)
+  indexes.set(snapshot, index)
+  return index
 }
 
-/**
- * Subscribe to index changes for a project. Returns an unsubscribe function.
- */
 export function subscribeDocumentIndex(projectId: string, cb: () => void): () => void {
   const entry = projects.get(projectId) ?? makeEntry()
   projects.set(projectId, entry)
   entry.subscribers.add(cb)
+  const id = reader?.projectIdForCode(projectId)
+  entry.unsubscribe ??= id ? reader?.subscribe(id, () => notify(entry)) : undefined
   return () => {
-    entry!.subscribers.delete(cb)
+    entry.subscribers.delete(cb)
+    if (!entry.subscribers.size) {
+      entry.unsubscribe?.()
+      projects.delete(projectId)
+    }
   }
 }
 
@@ -181,13 +177,11 @@ export function __testSeed(projectId: string, paths: string[], timestamps: Recor
   const entry = projects.get(projectId) ?? makeEntry()
   projects.set(projectId, entry)
   entry.index = makeIndex(files, all, new Map(Object.entries(timestamps)))
-  entry.loading = false
-  entry.settled = true
-  entry.loadedAt = Date.now()
   notify(entry)
 }
 
 /** Test hook: clear all cached state. */
 export function __testReset(): void {
+  projects.forEach(entry => entry.unsubscribe?.())
   projects.clear()
 }

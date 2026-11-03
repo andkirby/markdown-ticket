@@ -6,10 +6,12 @@
  * @testid quick-search-input — search input field
  */
 
+import type { SearchScopeValue } from '@mdt/domain-contracts'
 import type { QueryMode, QueryParts } from '@/hooks/useQuickSearch'
 import { useEffect, useRef } from 'react'
 
 export interface QuickSearchInputProps {
+  scope?: SearchScopeValue
   describedBy?: string
   value: string
   onChange: (_value: string) => void
@@ -21,6 +23,8 @@ export interface QuickSearchInputProps {
 }
 
 function getModeLabel(queryMode: QueryMode, queryParts: QueryParts, currentProjectCode?: string): string | null {
+  if (queryMode === 'documents_only')
+    return currentProjectCode ? `In: ${currentProjectCode}` : null
   if (queryMode === 'ticket_key' && queryParts.searchText !== undefined)
     return 'All projects'
   if (queryMode === 'ticket_key' && queryParts.ticketCode) {
@@ -35,7 +39,14 @@ function getModeLabel(queryMode: QueryMode, queryParts: QueryParts, currentProje
   return null
 }
 
-export function QuickSearchInput({ describedBy, value, onChange, onKeyDown, queryMode, queryParts, currentProjectCode }: QuickSearchInputProps): React.ReactElement {
+const PLACEHOLDERS: Record<SearchScopeValue, string> = {
+  global: 'Search tickets, projects or documents...',
+  tickets: 'Search tickets by key, title or reference...',
+  projects: 'Search projects by name or code...',
+  documents: 'Search document filenames and titles...',
+}
+
+export function QuickSearchInput({ scope = 'global', describedBy, value, onChange, onKeyDown, queryMode, queryParts, currentProjectCode }: QuickSearchInputProps): React.ReactElement {
   const inputRef = useRef<HTMLInputElement>(null)
 
   // Auto-focus on mount
@@ -67,7 +78,7 @@ export function QuickSearchInput({ describedBy, value, onChange, onKeyDown, quer
         data-testid="quick-search-input"
         className="search-input__field"
         aria-describedby={describedBy}
-        placeholder="Search tickets by key, title or reference..."
+        placeholder={PLACEHOLDERS[scope]}
         value={value}
         onChange={e => onChange(e.target.value)}
         onKeyDown={onKeyDown}

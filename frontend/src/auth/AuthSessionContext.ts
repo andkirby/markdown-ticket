@@ -4,6 +4,7 @@ import { createContext, useContext } from 'react'
 export type { AccessMode, AuthAccessIndicator, SessionStatus } from '@mdt/domain-contracts'
 
 export interface AuthSessionContextValue extends AuthCapabilities {
+  accessGeneration: number
   accessMode: AccessMode
   accessIndicator: AuthAccessIndicator
   sessionStatus: SessionStatus

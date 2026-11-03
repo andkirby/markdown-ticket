@@ -4,6 +4,10 @@ status: Implemented
 dateCreated: 2026-06-05T14:56:43.971Z
 type: Feature Enhancement
 priority: Medium
+relatedTickets: MDT-275,MDT-136,MDT-252
+phaseEpic: MDT-228
+implementationDate: 2026-11-03
+implementationNotes: Current-project document search and shared bounded frontend discovery implemented. 53 browser, 119 affected frontend unit and 48 document API tests passed; build, types, lint, scoped complexity, strict trace and independent review passed. Backend caching remains Proposed MDT-275.
 ---
 
 # Add scoped global search
@@ -88,31 +92,31 @@ priority: Medium
 ## 4. Acceptance Criteria
 
 ### Functional
-- [ ] Quick search exposes visible search scopes for global, tickets, projects, and documents.
-- [ ] Users can switch scope using visible UI controls.
-- [ ] Keyboard users can switch scope without using a pointer.
-- [ ] Repeated quick-search shortcut activation may cycle scopes only if the active scope is visibly shown.
-- [ ] Global search presents projects, tickets, and documents in separate labeled groups.
-- [ ] Project results are visually distinct from ticket and document results.
-- [ ] Selecting a project result switches to that project.
-- [ ] Typing a partial project name such as `task ma` can match a project named `Task Manager`.
-- [ ] Exact ticket-key queries continue to prioritize ticket lookup.
-- [ ] Project-scoped ticket search remains unambiguous when a user searches tickets within a selected project scope.
-- [ ] Document results can be added without changing the scoped-search interaction model.
-- [ ] Empty states clarify the active scope and do not imply that other scopes were searched when they were not.
+- [x] Quick search exposes visible search scopes for global, tickets, projects, and documents.
+- [x] Users can switch scope using visible UI controls.
+- [x] Keyboard users can switch scope without using a pointer.
+- [x] Native Tab reaches controls; Left/Right/Home/End select scope tabs while preserving the query (accepted MDT-136 behavior).
+- [x] Global search presents projects, tickets, and documents in separate labeled groups.
+- [x] Project results are visually distinct from ticket and document results.
+- [x] Selecting a project result switches to that project.
+- [x] Typing a partial project name such as `task ma` can match a project named `Task Manager`.
+- [x] Exact ticket-key queries continue to prioritize ticket lookup.
+- [x] Project-scoped ticket search remains unambiguous when a user searches tickets within a selected project scope.
+- [x] Document results can be added without changing the scoped-search interaction model.
+- [x] Empty states clarify the active scope and do not imply that other scopes were searched when they were not.
 
 ### Non-Functional
-- [ ] Search mode changes do not cause layout jumps in the command palette.
-- [ ] Result grouping remains readable on mobile and desktop viewports.
-- [ ] Keyboard focus remains inside the command palette while it is open.
-- [ ] Search does not reveal entities unavailable to the current access mode.
+- [x] Search mode changes do not cause layout jumps in the command palette.
+- [x] Result grouping remains readable on mobile and desktop viewports.
+- [x] Keyboard focus remains inside the command palette while it is open.
+- [x] Search does not reveal entities unavailable to the current access mode.
 
 ### Edge Cases
-- [ ] Queries that match both a project name and ticket title show separate project and ticket results.
-- [ ] Queries that match only hidden or inaccessible projects do not expose those project names.
-- [ ] Invalid project-code syntax does not block project name lookup in the project scope.
-- [ ] No-results states distinguish between no project matches, no ticket matches, and no document matches.
-- [ ] Switching scope preserves or clears the query according to a visible, predictable rule.
+- [x] Queries that match both a project name and ticket title show separate project and ticket results.
+- [x] Queries that match only hidden or inaccessible projects do not expose those project names.
+- [x] Invalid project-code syntax does not block project name lookup in the project scope.
+- [x] No-results states distinguish between no project matches, no ticket matches, and no document matches.
+- [x] Switching scope preserves or clears the query according to a visible, predictable rule.
 
 ## 5. Verification
 
@@ -130,8 +134,29 @@ priority: Medium
 
 | ID | Description | Impact | Priority |
 |----|-------------|--------|----------|
-| TD-1 | **Documents scope tab hidden** — `SearchScope.DOCUMENTS` exists in the type system and `DocumentResultRow` component is built, but no backend document search endpoint or document matching logic is implemented. The Documents tab is hidden via `VISIBLE_SCOPES` filter in `SearchScopeBar.tsx` and `cycleableScopes` in `QuickSearchModal.tsx`. To complete: add `/api/search` document query support, implement `useDocumentSearch` hook, and unhide the tab. | Users cannot search documents from quick search. All other scopes work. | Medium |
+| TD-1 | **Resolved 2026-11-03** — current-project filename/default-title discovery, Documents scope/group, exact navigation and shared bounded frontend retention are implemented. Existing authorized discovery is reused; incremental backend caching remains separate Proposed MDT-275. See [UAT evidence](MDT-179/uat.md). | Deferred document slice delivered and verified. | Medium |
 | TD-2 | **useQuickSearch internal clamp removed** — The `useMemo` that clamped `selectedIndex` to `filteredTickets.length - 1` was removed because the modal now manages multi-section navigation. If `useQuickSearch` is ever used outside `QuickSearchModal`, selection index may exceed ticket count. | Low risk — only used in QuickSearchModal. | Low |
+
+## 8. Clarifications
+
+### UAT Session 2026-11-02
+
+- Same-ticket preparation for TD-1: find current-project documents by filename and their existing default title/H1 metadata. The user explicitly deferred cross-project document search. No new ticket or document-body search; MDT-211 ticket-body full-text remains separate.
+- Existing discovery/access/viewer boundaries are reused. Ticket subdocuments remain excluded by the proposed tree reuse; including them needs an explicit later expansion. Historical research was reconciled against current code and disposable runtime probes.
+- Refined in place: BR-1.4/BR-5.2 reconcile with accepted MDT-136 native Tab/roving tabs; BR-2.1/BR-2.5/BR-4.3/BR-4.4 complete document grouping/selection/entity filtering/query preservation. Added BR-7.1–BR-7.4, C7–C9 and clarification-routed Edge-1/Edge-2. Earlier trace IDs are preserved.
+- Proposed defaults, not user-approved facts: documents stay visibly current-project only when All projects broadens other entities; no current project yields an explanation; explicit other-project key/@CODE never expands document search. Exact mixed-scope and special-query presentation remains in the current brief's Open Decisions.
+- Updated requirements, BDD, architecture, tests, tasks and research; wrote `uat.md` as the current-round brief. Canonical stages are synced in order and rendered. Strict mode was attempted on the original state but found no baseline; no new lock is created while presentation cases remain unapproved. See the brief for exact validation results.
+- Analysis evidence: 57 existing server tests passed; source probes verified metadata serialization, eligibility, cache lifetime/freshness and bounded synthetic timings. No product code, UI/browser UAT, commit, server restart or ticket closure is part of this assignment. Existing `Implemented` status records the earlier shipped scoped-search work, not acceptance of this document slice.
+- Follow-up explicitly requested by the user: disposable real-repository performance PoC. [poc.md](MDT-179/poc.md) records 236 eligible documents, 40 existing-backend read-only GETs (98.8ms median, 179.7ms p95, 906.9ms first observed), and 10,000 Chromium filename/title searches (0.1ms p95). This supports existing-tree/in-memory matching with asynchronous acquisition and coalesced refresh. No product code or requirement semantics changed; proposed UX decisions remain open.
+- Caching review requested by the user: [caching.md](MDT-179/caching.md) records approved loaded-tree intent, recommended retained per-project/frontend/backend design, rejected timestamp-only/polling/watcher-pinning options, edge cases, maintenance costs and pending validation. Detailed architecture remains draft; no unapproved cache obligations or expanded product tasks were persisted.
+
+### UAT implementation round 2026-11-03
+
+- User authorized organizing tickets, refining UAT and implementing with maintainable architecture first. Current-project filename/default-title document search and shared frontend retention are the delivery. Optional backend incremental caching is a separate Proposed [MDT-275](MDT-275-document-discovery-cache.md) under MDT-228.
+- Edge-1/2 are resolved: current-project document labels even with All projects; no-project explanation; explicit ticket keys/@CODE suppress document matches without retargeting. Existing ticket/project behavior is preserved.
+- BR-7.5/C10, retained_document_tree, retained-reader/harness obligations and TASK-8 extend canonical trace. Earlier IDs/history are preserved; requirements baseline is locked and strict stages pass. See [current UAT](MDT-179/uat.md) for executed evidence, corrections and final review status.
+- Final acceptance: 53 browser tests, 119 affected frontend unit tests and 48 document API tests passed; build, types, lint, scoped complexity and all five strict trace stages passed. Independent review round 2 passed after correcting the stable-ID/code collision finding. Local proof and reviewed limitations are recorded in the UAT brief.
+
 
 > Requirements trace projection: [requirements.trace.md](./MDT-179/requirements.trace.md)
 >

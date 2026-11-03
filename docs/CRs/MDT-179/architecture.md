@@ -1,136 +1,60 @@
-# Architecture: MDT-179 — Scoped Global Search
+# Architecture: MDT-179 document discovery
 
-## Overview
+2026-11-03: implementation authorized. Frontend retention is the first delivery. Optional incremental backend discovery is Proposed MDT-275 under epic MDT-228 and does not block this ticket.
 
-MDT-179 extends the QuickSearch command palette from ticket-only search to scoped multi-entity search across projects, tickets, and documents. The architecture follows the assess recommendation (Option 2: Redesign Inline) — bounded restructuring of the QuickSearch module, new search types in domain-contracts, and a new unified search endpoint, while preserving the existing search API for backward compatibility.
+## Owners
 
-## Design Decisions
+| Concern | Owner |
+|---|---|
+| Eligibility, access, metadata extraction and kind | Existing GET /api/documents and DocumentService/TreeService, unchanged |
+| Common discovery representation | frontend/src/types/document.ts; FileTree reexports its existing public types |
+| Retained reader | frontend/src/services/documents/DocumentTreeReader.ts |
+| React lifecycle and event integration | frontend/src/components/DocumentsView/DocumentTreeProvider.tsx + frontend/src/hooks/useDocumentTree.ts, provider inside AuthSessionProvider |
+| Pure local matching and palette state | frontend/src/hooks/useDocumentSearch.ts |
+| Rendering and selection | QuickSearchModal, QuickSearchResults, DocumentResultRow, existing keyboard hook |
+| Exact document routing | ProjectOverlays → buildDocumentPath; App remains provider/route composition |
+| Documents View | DocumentsLayout consumes the same reader; viewer refresh/deletion fallback and favorites remain its concerns |
 
-### D1: Separate SearchScope from QueryMode
+## Retained reader
 
-**Decision**: Introduce a new `SearchScope` enum (`Global`, `Tickets`, `Projects`, `Documents`) independent of the existing `QueryMode` type.
+One application-scoped reader owns full existing GET acquisition, immutable snapshots, per-project single-flight requests and a coalesced trailing refresh when invalidated during acquisition. No consumer owns a shared AbortController. Dispose/eviction abort shared work; stale responses cannot publish after invalidation or disposal. Load failures clear selectable rows and remain retryable, never verified empty trees. A 404 is unavailable/unconfigured, not proof of configuration absence. No new server success/failure semantics or 304 handling.
 
-**Rationale**: `QueryMode` classifies *what the user typed* (ticket key, project-scoped, free text). `SearchScope` classifies *which entity types the system searches*. These are orthogonal: a user in Projects scope typing `MDT-179` should still match by project name, not auto-switch to ticket mode. Keeping them separate avoids coupling scope selection to query parsing.
+Use one existing common type, not a parallel reduced tree. Matching walks file nodes only, deduplicates relative paths, uses case-insensitive literal AND terms over filename plus existing nullable title (normalized to undefined once at the reader boundary), sorts filename-prefix matches first then stable name/path and caps at ten. Paths disambiguate but do not match independently. No body fetch, parser, index, backend endpoint or favorite/content cache is added.
 
-### D2: New Unified Search Endpoint
+Bound retained inactive entries to five projects and 2 MiB serialized data (UTF-8). Active oversized responses remain usable without truncation but are released on unsubscribe. Active consumers can temporarily exceed retention budgets. These are chosen implementation limits, not benchmark-derived facts.
 
-**Decision**: Create `POST /api/search` alongside the existing `POST /api/projects/search`. The new endpoint accepts `UnifiedSearchRequest` with a `scope` field and returns `UnifiedSearchResponse` with typed result groups.
+## Freshness and access
 
-**Rationale**: The existing endpoint is consumed by the frontend and MCP tools. Changing its schema risks breaking MCP consumers. A parallel endpoint allows clean extension while the old one continues to work. The old endpoint can be deprecated later.
+Freshness age is 60 seconds, checked on access, not by polling. Within that window owner/local sessions may reuse a tree. Read-only activation always performs an authorized GET before retained rows reappear. AuthSessionProvider owns an explicit access generation advanced on credential/lock/access transitions, including same-mode share changes. The reader is replaced on that generation/mode change; unavailable/unknown access never acquires or exposes rows.
 
-### D3: Client-Side Project Matching
+Document events invalidate the matching project; project config/visibility events invalidate/remove their project; disconnect/error hides retained rows, reconnect refreshes active consumers. Browser focus triggers revalidation, covering return from background. Inactive projects refresh on next access. An event during a request forces one trailing acquisition rather than publishing pre-event data. No cross-project request is caused by ticket syntax. Disposal prevents publication from old requests.
 
-**Decision**: Project search is primarily client-side, using the `projects` prop already available in `QuickSearchModal`. Backend search is reserved for future document content search and large project sets.
+Remote revocation is not instantaneous. Owner/local cached display may lag an undetected remote change for the remainder of the 60-second on-access window; continuously open idle views have no bounded silent-miss recovery without an event/focus/access trigger. Read-only activation requires network authorization and does not promise offline private reuse. Existing watcher coverage can miss events (including configured single HTML files); bounded-age on-access GET is recovery, not guaranteed event-only freshness. Backend completeness, watcher coverage and validators belong to MDT-275.
 
-**Rationale**: The frontend already receives the full project list. Project data is small (typically <100 projects). Client-side matching gives instant results without network latency. The `useProjectSearch` hook implements word-prefix matching using the same scoring pattern as `filterTickets`.
+## Location and UX decisions
 
-### D4: Scope Bar as Tab Strip
+All projects broadens tickets/projects only. All/Documents labels the documents group with the current project. With no current project, Documents explains selection is needed and makes no request. Explicit ticket keys and @CODE suppress document matches; Documents explains its filename/title current-project boundary. Preserve MDT-136 query reset, highlights, native Tab/roving tabs, footer and rounded constrained modal.
 
-**Decision**: Add a `SearchScopeBar` component as a horizontal tab strip above the results area, with tabs for Global, Tickets, Projects, and Documents.
+Visible ordering remains remote tickets → local tickets → projects → documents. Counts, offsets, identity, scrolling and Enter use exactly those visible rows. Document loading/error/unavailable contributes zero selection targets while ticket/project results stay usable. Click/Enter both route the exact current-project relative path and close the palette.
 
-**Rationale**: Tabs are the most common scope-selector pattern in command palettes (VS Code, Raycast, Spotlight). They support both click and keyboard selection. They're visible and discoverable without hidden shortcuts.
+## Alternatives and evidence
 
-## Module Boundaries
+The repository PoC returned 236 documents (~60 KB), with local matching p95 0.1 ms and existing backend GET median 98.8 ms/p95 179.7 ms. It measures uncached acquisition, not cache gains. Shared frontend reuse is proportionate; incremental backend metadata caching requires separate evidence and lifecycle work (MDT-275). Persistent storage, polling, wire deltas, watcher pinning and a general cache framework are deferred/rejected in caching.md.
 
-```
-domain-contracts/src/search/       ← New module: search types and schemas
-  ├── types.ts                      ← SearchScope, SearchResultType enums
-  ├── schema.ts                     ← UnifiedSearchRequest/Response schemas
-  └── index.ts                      ← Barrel export
+## UAT architecture correction
 
-frontend/src/hooks/
-  ├── useQuickSearch.ts             ← Modified: extended QueryMode parsing
-  ├── useSearchScope.ts             ← New: scope state management
-  ├── useProjectSearch.ts           ← New: client-side project matching
-  └── useCrossProjectSearch.ts      ← Modified: use unified endpoint when scoped
+Runtime browser evidence found documentExistenceCache (SmartLink timestamps/existence) making an independent discovery GET. Its existing imperative API becomes a compatibility projection over the same reader, bound by the provider and cleared/rebound on access generation; it retains no independent network or freshness policy. Derived indexes use weak snapshot keys and subscriptions release project entries. Test seeding stays test-only. Provider and hook are separate files to satisfy Fast Refresh and keep composition distinct from acquisition. DocumentSearchState owns document status copy rather than growing nested modal branches.
 
-frontend/src/components/QuickSearch/
-  ├── QuickSearchModal.tsx          ← Modified: integrate scope, generalize keyboard nav
-  ├── QuickSearchInput.tsx          ← Modified: integrate SearchScopeBar
-  ├── QuickSearchResults.tsx        ← Modified: N-group rendering
-  ├── SearchScopeBar.tsx            ← New: scope tab strip component
-  ├── ProjectResultRow.tsx          ← New: project result row
-  └── DocumentResultRow.tsx         ← New: document result row
+## Identity and refresh preservation
 
-server/
-  ├── controllers/SearchController.ts  ← New: unified search handler
-  └── routes/search.ts                 ← New: POST /api/search
-```
+All cache keys and HTTP acquisition references are stable project IDs supplied by the selected Project object. IDs and codes are separate namespaces and must never be merged or selected by whichever cache entry loaded first. A code may equal a different project's ID.
 
-### Ownership
+The current visible project list supplies a code-to-ID registry solely for the legacy SmartLink existence/timestamp API, whose callers pass project codes. That adapter resolves a code explicitly, then subscribes/reads the stable-ID entry. Unknown codes return no signal and issue no request until the registry is available. Registry changes rebind adapter subscriptions; removed projects retire their cached rows and pending work. Registering metadata never migrates or relabels an existing stable-ID tree. The backend discovery API/eligibility remains unchanged.
 
-| Module | Owner | Responsibility |
-|--------|-------|---------------|
-| domain-contracts/src/search/ | domain-contracts | Search scope enums, request/response schemas |
-| useSearchScope | frontend hooks | Scope selection state, keyboard shortcuts |
-| useProjectSearch | frontend hooks | Client-side project matching and scoring |
-| QuickSearchModal | QuickSearch module | Scope integration, keyboard navigation, result orchestration |
-| SearchScopeBar | QuickSearch module | Scope tab rendering and interaction |
-| SearchController | server controllers | Unified search dispatch across entity types |
+Age uses the browser monotonic clock. On reactivation, expired owner/local entries and every read-only entry remain hidden until authorized acquisition settles. Healthy warm owner/local entries display immediately. During an ordinary document-file event only, Documents View can keep the last authorized tree/viewer mounted while refreshing metadata; search accepts rows only in ready state. Project/access/network invalidation clears retained display. This preserves filename-tab deletion fallback and avoids remounting a deleted viewer before fallback selection.
 
-## Canonical Runtime Flow
+The palette resets query/scope in a layout effect on open/project change, before the first interactive frame. Document status wrappers are omitted when ready matches exist, keeping group headers adjacent to their rows. Project-code registry updates never merge stable-ID entries or redirect their in-flight requests.
 
-```
-User opens Cmd+K
-  → QuickSearchModal mounts
-  → useSearchScope(default=Global) initializes scope state
-  → SearchScopeBar renders tabs with Global active
+## Favorite write consistency
 
-User types query
-  → parseQueryMode classifies query (ticket_key, project_scope, free text)
-  → useProjectSearch filters projects by word-prefix (client-side)
-  → useCrossProjectSearch dispatches to backend if needed
-  → Results collected per entity type
-
-Scope selection changes
-  → SearchScopeBar fires scope change
-  → useSearchScope updates active scope
-  → Results re-filtered to active scope's entity types
-  → QuickSearchResults re-renders with filtered groups
-
-Keyboard navigation
-  → ArrowUp/Down: linear across all visible items in all groups
-  → Tab/Shift+Tab: jump to first item of next/previous group
-  → Ctrl+1-4 (or equivalent): switch scope directly
-  → Enter: activate selected result, close modal
-```
-
-## Assess Mismatch Responses
-
-| Assess Mismatch | Architecture Response |
-|----------------|----------------------|
-| Query Mode Classification | OBL-query-classification: Extend QueryMode to include scope-aware modes alongside existing 3 ticket modes |
-| SearchResponse Schema | OBL-unified-search-schema: New UnifiedSearchResponse with discriminated result types; old schema untouched |
-| Result Rendering | OBL-grouped-results: Restructure QuickSearchResults for N labeled groups with per-type row components |
-| Keyboard Navigation | OBL-keyboard-navigation: Arrow keys navigate all results across grouped sections; Tab cycles scope tabs (All→Tickets→Projects→Documents); Shift+Tab reverses; Enter activates |
-| Scope Controls UI | OBL-scope-controls-ui: New SearchScopeBar tab strip integrated into modal |
-| Project Data Availability | OBL-project-matching: New useProjectSearch hook using existing projects prop |
-
-## Invariants
-
-1. **Scope orthogonality**: Query parsing (QueryMode) and scope selection (SearchScope) are independent. Changing scope does not change query parsing behavior.
-2. **Backward compatibility**: Existing `POST /api/projects/search` endpoint and `SearchResponse` schema remain unchanged.
-3. **Single owner per result type**: Each entity type has exactly one result row component.
-4. **No layout jumps**: Scope changes update content only; modal structure and input position remain stable (C1).
-5. **Access filtering**: All search results pass through session access policy (C4).
-
-## Extension Rule
-
-To add a new entity type to search:
-1. Add value to `SearchResultType` enum in `domain-contracts/src/search/types.ts`
-2. Add value to `SearchScope` enum
-3. Add tab to `SearchScopeBar`
-4. Create result row component
-5. Add matching logic (hook or backend extension)
-6. Add result type to `UnifiedSearchResponse` schema
-
-This follows the same pattern as adding document search — no command palette redesign needed (C6).
-
-## Error Philosophy
-
-- **Network errors**: Show retry banner within the affected result group, not globally. Other groups remain interactive.
-- **Empty results**: Per-scope empty states with scope label. Never show "no results" without identifying which scope was searched.
-- **Invalid queries**: Treat as free-text matching. Never block input or show error for unrecognized syntax.
-
----
-Use `architecture.trace.md` for canonical artifact/obligation records and derivation summaries.
+DocumentsLayout remains the favorite mutation owner. It serializes its existing full-state PUTs and keeps the latest pending intent separate from discovery snapshots. An older save response cannot replace a newer optimistic choice; only the latest intent reconciles or rolls back. Project changes retire the previous intent. This is preservation of the existing favorite outcome, not a second metadata cache or a new favorite API. Current shared GET responses retain existing favorite enrichment.

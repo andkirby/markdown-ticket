@@ -14,17 +14,17 @@ describe('SearchScopeBar', () => {
   it('renders a tab for each visible scope (BR-1.2)', () => {
     render(<SearchScopeBar activeScope={SearchScope.GLOBAL} onScopeChange={() => {}} />)
 
-    // Documents tab hidden until doc search is implemented
     const tabs = screen.getAllByRole('tab')
-    expect(tabs).toHaveLength(3)
+    expect(tabs).toHaveLength(SearchScopes.length)
   })
 
-  it('shows labels: All, Tickets, Projects', () => {
+  it('shows labels: All, Tickets, Projects, Documents', () => {
     render(<SearchScopeBar activeScope={SearchScope.GLOBAL} onScopeChange={() => {}} />)
 
     expect(screen.getByText('All')).toBeDefined()
     expect(screen.getByText('Tickets')).toBeDefined()
     expect(screen.getByText('Projects')).toBeDefined()
+    expect(screen.getByText('Documents')).toBeDefined()
   })
 
   it('marks the active scope tab as selected', () => {
@@ -58,8 +58,7 @@ describe('SearchScopeBar', () => {
   it('has data-testid on each visible tab', () => {
     render(<SearchScopeBar activeScope={SearchScope.GLOBAL} onScopeChange={() => {}} />)
 
-    // Documents tab hidden until doc search is implemented
-    const visibleScopes = SearchScopes.filter(s => s !== SearchScope.DOCUMENTS)
+    const visibleScopes = SearchScopes
     for (const scope of visibleScopes) {
       expect(screen.getByTestId(`search-scope-tab-${scope}`)).toBeDefined()
     }

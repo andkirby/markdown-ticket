@@ -6,9 +6,15 @@
  */
 
 import type { Project } from '@mdt/shared/models/Project'
+import type { ReactNode } from 'react'
+import type { AuthSessionContextValue } from '@/auth/AuthSessionContext'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'bun:test'
+import { useMemo } from 'react'
+import { AuthSessionContext } from '@/auth/AuthSessionContext'
 import { QuickSearchModal } from '@/components/QuickSearch/QuickSearchModal'
+import { DocumentTreeContext } from '@/hooks/useDocumentTree'
+import { DocumentTreeReader } from '@/services/documents/DocumentTreeReader'
 
 // ---------------------------------------------------------------------------
 // Fixtures
@@ -37,6 +43,12 @@ const TICKETS = [
   { code: 'MDT-180', title: 'Other Ticket', status: 'Proposed', type: 'Feature Enhancement', priority: 'Medium', content: '' },
 ]
 
+function TestProviders({ children }: { children: ReactNode }) {
+  const reader = useMemo(() => new DocumentTreeReader(async () => []), [])
+  const auth = { accessMode: 'no-auth-dev', accessGeneration: 0 } as AuthSessionContextValue
+  return <AuthSessionContext.Provider value={auth}><DocumentTreeContext.Provider value={reader}>{children}</DocumentTreeContext.Provider></AuthSessionContext.Provider>
+}
+
 function renderModal(overrides = {}) {
   return render(
     <QuickSearchModal
@@ -49,6 +61,7 @@ function renderModal(overrides = {}) {
       currentProjectCode="MDT"
       {...overrides}
     />,
+    { wrapper: TestProviders },
   )
 }
 
@@ -63,7 +76,7 @@ describe('QuickSearchModal keyboard navigation (MDT-179)', () => {
     expect(screen.getByText('All')).toBeDefined()
     expect(screen.getByText('Tickets')).toBeDefined()
     expect(screen.getByText('Projects')).toBeDefined()
-    // Documents tab hidden until doc search is implemented
+    expect(screen.getByText('Documents')).toBeDefined()
   })
 
   it('ArrowDown moves selection down (BR-5.1)', () => {

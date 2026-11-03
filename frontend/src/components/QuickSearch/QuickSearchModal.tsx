@@ -4,14 +4,17 @@
  * @testid quick-search-all-projects — opt-in project-location toggle
  */
 import type { Project } from '@mdt/shared/models/Project'
+import type { DocumentMatch } from '@/hooks/useDocumentSearch'
 import type { Ticket } from '@/types/ticket'
 import { SearchScope } from '@mdt/domain-contracts'
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Modal, ModalBody } from '@/components/ui/Modal'
 import { useCrossProjectSearch } from '@/hooks/useCrossProjectSearch'
+import { useDocumentSearch } from '@/hooks/useDocumentSearch'
 import { useProjectSearch } from '@/hooks/useProjectSearch'
 import { useQuickSearch } from '@/hooks/useQuickSearch'
 import { useSearchScope } from '@/hooks/useSearchScope'
+import { DocumentSearchState } from './DocumentSearchState'
 import { resolveQuickSearchQuery } from './queryPolicy'
 import { QuickSearchFooter } from './QuickSearchFooter'
 import { QuickSearchInput } from './QuickSearchInput'
@@ -26,11 +29,12 @@ export interface QuickSearchModalProps {
   tickets: Ticket[]
   onSelectTicket: (ticket: Ticket, targetProjectCode?: string) => void
   onSelectProject?: (project: Project) => void
+  onSelectDocument?: (path: string, projectCode: string) => void
   currentProjectCode?: string
   projects?: Project[]
 }
 
-export function QuickSearchModal({ isOpen, onClose, tickets, onSelectTicket, onSelectProject, currentProjectCode, projects }: QuickSearchModalProps): React.ReactElement | null {
+export function QuickSearchModal({ isOpen, onClose, tickets, onSelectTicket, onSelectProject, onSelectDocument, currentProjectCode, projects }: QuickSearchModalProps): React.ReactElement | null {
   const [query, setQuery] = useState('')
   const [allProjects, setAllProjects] = useState(!currentProjectCode)
   const searchRef = useRef<HTMLDivElement>(null)
@@ -53,7 +57,10 @@ export function QuickSearchModal({ isOpen, onClose, tickets, onSelectTicket, onS
   const projectResults = parts.mode !== 'project_scope' && (scope === SearchScope.GLOBAL || scope === SearchScope.PROJECTS) ? projectMatches : []
   const visibleTickets = showsTickets && !remote ? filteredTickets : []
   const remoteResults = remote && showsTickets && (searchText || parts.mode === 'project_scope') && !loading && !error && !invalidProjectCode ? results : []
-  const total = visibleTickets.length + remoteResults.length + projectResults.length
+  const documents = useDocumentSearch(projects, currentProjectCode, query, scope, isOpen)
+  const documentResults = documents.results
+  const documentState = documents.showState ? <DocumentSearchState {...documents.state} /> : null
+  const total = visibleTickets.length + remoteResults.length + projectResults.length + documentResults.length
 
   useEffect(() => {
     if (!isOpen || !showsTickets || invalidProjectCode) {
@@ -71,7 +78,7 @@ export function QuickSearchModal({ isOpen, onClose, tickets, onSelectTicket, onS
     }
   }, [isOpen, showsTickets, invalidProjectCode, parts.mode, parts.projectCode, searchText, search, cancel])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (isOpen) {
       setQuery('')
       setAllProjects(!currentProjectCode)
@@ -99,6 +106,10 @@ export function QuickSearchModal({ isOpen, onClose, tickets, onSelectTicket, onS
       onClose()
     }
   }, [onSelectProject, onClose])
+  const selectDocument = useCallback((document: DocumentMatch) => {
+    onSelectDocument?.(document.path, document.project.code)
+    onClose()
+  }, [onSelectDocument, onClose])
   const openSelected = () => {
     const remoteResult = remoteResults[selectedIndex]
     if (remoteResult) {
@@ -111,10 +122,15 @@ export function QuickSearchModal({ isOpen, onClose, tickets, onSelectTicket, onS
       return
     }
     const project = projectResults[selectedIndex - remoteResults.length - visibleTickets.length]
-    if (project)
+    if (project) {
       selectProject(project.project)
+      return
+    }
+    const document = documentResults[selectedIndex - remoteResults.length - visibleTickets.length - projectResults.length]
+    if (document)
+      selectDocument(document)
   }
-  const resultIdentity = [...remoteResults.map(result => `${result.project.code}:${result.ticket.code}`), ...visibleTickets.map(ticket => ticket.code), ...projectResults.map(result => result.project.id)].join('|')
+  const resultIdentity = [...remoteResults.map(result => `${result.project.code}:${result.ticket.code}`), ...visibleTickets.map(ticket => ticket.code), ...projectResults.map(result => result.project.id), ...documentResults.map(result => `${result.project.code}:${result.path}`)].join('|')
   const keyboard = useQuickSearchKeyboard({ isOpen, container: searchRef, selectedIndex, setSelectedIndex, total, resultIdentity, onOpen: openSelected })
   const renderMatch = (text: string) => <SearchHighlight text={text} query={searchText} />
 
@@ -124,7 +140,7 @@ export function QuickSearchModal({ isOpen, onClose, tickets, onSelectTicket, onS
     <Modal isOpen={isOpen} onClose={onClose} size="xl" role="dialog" aria-modal="true" aria-label="Quick search" data-testid="quick-search-modal">
       <ModalBody ref={searchRef} onKeyDown={keyboard.onActionKeyDown} className="modal__body--constrained">
         <div className="modal__section">
-          <QuickSearchInput value={query} onChange={setQuery} onKeyDown={keyboard.onInputKeyDown} queryMode={parts.mode} queryParts={parts} currentProjectCode={currentProjectCode} describedBy={hintId} />
+          <QuickSearchInput value={query} onChange={setQuery} onKeyDown={keyboard.onInputKeyDown} scope={scope} queryMode={scope === SearchScope.DOCUMENTS ? 'documents_only' : parts.mode} queryParts={parts} currentProjectCode={currentProjectCode} describedBy={hintId} />
         </div>
         <div className="search-toolbar">
           <SearchScopeBar activeScope={scope} onScopeChange={setScope} />
@@ -144,10 +160,14 @@ export function QuickSearchModal({ isOpen, onClose, tickets, onSelectTicket, onS
             crossProjectLoading={remote && showsTickets && loading}
             crossProjectError={remote && showsTickets ? error : null}
             onRetry={retry}
-            invalidProjectCode={invalidProjectCode}
+            invalidProjectCode={showsTickets ? invalidProjectCode : null}
             projectResults={projectResults}
             activeScope={scope}
             onSelectProject={selectProject}
+            documentResults={documentResults}
+            documentState={documentState}
+            documentProjectCode={currentProjectCode}
+            onSelectDocument={selectDocument}
           />
         </div>
         <QuickSearchFooter hintId={hintId} />

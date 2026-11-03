@@ -120,6 +120,7 @@ describe('QuickSearchResults — grouped rendering (MDT-179)', () => {
 
   it('renders document results with project badge (BR-2.2)', () => {
     const documentResults = [{
+      type: 'file' as const,
       path: 'docs/setup.md',
       name: 'setup.md',
       project: { code: 'MDT', name: 'Markdown Ticket' },

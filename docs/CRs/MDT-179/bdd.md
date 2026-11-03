@@ -1,52 +1,13 @@
-# BDD: MDT-179
+# BDD: MDT-179 current UAT round
 
-**Source**: [MDT-179](../MDT-179-scoped-global-search.md)
-**Generated**: 2026-06-05
+Canonical scenarios and preserved IDs are rendered in bdd.trace.md.
 
-## Overview
+- Filename and existing title match case-insensitive literal AND terms; missing title uses filename. Body-only and path-only terms do not match.
+- All projects never broadens documents. Explicit full ticket-key/@CODE queries suppress document rows; Documents explains its scope. No selected project makes no document request.
+- Documents and other groups share the visible selection sequence. Click/Enter open the exact relative path and close; native Tab, roving scope tabs and scroll follow remain accepted.
+- Document failure/unavailable state does not suppress ticket/project results. Retry recovers; failed/loading rows cannot activate.
+- Relevant file/config/access events and reconnect refresh; project switching cannot display a late response from the previous project.
 
-BDD scenarios cover the scoped global search user experience: scope selection, grouped results, project matching, keyboard navigation, and edge cases. Scenarios are written from the user's perspective without assuming internal architecture.
+## Retained document tree
 
-## Acceptance Strategy
-
-- **15 scenarios** across 5 journeys: scope controls, grouped results, project matching, scoped search, keyboard navigation.
-- Playwright E2E framework is available (`playwright.config.ts`, `tests/e2e/`).
-- Scenarios will fail until implementation is complete (normal mode).
-- BR-6.2 (access control / hidden entities) rerouted to `tests` stage — not user-visible in the typical BDD sense.
-
-## Journey Map
-
-| Journey | Scenarios | Requirements Covered |
-|---------|-----------|---------------------|
-| Scope Controls | scope_controls_visible, scope_switch_via_click, scope_switch_via_keyboard, shortcut_cycles_scopes | BR-1.1–BR-1.4 |
-| Grouped Results | global_search_grouped_results, select_project_navigates, select_ticket_or_document, select_document_navigates | BR-2.1–BR-2.5 |
-| Project Matching | partial_project_name_matching, ticket_key_priority, project_scope_ticket_search, project_scope_returns_tickets | BR-3.1–BR-3.4, BR-6.4 |
-| Scoped Search | scoped_search_filters_entity_type | BR-4.1–BR-4.4 |
-| Keyboard & Edge | keyboard_navigation_grouped, enter_activates_result, ambiguous_query_separate_groups, empty_state_shows_active_scope | BR-5.1–BR-5.3, BR-6.1, BR-6.3 |
-
-## E2E Framework
-
-```yaml
-framework: Playwright
-directory: tests/e2e/
-pattern: "*.spec.ts"
-command: "bun run test:e2e"
-filter: "--grep 'scoped global search'"
-```
-
-## Test-Facing Contract Notes
-
-- Quick search modal testid: `quick-search-modal`
-- Search input testid: `quick-search-input`
-- Scope controls: need new testids for scope tabs/buttons (architecture will define)
-- Result groups: need group-level testids per entity type
-- Keyboard shortcuts for scope switching: TBD by architecture
-
-## Execution Notes
-
-- Run `bun run test:e2e --grep 'scoped global search'` to execute MDT-179 scenarios.
-- Test fixtures need: at least 2 projects, tickets across projects, and documents.
-- Cross-project search already has fixtures; extend for project name matching.
-
----
-Use `bdd.trace.md` for canonical scenario records and coverage summaries.
+Given authorized discovery has loaded, reopening or switching away/back within the safe freshness window reuses it. Documents View and the palette share acquisition. Expiry/invalidation revalidates; events arriving mid-load cannot publish stale data. Read-only activation revalidates before redisplay; generation changes retire old snapshots. Retention eviction/disposal cannot revive old responses.

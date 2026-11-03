@@ -1,5 +1,51 @@
 # Research: Document Search Integration into QuickSearch
 
+## Current reconciliation — 2026-11-02
+
+This section supersedes the June implementation recommendation below. The June material is retained as historical research, not an approved current change list. Current execution brief: [uat.md](uat.md). No product implementation or browser acceptance occurred in this analysis.
+
+### Provenance and current behavior
+
+| Question | Verified evidence |
+|----------|-------------------|
+| Source | `server/services/DocumentService.ts:76` delegates discovery to TreeService and enriches favorites. `TreeService.ts:36–58` resolves ID or code, reads config, builds a new strategy and filters to document paths/ticket exclusion. |
+| Returned fields | `server/strategies/DocumentNavigationStrategy.ts:20–27` spreads base file plus metadata at the top level; `DocumentFavStateService.ts:68–77` preserves those fields. `DocumentController.ts:95–115` serializes the result directly. Runtime JSON contains `name`, relative `path`, `type`, `kind`, nullable `title`, and date strings. The narrower `server/types/tree.ts` does not remove metadata during serialization. |
+| Default title | `server/commands/ExtractMetadataCommand.ts:41–52` reads the file and stat, using the first line matched by `/^#\s+(\S.*)$/m`. It does not parse YAML title, HTML title/H1 or Setext headings. A missing title is null. DocumentsLayout's displayed title falls back to name (`DocumentsLayout.tsx:719–727`). |
+| Markdown edge case | Disposable runtime fixture with a fenced `# Fenced pseudo heading` followed by `# Real heading` returns `Fenced pseudo heading`. This is a demonstrated inherited metadata limitation; this round does not approve a parser rewrite. Search should reuse existing metadata rather than introduce inconsistent extraction. |
+| Eligibility | `PathSelectionStrategy.ts:69–128` walks real directory/file entries, respects depth/exclusion checks, includes lowercase `.md`, `.html`, `.htm`, and skips root `index.html`. Nested `docs/site/index.html` remains eligible. Folders without supported descendants are pruned. Symlink entries, `.txt`, uppercase `.MD`, hidden/common-ignore paths and over-depth files did not enter the probe's returned tree. |
+| Config nuance | `TreeBuilder.ts:49–83` globs, but PathSelectionStrategy ignores that list and walks again. Final configured-path matching in `TreeService._findMatches` is exact tree-path matching, not glob expansion. Do not assume documented glob intent is fully implemented. `shouldIgnorePath` compares configured excludes to project-relative prefixes: `excluded` excludes root `excluded/`, but did not exclude `docs/excluded/` in the probe. These are inherited boundaries to characterize, not authorization for fixes here. |
+| Ticket subdocuments | ConfigRepository adds ticketsPath to excludes; strategy excludes that directory, and TreeService applies a final ticket-path filter. Probe primary ticket and its `requirements.md` subdocument were both absent. Do not union ticket-subdocument APIs into this search without an explicit scope expansion. |
+| Access | `server/modules/documents/router.ts:19–36,59` calls ensureProjectVisible before discovery. `server/http/projectAccess.ts:9–27` checks current access and returns generic 404 for hidden/unavailable projects. authFetch must be used. A 404 may mean unavailable project or no document config; it must not always be presented as “not configured.” HTML preview token minting remains owner-only and search does not grant preview access. |
+| Cache lifetime | ExtractMetadataCommand caches for one hour per instance; direct extractor probe retained a changed title until invalidate. However TreeService constructs DocumentNavigationStrategy on every request, and each owns a fresh FileOperationInvoker/extractor. Two requests through the same TreeService returned the new H1 and an added file. No durable document-tree cache was found in this path. |
+| Cache/config caveat | FileOperationInvoker lazily fetches `http://localhost:3001/api/config/global`, with fallback to 3600 seconds and `ttl || 3600`. Probes stubbed this call; real latency may include config-call/fallback cost. Do not assume global cache clearing affects newly created strategy instances or that title cache TTL controls cross-request discovery freshness. |
+| Existing live refresh | DocumentsLayout loads per project, listens to `document:file:changed` and `sse:reconnected`, and reloads the tree (`DocumentsLayout.tsx:273–417`). SSEClient maps `document-change` to the event bus (`frontend/src/services/sseClient.ts:363–383`). Quick Search currently has no document snapshot/refresh path. Config-change events that do not reach this existing lifecycle remain a watchlist; reopen must revalidate. |
+| Current project | Quick Search is composed in `frontend/src/components/routes/ProjectOverlays.tsx:183–198`, under ProjectRouteHandler. It receives route project code plus selectedProject context is available in that composition. QueryParts.projectCode can name a different ticket-search target; never use it as the selected document project. No global/root Quick Search entry point is being added. |
+| Grouping/keyboard | SearchScopeBar hides Documents. QuickSearchResults has a scaffolded DocumentResultRow but its callback is a no-op. QuickSearchModal's total, resultIdentity and Enter dispatcher omit documents. Group order is remote tickets → local tickets → projects → documents. MDT-136's useQuickSearchKeyboard owns native Tab boundaries, F6/Shift+F6, input arrow scroll-follow and opener restoration. June Tab-cycling advice is superseded. |
+| Navigation | `frontend/src/routes.ts:106–112` owns buildDocumentPath and encoded project-relative file query. DocumentsLayout supports it and opens server-derived markdown/HTML kinds through existing viewer branches. ProjectOverlays is the wiring point; App.tsx is a route table. Concurrent MDT-248 ticket-reader work is outside this change. |
+
+### Latency and freshness characterization
+
+**Real-repository follow-up:** the user requested a PoC on this checkout. [poc.md](poc.md) is now the performance decision evidence: 236 files, existing-backend GET median 98.8ms / p95 179.7ms / first observed 906.9ms over 40 requests, and Chromium filename/title matching p95 0.1ms over 10,000 queries. Existing source acquisition read 433 files (~4.54MiB), including 197 outside the returned set. Reuse the existing tree with asynchronous acquisition, snapshot reuse and single-flight/coalesced refresh; no new index is justified here. See the raw samples for real versus controlled config-fetch conditions and limits. Earlier synthetic timings below are historical characterization, not the current repository's latency estimate.
+
+Disposable source probes under `/tmp/mdt179-analysis/` created and removed their own temporary projects. No real project/config was edited and no user server was contacted or restarted.
+
+- Small fixture tree: 14.61ms for nine returned files; a second request observed updated H1 and a new file.
+- Synthetic 200 eligible documents (~2KB each) plus 40 files outside configured `docs`: first request 29.53ms, second 15.18ms, **240 metadata file reads each time**. Final filtering happens after walking/metadata extraction, so returned-file count understates I/O. These are local source measurements with stubbed config fetch, not HTTP/browser latency, a large-repo benchmark, or an SLA.
+- A client snapshot avoids rediscovery per keystroke but must be project/access scoped, discarded on close/change and refreshed through the existing open/event/reconnect lifecycle. Requests can be slow/race; stale results must not enter counts or navigation.
+- Existing API tests passed: `bun run --cwd server jest --runInBand --runTestsByPath tests/api/documents.test.ts tests/api/public-sharing.test.ts` — **57 tests, 2 suites**, exit 0; existing open-handle warning. This does not prove the complete document GET access matrix or new UI behavior.
+
+### Recommendation and decisions
+
+Use the existing authorized current-project tree, flatten eligible files, and match filename/default title in memory. Carry nullable title and kind to presentation. No per-result body fetch, new extractor/index, cross-project scan or mandatory new backend endpoint is justified by current evidence. The shared unified endpoint still has no document contribution (`shared/services/search/SearchService.ts:168`); the historical SearchController stub described below moved and no longer exists in that form.
+
+All projects must preserve ticket/project behavior. Proposed document defaults are a visibly current-project-only group, no document request without a current project, and no retargeting from another-project key/@CODE. These are proposals, not user-approved presentation facts; see Edge-1/Edge-2 and uat.md. Existing-tree reuse leaves ticket subdocuments excluded. Path-only matching, new metadata parsing and content search are outside the approved filename/default-title outcome.
+
+Alternatives: a shared DocumentsLayout snapshot saves acquisition only when that view is mounted and needs a new state/lifecycle owner; a current-project backend search can reduce payload on measured large projects but does not eliminate the current cold walk; cross-project indexing/full-text search is deferred. Choose larger architecture only from measured need.
+
+---
+
+## Historical research — 2026-06-07
+
 **CR**: MDT-179
 **Date**: 2026-06-07
 **Status**: Research complete, awaiting implementation decision
@@ -48,7 +94,7 @@ The existing DocumentsView (`frontend/src/components/DocumentsView/DocumentsLayo
 
 ### 3.1 Data Loading
 
-```
+```text
 GET /api/documents?projectId=XYZ → TreeNode[] (nested tree)
 ```
 
@@ -136,7 +182,7 @@ Mirror the `useProjectSearch` pattern: load documents for the current project, f
 
 #### Data Flow
 
-```
+```text
 QuickSearchModal
   │
   ├── useDocumentSearch({ projectId, projects, query })
@@ -167,7 +213,7 @@ QuickSearchModal
 
 #### Scoring Design
 
-```
+```text
 Priority: exact name > name prefix > title match > path segment match > substring
 ```
 
@@ -213,7 +259,7 @@ Implement the `SearchController.searchDocuments()` stub to search documents serv
 
 #### Data Flow
 
-```
+```text
 QuickSearchModal
   │
   ├── useUnifiedSearch({ query, scope: 'documents' })
@@ -293,49 +339,51 @@ The `SearchController` stub already exists and is correctly commented — it ser
 
 ---
 
-## 7. Implementation Checklist (Approach A)
+## 7. Historical Implementation Proposals (Approach A; superseded)
+
+These research proposals are retained for history, not as unfinished delivery tasks. Current architecture, executable tasks and verified outcomes are in [architecture.md](architecture.md), [tasks.md](tasks.md) and [uat.md](uat.md).
 
 ### Phase 1: Hook + Pure Functions
 
-- [ ] Create `frontend/src/hooks/useDocumentSearch.ts`
-  - [ ] `flattenTree(nodes: TreeNode[]): FlatDocument[]` — recurse tree, return file-only nodes
-  - [ ] `scoreDocument(query: string, doc: FlatDocument): number` — score by name/title/path
-  - [ ] `matchDocuments(options): ScoredDocument[]` — AND logic, sorted by score
-  - [ ] `useDocumentSearch({ projectId, query, maxResults? }): UseDocumentSearchResult`
-  - [ ] Fetch `GET /api/documents?projectId=X` with caching (ref-based, not state-triggered)
-  - [ ] Return `{ matches, isEmpty, loading }`
+- Create `frontend/src/hooks/useDocumentSearch.ts`
+  - `flattenTree(nodes: TreeNode[]): FlatDocument[]` — recurse tree, return file-only nodes
+  - `scoreDocument(query: string, doc: FlatDocument): number` — score by name/title/path
+  - `matchDocuments(options): ScoredDocument[]` — AND logic, sorted by score
+  - `useDocumentSearch({ projectId, query, maxResults? }): UseDocumentSearchResult`
+  - Fetch `GET /api/documents?projectId=X` with caching (ref-based, not state-triggered)
+  - Return `{ matches, isEmpty, loading }`
 
 ### Phase 2: Unit Tests
 
-- [ ] Create `frontend/src/hooks/__tests__/useDocumentSearch.test.ts`
-  - [ ] `flattenTree` — nested tree → flat list, skips folders
-  - [ ] `scoreDocument` — exact name > prefix > title > path > substring
-  - [ ] `matchDocuments` — AND logic, maxResults, empty query returns empty
-  - [ ] Hook — fetches on mount, filters on query change
+- Create `frontend/src/hooks/__tests__/useDocumentSearch.test.ts`
+  - `flattenTree` — nested tree → flat list, skips folders
+  - `scoreDocument` — exact name > prefix > title > path > substring
+  - `matchDocuments` — AND logic, maxResults, empty query returns empty
+  - Hook — fetches on mount, filters on query change
 
 ### Phase 3: Modal Integration
 
-- [ ] Edit `frontend/src/components/QuickSearch/QuickSearchModal.tsx`
-  - [ ] Add `useDocumentSearch` hook call
-  - [ ] Pass `documentResults` to `QuickSearchResults`
-  - [ ] Add document offset to `totalSelectableResults`
-  - [ ] Add document Enter handler (before/after project check)
-  - [ ] Add `onSelectDocument` prop to interface
-  - [ ] Scope filtering: only show documents when scope is `global` or `documents`
+- Edit `frontend/src/components/QuickSearch/QuickSearchModal.tsx`
+  - Add `useDocumentSearch` hook call
+  - Pass `documentResults` to `QuickSearchResults`
+  - Add document offset to `totalSelectableResults`
+  - Add document Enter handler (before/after project check)
+  - Add `onSelectDocument` prop to interface
+  - Scope filtering: only show documents when scope is `global` or `documents`
 
 ### Phase 4: App Wiring
 
-- [ ] Edit `frontend/src/App.tsx`
-  - [ ] Add `onSelectDocument` callback to `QuickSearchModal`
-  - [ ] Navigate to `/prj/${code}/documents?file=${encodedPath}`
+- Edit `frontend/src/App.tsx`
+  - Add `onSelectDocument` callback to `QuickSearchModal`
+  - Navigate to `/prj/${code}/documents?file=${encodedPath}`
 
 ### Phase 5: Verify
 
-- [ ] Cmd+K → type doc name → Documents group appears
-- [ ] Scope "Documents" tab → only document results
-- [ ] Enter on document → navigates to document view
-- [ ] Empty state shows "No results found in documents"
-- [ ] Arrow keys navigate across all groups (tickets → projects → documents)
+- Cmd+K → type doc name → Documents group appears
+- Scope "Documents" tab → only document results
+- Enter on document → navigates to document view
+- Empty state shows "No results found in documents"
+- Arrow keys navigate across all groups (tickets → projects → documents)
 
 ---
 
@@ -353,7 +401,7 @@ The `SearchController` stub already exists and is correctly commented — it ser
 
 ## 9. Architecture Diagram
 
-```
+```text
 ┌─────────────────────────────────────────────────────────┐
 │                      QuickSearchModal                    │
 │                                                         │

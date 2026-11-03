@@ -1,61 +1,29 @@
 # Tests: MDT-179
 
-**Source**: [MDT-179](../MDT-179-scoped-global-search.md)
-**Generated**: 2026-06-05
+## Cache contract
 
-## Overview
+frontend/src/services/documents/DocumentTreeReader.test.ts: ten deterministic tests for warm reuse/expiry, shared requests, stable-ID/code namespace separation, explicit legacy-code resolution and removed-project retirement, invalidation in flight, failures/retry, retained/active/oversized bounds, abandoned pending bounds/abort, eviction and disposal. Colocated Bun tests follow frontend/src/AGENTS.md; tests/ remains Playwright-only.
 
-Tests verify the scoped global search feature across unit, integration, and E2E layers. Unit tests cover search hooks, scope state, project matching, and UI components. Integration tests cover the unified search API endpoint. E2E tests cover the full user journey via Playwright.
+## Preserved unit harness
 
-## Constraint Coverage
+Existing QuickSearch keyboard tests mount the auth/reader owners. Scope assertions now cover all four approved entity scopes. Existing row fixtures carry file kind/type and preserve the project badge/name assertions. No assertion is removed or replaced with a weaker stand-in. Existing query, highlight, external link and SmartLink index tests remain active.
 
-| Constraint ID | Test File | Tests |
-|---------------|-----------|-------|
-| C1 | SearchScopeBar.test.tsx | No layout jump on scope change |
-| C2 | SearchScopeBar.test.tsx | Tab strip readable at 320px and 1920px viewport |
-| C3 | QuickSearchModal.keyboard.test.tsx | Focus remains inside modal during keyboard nav |
-| C4 | server/tests/api/search.test.ts | Access-controlled sessions filtered from results |
-| C5 | server/tests/api/search.test.ts | Existing /api/projects/search endpoint unchanged |
-| C6 | search.test.ts | Schema extensible without modifying existing types |
+## Browser acceptance
 
-## Module → Test Mapping
+Seven MDT-179 cases in tests/e2e/quick-search/documents.spec.ts cover real discovered filename/title/untitled/HTML files, body/path-only and ticket-area exclusion, current-project/All projects/explicit syntax, exact click/Enter paths, responsive footer, no per-keystroke request, shared Documents View reuse, retained project return, isolated error/retry, live add/edit/delete, protected revalidation and focus recovery.
 
-| Module | Test File | Tests |
-|--------|-----------|-------|
-| domain-contracts/search/schema | search.test.ts | Schema validation, discriminated union parsing |
-| useSearchScope | useSearchScope.test.ts | Scope init, switch, keyboard shortcut |
-| useProjectSearch | useProjectSearch.test.ts | Word-prefix matching, code prefix, empty query |
-| useQuickSearch (extended) | useQuickSearch.test.ts | New QueryMode values, scope-aware classification |
-| QuickSearchResults | QuickSearchResults.test.tsx | N-group rendering, entity type distinction, empty state |
-| SearchScopeBar | SearchScopeBar.test.tsx | Tab rendering, click/keyboard selection, layout stability |
-| QuickSearchModal (keyboard) | QuickSearchModal.keyboard.test.tsx | ArrowDown/Up across all sections, Tab cycles scope, Shift+Tab reverses, Enter activates |
-| SearchController | server/tests/api/search.test.ts | Endpoint routing, scope filtering, access control |
-| E2E scoped search | tests/e2e/scoped-search.spec.ts | Full user journeys from BDD scenarios |
+Acceptance command also includes MDT-136 UAT, scoped-search, Documents navigation/live-updates/favorites/filename-tabs and inline-code SmartLink regression. Existing backend document API tests characterize the reused endpoint; no backend source is changed.
 
-## Data Mechanism Tests
+## Verification contract
 
-| Pattern | Module | Tests |
-|---------|--------|-------|
-| Word-prefix matching | useProjectSearch | Single word, multi-word ("task ma"), case-insensitive, no match |
-| Code prefix matching | useProjectSearch | Full code, partial prefix, case-insensitive, no match |
-| Scope state transition | useSearchScope | Global→Projects, Projects→Tickets, keyboard shortcut |
-| Result group limit | QuickSearchResults | Max items per group, overflow behavior |
+Final exact commands and content bindings are sealed with mdt-verify. Earlier immutable pre-state evidence establishes cache/browser RED before implementation; a second architecture round records the independent SmartLink discovery owner found by UAT. Abandoned pending-entry bounds also have a focused observed RED→GREEN. Final closure plan binds the reviewed implemented snapshot after those refinements; its commands use not-run pre-state and require all green with zero skips. See uat.md for actual outcomes and evidence pointers.
 
-## Verify
+Favorite preservation: hold the first PUT while a second user intent is made; require immediate two-item UI intent, only one in-flight PUT, cumulative second save and persisted state after reload. Existing six-favorite regression remains unchanged.
 
-```bash
-# Unit tests
-bun test frontend/src/hooks/__tests__/useSearchScope.test.ts
-bun test frontend/src/hooks/__tests__/useProjectSearch.test.ts
-bun test frontend/src/hooks/useQuickSearch.test.ts
-bun test frontend/src/components/QuickSearch/__tests__/
+### Favorite preservation
 
-# Integration tests
-bun run --cwd server jest -- tests/api/search.test.ts
+The existing favorites regression reloads only after its final full-state PUT is confirmed, rather than treating an optimistic count as persistence evidence. Preserve every existing six-favorite, navigation and reload assertion; add a successful final-response assertion. This is asynchronous test readiness, not a weaker persisted-state expectation. Browser reload while writes are still pending is outside this acceptance claim.
 
-# E2E tests
-bun run test:e2e -- --grep "scoped global search"
-```
+## Identity regression
 
----
-*Rendered by mdt:tests via spec-trace*
+Independent review found the former cold alias choice could turn an unambiguous stable-ID request into an ambiguous code request. Acquisition must retain the selected ID. Replace tests that assumed IDs/codes were interchangeable with stronger loader-reference assertions and distinct per-project trees, covering a code equal to another ID, preloaded code-like IDs, in-flight isolation and removed-project retirement. Legacy adapter tests explicitly resolve codes using visible project metadata. No backend lookup-policy change is part of this fix.

@@ -133,6 +133,9 @@ export interface QuickSearchResultsProps {
   /** Project search results (MDT-179) */
   projectResults?: ScoredProject[]
   /** Document search results (MDT-179) */
+  documentState?: ReactNode
+  documentProjectCode?: string
+  onSelectDocument?: (document: DocumentResultItem) => void
   documentResults?: DocumentResultItem[]
   /** Active search scope for empty state messaging (MDT-179) */
   activeScope?: string
@@ -153,6 +156,9 @@ export function QuickSearchResults({
   onRetry,
   invalidProjectCode,
   projectResults = [],
+  documentState,
+  documentProjectCode,
+  onSelectDocument,
   documentResults = [],
   activeScope,
   onSelectProject,
@@ -171,7 +177,8 @@ export function QuickSearchResults({
   // Offset computation for selection highlight across sections
   const crossProjectCount = isCrossProjectMode ? crossProjectResults.length : 0
   const currentProjectCount = (isProjectScopeMode ? 0 : tickets.length) * (scopeShowsTickets ? 1 : 0)
-  const _projectOffset = crossProjectCount + currentProjectCount
+  const projectOffset = crossProjectCount + currentProjectCount
+  const documentOffset = projectOffset + projectResults.length
 
   // Invalid project code — show error immediately, no fetch
   if (invalidProjectCode) {
@@ -188,27 +195,10 @@ export function QuickSearchResults({
     )
   }
 
-  // Nothing at all yet — default empty state
-  const hasProjectResults = projectResults.length > 0 && scopeShowsProjects
-  const hasDocumentResults = documentResults.length > 0 && scopeShowsDocuments
-  const _visibleTicketResults = scopeShowsTickets && !isProjectScopeMode && hasCurrentProjectResults
-  if (!hasCurrentProjectResults && !hasCrossProjectResults && !hasProjectResults && !hasDocumentResults && !crossProjectLoading && !crossProjectError && !isCrossProjectMode) {
-    return (
-      <div className="search-empty-state" data-testid="quick-search-no-results">
-        {activeScope && activeScope !== 'global'
-          ? `No results found in ${activeScope}`
-          : 'No results found'}
-      </div>
-    )
-  }
-
-  // Cross-project modes (ticket_key / project_scope): no results anywhere, not loading, no error
-  if (isCrossProjectMode && !hasCurrentProjectResults && !hasCrossProjectResults && !hasProjectResults && !hasDocumentResults && !crossProjectLoading && !crossProjectError) {
-    return (
-      <div className="search-empty-state" data-testid="quick-search-no-results">
-        {isTicketKeyMode && query !== undefined && !query.trim() ? 'Type to search all projects' : isProjectScopeMode ? 'No matching tickets found in this project' : 'No matching tickets found'}
-      </div>
-    )
+  const hasOtherResults = (projectResults.length > 0 && scopeShowsProjects) || (documentResults.length > 0 && scopeShowsDocuments) || documentState
+  const isEmpty = !hasCurrentProjectResults && !hasCrossProjectResults && !hasOtherResults && !crossProjectLoading && !crossProjectError
+  if (isEmpty) {
+    return <div className="search-empty-state" data-testid="quick-search-no-results">{emptyMessage(queryMode, query, activeScope)}</div>
   }
 
   return (
@@ -301,51 +291,60 @@ export function QuickSearchResults({
       )}
 
       {/* MDT-179: Projects section */}
-      {projectResults.length > 0 && scopeShowsProjects && (() => {
-        const offset = crossProjectCount + currentProjectCount
-        return (
-          <div role="group" aria-label="Projects" data-testid="quick-search-projects-section">
-            <div className="search-section-header">
-              Projects
-            </div>
-            <ul className="search-results-list">
-              {projectResults.map((scoredProject, index) => (
-                <ProjectResultRow
-                  key={scoredProject.project.project?.code ?? scoredProject.project.id}
-                  scoredProject={scoredProject}
-                  renderMatch={renderMatch}
-                  isSelected={selectedIndex === offset + index}
-                  onSelect={() => onSelectProject?.(scoredProject.project)}
-                />
-              ))}
-            </ul>
+      {projectResults.length > 0 && scopeShowsProjects && (
+        <div role="group" aria-label="Projects" data-testid="quick-search-projects-section">
+          <div className="search-section-header">
+            Projects
           </div>
-        )
-      })()}
+          <ul className="search-results-list">
+            {projectResults.map((scoredProject, index) => (
+              <ProjectResultRow
+                key={scoredProject.project.project?.code ?? scoredProject.project.id}
+                scoredProject={scoredProject}
+                renderMatch={renderMatch}
+                isSelected={selectedIndex === projectOffset + index}
+                onSelect={() => onSelectProject?.(scoredProject.project)}
+              />
+            ))}
+          </ul>
+        </div>
+      )}
 
-      {/* MDT-179: Documents section */}
-      {documentResults.length > 0 && scopeShowsDocuments && (() => {
-        const offset = crossProjectCount + currentProjectCount + projectResults.length
-        return (
-          <div role="group" aria-label="Documents" data-testid="quick-search-documents-section">
-            <div className="search-section-header">
-              Documents
-            </div>
-            <ul className="search-results-list">
-              {documentResults.map((doc, index) => (
-                <DocumentResultRow
-                  key={`${doc.project.code}-${doc.path}`}
-                  document={doc}
-                  isSelected={selectedIndex === offset + index}
-                  onSelect={() => {
-                    // Document navigation handled by parent modal
-                  }}
-                />
-              ))}
-            </ul>
-          </div>
-        )
-      })()}
+      {scopeShowsDocuments && <DocumentResults documents={documentResults} state={documentState} projectCode={documentProjectCode} offset={documentOffset} selectedIndex={selectedIndex} onSelect={onSelectDocument} renderMatch={renderMatch} />}
     </ScrollArea>
   )
+}
+
+interface DocumentResultsProps {
+  documents: DocumentResultItem[]
+  state?: ReactNode
+  projectCode?: string
+  offset: number
+  selectedIndex: number
+  onSelect?: (document: DocumentResultItem) => void
+  renderMatch?: (text: string) => ReactNode
+}
+function DocumentResults({ documents, state, projectCode, offset, selectedIndex, onSelect, renderMatch }: DocumentResultsProps) {
+  if (!documents.length && !state)
+    return null
+  return (
+    <div role="group" aria-label="Documents" data-testid="quick-search-documents-section">
+      <div className="search-section-header">
+        Documents
+        {projectCode ? ` — ${projectCode}` : ''}
+      </div>
+      {state && <div className="search-empty-state search-empty-state--compact" role="status">{state}</div>}
+      <ul className="search-results-list">
+        {documents.map((document, index) => <DocumentResultRow key={`${document.project.code}:${document.path}`} document={document} renderMatch={renderMatch} isSelected={selectedIndex === offset + index} onSelect={() => onSelect?.(document)} />)}
+      </ul>
+    </div>
+  )
+}
+
+function emptyMessage(mode: QueryMode, query: string | undefined, scope: string | undefined): string {
+  if (mode === 'ticket_key')
+    return query?.trim() ? 'No matching tickets found' : 'Type to search all projects'
+  if (mode === 'project_scope')
+    return 'No matching tickets found in this project'
+  return scope && scope !== 'global' ? `No results found in ${scope}` : 'No results found'
 }

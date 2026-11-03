@@ -1,4 +1,5 @@
 import type { Layout, PanelImperativeHandle } from 'react-resizable-panels'
+import type { DocumentFavItem } from '../../config/documentFavs'
 import type { SortMenuAttribute } from '../SortMenu'
 import type { DocumentFile, FileTreeHandle } from './FileTree'
 import {
@@ -25,6 +26,7 @@ import {
   ResizablePanelGroup,
 } from '@/components/ui/resizable'
 import { ScrollArea } from '@/components/ui/scroll-area'
+import { useDocumentTree } from '@/hooks/useDocumentTree'
 import { applyConfig } from '../../config/configApiClient'
 import { saveDocumentFavs } from '../../config/documentFavs'
 import {
@@ -83,14 +85,19 @@ export default function DocumentsLayout({
   const [searchParams] = useSearchParams()
   const pathParams = useParams<{ '*': string }>()
   const pathFromRoute = pathParams['*']
-  const [files, setFiles] = useState<DocumentFile[]>([])
+  const documentTree = useDocumentTree(projectId)
+  const { files, setFiles } = documentTree
+  const loading = !files.length && (documentTree.status === 'idle' || documentTree.status === 'loading')
+  const noDocumentPathsConfigured = documentTree.status === 'unavailable'
   const [selectedFile, setSelectedFile] = useState<string | null>(null)
-  const [loading, setLoading] = useState(true)
   const [showPathSelector, setShowPathSelector] = useState(false)
-  const [noDocumentPathsConfigured, setNoDocumentPathsConfigured]
-    = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
+  const favoriteIntentRef = useRef<{ projectId: string, items: DocumentFavItem[] } | null>(null)
+  const favoriteWriteRef = useRef<Promise<unknown>>(Promise.resolve())
+  useEffect(() => {
+    favoriteIntentRef.current = null
+  }, [projectId])
   const [documentRefreshToken, setDocumentRefreshToken] = useState(0)
   const [selectedFileDeleted, setSelectedFileDeleted] = useState(false)
   const [viewerUpdateState, setViewerUpdateState] = useState<
@@ -267,49 +274,7 @@ export default function DocumentsLayout({
     }
   }, [pathFromRoute, searchParams])
 
-  const loadDocuments = useCallback(
-    async (showLoading = true): Promise<DocumentFile[]> => {
-      try {
-        if (showLoading)
-          setLoading(true)
-        setError(null)
-        const response = await authFetch(
-          `/api/documents?projectId=${encodeURIComponent(projectId)}`,
-        )
-
-        if (response.status === 404) {
-          setNoDocumentPathsConfigured(true)
-          setFiles([])
-          return []
-        }
-        else if (response.ok) {
-          const data = await response.json()
-          setFiles(data)
-          setNoDocumentPathsConfigured(false)
-          return data
-        }
-        else {
-          throw new Error(`Failed to load documents: ${response.statusText}`)
-        }
-      }
-      catch (error) {
-        console.error('Failed to load documents:', error)
-        setError(
-          error instanceof Error ? error.message : 'Failed to load documents',
-        )
-        return []
-      }
-      finally {
-        if (showLoading)
-          setLoading(false)
-      }
-    },
-    [projectId],
-  )
-
-  useEffect(() => {
-    loadDocuments()
-  }, [loadDocuments])
+  const loadDocuments = documentTree.refresh
 
   const showTransientUpdateState = useCallback(
     (state: 'updated' | 'syncing') => {
@@ -351,7 +316,7 @@ export default function DocumentsLayout({
         const selectedFileChanged
           = currentSelectedFile === event.payload.filePath
 
-        loadDocuments(false)
+        loadDocuments()
           .then((nextFiles) => {
             if (
               !selectedFileChanged
@@ -402,7 +367,7 @@ export default function DocumentsLayout({
     'sse:reconnected',
     useCallback(() => {
       showTransientUpdateState('syncing')
-      loadDocuments(false).catch((error) => {
+      loadDocuments().catch((error) => {
         console.error(
           'Failed to refresh documents after SSE reconnect:',
           error,
@@ -608,40 +573,37 @@ export default function DocumentsLayout({
         return
       }
 
-      const nextFavItems = file.favorite
-        ? favoriteDocuments
-            .filter(document => document.path !== file.path)
-            .map(document => ({
-              path: document.path,
-              type: document.type,
-              favoritedAt: document.favoritedAt!,
-            }))
-        : [
-            {
-              path: file.path,
-              type: file.type,
-              favoritedAt: new Date().toISOString(),
-            },
-            ...favoriteDocuments.map(document => ({
-              path: document.path,
-              type: document.type,
-              favoritedAt: document.favoritedAt!,
-            })),
-          ]
-
+      const pending = favoriteIntentRef.current
+      const currentItems = pending?.projectId === projectId
+        ? pending.items
+        : favoriteDocuments.map(document => ({
+            path: document.path,
+            type: document.type,
+            favoritedAt: document.favoritedAt!,
+          }))
+      const nextFavItems = currentItems.some(item => item.path === file.path)
+        ? currentItems.filter(item => item.path !== file.path)
+        : [{ path: file.path, type: file.type, favoritedAt: new Date().toISOString() }, ...currentItems]
+      const intent = { projectId, items: nextFavItems }
+      favoriteIntentRef.current = intent
       const previousFiles = files
       setFiles(applyFavItemsToFiles(files, nextFavItems))
 
+      const save = favoriteWriteRef.current.catch(() => undefined).then(() => saveDocumentFavs({ projectId, favItems: nextFavItems }))
+      favoriteWriteRef.current = save
       try {
-        const savedState = await saveDocumentFavs({
-          projectId,
-          favItems: nextFavItems,
-        })
+        const savedState = await save
+        if (favoriteIntentRef.current !== intent)
+          return
+        favoriteIntentRef.current = null
         setFiles(currentFiles =>
           applyFavItemsToFiles(currentFiles, savedState.favItems),
         )
       }
       catch (error) {
+        if (favoriteIntentRef.current !== intent)
+          return
+        favoriteIntentRef.current = null
         setFiles(previousFiles)
         setError(
           error instanceof Error
@@ -650,7 +612,7 @@ export default function DocumentsLayout({
         )
       }
     },
-    [applyFavItemsToFiles, canWrite, favoriteDocuments, files, projectId],
+    [applyFavItemsToFiles, canWrite, favoriteDocuments, files, projectId, setFiles],
   )
 
   const handleSelectFavorite = useCallback(
@@ -839,12 +801,12 @@ export default function DocumentsLayout({
     )
   }
 
-  if (error) {
+  if (error || documentTree.error) {
     return (
       <div className="documents-view__state">
         <div className="documents-view__state-body">
           <div className="documents-view__state-title documents-view__state-title--destructive">Error loading documents</div>
-          <div className="documents-view__state-text">{error}</div>
+          <div className="documents-view__state-text">{error || documentTree.error}</div>
         </div>
       </div>
     )

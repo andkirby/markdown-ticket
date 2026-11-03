@@ -19,18 +19,21 @@ interface SessionResponse {
 }
 
 export function AuthSessionProvider({ children }: { children: ReactNode }) {
+  const [accessGeneration, setAccessGeneration] = useState(0)
   const [accessMode, setAccessMode] = useState<AccessMode>('unknown')
   const [accessIndicator, setAccessIndicator] = useState<AuthAccessIndicator>('none')
   const [sessionStatus, setSessionStatus] = useState<SessionStatus>('checking')
   const [authEndpointState, setAuthEndpointState] = useState<AuthEndpointState>('checking')
 
   const markLocked = useCallback(() => {
+    setAccessGeneration(current => current + 1)
     setAccessMode('locked')
     setAccessIndicator('none')
     setSessionStatus('locked')
   }, [])
 
   const markReadOnly = useCallback((source: 'public' | 'shared' = 'shared') => {
+    setAccessGeneration(current => current + 1)
     setAuthEndpointState('enabled')
     setAccessMode('read-only')
     setAccessIndicator(source === 'shared' ? 'shared' : 'none')
@@ -38,12 +41,14 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const markBackendDown = useCallback(() => {
+    setAccessGeneration(current => current + 1)
     setAccessMode('backend-down')
     setAccessIndicator('none')
     setSessionStatus('error')
   }, [])
 
   const markNoAuthDev = useCallback(() => {
+    setAccessGeneration(current => current + 1)
     setAuthEndpointState(current => current === 'enabled' ? current : 'disabled')
     setAccessMode(current => current === 'read-only' ? current : 'no-auth-dev')
     setAccessIndicator(current => current === 'shared' ? current : 'none')
@@ -51,6 +56,7 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const markOwnerAdmin = useCallback(() => {
+    setAccessGeneration(current => current + 1)
     setAuthEndpointState('enabled')
     setAccessMode('owner-admin')
     setAccessIndicator('owner')
@@ -58,6 +64,7 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const markUnauthenticatedSession = useCallback(() => {
+    setAccessGeneration(current => current + 1)
     setAuthEndpointState('enabled')
     setAccessMode((current) => {
       if (
@@ -102,6 +109,7 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
   }, [authEndpointState])
 
   const unlock = useCallback(async (token: string) => {
+    setAccessGeneration(current => current + 1)
     setSessionStatus('unlocking')
     try {
       const response = await authFetch('/api/auth/session', {
@@ -157,6 +165,7 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
   }, [markBackendDown, markOwnerAdmin, markReadOnly])
 
   const lock = useCallback(async () => {
+    setAccessGeneration(current => current + 1)
     try {
       const response = await authFetch('/api/auth/session', { method: 'DELETE', ownerIntent: true })
       if (isBackendDownResponse(response)) {
@@ -256,6 +265,7 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
     const ownerCapable = accessMode === 'owner-admin' || accessMode === 'no-auth-dev'
 
     return {
+      accessGeneration,
       accessMode,
       accessIndicator,
       sessionStatus,
@@ -273,6 +283,7 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
       markProjectListLoaded,
     }
   }, [
+    accessGeneration,
     accessMode,
     accessIndicator,
     sessionStatus,

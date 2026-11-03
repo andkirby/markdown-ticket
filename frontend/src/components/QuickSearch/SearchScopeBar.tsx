@@ -24,8 +24,7 @@ const SCOPE_LABELS: Record<SearchScopeValue, string> = {
   [SearchScope.DOCUMENTS]: 'Documents',
 } as const
 
-/** Scopes currently visible in the UI (Documents hidden until doc search is implemented). */
-const VISIBLE_SCOPES = SearchScopes.filter(s => s !== SearchScope.DOCUMENTS)
+const VISIBLE_SCOPES = SearchScopes
 
 export function SearchScopeBar({ activeScope, onScopeChange, className }: SearchScopeBarProps): React.ReactElement {
   return (

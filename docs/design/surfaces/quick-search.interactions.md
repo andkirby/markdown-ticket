@@ -131,3 +131,11 @@ The UI shows loading immediately after remote search is scheduled, even though t
 5. Otherwise use current-project loaded tickets only. No current project defaults to all-project location.
 
 The toggle preserves the query and entity filter; reopening resets query, selection and location. Query/location/entity changes reset selection and hide stale remote results while loading; remote errors/hidden groups have no selectable remote rows. Search count, click/Enter dispatch and selection indices use identical visible groups. No partial match opens automatically. Arrow selection stays inside the scroller with nearest alignment; the footer and input do not move. Native Tab does not cycle entity scope. Optional F6/Shift+F6 remain compatible and are explained in the footer disclosure. @CODE syntax is excluded from highlighting.
+
+## MDT-179 document discovery
+
+All/Documents show a separate Documents — CODE group, limited to the current project even with All projects enabled. Filename and existing title match literal case-insensitive AND terms; path disambiguates. Missing title falls back to filename. Empty query prompts typing. Explicit full ticket keys/@CODE suppress document matches; Documents explains its current-project filename/title boundary. No current project shows an explanation and issues no document request.
+
+Loading, unavailable and retryable failures are local to Documents and do not remove ticket/project results. Only loaded visible rows participate in selection; group order is tickets, projects, documents. Click/Enter open the same exact relative path using existing Documents routing. Native Tab/roving tabs, fixed footer, scrolling and modal corners are preserved.
+
+Both surfaces share retained discovery with a 60-second on-access limit and event/focus/access invalidation. Read-only activation revalidates before retained rows appear. See MDT-179/architecture.md for cache ownership and accepted freshness limits.

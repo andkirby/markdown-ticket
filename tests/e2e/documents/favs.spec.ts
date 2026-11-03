@@ -41,6 +41,11 @@ test.describe('Documents favs (MDT-171)', () => {
     await page.locator(documentSelectors.treeFavStarByPath('docs/api')).click()
     await page.locator(documentSelectors.treeFavStarByPath('docs/api/reference.md')).click()
     await page.locator(documentSelectors.folderItem).filter({ hasText: 'long' }).click()
+    const finalSave = page.waitForResponse((response) => {
+      return response.request().method() === 'PUT'
+        && new URL(response.url()).pathname === '/api/documents/favs'
+        && response.request().postDataJSON().favItems.length === 6
+    })
     await page.locator(documentSelectors.treeFavStarByPath('docs/long')).click()
 
     await expect(page.locator(documentSelectors.favItem)).toHaveCount(5)
@@ -50,6 +55,8 @@ test.describe('Documents favs (MDT-171)', () => {
     await expect(page.locator(documentSelectors.favItem)).toHaveCount(6)
     await expect(page.locator(documentSelectors.favsShowAll)).toHaveText('Show less')
 
+    // An optimistic row count is not proof that its asynchronous save finished.
+    expect((await finalSave).ok()).toBe(true)
     await page.locator(documentSelectors.favsToggle).click()
     await expect(page.locator(documentSelectors.favsToggle)).toHaveAttribute('aria-expanded', 'false')
 

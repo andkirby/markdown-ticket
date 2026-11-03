@@ -552,6 +552,8 @@ export const htmlSandboxSelectors = {
  * @testid quick-search-no-results — no results message
  */
 export const quickSearchSelectors = {
+  documentResult: '[data-testid="document-result-item"]',
+  documentRetry: '[data-testid="quick-search-document-retry"]',
   /** Modal overlay container */
   modal: '[data-testid="quick-search-modal"]',
   allProjects: '[data-testid="quick-search-all-projects"]',

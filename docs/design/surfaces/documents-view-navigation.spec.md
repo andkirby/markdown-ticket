@@ -259,3 +259,7 @@ DocumentsLayout
 - Do not add unmanaged pinned lists. Durable shortcuts must use explicit Favs add/remove controls and the document fav state owner.
 - Favs uses one bounded scroll region (column-style) for overflow; do not stack a second nested scroller or a popover overflow inside it.
 - The Favs scroll bound is relative to the column height (≈ one third, tunable), not a fixed pixel value, so it shares the sidebar fairly with Recent and the tree across viewport sizes.
+
+## Shared discovery (MDT-179)
+
+Documents View and Quick Search consume the same bounded in-memory document-tree reader, including favorite enrichment. Viewer content, preview permissions, navigation preferences and selected-document event handling remain separate. Discovery is invalidated on file/project/access/network context changes and revalidated on access after 60 seconds; read-only activation requires an authorized response. No persisted content or new polling. See docs/CRs/MDT-179/architecture.md.

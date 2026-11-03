@@ -8,7 +8,8 @@
  */
 import { afterEach, describe, expect, it } from 'bun:test'
 
-import { __testReset, __testSeed, getCachedDocumentIndex, subscribeDocumentIndex } from './documentExistenceCache'
+import { DocumentTreeReader } from '../services/documents/DocumentTreeReader'
+import { __testReset, __testSeed, bindDocumentTreeReader, ensureDocumentIndex, getCachedDocumentIndex, subscribeDocumentIndex } from './documentExistenceCache'
 
 describe('MDT-237: documentExistenceCache', () => {
   afterEach(() => {
@@ -74,5 +75,48 @@ describe('MDT-237: documentExistenceCache', () => {
       __testSeed('p1', [])
       expect(getCachedDocumentIndex('p1')!.coversPrefix('')).toBe(false)
     })
+  })
+})
+
+describe('MDT-179 code-based index identity', () => {
+  it('resolves codes explicitly without mixing a colliding stable ID', async () => {
+    const references: string[] = []
+    const reader = new DocumentTreeReader(async (id) => {
+      references.push(id)
+      return [{ type: 'file', name: `${id}.md`, path: `docs/${id}.md` }]
+    })
+    reader.setProjects([{ id: 'MDT', code: 'OTHER' }, { id: 'markdown-ticket', code: 'MDT' }])
+    const unbind = bindDocumentTreeReader(reader)
+    ensureDocumentIndex('MDT')
+    await reader.read('markdown-ticket')
+    expect(references).toEqual(['markdown-ticket'])
+    expect(getCachedDocumentIndex('MDT')?.has('docs/markdown-ticket.md')).toBe(true)
+    expect(getCachedDocumentIndex('OTHER')).toBeNull()
+    await reader.read('MDT')
+    expect(getCachedDocumentIndex('OTHER')?.has('docs/MDT.md')).toBe(true)
+    expect(getCachedDocumentIndex('MDT')?.has('docs/MDT.md')).toBe(false)
+    unbind()
+    reader.dispose()
+    __testReset()
+  })
+
+  it('waits for known codes and rebinds subscribers when the visible registry arrives', async () => {
+    const references: string[] = []
+    const reader = new DocumentTreeReader(async (id) => {
+      references.push(id)
+      return [{ type: 'file', name: 'guide.md', path: 'docs/guide.md' }]
+    })
+    const unbind = bindDocumentTreeReader(reader)
+    ensureDocumentIndex('MDT')
+    const release = subscribeDocumentIndex('MDT', () => {})
+    expect(references).toEqual([])
+    reader.setProjects([{ id: 'markdown-ticket', code: 'MDT' }])
+    await reader.read('markdown-ticket')
+    expect(references).toEqual(['markdown-ticket'])
+    expect(getCachedDocumentIndex('MDT')?.has('docs/guide.md')).toBe(true)
+    release()
+    unbind()
+    reader.dispose()
+    __testReset()
   })
 })

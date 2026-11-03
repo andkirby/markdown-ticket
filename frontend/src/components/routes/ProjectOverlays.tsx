@@ -4,7 +4,7 @@ import type { Dispatch, SetStateAction } from 'react'
 import type { NavigateFunction } from 'react-router-dom'
 import type { Ticket } from '../../types'
 import { getTicketsPath } from '@mdt/shared/models/Project'
-import { buildProjectPath } from '../../routes'
+import { buildDocumentPath, buildProjectPath } from '../../routes'
 import { getProjectCode } from '../../utils/projectUtils'
 import { AddProjectModal } from '../AddProjectModal'
 import { AuthUnlockPanel } from '../AuthUnlock/AuthUnlockPanel'
@@ -191,6 +191,7 @@ export function ProjectOverlays({
             navigate(buildProjectPath(code))
           }
         }}
+        onSelectDocument={(path, code) => navigate(buildDocumentPath(code, path))}
         currentProjectCode={projectCode}
         projects={projects}
       />

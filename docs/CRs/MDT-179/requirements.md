@@ -1,39 +1,21 @@
-# Requirements: MDT-179
+# Requirements: MDT-179 current UAT round
 
-**Source**: [MDT-179](../MDT-179-scoped-global-search.md)
-**Generated**: 2026-06-05
+2026-11-03: user authorized ticket organization, UAT refinement and implementation, prioritizing maintainable architecture. Existing requirement IDs/history are preserved in canonical spec-trace and requirements.trace.md.
 
-## Overview
+## Document discovery
 
-MDT-179 introduces scoped global search to the QuickSearch command palette (Cmd+K). Users will be able to search across three entity types — projects, tickets, and documents — from a single entry point, with visible scope controls and grouped results. The feature extends the current ticket-only search pipeline into a multi-entity scoped search model.
+BR-7.1–7.4: search eligible current-project filenames and existing default-title/H1 metadata with filename fallback; no body/path-only search. Reuse existing discovery/access/kind and exclusions, including ticket subdocuments. Refresh stale discovery, isolate document failures and do not select loading/error rows. BR-2.5: exact same click/Enter destination in Documents View.
 
-## Constraint Carryover
+## Retained discovery
 
-| Constraint ID | Must Appear In |
-|---------------|----------------|
-| C1 | architecture.md (Layout Stability), tasks.md (Verify) |
-| C2 | architecture.md (Responsive Layout), tests.md (visual regression) |
-| C3 | architecture.md (Keyboard Focus), tasks.md (Verify) |
-| C4 | architecture.md (Access Control), tests.md (negative access tests) |
-| C5 | architecture.md (Backward Compatibility), tests.md (preservation tests) |
-| C6 | architecture.md (Extensibility), tests.md (structure assertion) |
+BR-7.5: Quick Search and Documents View share discovery. Loaded trees survive palette closure/project switching and safe warm returns avoid full load. Concurrent refreshes coalesce.
 
-## Non-Ambiguity Table
+C10: retain at most five inactive project snapshots and 2 MiB serialized data; no persistence/polling/backend caching. Revalidate after 60 seconds on access and on relevant events/focus. Access generation changes retire old snapshots/requests. Read-only activation requires authorized GET before redisplay. See architecture.md for the accepted detection window and active oversized-entry policy.
 
-| Concept | Final Semantic (chosen truth) | Rejected Semantic | Why |
-|---------|-------------------------------|-------------------|-----|
-| Search scope | A user-selected filter that determines which entity types are searched. Default is Global (all types). | Auto-detected mode based on query syntax only | Ticket requires visible user controls, not hidden detection |
-| Partial project name match | Each whitespace-delimited query term must match a word prefix in the project name (case-insensitive). "task ma" matches "Task Manager" because "task" matches "Task" prefix and "ma" matches "Manager" prefix. | Substring match across the full project name | Prevents false matches like "catalog" matching "Decalog" |
-| Scope indicator | A persistent UI element showing the active search scope label (Global / Tickets / Projects / Documents). | Transient tooltip or status bar text | Must be visible at all times while the modal is open (AC #1) |
-| Query preservation on scope switch | When switching scope, the query text is preserved and results are re-fetched for the new scope. | Clearing the query on scope switch | Preserving query is more predictable; clearing is the exception not the default |
-| Grouped results | Results displayed in labeled sections with section headers, where each section contains one entity type. | Interleaved results with type badges only | Ticket explicitly requires "separate labeled groups" (AC #5) |
-| Keyboard scope switch | A dedicated key combination (e.g., Ctrl+Arrow or numbered shortcuts 1-4) that changes the active scope. | Repeated Cmd+K presses to cycle modes | Ticket says repeated shortcut "may cycle" but must not be the only way (AC #3, #4) |
+## Location policy
 
-## Open Questions for Architecture
+Edge-1 resolved: All projects preserves ticket/project behavior and documents remain visibly current-project only. No project means no request plus an explanatory Documents state.
 
-1. **Semantic prefixes**: Which prefix syntax should power users use? (e.g., `p:task ma` for projects, `t:179` for tickets). Must not conflict with `@CODE` syntax.
-2. **Document search scope**: Should document search query title/path only initially, or also content? Assess artifact defers this decision.
-3. **Project result ranking**: When should project results appear above ticket results in global mode? Related to BR-3.3 (ticket key priority).
+Edge-2 resolved: explicit full ticket keys/@CODE preserve ticket routing and suppress documents. Documents explains current-project filename/title search. No implicit retargeting.
 
----
-Use `requirements.trace.md` for canonical requirement rows and route summaries.
+C1–C9 preserve constrained modal, responsive readability, focus/keyboard, visibility policy, existing ticket/project behavior, metadata-only matching and existing discovery/viewer boundaries. All canonical stages must pass strict validation against the updated locked baseline. Backend incremental caching is Proposed MDT-275 under MDT-228; ticket body full-text remains MDT-211.

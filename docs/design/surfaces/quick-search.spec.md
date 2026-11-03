@@ -12,7 +12,7 @@ Related artifacts:
 
 - Quick Search modal composition and visible chrome.
 - Search scope bar labels, order, and visibility.
-- Result groups for tickets, projects, and future documents.
+- Result groups for tickets, projects, and current-project documents.
 - Empty, loading, error, and selected-result presentation.
 - Responsive and accessibility requirements for the Quick Search surface.
 
@@ -31,7 +31,7 @@ QuickSearchModal
 └── Modal[dialog, constrained body]
     ├── SearchInput[icon, query, effective location]
     ├── SearchToolbar
-    │   ├── SearchScopeBar[All, Tickets, Projects]
+    │   ├── SearchScopeBar[All, Tickets, Projects, Documents]
     │   └── AllProjectsToggle[ticket scopes only]
     ├── QuickSearchResults[scrollable]
     │   ├── RemoteTickets[explicit syntax or toggle]
@@ -52,7 +52,7 @@ QuickSearchModal
 | QuickSearchFooter | `frontend/src/components/QuickSearch/QuickSearchFooter.tsx` | this spec | always |
 | QuickSearchResults | `frontend/src/components/QuickSearch/QuickSearchResults.tsx` | this spec | always |
 | ProjectResultRow | `frontend/src/components/QuickSearch/ProjectResultRow.tsx` | `project-browser.spec.md` for project identity rules | when project results exist |
-| DocumentResultRow | `frontend/src/components/QuickSearch/DocumentResultRow.tsx` | `documents-view-navigation.spec.md` for document-search boundary | future document search |
+| DocumentResultRow | `frontend/src/components/QuickSearch/DocumentResultRow.tsx` | `documents-view-navigation.spec.md` for document-search boundary | current-project document search |
 
 ## Source / Verification Anchors
 
@@ -82,9 +82,9 @@ These refs are drift anchors, not a code inventory. Keep them short and update t
 | `global` | `All` | yes | current-project tickets, cross-project tickets when explicit syntax or All projects enables remote location, project matches |
 | `tickets` | `Tickets` | yes | current-project tickets, cross-project tickets when explicit syntax or All projects enables remote location |
 | `projects` | `Projects` | yes | project matches only |
-| `documents` | `Documents` | no | future document results only |
+| `documents` | `Documents` | yes | current-project filename/default-title results only |
 
-Documents are intentionally hidden from the scope bar until document search is wired. The result component may contain document-row support before the scope is visible.
+Documents uses the shared current-project discovery reader. All projects broadens ticket/project results only.
 
 ## Result Groups
 
@@ -93,7 +93,7 @@ Documents are intentionally hidden from the scope bar until document search is w
 | Cross-Project Results | full-key, `@CODE query` or enabled All projects numeric/text search returns tickets | select ticket and navigate with target project code |
 | Current Project | current scope permits tickets and local ticket results exist | select ticket in current project |
 | Projects | `All` or `Projects` scope has project matches | select project and close modal |
-| Documents | future document search returns matches and `Documents` scope is visible | open document in Documents View |
+| Documents | current-project document search returns matches and `Documents` scope is visible | open document in Documents View |
 
 Group order is cross-project tickets, current-project tickets, projects, then documents. Keyboard selection follows the same order.
 
@@ -160,3 +160,11 @@ Match highlights mark literal case-insensitive substrings in visible ticket keys
 Only the middle results region scrolls. Arrow selection follows the visible row with nearest alignment while input focus remains. The bottom status bar remains outside that scroller and shows Move, Open, Controls and Close hints; the leading chevron rotates when expanded and reveals F6 Focus selected result and Shift+F6 Back to search. Help is available in loading, error and empty states. No new global shortcuts.
 
 Returning-user walkthrough (design reasoning): open Cmd/Ctrl+K → see In: current project and the unpressed All projects toggle → enter 20 → only current tickets → enable All projects → same query across projects → Enter opens selected local ticket. The existing Projects tab remains discoverable for project navigation. Narrow layouts wrap toolbar/footer controls without horizontal scrolling.
+
+## MDT-179 document discovery
+
+All/Documents show a separate Documents — CODE group, limited to the current project even with All projects enabled. Filename and existing title match literal case-insensitive AND terms; path disambiguates. Missing title falls back to filename. Empty query prompts typing. Explicit full ticket keys/@CODE suppress document matches; Documents explains its current-project filename/title boundary. No current project shows an explanation and issues no document request.
+
+Loading, unavailable and retryable failures are local to Documents and do not remove ticket/project results. Only loaded visible rows participate in selection; group order is tickets, projects, documents. Click/Enter open the same exact relative path using existing Documents routing. Native Tab/roving tabs, fixed footer, scrolling and modal corners are preserved.
+
+Both surfaces share retained discovery with a 60-second on-access limit and event/focus/access invalidation. Read-only activation revalidates before retained rows appear. See MDT-179/architecture.md for cache ownership and accepted freshness limits.
