@@ -100,7 +100,7 @@ export class ContentProcessor {
    */
   static extractNewHeader(content: string): HeaderExtractionResult {
     const trimmedContent = content.trim()
-    const headerMatch = trimmedContent.match(/^(#{1,6}\s.*)$/m)
+    const headerMatch = trimmedContent.match(/^(#{1,6}(?:[ \t][^\r\n]*)?)(?:\r?\n|$)/)
 
     if (headerMatch) {
       const newHeader = headerMatch[1].trim()

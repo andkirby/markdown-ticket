@@ -1,142 +1,52 @@
-/**
- * SectionRepository - Read Operations for CR Sections
- *
- * Phase 2 Extraction: Consolidates read operations from multiple sources
- * - CRFileReader: CR file reading logic
- * - GetOperation: get operation logic
- * - ListOperation: list operation logic
- *
- * Responsibilities:
- * - Read CR file content
- * - Find sections by path
- * - List all sections with hierarchy
- *
- * Anti-duplication:
- * - Imports from MarkdownSectionService for section finding
- * - Imports from CRService for CR metadata
- * - No copying of section parsing logic
- */
-
 import type { Project } from '@mdt/shared/models/Project.js'
 import type { MarkdownSectionService, SectionMatch } from '@mdt/shared/services/MarkdownSectionService.js'
 import type { CRService } from '../../services/crService.js'
 import { MarkdownService } from '@mdt/shared/services/MarkdownService.js'
 import { ToolError } from '../../utils/toolError.js'
+import { PathResolver } from './PathResolver.js'
 
-interface CRFileContent {
+export interface CRFileContent {
   filePath: string
   title: string
-  yamlBody: string
+  frontmatter: string
   markdownBody: string
 }
 
-/**
- * SectionRepository - Handles read operations for CR sections
- */
+/** Fresh source snapshots. A cached body cannot establish current section identity. */
 export class SectionRepository {
-  private fileCache: Map<string, CRFileContent>
+  private pathResolver: PathResolver
 
-  constructor(
-    private crService: CRService,
-    private markdownSectionService: typeof MarkdownSectionService,
-  ) {
-    this.fileCache = new Map()
+  constructor(private crService: CRService, markdownSectionService: typeof MarkdownSectionService) {
+    this.pathResolver = new PathResolver(markdownSectionService)
   }
 
-  /**
-   * Find a section by simple path in the CR document
-   * @param project - Project context
-   * @param key - CR key (e.g., MDT-123)
-   * @param path - Section path to find
-   * @returns Single matching section
-   * @throws ToolError if section not found or multiple matches
-   */
   async find(project: Project, key: string, path: string): Promise<SectionMatch> {
-    const { markdownBody } = await this.readCR(project, key)
-    const matches = this.markdownSectionService.findSection(markdownBody, path)
-    return this.validateUnique(matches, path, key)
+    return this.resolve(await this.readCR(project, key), path, key)
   }
 
-  /**
-   * List all sections in the CR document with hierarchy
-   * @param project - Project context
-   * @param key - CR key (e.g., MDT-123)
-   * @returns All sections with hierarchical paths
-   */
+  resolve(snapshot: CRFileContent, path: string, key?: string): SectionMatch {
+    return this.pathResolver.resolve(snapshot.markdownBody, path, key).match
+  }
+
   async listAll(project: Project, key: string): Promise<SectionMatch[]> {
-    const { markdownBody } = await this.readCR(project, key)
-    return this.markdownSectionService.findSection(markdownBody, '')
+    const snapshot = await this.readCR(project, key)
+    return this.pathResolver.resolveAll(snapshot.markdownBody)
   }
 
-  /**
-   * Read CR file content
-   * @param project - Project context
-   * @param key - CR key (e.g., MDT-123)
-   * @returns Object with filePath, title, yamlBody, markdownBody
-   * @throws ToolError if ticket not found or file format invalid
-   */
   async readCR(project: Project, key: string): Promise<CRFileContent> {
-    // A cached body never proves that this key still identifies one file.
+    // Preserve shared key-wide ambiguity checks before touching the selected file.
     const ticket = await this.crService.getCR(project, key)
-    if (!ticket) {
+    if (!ticket)
       throw ToolError.toolExecution(`CR '${key}' not found in project`)
-    }
-    const cacheKey = `${project.project.code || project.id}-${key}`
-    const cached = this.fileCache.get(cacheKey)
-    if (cached && cached.filePath === ticket.filePath) {
-      return cached
-    }
-
-    // Read file content
-    const fileContent = await MarkdownService.readFile(ticket.filePath)
-
-    // Extract YAML frontmatter and markdown body
-    const frontmatterMatch = fileContent.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/)
-    if (!frontmatterMatch) {
+    const source = await MarkdownService.readFile(ticket.filePath)
+    const frontmatter = source.match(/^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/)?.[0]
+    if (!frontmatter)
       throw ToolError.toolExecution(`Invalid CR file format for ${key}: No YAML frontmatter found`)
-    }
-
-    const result: CRFileContent = {
+    return {
       filePath: ticket.filePath,
       title: ticket.title,
-      yamlBody: frontmatterMatch[1],
-      markdownBody: frontmatterMatch[2],
+      frontmatter,
+      markdownBody: source.slice(frontmatter.length),
     }
-
-    // Cache the result
-    this.fileCache.set(cacheKey, result)
-
-    return result
-  }
-
-  /**
-   * Validate that section resolution is unique
-   * @param matches - Array of matching sections
-   * @param path - Original section path for error messages
-   * @param key - CR key for error messages (optional)
-   * @returns Single matching section
-   * @throws ToolError if 0 matches or 2+ matches
-   */
-  private validateUnique(matches: SectionMatch[], path: string, key?: string): SectionMatch {
-    if (matches.length === 0) {
-      const keyMsg = key ? ` in CR ${key}` : ''
-      throw ToolError.toolExecution(`Section '${path}' not found${keyMsg}.`)
-    }
-
-    if (matches.length > 1) {
-      const paths = matches.map(m => m.hierarchicalPath).join('\n  - ')
-      throw ToolError.toolExecution(
-        `Multiple sections match '${path}'. Please use hierarchical path:\n  - ${paths}`,
-      )
-    }
-
-    return matches[0]
-  }
-
-  /**
-   * Clear the file cache (useful for testing or forced refresh)
-   */
-  clearCache(): void {
-    this.fileCache.clear()
   }
 }

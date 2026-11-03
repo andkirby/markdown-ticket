@@ -6,11 +6,17 @@
 import type { SectionMatch } from './types.js'
 import { Sanitizer } from '../../utils/sanitizer.js'
 
+/** Entity decoding may introduce separators, so flatten after text sanitization. */
+function singleLineText(value: string): string {
+  return Sanitizer.sanitizeText(value).replace(/[\r\n\u2028\u2029]/g, ' ')
+}
+
 /** Build section item with indent and preview */
 function buildSectionItem(section: SectionMatch): string {
   const indent = '  '.repeat(Math.max(0, section.headerLevel - 1))
   const preview = section.content.trim() ? ` (${section.content.length} chars)` : ' (empty)'
-  return `${indent}- ${Sanitizer.sanitizeText(section.headerText)}${preview}`
+  const selector = JSON.stringify(section.hierarchicalPath).replace(/[<>&\u2028\u2029]/g, char => `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}`)
+  return `${indent}- ${singleLineText(section.headerText)}${preview}${section.ambiguous ? ' [ambiguous full path: rename duplicate headings in source]' : ''}\n${indent}  Selector: ${selector}`
 }
 
 /** Usage instructions for section operations */
@@ -19,6 +25,8 @@ const USAGE_INSTRUCTIONS = [
   'To read or update a section, you can use flexible formats:',
   '- User-friendly: `section: "1. Description"` or `section: "Description"`',
   '- Exact format: `section: "## 1. Description"`',
+  '- Copy the JSON string value after Selector: unchanged into section. Full hierarchy works at every heading depth.',
+  '- Slash separates ancestors; literal slash and backslash in titles must be escaped. No fuzzy or parent fallback.',
   '',
   '**Examples:**',
   '- `section: "1. Feature Description"` - matches "## 1. Feature Description"',
@@ -40,13 +48,13 @@ export class SectionPresenter {
     if (sections.length === 0) {
       return Sanitizer.sanitizeText(
         `📑 **Sections in CR ${key}**\n\n`
-        + `- Title: ${Sanitizer.sanitizeText(title)}\n\n`
+        + `- Title: ${singleLineText(title)}\n\n`
         + `*(No sections found - document may be empty or improperly formatted)*`,
       )
     }
 
     return Sanitizer.sanitizeText([
-      `📑 **Sections in CR ${key}** - ${Sanitizer.sanitizeText(title)}\n\n`
+      `📑 **Sections in CR ${key}** - ${singleLineText(title)}\n\n`
       + `Found ${sections.length} section${sections.length === 1 ? '' : 's'}:\n`,
       ...sections.map(buildSectionItem),
       USAGE_INSTRUCTIONS,

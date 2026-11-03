@@ -55,3 +55,13 @@ includes it. `bun run --cwd shared test` exercises the owning package. File-back
 integration uses `shared/test-lib`; see its [guide](test-lib/write-tests-guide.md).
 The repository's `check:modules` gate prevents shared transport/reverse imports and
 search dependencies on ticket mutation/storage internals.
+
+## Markdown section operations
+
+`services/MarkdownSectionService.ts` owns document-level CommonMark heading indexes,
+canonical escaped selectors, exact normalized matching, uniqueness and original-source
+span edits. MCP SectionManagement adapts this shared contract to fresh file snapshots
+and formatted tool responses. Section content includes descendants until the next
+heading of equal or lower level. No body cache or independent write-only selector
+policy is authoritative. Section writes retain the existing local Markdown writer;
+this path adds neither cloud publication nor cross-process compare-and-swap.

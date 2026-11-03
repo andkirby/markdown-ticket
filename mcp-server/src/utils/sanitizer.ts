@@ -201,6 +201,27 @@ const _SAFE_ENTITIES = {
   '&#38;': '&',
 }
 
+/** Sanitize ordinary segments and encode literal metadata directly; no restoration tokens. */
+function sanitizeSelectorValues(content: string, sanitizeOrdinary: (value: string) => string): string {
+  let output = ''
+  let position = 0
+  for (const match of content.matchAll(/^([ \t]*Selector: )([^\r\n]+)$/gm)) {
+    let value: unknown
+    try {
+      value = JSON.parse(match[2])
+    }
+    catch {
+      continue // Malformed metadata remains part of the ordinary segment.
+    }
+    if (typeof value !== 'string')
+      continue
+    const safeJson = JSON.stringify(value).replace(/[<>&'`_*[\]()!\u2028\u2029]/g, char => `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}`)
+    output += sanitizeOrdinary(content.slice(position, match.index)) + match[1] + safeJson
+    position = match.index! + match[0].length
+  }
+  return output + sanitizeOrdinary(content.slice(position))
+}
+
 /**
  * Output Sanitizer Class
  *
@@ -228,7 +249,10 @@ export class Sanitizer {
       return content
     }
 
-    // First remove obvious malicious patterns
+    return sanitizeSelectorValues(content, value => this.sanitizeMarkdownContent(value))
+  }
+
+  private static sanitizeMarkdownContent(content: string): string {
     let sanitized = content
 
     // Apply all malicious patterns in a single loop (reduced from 6 to 3 patterns)
@@ -268,7 +292,7 @@ export class Sanitizer {
     if (!isSanitizationEnabled()) {
       return content
     }
-    return sanitize(content, SANITIZER_CONFIGS.text)
+    return sanitizeSelectorValues(content, value => sanitize(value, SANITIZER_CONFIGS.text))
   }
 
   /**

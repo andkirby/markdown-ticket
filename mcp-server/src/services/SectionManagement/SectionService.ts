@@ -9,7 +9,6 @@ import type { CRService } from '../../services/crService.js'
 import type { ModifyResult } from './SectionEditor.js'
 import type { Operation } from './types.js'
 import { Sanitizer } from '../../utils/sanitizer.js'
-import { PathResolver } from './PathResolver.js'
 import { SectionEditor } from './SectionEditor.js'
 import { SectionPresenter } from './SectionPresenter.js'
 import { SectionRepository } from './SectionRepository.js'
@@ -19,7 +18,6 @@ type MarkdownSectionServiceClass = typeof MarkdownSectionService
 /** Section Management Service - provides high-level API for section operations */
 export class SectionService {
   private sectionRepository: SectionRepository
-  private pathResolver: PathResolver
   private sectionEditor: SectionEditor
 
   constructor(
@@ -27,7 +25,6 @@ export class SectionService {
     private markdownSectionService: MarkdownSectionServiceClass,
   ) {
     this.sectionRepository = new SectionRepository(crService, markdownSectionService)
-    this.pathResolver = new PathResolver(markdownSectionService)
     this.sectionEditor = new SectionEditor(crService, markdownSectionService)
   }
 
@@ -56,8 +53,6 @@ export class SectionService {
     if (operation !== 'replace' && operation !== 'append' && operation !== 'prepend') {
       throw new Error(`Invalid modify operation: ${operation}`)
     }
-
-    this.pathResolver.validatePath(path)
 
     let result: ModifyResult
     switch (operation) {

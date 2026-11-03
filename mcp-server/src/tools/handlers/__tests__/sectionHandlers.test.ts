@@ -30,6 +30,8 @@ jest.mock('../../../services/crService.js')
 jest.mock('@mdt/shared/services/MarkdownSectionService.js', () => ({
   MarkdownSectionService: {
     findSection: jest.fn(),
+    resolveSection: jest.requireActual('../../../../../shared/services/MarkdownSectionService').MarkdownSectionService.resolveSection,
+    renameSection: jest.fn((content: string) => content),
     replaceSection: jest.fn(),
     appendToSection: jest.fn(),
     prependToSection: jest.fn(),

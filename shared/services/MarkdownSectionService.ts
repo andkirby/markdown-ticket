@@ -1,304 +1,214 @@
-/**
- * Service for parsing and manipulating markdown document sections
- * Enables efficient section-level updates instead of full document replacement
- */
+import MarkdownIt from 'markdown-it'
 
-export interface SectionMatch {
-  headerText: string // e.g., "### Problem Statement"
-  headerLevel: number // e.g., 3 for ###
-  startLine: number // Line number where section starts (0-indexed)
-  endLine: number // Line number where section ends (exclusive)
-  content: string // Current section content (excluding header)
-  hierarchicalPath: string // e.g., "## Description / ### Problem Statement"
+interface HeadingIdentity {
+  title: string
+  level?: number
 }
 
-export class MarkdownSectionService {
-  /**
-   * Find section(s) matching the given path
-   * Returns array of matches with hierarchical context
-   *
-   * @param content - Full markdown document content
-   * @param sectionPath - Section name, markdown header, or hierarchical path
-   * @returns Array of matching sections
-   */
-  static findSection(content: string, sectionPath: string): SectionMatch[] {
-    // Check if hierarchical path (contains " / ")
-    if (sectionPath.includes(' / ')) {
-      const match = this.findHierarchicalSection(content, sectionPath)
-      return match ? [match] : []
+export interface SectionMatch {
+  headerText: string
+  headerLevel: number
+  startLine: number
+  endLine: number
+  content: string
+  hierarchicalPath: string
+  /** Original-source UTF-16 offsets, never offsets in the parser's normalized text. */
+  sourceSpan?: { start: number, bodyStart: number, end: number }
+  ancestors?: HeadingIdentity[]
+  ambiguous?: boolean
+}
+
+const markdown = new MarkdownIt('commonmark')
+
+function normalizeTitle(title: string): string {
+  return title.replace(/^\d+\.\s*/, '').trim().toLowerCase()
+}
+
+function encodeHeading(heading: HeadingIdentity): string {
+  const title = heading.title.replace(/\\/g, '\\\\').replace(/\//g, '\\/').replace(/^#/, '\\#')
+  return `${'#'.repeat(heading.level!)} ${title}`.trimEnd()
+}
+
+/** Slash is a delimiter unless escaped. Parse level prefixes before unescaping titles. */
+function parseSelector(selector: string): HeadingIdentity[] {
+  const parts: string[] = []
+  let part = ''
+  for (let i = 0; i < selector.length; i++) {
+    const char = selector[i]
+    if (char === '\\') {
+      const next = selector[++i]
+      if (!next || !['\\', '/', '#'].includes(next))
+        throw new Error('SECTION_INVALID: Invalid selector escape. Use list and copy a Selector value; escape slash as \\/ and backslash as \\\\.')
+      part += `\\${next}`
     }
+    else if (char === '/') {
+      parts.push(part)
+      part = ''
+    }
+    else {
+      part += char
+    }
+  }
+  parts.push(part)
+  return parts.map((raw) => {
+    const text = raw.trim()
+    if (!text)
+      throw new Error('SECTION_INVALID: Invalid empty selector segment. Use list and copy a Selector value.')
+    const prefix = text.match(/^(#{1,6})(?:\s+|$)/)
+    const title = (prefix ? text.slice(prefix[0].length) : text).replace(/\\([\\/#])/g, '$1')
+    return { title: normalizeTitle(title), level: prefix?.[1].length }
+  })
+}
 
-    // Parse document into sections
+function lineStarts(source: string): number[] {
+  const starts = [0]
+  for (const match of source.matchAll(/\r\n|\r|\n/g)) starts.push(match.index! + match[0].length)
+  return starts
+}
+
+function spanOf(section: SectionMatch): NonNullable<SectionMatch['sourceSpan']> {
+  if (!section.sourceSpan)
+    throw new Error('Section source span is missing; resolve the section from the current source before editing.')
+  return section.sourceSpan
+}
+
+function lineEnding(source: string, section: SectionMatch): string {
+  const span = spanOf(section)
+  return source.slice(span.start, span.bodyStart).match(/\r\n|\r|\n/)?.[0]
+    ?? source.match(/\r\n|\r|\n/)?.[0] ?? '\n'
+}
+
+/** One Markdown index and exact, unique selector contract for all section consumers. */
+export class MarkdownSectionService {
+  static findSection(content: string, sectionPath: string): SectionMatch[] {
     const sections = this.parseAllSections(content)
-
-    // Normalize search term (remove markdown prefix, trim, lowercase)
-    const normalizedSearch = this.normalizeHeaderText(sectionPath)
-
-    // Find all matches
+    if (sectionPath === '')
+      return sections
+    const wanted = parseSelector(sectionPath)
     return sections.filter((section) => {
-      const normalizedHeader = this.normalizeHeaderText(section.headerText)
-      // Match if normalized header contains the search term
-      return normalizedHeader.includes(normalizedSearch)
+      const ancestry = section.ancestors!
+      if (wanted.length > ancestry.length)
+        return false
+      const suffix = ancestry.slice(-wanted.length)
+      return wanted.every((part, i) => part.title === normalizeTitle(suffix[i].title)
+        && (part.level === undefined || part.level === suffix[i].level))
     })
   }
 
-  /**
-   * Find section using hierarchical path (e.g., "## Parent / ### Child")
-   *
-   * @param content - Full markdown document content
-   * @param path - Hierarchical path with " / " separators
-   * @returns Single matching section or null
-   */
+  static resolveSection(content: string, sectionPath: string): SectionMatch {
+    if (!sectionPath.trim())
+      throw new Error('SECTION_INVALID: Section identifier cannot be empty. Use operation="list" and copy a Selector value.')
+    const matches = this.findSection(content, sectionPath)
+    if (matches.length === 1)
+      return matches[0]
+    if (matches.length > 1) {
+      const duplicate = new Set(matches.map(m => m.hierarchicalPath)).size < matches.length
+        || matches.some(m => m.ambiguous)
+      throw new Error(`SECTION_AMBIGUOUS: Multiple sections match '${sectionPath}'. Use a unique hierarchical path:\n${matches.map(m => `  - ${JSON.stringify(m.hierarchicalPath)}`).join('\n')}${duplicate ? '\nDuplicate full paths remain ambiguous; rename duplicate headings in the source document before retrying.' : ''}`)
+    }
+    const sections = this.findSection(content, '')
+    throw new Error(`SECTION_NOT_FOUND: Section '${sectionPath}' not found. Use operation="list" and copy a Selector value.${sections.length <= 10 ? `\nAvailable selectors:\n${sections.map(s => `  - ${JSON.stringify(s.hierarchicalPath)}`).join('\n')}` : ''}`)
+  }
+
+  /** Compatibility entrypoint now refuses ambiguity rather than selecting the first match. */
   static findHierarchicalSection(content: string, path: string): SectionMatch | null {
-    const pathParts = path.split(' / ').map(p => p.trim())
-    const sections = this.parseAllSections(content)
-
-    // Build hierarchical structure
-    for (const section of sections) {
-      const hierarchyParts = section.hierarchicalPath.split(' / ')
-
-      // Check if this section matches the path
-      if (pathParts.length !== hierarchyParts.length) {
-        continue
-      }
-
-      let matches = true
-      for (let i = 0; i < pathParts.length; i++) {
-        const normalizedPath = this.normalizeHeaderText(pathParts[i])
-        const normalizedHierarchy = this.normalizeHeaderText(hierarchyParts[i])
-
-        if (!normalizedHierarchy.includes(normalizedPath)) {
-          matches = false
-          break
-        }
-      }
-
-      if (matches) {
-        return section
-      }
-    }
-
-    return null
+    const matches = this.findSection(content, path)
+    return matches.length ? this.resolveSection(content, path) : null
   }
 
-  /**
-   * Replace entire section content
-   *
-   * @param content - Full markdown document content
-   * @param section - Section to replace
-   * @param newContent - New content for the section (excluding header)
-   * @returns Updated document content
-   */
   static replaceSection(content: string, section: SectionMatch, newContent: string): string {
-    const lines = content.split('\n')
-
-    // Keep lines before section
-    const before = lines.slice(0, section.startLine + 1) // +1 to include header
-
-    // Special handling for H1 sections to prevent data loss
-    if (section.headerLevel === 1) {
-      // Check if this is a header-only replacement (potential data corruption scenario)
-      const isHeaderOnlyReplacement = newContent.trim() === ''
-        || (newContent.trim().startsWith('#') && newContent.trim().split('\n').length === 1)
-
-      if (isHeaderOnlyReplacement && section.content.trim()) {
-        // WARNING: This operation would cause data loss for H1 sections
-        console.warn(`⚠️  WARNING: Detected potentially destructive operation on H1 section "${section.headerText}"`)
-        console.warn(`   The section contains ${section.content.length} characters of content that would be deleted.`)
-        console.warn(`   Consider using 'append' or 'prepend' operations, or provide content to preserve subsections.`)
-
-        // For H1 sections with existing content, preserve subsections when doing header-only replacement
-        const subsections = this.extractSubsections(section.content)
-
-        if (subsections.length > 0) {
-          console.warn(`   Preserving ${subsections.length} existing subsection(s) to prevent data loss.`)
-
-          // Build new content that includes preserved subsections
-          const preservedContent = subsections.join('\n\n')
-          const contentLines = newContent.trim()
-            ? [newContent.trim(), '', preservedContent]
-            : [preservedContent]
-
-          // Keep lines after section
-          const after = lines.slice(section.endLine)
-          return [...before, ...contentLines, ...after].join('\n')
-        }
-      }
+    const span = spanOf(section)
+    // Retain the established H1 protection for empty/header-only replacements.
+    const replacement = newContent.trim()
+    if (section.headerLevel === 1 && section.content.trim()
+      && (!replacement || /^#{1,6}(?:[ \t][^\r\n]*)?$/.test(replacement))) {
+      return content
     }
-
-    // Add new content (ensure it doesn't start with newline if not empty)
-    const contentLines = newContent.trim() ? [newContent.trim()] : []
-
-    // Keep lines after section
-    const after = lines.slice(section.endLine)
-
-    return [...before, ...contentLines, ...after].join('\n')
+    const eol = lineEnding(content, section)
+    const needsLeadingBreak = span.bodyStart === span.start
+      || !/[\r\n]$/.test(content.slice(span.start, span.bodyStart))
+    const trailing = span.end < content.length ? `${eol}${eol}` : (/[\r\n]$/.test(content) ? eol : '')
+    const body = replacement ? `${needsLeadingBreak ? eol : ''}${eol}${replacement}${trailing}` : ''
+    return content.slice(0, span.bodyStart) + body + content.slice(span.end)
   }
 
-  /**
-   * Append content to end of section
-   *
-   * @param content - Full markdown document content
-   * @param section - Section to append to
-   * @param additionalContent - Content to add at the end
-   * @returns Updated document content
-   */
   static appendToSection(content: string, section: SectionMatch, additionalContent: string): string {
-    const currentContent = section.content.trim()
-    const newContent = currentContent
-      ? `${currentContent}\n\n${additionalContent.trim()}`
-      : additionalContent.trim()
-
-    return this.replaceSection(content, section, newContent)
+    const span = spanOf(section)
+    const addition = additionalContent.trim()
+    if (!addition)
+      return content
+    const eol = lineEnding(content, section)
+    const before = content.slice(0, span.end)
+    const separator = before.endsWith(`${eol}${eol}`) ? '' : before.endsWith(eol) ? eol : `${eol}${eol}`
+    const trailing = span.end < content.length ? `${eol}${eol}` : (/[\r\n]$/.test(content) ? eol : '')
+    return before + separator + addition + trailing + content.slice(span.end)
   }
 
-  /**
-   * Prepend content to beginning of section
-   *
-   * @param content - Full markdown document content
-   * @param section - Section to prepend to
-   * @param additionalContent - Content to add at the beginning
-   * @returns Updated document content
-   */
   static prependToSection(content: string, section: SectionMatch, additionalContent: string): string {
-    const currentContent = section.content.trim()
-    const newContent = currentContent
-      ? `${additionalContent.trim()}\n\n${currentContent}`
-      : additionalContent.trim()
-
-    return this.replaceSection(content, section, newContent)
+    const span = spanOf(section)
+    const addition = additionalContent.trim()
+    if (!addition)
+      return content
+    const eol = lineEnding(content, section)
+    const heading = content.slice(0, span.bodyStart)
+    const separator = /[\r\n]$/.test(heading) ? eol : `${eol}${eol}`
+    const body = content.slice(span.bodyStart, span.end)
+    const trailing = body || span.end < content.length ? `${eol}${eol}` : (/[\r\n]$/.test(content) ? eol : '')
+    return heading + separator + addition + trailing + content.slice(span.bodyStart)
   }
 
-  /**
-   * Parse entire document into sections with hierarchical context
-   *
-   * @param content - Full markdown document content
-   * @returns Array of all sections in document
-   */
+  static renameSection(content: string, section: SectionMatch, newHeader: string): string {
+    const span = spanOf(section)
+    const originalHeading = content.slice(span.start, span.bodyStart)
+    const ending = originalHeading.match(/(?:\r\n|\r|\n)$/)?.[0] ?? ''
+    return content.slice(0, span.start) + newHeader + ending + content.slice(span.bodyStart)
+  }
+
   private static parseAllSections(content: string): SectionMatch[] {
-    const lines = content.split('\n')
+    const starts = lineStarts(content)
+    const tokens = markdown.parse(content, {})
     const sections: SectionMatch[] = []
-    const headerStack: Array<{ text: string, level: number, line: number }> = []
-
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i]
-      const headerMatch = line.match(/^(#{1,6})\s+(\S#?(?:[^\n]*\S)?)$/)
-
-      if (headerMatch) {
-        const level = headerMatch[1].length
-        const text = headerMatch[2].trim()
-        const fullHeader = `${'#'.repeat(level)} ${text}`
-
-        // Close any sections at this level or deeper
-        while (headerStack.length > 0 && headerStack[headerStack.length - 1].level >= level) {
-          const prevHeader = headerStack.pop()!
-
-          // Calculate section content (from header+1 to current line)
-          const sectionContent = lines
-            .slice(prevHeader.line + 1, i)
-            .join('\n')
-            .trim()
-
-          // Build hierarchical path
-          const hierarchicalPath = [...headerStack.map(h => h.text), prevHeader.text]
-            .join(' / ')
-
-          sections.push({
-            headerText: prevHeader.text,
-            headerLevel: prevHeader.level,
-            startLine: prevHeader.line,
-            endLine: i,
-            content: sectionContent,
-            hierarchicalPath,
-          })
-        }
-
-        // Add current header to stack
-        headerStack.push({ text: fullHeader, level, line: i })
+    const stack: SectionMatch[] = []
+    for (let i = 0; i < tokens.length; i++) {
+      const token = tokens[i]
+      if (token.type !== 'heading_open' || token.level !== 0 || !token.map)
+        continue
+      const level = Number(token.tag.slice(1))
+      const title = tokens[i + 1].content.trim()
+      const start = starts[token.map[0]] ?? content.length
+      while (stack.length && stack[stack.length - 1].headerLevel >= level) {
+        const previous = stack.pop()!
+        previous.endLine = token.map[0]
+        previous.sourceSpan!.end = start
+        previous.content = content.slice(previous.sourceSpan!.bodyStart, start).trim()
+      }
+      const ancestors = [...stack.map(s => s.ancestors![s.ancestors!.length - 1]), { title, level }]
+      const bodyStart = starts[token.map[1]] ?? content.length
+      const section: SectionMatch = {
+        headerText: `${'#'.repeat(level)} ${title}`.trimEnd(),
+        headerLevel: level,
+        startLine: token.map[0],
+        endLine: starts.length,
+        content: content.slice(bodyStart).trim(),
+        hierarchicalPath: ancestors.map(encodeHeading).join(' / '),
+        sourceSpan: { start, bodyStart, end: content.length },
+        ancestors,
+      }
+      sections.push(section)
+      stack.push(section)
+    }
+    const identities = new Map<string, SectionMatch[]>()
+    for (const section of sections) {
+      const identity = JSON.stringify(section.ancestors!.map(h => [h.level, normalizeTitle(h.title)]))
+      const group = identities.get(identity) ?? []
+      group.push(section)
+      identities.set(identity, group)
+    }
+    for (const group of identities.values()) {
+      if (group.length > 1) {
+        for (const section of group) section.ambiguous = true
       }
     }
-
-    // Close remaining sections
-    while (headerStack.length > 0) {
-      const header = headerStack.pop()!
-
-      const sectionContent = lines
-        .slice(header.line + 1)
-        .join('\n')
-        .trim()
-
-      const hierarchicalPath = [...headerStack.map(h => h.text), header.text]
-        .join(' / ')
-
-      sections.push({
-        headerText: header.text,
-        headerLevel: header.level,
-        startLine: header.line,
-        endLine: lines.length,
-        content: sectionContent,
-        hierarchicalPath,
-      })
-    }
-
     return sections
-  }
-
-  /**
-   * Extract subsections from H1 section content to preserve them during header updates
-   *
-   * @param content - H1 section content
-   * @returns Array of subsection content strings (including headers)
-   */
-  private static extractSubsections(content: string): string[] {
-    const lines = content.split('\n')
-    const subsections: string[] = []
-    let currentSubsection: string[] = []
-    let inSubsection = false
-
-    for (const line of lines) {
-      const headerMatch = line.match(/^(#{2,6})\s+(\S#?(?:[^\n]*\S)?)$/)
-
-      if (headerMatch) {
-        // Found a subsection header
-        if (currentSubsection.length > 0) {
-          // Save previous subsection
-          subsections.push(currentSubsection.join('\n'))
-        }
-        // Start new subsection
-        currentSubsection = [line]
-        inSubsection = true
-      }
-      else if (inSubsection) {
-        // Add content to current subsection
-        currentSubsection.push(line)
-      }
-      else if (line.trim()) {
-        // Non-header content before first subsection - treat as standalone content
-        currentSubsection.push(line)
-        inSubsection = true
-      }
-    }
-
-    // Add the last subsection
-    if (currentSubsection.length > 0) {
-      subsections.push(currentSubsection.join('\n'))
-    }
-
-    return subsections.filter(subsection => subsection.trim().length > 0)
-  }
-
-  /**
-   * Normalize header text for comparison
-   * Removes markdown prefix (###), trims, and lowercases
-   *
-   * @param headerText - Header text to normalize
-   * @returns Normalized text
-   */
-  private static normalizeHeaderText(headerText: string): string {
-    return headerText
-      .replace(/^#+\s*/, '') // Remove leading # characters
-      .replace(/^\d+\.\s*/, '') // Remove leading numbers like "1. "
-      .trim()
-      .toLowerCase()
   }
 }

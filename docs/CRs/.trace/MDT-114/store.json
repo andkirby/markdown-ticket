@@ -1,0 +1,520 @@
+{
+  "version": 1,
+  "ticket": {
+    "key": "MDT-114"
+  },
+  "requirements": [
+    {
+      "id": "BR-1.1",
+      "kind": "behavior",
+      "text": "WHEN list is requested, the tool shall expose every actual document heading in source order with its canonical selector and indicate duplicate full paths.",
+      "sourceRef": "docs/CRs/MDT-114-fix-managecrsections-tool-section-path-resolution-.md#5-acceptance-criteria",
+      "routePolicy": "bdd",
+      "tags": [
+        "timing:in-ticket"
+      ]
+    },
+    {
+      "id": "BR-1.2",
+      "kind": "behavior",
+      "text": "WHEN a unique listed selector is copied to get, replace, append or prepend, the tool shall resolve the same section at any Markdown heading depth.",
+      "sourceRef": "docs/CRs/MDT-114-fix-managecrsections-tool-section-path-resolution-.md#5-acceptance-criteria",
+      "routePolicy": "bdd",
+      "tags": [
+        "timing:in-ticket"
+      ]
+    },
+    {
+      "id": "BR-2.1",
+      "kind": "behavior",
+      "text": "IF a selector is missing, malformed or matches multiple headings including identical full paths, THEN the tool shall refuse with an actionable error and no file mutation.",
+      "sourceRef": "docs/CRs/MDT-114-fix-managecrsections-tool-section-path-resolution-.md#5-acceptance-criteria",
+      "routePolicy": "bdd",
+      "tags": [
+        "timing:in-ticket"
+      ]
+    },
+    {
+      "id": "BR-2.2",
+      "kind": "behavior",
+      "text": "WHEN a simple heading name is used, the tool shall match exact normalized titles case-insensitively with optional heading prefix and leading section numbering.",
+      "sourceRef": "docs/CRs/MDT-114-fix-managecrsections-tool-section-path-resolution-.md#5-acceptance-criteria",
+      "routePolicy": "bdd",
+      "tags": [
+        "timing:in-ticket"
+      ]
+    },
+    {
+      "id": "BR-3.1",
+      "kind": "behavior",
+      "text": "WHEN a section is mutated, the tool shall apply existing replace-subtree, append-at-subtree-end, prepend-after-heading and same-level replacement rename behavior to the selected occurrence.",
+      "sourceRef": "docs/CRs/MDT-114-fix-managecrsections-tool-section-path-resolution-.md#5-acceptance-criteria",
+      "routePolicy": "bdd",
+      "tags": [
+        "timing:in-ticket"
+      ]
+    },
+    {
+      "id": "BR-3.2",
+      "kind": "behavior",
+      "text": "WHEN list or get follows a mutation or external file edit, the tool shall read the current file rather than reuse an earlier body.",
+      "sourceRef": "docs/CRs/MDT-114-fix-managecrsections-tool-section-path-resolution-.md#5-acceptance-criteria",
+      "routePolicy": "bdd",
+      "tags": [
+        "timing:in-ticket"
+      ]
+    },
+    {
+      "id": "C1",
+      "kind": "constraint",
+      "text": "The tool shall preserve original source bytes outside the selected edit span and the existing lastModified scalar update, including frontmatter, line endings and final newline.",
+      "sourceRef": "docs/CRs/MDT-114-fix-managecrsections-tool-section-path-resolution-.md#5-acceptance-criteria",
+      "routePolicy": "tests",
+      "tags": [
+        "timing:in-ticket"
+      ]
+    },
+    {
+      "id": "C2",
+      "kind": "constraint",
+      "text": "The tool shall preserve H1 descendant protection for empty or heading-only replacement without changing ticket title authority, file identity routing or cloud projection ownership.",
+      "sourceRef": "docs/CRs/MDT-114-fix-managecrsections-tool-section-path-resolution-.md#5-acceptance-criteria",
+      "routePolicy": "tests",
+      "tags": [
+        "timing:in-ticket"
+      ]
+    },
+    {
+      "id": "C3",
+      "kind": "constraint",
+      "text": "The shared index shall recognize document-level ATX and Setext headings using the existing markdown-it grammar while excluding fenced, indented code, HTML blocks and container-local headings.",
+      "sourceRef": "docs/CRs/MDT-114-fix-managecrsections-tool-section-path-resolution-.md#5-acceptance-criteria",
+      "routePolicy": "tests",
+      "tags": [
+        "timing:in-ticket"
+      ]
+    },
+    {
+      "id": "C4",
+      "kind": "constraint",
+      "text": "The selector grammar shall escape literal slash and backslash in canonical segments, use optional level prefixes, trim segment-edge whitespace and normalize case and leading numeric section labels without substring or parent fallback.",
+      "sourceRef": "docs/CRs/MDT-114-fix-managecrsections-tool-section-path-resolution-.md#5-acceptance-criteria",
+      "routePolicy": "tests",
+      "tags": [
+        "timing:in-ticket"
+      ]
+    },
+    {
+      "id": "C5",
+      "kind": "constraint",
+      "text": "The tool shall resolve a typical CR of 100 headings and 20 KB in less than 50ms per warmed call.",
+      "sourceRef": "docs/CRs/MDT-114-fix-managecrsections-tool-section-path-resolution-.md#5-acceptance-criteria",
+      "routePolicy": "tests",
+      "tags": [
+        "timing:in-ticket"
+      ]
+    },
+    {
+      "id": "C6",
+      "kind": "constraint",
+      "text": "The tool shall treat section and content inputs as text and retain existing content size and escaped-newline compatibility without executing input.",
+      "sourceRef": "docs/CRs/MDT-114-fix-managecrsections-tool-section-path-resolution-.md#5-acceptance-criteria",
+      "routePolicy": "tests",
+      "tags": [
+        "timing:in-ticket"
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "deep_mutations",
+      "title": "Edit a nested subtree",
+      "covers": [
+        "BR-1.2",
+        "BR-3.1"
+      ],
+      "given": "a three-level section path discovered from list",
+      "when": "I replace, append and prepend through that selector",
+      "then": "only the selected subtree changes and each result can be read immediately",
+      "sourceRef": "docs/CRs/MDT-114/requirements.md"
+    },
+    {
+      "id": "safe_refusal",
+      "title": "Recover from a rejected selector",
+      "covers": [
+        "BR-2.1",
+        "BR-2.2"
+      ],
+      "given": "duplicate simple names, duplicate complete paths and near names",
+      "when": "I request an ambiguous, malformed or missing section",
+      "then": "I receive an error with discovery guidance and the file is unchanged",
+      "sourceRef": "docs/CRs/MDT-114/requirements.md"
+    },
+    {
+      "id": "fresh_reads",
+      "title": "Observe subsequent edits",
+      "covers": [
+        "BR-3.2",
+        "BR-3.1"
+      ],
+      "given": "a section already read through the same tool session",
+      "when": "I mutate the section or edit its source externally and read again",
+      "then": "the returned section reflects the current source",
+      "sourceRef": "docs/CRs/MDT-114/requirements.md"
+    },
+    {
+      "id": "discover_copy",
+      "title": "Discover and copy a selector",
+      "covers": [
+        "BR-1.1",
+        "BR-1.2"
+      ],
+      "given": "a ticket with nested repeated subsection titles and literal slash or markup titles under default or enabled output sanitization",
+      "when": "I list sections and copy each unique selector to get",
+      "then": "each selector returns its own section and code examples are absent from discovery",
+      "sourceRef": "docs/CRs/MDT-114/requirements.md"
+    }
+  ],
+  "obligations": [
+    {
+      "id": "OBL-identity",
+      "title": "One token-derived source index and unique exact-normalized selector resolver",
+      "derivedFrom": [
+        "BR-1.1",
+        "BR-1.2",
+        "BR-2.1",
+        "BR-2.2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "artifactIds": [
+        "ART-index",
+        "ART-path",
+        "ART-unit",
+        "ART-presenter"
+      ],
+      "sourceRef": "docs/CRs/MDT-114/architecture.md"
+    },
+    {
+      "id": "OBL-snapshot",
+      "title": "Read and edit one fresh snapshot per call through existing ticket identity guards",
+      "derivedFrom": [
+        "BR-3.2",
+        "C1",
+        "C2"
+      ],
+      "artifactIds": [
+        "ART-repository",
+        "ART-editor",
+        "ART-service",
+        "ART-integration"
+      ],
+      "sourceRef": "docs/CRs/MDT-114/architecture.md"
+    },
+    {
+      "id": "OBL-edits",
+      "title": "Splice selected heading/subtree spans and preserve compatibility and persistence boundaries",
+      "derivedFrom": [
+        "BR-3.1",
+        "C1",
+        "C2",
+        "C6"
+      ],
+      "artifactIds": [
+        "ART-index",
+        "ART-editor",
+        "ART-content",
+        "ART-handler-tests"
+      ],
+      "sourceRef": "docs/CRs/MDT-114/architecture.md"
+    },
+    {
+      "id": "OBL-contract",
+      "title": "Expose copyable selectors and actionable MCP tool errors with real stdio coverage",
+      "derivedFrom": [
+        "BR-1.1",
+        "BR-1.2",
+        "BR-2.1",
+        "BR-2.2",
+        "BR-3.1",
+        "BR-3.2",
+        "C4"
+      ],
+      "artifactIds": [
+        "ART-e2e",
+        "ART-presenter",
+        "ART-guide",
+        "ART-shared-doc"
+      ],
+      "sourceRef": "docs/CRs/MDT-114/architecture.md"
+    },
+    {
+      "id": "OBL-diagnostics",
+      "title": "Preserve raw isError and structured validation details in the stdio test client; assert field paths rather than obsolete diagnostic prose",
+      "derivedFrom": [
+        "BR-2.1",
+        "C6"
+      ],
+      "artifactIds": [
+        "ART-client",
+        "ART-e2e"
+      ],
+      "sourceRef": "docs/CRs/MDT-114/architecture.md"
+    },
+    {
+      "id": "OBL-selector-safety",
+      "title": "Render one selector per actual heading, preserve one-line safe JSON through enabled sanitization, and avoid placeholder collisions without disabling prose/HTML/link rules",
+      "derivedFrom": [
+        "BR-1.1",
+        "BR-1.2",
+        "C4",
+        "C6"
+      ],
+      "artifactIds": [
+        "ART-sanitizer",
+        "ART-presenter",
+        "ART-e2e",
+        "ART-integration"
+      ],
+      "sourceRef": "docs/CRs/MDT-114/architecture.md#post-review-serialization-framing-pv-3-pv-4"
+    }
+  ],
+  "artifacts": [
+    {
+      "id": "ART-index",
+      "path": "shared/services/MarkdownSectionService.ts",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-114/architecture.md"
+    },
+    {
+      "id": "ART-path",
+      "path": "mcp-server/src/services/SectionManagement/PathResolver.ts",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-114/architecture.md"
+    },
+    {
+      "id": "ART-repository",
+      "path": "mcp-server/src/services/SectionManagement/SectionRepository.ts",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-114/architecture.md"
+    },
+    {
+      "id": "ART-editor",
+      "path": "mcp-server/src/services/SectionManagement/SectionEditor.ts",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-114/architecture.md"
+    },
+    {
+      "id": "ART-service",
+      "path": "mcp-server/src/services/SectionManagement/SectionService.ts",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-114/architecture.md"
+    },
+    {
+      "id": "ART-presenter",
+      "path": "mcp-server/src/services/SectionManagement/SectionPresenter.ts",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-114/architecture.md"
+    },
+    {
+      "id": "ART-content",
+      "path": "mcp-server/src/services/SectionManagement/ContentProcessor.ts",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-114/architecture.md"
+    },
+    {
+      "id": "ART-unit",
+      "path": "shared/services/__tests__/MarkdownSectionService.test.ts",
+      "kind": "test",
+      "sourceRef": "docs/CRs/MDT-114/architecture.md"
+    },
+    {
+      "id": "ART-integration",
+      "path": "mcp-server/src/services/__tests__/sections.real.test.ts",
+      "kind": "test",
+      "sourceRef": "docs/CRs/MDT-114/architecture.md"
+    },
+    {
+      "id": "ART-e2e",
+      "path": "mcp-server/tests/e2e/tools/manage-cr-sections.spec.ts",
+      "kind": "test",
+      "sourceRef": "docs/CRs/MDT-114/architecture.md"
+    },
+    {
+      "id": "ART-handler-tests",
+      "path": "mcp-server/src/tools/handlers/__tests__/sectionHandlers.test.ts",
+      "kind": "test",
+      "sourceRef": "docs/CRs/MDT-114/architecture.md"
+    },
+    {
+      "id": "ART-guide",
+      "path": "docs/MCP_SERVER_GUIDE.md",
+      "kind": "doc",
+      "sourceRef": "docs/CRs/MDT-114/architecture.md"
+    },
+    {
+      "id": "ART-shared-doc",
+      "path": "shared/ARCHITECTURE.md",
+      "kind": "doc",
+      "sourceRef": "docs/CRs/MDT-114/architecture.md"
+    },
+    {
+      "id": "ART-client",
+      "path": "mcp-server/tests/e2e/helpers/mcp-client.ts",
+      "kind": "test",
+      "sourceRef": "docs/CRs/MDT-114/architecture.md"
+    },
+    {
+      "id": "ART-sanitizer",
+      "path": "mcp-server/src/utils/sanitizer.ts",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-114/architecture.md#post-review-architecture-correction-pv-1-pv-2"
+    }
+  ],
+  "testPlans": [
+    {
+      "id": "TEST-index",
+      "kind": "unit",
+      "title": "Real CommonMark index, exact selectors, source spans and latency",
+      "covers": [
+        "OBL-identity",
+        "OBL-edits",
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "file": "shared/services/__tests__/MarkdownSectionService.test.ts",
+      "sourceRef": "docs/CRs/MDT-114/architecture.md"
+    },
+    {
+      "id": "TEST-handlers",
+      "kind": "unit",
+      "title": "Existing handler compatibility with mocked section data",
+      "covers": [
+        "OBL-edits",
+        "C6"
+      ],
+      "file": "mcp-server/src/tools/handlers/__tests__/sectionHandlers.test.ts",
+      "sourceRef": "docs/CRs/MDT-114/architecture.md"
+    },
+    {
+      "id": "TEST-real-sections",
+      "kind": "integration",
+      "title": "Fresh snapshots, zero-write refusal, H1 empty-heading safety, source preservation and sanitized selectors",
+      "covers": [
+        "OBL-snapshot",
+        "OBL-edits",
+        "OBL-selector-safety",
+        "C1",
+        "C2",
+        "C6"
+      ],
+      "file": "mcp-server/src/services/__tests__/sections.real.test.ts",
+      "sourceRef": "docs/CRs/MDT-114/tests.md"
+    },
+    {
+      "id": "TEST-stdio",
+      "kind": "e2e",
+      "title": "Real stdio selector copy/get/mutations under default and enabled sanitization, with isError ambiguity",
+      "covers": [
+        "BR-1.1",
+        "BR-1.2",
+        "BR-2.1",
+        "BR-2.2",
+        "BR-3.1",
+        "BR-3.2",
+        "OBL-contract",
+        "OBL-diagnostics",
+        "OBL-selector-safety"
+      ],
+      "file": "mcp-server/tests/e2e/tools/manage-cr-sections.spec.ts",
+      "sourceRef": "docs/CRs/MDT-114/tests.md"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "TASK-1",
+      "title": "Deliver one canonical section identity and span-edit path through real stdio",
+      "ownsArtifactIds": [
+        "ART-index",
+        "ART-path",
+        "ART-repository",
+        "ART-editor",
+        "ART-service",
+        "ART-presenter",
+        "ART-content",
+        "ART-unit",
+        "ART-integration",
+        "ART-e2e",
+        "ART-handler-tests",
+        "ART-guide",
+        "ART-shared-doc",
+        "ART-client"
+      ],
+      "makesGreenIds": [
+        "discover_copy",
+        "deep_mutations",
+        "safe_refusal",
+        "fresh_reads",
+        "TEST-index",
+        "TEST-real-sections",
+        "TEST-stdio",
+        "TEST-handlers"
+      ],
+      "skills": [
+        "mdt:implement",
+        "mdt-tools"
+      ],
+      "sourceRef": "docs/CRs/MDT-114/tasks.md#task-1"
+    },
+    {
+      "id": "TASK-2",
+      "title": "Repair independent review H1 and enabled-sanitization blockers",
+      "ownsArtifactIds": [
+        "ART-index",
+        "ART-content",
+        "ART-editor",
+        "ART-sanitizer",
+        "ART-unit",
+        "ART-integration",
+        "ART-e2e",
+        "ART-guide"
+      ],
+      "makesGreenIds": [
+        "TEST-index",
+        "TEST-real-sections",
+        "TEST-stdio",
+        "discover_copy"
+      ],
+      "skills": [
+        "mdt:implement",
+        "mdt-tools"
+      ],
+      "sourceRef": "docs/CRs/MDT-114/tasks.md#task-2"
+    },
+    {
+      "id": "TASK-3",
+      "title": "Close multiline selector framing and sanitizer collision review gaps",
+      "ownsArtifactIds": [
+        "ART-presenter",
+        "ART-sanitizer",
+        "ART-integration",
+        "ART-e2e",
+        "ART-guide"
+      ],
+      "makesGreenIds": [
+        "TEST-real-sections",
+        "TEST-stdio",
+        "discover_copy"
+      ],
+      "skills": [
+        "mdt:implement",
+        "mdt-tools"
+      ],
+      "sourceRef": "docs/CRs/MDT-114/tasks.md#task-3"
+    }
+  ]
+}

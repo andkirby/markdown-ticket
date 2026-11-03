@@ -1,0 +1,49 @@
+{
+  "commit": "893fde1bde0863939040bf6359e90a9731614a6a",
+  "deleted": [],
+  "modified": [
+    {
+      "digest": "f463a7e2ccb4d329a64c1e4e4ec04369c4d0f24dcd8f314ef80ab74a614d3057",
+      "path": "docs/CRs/.trace/MDT-206/store.json"
+    },
+    {
+      "digest": "bf2fb38b40af119c99c3f32d168f7b1d53992ae1d1a11bd4b738196d508a0015",
+      "path": "docs/CRs/MDT-206-epic-swimlane-board.md"
+    },
+    {
+      "digest": "5356fd969146e4f5420113fa75b1a9bb7f4b2379c2cf8e266bc91fcc0efa3326",
+      "path": "docs/CRs/MDT-206/architecture.md"
+    },
+    {
+      "digest": "0f1d4b9d396b0d6582e01771be6a5127e5896cbe1c414347a4234339457c605f",
+      "path": "docs/CRs/MDT-206/bdd.md"
+    },
+    {
+      "digest": "742860a8bc4bdac9329379b3ae971f39835bfdb769d88694fca27d2b6ad8956b",
+      "path": "docs/CRs/MDT-206/requirements.md"
+    },
+    {
+      "digest": "c30504f5f120b935afc768c1306b81aaba16dd352965ce8ac7c170f52a67d6e7",
+      "path": "docs/CRs/MDT-206/tasks.md"
+    },
+    {
+      "digest": "2049e9f42f77a69a5363794c0b371ec774458f24d67f3b80d708193afd1f50d3",
+      "path": "docs/CRs/MDT-206/tests.md"
+    },
+    {
+      "digest": "c45d341b924795d0e1388cbcde9646f74cd96ba1eccbcd7487e7d570e37f74e2",
+      "path": "docs/CRs/MDT-206/uat.md"
+    }
+  ],
+  "staged": [],
+  "untracked": [
+    {
+      "digest": "8d585015b3ad392a5af443e68952522c925edfef06cfe5029700e15ad52e22cb",
+      "path": "docs/CRs/MDT-114/edit-tool-research.md"
+    },
+    {
+      "digest": "a9839798ea9f764f9112fc8d24eb714acae98bde799d50359f44eb52cdb5383a",
+      "path": "docs/CRs/MDT-114/implementation-approach.md"
+    }
+  ]
+}

@@ -18,11 +18,13 @@ export interface MCPTool {
 
 export interface MCPResponse {
   success: boolean
+  isError?: boolean
   data?: unknown
   key?: string // For CR creation responses
   error?: {
     code: number
     message: string
+    details?: unknown
   }
 }
 
@@ -156,9 +158,10 @@ export class MCPClient {
 
       if (message.error) {
         // Create a custom error that preserves the error code
-        const errorObj = message.error as { message?: string, code?: number }
-        const error = new Error(errorObj.message || 'RPC error') as Error & { code?: number }
+        const errorObj = message.error as { message?: string, code?: number, data?: unknown }
+        const error = new Error(errorObj.message || 'RPC error') as Error & { code?: number, data?: unknown }
         error.code = errorObj.code
+        error.data = errorObj.data
         reject(error)
       }
       else {
@@ -337,6 +340,8 @@ export class MCPClient {
             },
           }
 
+          Object.assign(mcpResponse, { isError: true })
+
           this.logger.warn('Tool returned error with isError=true', {
             toolName,
             error: mcpResponse.error,
@@ -415,6 +420,7 @@ export class MCPClient {
             error: {
               code: errorCode,
               message: error instanceof Error ? error.message : 'Unknown error',
+              details: error instanceof Error && 'data' in error ? error.data : undefined,
             },
           }
           this.logger.error('Tool call failed after all retries with exception', error instanceof Error ? error : new Error(String(error)), { toolName, maxRetries, errorCode },

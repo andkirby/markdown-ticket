@@ -303,3 +303,50 @@ curl -X POST http://localhost:3002/mcp \
 **For detailed tool reference**: See `mcp-server/MCP_TOOLS.md`
 **For request examples**: See `mcp-server/MCP_REQUEST_SAMPLES.md`
 **Issues**: Report in your project's issue tracker
+
+### Section selectors and safe edits
+
+`manage_cr_sections(operation="list")` lists document-level ATX and Setext headings
+in source order. Code examples and headings inside quotes/lists/HTML blocks do not
+become editable sections. Each item includes `Selector: "..."`: decode that JSON
+string value and pass it unchanged as `section` to get/replace/append/prepend.
+Canonical paths include every actual ancestor, including H1; all heading depths work.
+
+Unescaped `/` separates ancestors, with optional surrounding whitespace. Literal
+slash in a title is escaped as `\/`; literal backslash as `\\`. List supplies these
+escapes automatically. A title-leading `#` is escaped as `\#`. Level prefixes are
+optional on input and constrain matching when present. Level-only segments address
+empty headings. Case and leading numeric section labels are normalized; substrings
+never match. Unique simple forms (`Description`, `1. Description`, `## 1. Description`)
+and consecutive ancestor suffixes (`Acceptance/Functional`) remain supported.
+
+Missing, malformed and ambiguous selectors fail without writing. Errors suggest
+list/candidate selectors; identical or normalized duplicate full paths require
+renaming headings in source before retrying. The tool never falls back to a parent.
+
+Get/replace cover the selected subtree through the next equal-or-lower heading.
+Append adds at the subtree end; prepend adds after the heading. Replace beginning
+with a same-level heading renames that selected occurrence. Append/prepend strip a
+same-level leading heading without renaming. Empty/header-only H1 replacement
+protects existing descendants. Supplied content retains existing newline processing
+and size limits. Bytes outside the selected edit remain unchanged except an existing
+frontmatter `lastModified` scalar update. Subsequent calls read current file content.
+
+H1 remains the authoritative local ticket title. Section writes retain the existing
+local file persistence path and do not add cloud header projection publication.
+Fresh snapshots do not provide CAS or locking against external editors. Revision
+checks, dry-run/diff and stable section references are separate future capabilities.
+
+
+Selector JSON values remain copyable with `MCP_SECURITY_SANITIZATION=true`.
+HTML/Markdown metacharacters in those literal values use JSON Unicode escapes;
+decoding the JSON string restores the exact canonical selector. Other output
+continues through existing sanitization. Empty ATX heading-only replacements
+such as `#` also retain the H1 descendant-protection rule.
+
+
+Multiline Setext titles and Unicode line separators keep their original identity.
+Their human labels display on one line, and selector JSON escapes every line
+separator. List emits exactly one selector per indexed heading; text within a
+heading cannot inject additional selector records. Selector safety uses direct
+segment encoding, with no synthetic restoration tokens.

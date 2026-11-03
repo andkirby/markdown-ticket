@@ -1,0 +1,137 @@
+{
+  "commit": "f248dacc16c0bdde85382a9030d59bce3c2e5c12",
+  "deleted": [],
+  "modified": [
+    {
+      "digest": "0c5aa586e38c6fb6efcc769b49adbc115bab971489c24009d765e69da03a5577",
+      "path": "docs/CRs/.trace/MDT-179/store.json"
+    },
+    {
+      "digest": "97dd0d352bde162e447ca37238b22dbe427bbc8bd260235726bd4ad4acadba00",
+      "path": "docs/CRs/MDT-114-fix-managecrsections-tool-section-path-resolution-.md"
+    },
+    {
+      "digest": "7516b632b7da599a17f003706c49271d799b4d0560b76ce29ae139296f82738c",
+      "path": "docs/CRs/MDT-179-scoped-global-search.md"
+    },
+    {
+      "digest": "1a1fc076c3ac580f0358976737ddad729a84ce37155e96d781b048a7506c161d",
+      "path": "docs/CRs/MDT-179/architecture.md"
+    },
+    {
+      "digest": "7d13989444b4233b9bf1c16b130231ee5216744a4cd4d8178e690ec3d63cc2fb",
+      "path": "docs/CRs/MDT-179/architecture.trace.md"
+    },
+    {
+      "digest": "a4180af1f2c37607a8b8698e8e007abd34c1d550323c0d1da864810184acc9e4",
+      "path": "docs/CRs/MDT-179/bdd.md"
+    },
+    {
+      "digest": "37e4d1e8ea5e5af49bd89f5daccd58686737c4184e1a2aab2ef9046c22ceb2cf",
+      "path": "docs/CRs/MDT-179/bdd.trace.md"
+    },
+    {
+      "digest": "6ff152eaa8a31248926c1f3ee53ffe1ef7914408acc05fa6fd3b5a4291bf52e9",
+      "path": "docs/CRs/MDT-179/requirements.md"
+    },
+    {
+      "digest": "ea5187dfbd4bcf9d4c77f414638293ace2c3b12fe85f2a254f1855b55c2d3461",
+      "path": "docs/CRs/MDT-179/requirements.trace.md"
+    },
+    {
+      "digest": "b8e220167a6b529d6313cb42edcfb191d3d9a1a76f69eb1798bf7de0aa975b22",
+      "path": "docs/CRs/MDT-179/research-document-search.md"
+    },
+    {
+      "digest": "0718401b465c3170e6135eeb52232d674e9649653a86055595da3cc711c8359d",
+      "path": "docs/CRs/MDT-179/tasks.md"
+    },
+    {
+      "digest": "3532a11ac9b3734f9c14bcd3a72710460721ea1c7347e980da20bcb8e33080a1",
+      "path": "docs/CRs/MDT-179/tasks.trace.md"
+    },
+    {
+      "digest": "e104e965d5753d4fe8cca389ae3b521e0194dc80326fe5239806af53edebf454",
+      "path": "docs/CRs/MDT-179/tests.md"
+    },
+    {
+      "digest": "48eec1a77e280d631c05598ae91e6b65313ad93f43663942f2a8f853ba337f3d",
+      "path": "docs/CRs/MDT-179/tests.trace.md"
+    },
+    {
+      "digest": "df695a1ece0655063176496502bb4f9dc05d731f855d7fa32af00143409bc348",
+      "path": "mcp-server/tests/e2e/helpers/mcp-client.ts"
+    },
+    {
+      "digest": "d528269d04bdfcd7171065caf4092da042f16e7f741dba794fa1880a4aff1fec",
+      "path": "mcp-server/tests/e2e/tools/manage-cr-sections.spec.ts"
+    }
+  ],
+  "staged": [],
+  "untracked": [
+    {
+      "digest": "ada615f9df002e83d12d5e9e95157c2e6add12fb3772fc806fb86ce3deae36be",
+      "path": "docs/CRs/.trace/MDT-114/baselines/requirements-lock.json"
+    },
+    {
+      "digest": "219422d16acc3640ac4054a82cebfe9dcca48f18e24001931098ac5fd436ead3",
+      "path": "docs/CRs/.trace/MDT-114/store.json"
+    },
+    {
+      "digest": "0e4eeef1a088ff76b432225776d181d522f343d9d9d0a25dbdd5140c184f95bb",
+      "path": "docs/CRs/MDT-114/architecture.md"
+    },
+    {
+      "digest": "3e0cd66b4d6730add43d65688935124078e70fea16fd2a4778f84f69be303b97",
+      "path": "docs/CRs/MDT-114/assess.md"
+    },
+    {
+      "digest": "64cbc869635620700b576d74c5faa5ef1d1a23c8db9a40d215771d56be986e99",
+      "path": "docs/CRs/MDT-114/bdd.md"
+    },
+    {
+      "digest": "8d585015b3ad392a5af443e68952522c925edfef06cfe5029700e15ad52e22cb",
+      "path": "docs/CRs/MDT-114/edit-tool-research.md"
+    },
+    {
+      "digest": "7d56a567f675d9d1ff8574fb70518df2b17e3e75f8bb53ea769af25962dd670d",
+      "path": "docs/CRs/MDT-114/evidence/baseline-index.sha256"
+    },
+    {
+      "digest": "e76663a8fd3d5424a7b8006b8f7d9892ae291e03dbcd0f3911a45528f1d75918",
+      "path": "docs/CRs/MDT-114/evidence/baseline.json"
+    },
+    {
+      "digest": "a9839798ea9f764f9112fc8d24eb714acae98bde799d50359f44eb52cdb5383a",
+      "path": "docs/CRs/MDT-114/implementation-approach.md"
+    },
+    {
+      "digest": "e91b95d06856c74fddbe29dff30a8fb631c42c877257365ef8997b264f41269b",
+      "path": "docs/CRs/MDT-114/pre-flight.md"
+    },
+    {
+      "digest": "297a1ac381e23394d2375ad9b569c96a7c9a67b98897c9858bfe09d7df793b86",
+      "path": "docs/CRs/MDT-114/requirements.md"
+    },
+    {
+      "digest": "0fab95adc3b4812d42c087ded33b2a7e5369cb87478cf6d929a56c51bb9568ea",
+      "path": "docs/CRs/MDT-114/tasks.md"
+    },
+    {
+      "digest": "62d9b6e66279369423007dae937a10848f678986b5012026fed1865d74d2be17",
+      "path": "docs/CRs/MDT-114/tests.md"
+    },
+    {
+      "digest": "66e649383a1cf2410488ec753ca2e334320969604b1938f18b2dbea28e7ccadf",
+      "path": "docs/CRs/MDT-179/uat.md"
+    },
+    {
+      "digest": "e50dfa6e9ba01c4dc4f86924cd2b64021df0eb11492c144e87a6e8c7569ece50",
+      "path": "mcp-server/src/services/__tests__/sections.real.test.ts"
+    },
+    {
+      "digest": "b7be80a50cbfb5218c421190a243ff27407eef24e5cb7249ae9355729350ca73",
+      "path": "shared/services/__tests__/MarkdownSectionService.test.ts"
+    }
+  ]
+}

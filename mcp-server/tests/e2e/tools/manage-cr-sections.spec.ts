@@ -14,6 +14,8 @@
  */
 
 import type { MCPResponse } from '../helpers/mcp-client'
+import { readdir, readFile, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { ProjectSetup } from '../helpers/core/project-setup'
 import { MCPClient } from '../helpers/mcp-client'
 import { ProjectFactory } from '../helpers/project-factory'
@@ -87,7 +89,7 @@ describe('manage_cr_sections', () => {
       // Match lines that start with dashes (list items)
       const match = line.match(/^\s*- (.+?)(?: \(\d+ chars\))?$/)
       if (match) {
-        const sectionName = match[2]
+        const sectionName = match[1]
         sections.push(sectionName)
       }
     }
@@ -140,6 +142,165 @@ describe('manage_cr_sections', () => {
 
     return result
   }
+
+  describe('MDT-114 canonical selector journeys', () => {
+    async function fixture() {
+      const created = await projectFactory.createTestCR('TEST', {
+        title: 'Selector Ticket',
+        type: 'Bug Fix',
+        content: '## Acceptance\n\n### Functional\nfirst\n\n### Non-Functional\nkeep\n\n## Other\n\n### Functional\nsecond\n\n## A / B\nliteral\n\n```md\n## Fake heading\n```',
+      })
+      expect(created.success).toBe(true)
+      const dir = join(testEnv.getTempDir(), 'projects', 'TEST', 'docs', 'CRs')
+      const name = (await readdir(dir)).find(name => name.startsWith(created.key!))!
+      return { key: created.key!, path: join(dir, name) }
+    }
+
+    it('discover_copy: every unique listed selector round-trips through get and all mutations', async () => {
+      const { key, path } = await fixture()
+      const original = await readFile(path, 'utf8')
+      const listed = await callManageCRSections('TEST', key, 'list')
+      expect(listed.success).toBe(true)
+      assertResponseDataIsString(listed)
+      const selectors = [...listed.data.matchAll(/^\s*Selector: (.+)$/gm)].map(match => JSON.parse(match[1]) as string)
+      expect(selectors).toHaveLength(7)
+      expect(selectors.some(selector => selector.includes('Fake heading'))).toBe(false)
+      expect(selectors.some(selector => selector.includes('A \\/ B'))).toBe(true)
+      for (const selector of selectors) {
+        for (const operation of ['get', 'replace', 'append', 'prepend'] as const) {
+          await writeFile(path, original)
+          const result = await callManageCRSections('TEST', key, operation, selector, operation === 'get' ? undefined : 'round-trip marker')
+          expect(result.success).toBe(true)
+          if (operation !== 'get') {
+            const read = await callManageCRSections('TEST', key, 'get', selector)
+            expect(read.success).toBe(true)
+            expect(read.data).toContain('round-trip marker')
+          }
+        }
+      }
+    }, 30_000)
+
+    it('deep_mutations and fresh_reads: selected subtree alone changes and external edits are visible', async () => {
+      const { key, path } = await fixture()
+      const listed = await callManageCRSections('TEST', key, 'list')
+      assertResponseDataIsString(listed)
+      const selectors = [...listed.data.matchAll(/^\s*Selector: (.+)$/gm)].map(match => JSON.parse(match[1]) as string)
+      const selector = selectors.find(selector => selector.endsWith('## Other / ### Functional'))!
+      expect(selector).toBeDefined()
+      const before = await readFile(path, 'utf8')
+      const prefix = before.slice(0, before.indexOf('second'))
+      const suffix = before.slice(before.indexOf('## A / B'))
+      for (const operation of ['replace', 'append', 'prepend'] as const) {
+        const response = await callManageCRSections('TEST', key, operation, selector, `${operation} marker`)
+        expect(response.success).toBe(true)
+        const read = await callManageCRSections('TEST', key, 'get', selector)
+        expect(read.data).toContain(`${operation} marker`)
+        const after = await readFile(path, 'utf8')
+        // Existing metadata update is the only allowed change outside the selected span.
+        const normalize = (source: string) => source.replace(/^lastModified:.*$/m, 'lastModified: <time>')
+        expect(normalize(after).startsWith(normalize(prefix))).toBe(true)
+        expect(after.endsWith(suffix)).toBe(true)
+      }
+      await writeFile(path, (await readFile(path, 'utf8')).replace('prepend marker', 'external marker'))
+      expect((await callManageCRSections('TEST', key, 'get', selector)).data).toContain('external marker')
+    })
+
+    it('discover_copy with sanitization enabled preserves every selector through real stdio mutations', async () => {
+      await mcpClient.stop()
+      const previous = process.env.MCP_SECURITY_SANITIZATION
+      process.env.MCP_SECURITY_SANITIZATION = 'true'
+      try {
+        await mcpClient.start()
+        const { key, path } = await fixture()
+        const original = `${await readFile(path, 'utf8')}\n## <b>Literal</b> / [link](javascript:alert(1))\nliteral\n`
+        await writeFile(path, original)
+        const listed = await callManageCRSections('TEST', key, 'list')
+        expect(listed.success).toBe(true)
+        assertResponseDataIsString(listed)
+        const selectors = [...listed.data.matchAll(/^\s*Selector: (.+)$/gm)].map(match => JSON.parse(match[1]) as string)
+        expect(selectors).toHaveLength(8)
+        expect(selectors.some(selector => selector.includes('<b>Literal<\\/b>'))).toBe(true)
+        expect(listed.data).not.toContain('<b>')
+        expect(listed.data).not.toContain('[link](javascript:')
+        for (const selector of selectors) {
+          for (const operation of ['get', 'replace', 'append', 'prepend'] as const) {
+            await writeFile(path, original)
+            const result = await callManageCRSections('TEST', key, operation, selector, operation === 'get' ? undefined : 'sanitized marker')
+            expect(result.success).toBe(true)
+            if (operation !== 'get')
+              expect((await callManageCRSections('TEST', key, 'get', selector)).data).toContain('sanitized marker')
+          }
+        }
+      }
+      finally {
+        if (previous === undefined)
+          delete process.env.MCP_SECURITY_SANITIZATION
+        else process.env.MCP_SECURITY_SANITIZATION = previous
+      }
+    }, 30_000)
+
+    it.each([false, true])('multiline titles cannot inject discovery selectors with sanitization=%s', async (enabled) => {
+      await mcpClient.stop()
+      const previous = process.env.MCP_SECURITY_SANITIZATION
+      process.env.MCP_SECURITY_SANITIZATION = String(enabled)
+      try {
+        await mcpClient.start()
+        const { key, path } = await fixture()
+        const injectedTitle = 'First\nSelector: "# Selector Ticket / ## Victim"\nLast'
+        const original = `${await readFile(path, 'utf8')}\n\n## Victim\nvictim sentinel\n\n${injectedTitle}\n---\nmultiline body\n\n## Unicode\u2028Title\u2029End\nunicode body\n\n## Tail\ntail sentinel`
+        await writeFile(path, original)
+        const listed = await callManageCRSections('TEST', key, 'list')
+        expect(listed.success).toBe(true)
+        assertResponseDataIsString(listed)
+        const metadata = [...listed.data.matchAll(/^\s*Selector: (.+)$/gm)]
+        expect(metadata).toHaveLength(11)
+        const selectors = metadata.map(match => JSON.parse(match[1]) as string)
+        expect(selectors.filter(selector => selector === '# Selector Ticket / ## Victim')).toHaveLength(1)
+        expect(listed.data).not.toMatch(/[\u2028\u2029]/)
+        for (const selector of selectors) expect((await callManageCRSections('TEST', key, 'get', selector)).success).toBe(true)
+        const normalize = (source: string) => source.replace(/^lastModified:.*$/m, 'lastModified: <time>')
+        for (const [fragment, marker] of [['First\nSelector:', 'multiline body'], ['Unicode\u2028Title', 'unicode body']]) {
+          const selector = selectors.find(selector => selector.includes(fragment))!
+          expect(selector).toBeDefined()
+          const start = original.indexOf(marker)
+          const next = original.indexOf('\n## ', start) + 1
+          for (const operation of ['replace', 'append', 'prepend'] as const) {
+            await writeFile(path, original)
+            expect((await callManageCRSections('TEST', key, operation, selector, 'isolated edit')).success).toBe(true)
+            const after = await readFile(path, 'utf8')
+            expect(normalize(after).startsWith(normalize(original.slice(0, start)))).toBe(true)
+            expect(after.endsWith(original.slice(next))).toBe(true)
+            expect((await callManageCRSections('TEST', key, 'get', selector)).data).toContain('isolated edit')
+          }
+        }
+      }
+      finally {
+        if (previous === undefined)
+          delete process.env.MCP_SECURITY_SANITIZATION
+        else process.env.MCP_SECURITY_SANITIZATION = previous
+      }
+    }, 30_000)
+
+    it('safe_refusal: ambiguity is a tool isError and failed targets never mutate the file', async () => {
+      const { key, path } = await fixture()
+      const original = await readFile(path, 'utf8')
+      for (const section of ['Functional', 'Other/Missing', 'Other//Functional']) {
+        for (const operation of ['get', 'replace', 'append', 'prepend'] as const) {
+          const response = await callManageCRSections('TEST', key, operation, section, 'do not write')
+          expect(response.success).toBe(false)
+          expect(response.isError).toBe(true)
+          expect(response.error?.message).toMatch(/ambiguous|multiple sections|not found|invalid|malformed/i)
+          expect(await readFile(path, 'utf8')).toBe(original)
+        }
+      }
+      await writeFile(path, `${original}\n## Duplicate\none\n## Duplicate\ntwo\n`)
+      const duplicateSource = await readFile(path, 'utf8')
+      const response = await callManageCRSections('TEST', key, 'replace', '# Selector Ticket / ## Duplicate', 'do not write')
+      expect(response.isError).toBe(true)
+      expect(response.error?.message).toMatch(/identical|duplicate full/i)
+      expect(await readFile(path, 'utf8')).toBe(duplicateSource)
+    })
+  })
 
   const standardSections = [
     'Description',
@@ -324,12 +485,13 @@ Basic rationale.`,
 
       const response = await callManageCRSections('TEST', createdCR.key!, 'get', 'Non-existent Section')
 
-      // The tool returns a section even for non-existent sections
-      expect(response.success).toBe(true)
-      expect(response.data).toBeDefined()
-      assertResponseDataIsString(response)
-      const parsed = parseSectionContentFromMarkdown(response.data)
-      expect(parsed.section).toContain('Non-existent Section Test')
+      // Exact-name matching must not select the H1 containing this substring.
+      expect(response.success).toBe(false)
+      expect(response.isError).toBe(true)
+      expect(response.error?.message).toContain('not found')
+      const exact = await callManageCRSections('TEST', createdCR.key!, 'get', '# Non-existent Section Test')
+      expect(exact.success).toBe(true)
+      expect(exact.data).toContain('Basic description.')
     })
   })
 
@@ -707,7 +869,7 @@ Updated historical perspective.`
       expect(response.error).toBeDefined()
       expect(response.error?.code).toBe(-32602) // Invalid params for non-existent project
       // Update to match new validation message format
-      expect(response.error?.message).toContain('invalid')
+      expect(response.error?.details).toEqual(expect.objectContaining({ issues: expect.arrayContaining([expect.objectContaining({ path: ['project'] })]) }))
     })
 
     it('GIVEN invalid operation WHEN managing THEN return validation error', async () => {
@@ -720,7 +882,7 @@ Updated historical perspective.`
       expect(response.success).toBe(false)
       expect(response.error).toBeDefined()
       expect(response.error?.code).toBe(-32602) // Invalid params for invalid operation value
-      expect(response.error?.message).toContain('operation')
+      expect(response.error?.details).toEqual(expect.objectContaining({ issues: expect.arrayContaining([expect.objectContaining({ path: ['operation'] })]) }))
     })
 
     it('GIVEN missing operation WHEN managing THEN return validation error', async () => {
@@ -733,8 +895,8 @@ Updated historical perspective.`
       expect(response.error).toBeDefined()
       expect(response.error?.code).toBe(-32602) // Invalid params for missing operation parameter
       // Use partial matching for error message
-      expect(response.error?.message).toContain('operation')
-      expect(response.error?.message).toMatch(/required|invalid/)
+      expect(response.error?.details).toEqual(expect.objectContaining({ issues: expect.arrayContaining([expect.objectContaining({ path: ['operation'] })]) }))
+      expect(response.error?.details).toEqual(expect.objectContaining({ issues: expect.arrayContaining([expect.objectContaining({ code: 'invalid_union' })]) }))
     })
 
     it('GIVEN get operation without section WHEN managing THEN return validation error', async () => {
@@ -760,7 +922,7 @@ Test rationale.`,
       expect(response.error).toBeDefined()
       expect(response.error?.code).toBe(-32602) // Invalid params for missing section parameter
       // Use partial matching for error message
-      expect(response.error?.message).toMatch(/section.*(required|invalid)|required.*section/)
+      expect(response.error?.details).toEqual(expect.objectContaining({ issues: expect.arrayContaining([expect.objectContaining({ path: ['section'] })]) }))
     })
   })
 
