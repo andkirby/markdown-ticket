@@ -107,7 +107,8 @@
         "ART-34",
         "ART-35",
         "ART-server-test-config",
-        "ART-mcp-test-config"
+        "ART-mcp-test-config",
+        "ART-auth-regression"
       ],
       "sourceRef": "architecture.md"
     }
@@ -334,6 +335,12 @@
       "path": "mcp-server/jest.config.mjs",
       "kind": "config",
       "sourceRef": "architecture.md"
+    },
+    {
+      "id": "ART-auth-regression",
+      "path": "server/tests/api/auth-shutdown.test.ts",
+      "kind": "test",
+      "sourceRef": "tests.md"
     }
   ],
   "testPlans": [
@@ -392,6 +399,18 @@
       ],
       "file": "scripts/probe-native-shutdown.ts",
       "sourceRef": "tests.md"
+    },
+    {
+      "id": "TEST-auth",
+      "kind": "integration",
+      "title": "Asynchronous common authentication remains owned across stop",
+      "covers": [
+        "BR-1.1",
+        "BR-1.3",
+        "OBL-stop"
+      ],
+      "file": "server/tests/api/auth-shutdown.test.ts",
+      "sourceRef": "tests.md"
     }
   ],
   "tasks": [
@@ -435,13 +454,15 @@
         "ART-34",
         "ART-35",
         "ART-server-test-config",
-        "ART-mcp-test-config"
+        "ART-mcp-test-config",
+        "ART-auth-regression"
       ],
       "makesGreenIds": [
         "TEST-group",
         "TEST-api",
         "TEST-mcp",
         "TEST-native",
+        "TEST-auth",
         "graceful_native_stop",
         "deadline_failure"
       ],
