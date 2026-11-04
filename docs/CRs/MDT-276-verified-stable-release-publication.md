@@ -1,7 +1,7 @@
 ---
 code: MDT-276
 creationId: c253ee82-5b0a-4102-a192-7ed309233884
-status: Proposed
+status: In Progress
 dateCreated: 2026-11-03T23:03:53.569Z
 type: Feature Enhancement
 priority: Medium
@@ -19,7 +19,7 @@ relatedTickets: MDT-269,MDT-270
 - Source research: [MDT-269](./MDT-269-research-self-update-and-notifications.md), [findings](./MDT-269/research.md).
 - Gap register: [gap-analysis.md](./MDT-269/gap-analysis.md).
 - Split from MDT-270 at the user's request: publication ownership moves here; MDT-270 retains native local build identity.
-- Planning status: Proposed; this ticket does not authorize publishing a production release during specification or testing.
+- Implementation is In Progress. Architecture precedes code; publication remains explicit maintainer tooling. Automated acceptance uses controlled provider fixtures and never publishes a production release.
 
 ### Problem
 - The researched Releases API returned an empty list and latest returned 404 even though version tags existed.
@@ -51,9 +51,9 @@ relatedTickets: MDT-269,MDT-270
 
 | Decision | Required resolution |
 |---|---|
-| Publisher interface | Select the existing-tool integration or small command during architecture |
-| Trust/source validation | Define the intended repository, version/tag normalization and exact commit verification; do not assume existing signatures |
-| Publication failure/replay | Define how a completed publication is recognized after a lost response and how mismatched existing releases are reported |
+| Publisher interface | Bun maintainer command over existing Git and GitHub CLI, with a policy owner and explicit ports |
+| Trust/source validation | Match selected repository to local origin, validate an existing stable tag and explicit full commit, then verify remote resolved tag before creation and after persisted read-back; no signature claim |
+| Publication failure/replay | Existing exact tag plus identical stable metadata/notes is verified replay; mismatches conflict; uncertain create is reconciled by read-back without a blind create retry |
 
 ## 4. Acceptance Criteria
 

@@ -1,0 +1,190 @@
+{
+  "version": 1,
+  "ticket": {
+    "key": "MDT-276"
+  },
+  "requirements": [
+    {
+      "id": "BR-276.1",
+      "kind": "behavior",
+      "text": "WHEN a maintainer selects an existing stable tag, expected full commit and notes, the publisher shall verify the local origin and local/remote resolved tag against that exact repository and commit before publication.",
+      "sourceRef": "docs/CRs/MDT-276-verified-stable-release-publication.md#AC-1",
+      "routePolicy": "bdd"
+    },
+    {
+      "id": "BR-276.2",
+      "kind": "behavior",
+      "text": "WHEN preparing without explicit publication, the tool shall return a local verified plan without any upstream mutation or release claim.",
+      "sourceRef": "docs/CRs/MDT-276-verified-stable-release-publication.md#4-acceptance-criteria",
+      "routePolicy": "bdd"
+    },
+    {
+      "id": "BR-276.3",
+      "kind": "behavior",
+      "text": "WHEN an identical publication already exists or a create response is lost, the tool shall return the same verified release without overwriting or creating another release.",
+      "sourceRef": "docs/CRs/MDT-276-verified-stable-release-publication.md#4-acceptance-criteria",
+      "routePolicy": "bdd"
+    },
+    {
+      "id": "BR-276.4",
+      "kind": "behavior",
+      "text": "IF existing release identity, notes, stability or source differs from the requested inputs, the tool shall fail with a conflict without modifying the existing release or tag.",
+      "sourceRef": "docs/CRs/MDT-276-verified-stable-release-publication.md#4-acceptance-criteria",
+      "routePolicy": "bdd"
+    },
+    {
+      "id": "BR-276.5",
+      "kind": "behavior",
+      "text": "WHEN publication succeeds, the tool shall read back the persisted release and resolve the remote tag to verify exact tag, expected commit and notes before reporting success.",
+      "sourceRef": "docs/CRs/MDT-276-verified-stable-release-publication.md#4-acceptance-criteria",
+      "routePolicy": "bdd"
+    },
+    {
+      "id": "BR-276.6",
+      "kind": "behavior",
+      "text": "IF source verification, provider access, transport or read-back fails, the tool shall report a bounded sanitized failure or uncertain-publication outcome without inventing success.",
+      "sourceRef": "docs/CRs/MDT-276-verified-stable-release-publication.md#4-acceptance-criteria",
+      "routePolicy": "bdd"
+    },
+    {
+      "id": "C-276.1",
+      "kind": "constraint",
+      "text": "Publication shall require explicit maintainer action, use existing stable tags only, never move tags or overwrite releases, and never run from app startup, API handlers or tests against production.",
+      "sourceRef": "requirements.md",
+      "routePolicy": "tests"
+    },
+    {
+      "id": "C-276.2",
+      "kind": "constraint",
+      "text": "Provider credentials and raw upstream bodies/headers shall not enter output, exceptions or ticket artifacts; command arguments shall use argv without a shell and network authority shall be github.com.",
+      "sourceRef": "requirements.md",
+      "routePolicy": "tests"
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "exact_publication",
+      "title": "Exact stable publication",
+      "covers": [
+        "BR-276.1",
+        "BR-276.2",
+        "BR-276.5"
+      ],
+      "given": "A maintainer has an existing stable tag, expected commit and notes",
+      "when": "The plan is prepared, then explicitly published",
+      "then": "Preparation makes no provider calls; publication verifies the source and persisted release before success",
+      "sourceRef": "bdd.md"
+    },
+    {
+      "id": "publication_replay",
+      "title": "Replay and source conflicts",
+      "covers": [
+        "BR-276.3",
+        "BR-276.4",
+        "BR-276.5"
+      ],
+      "given": "A publication exists or creation response is lost",
+      "when": "The same or conflicting inputs are submitted",
+      "then": "Identical input resolves to the verified existing release; mismatches fail without mutation",
+      "sourceRef": "bdd.md"
+    },
+    {
+      "id": "publication_failure",
+      "title": "Provider and source failures",
+      "covers": [
+        "BR-276.1",
+        "BR-276.6"
+      ],
+      "given": "Source is invalid or the provider/readback is unavailable",
+      "when": "The maintainer attempts publication",
+      "then": "No unverified success is reported; failure/uncertainty is sanitized and inspection/replay is documented",
+      "sourceRef": "bdd.md"
+    }
+  ],
+  "obligations": [
+    {
+      "id": "OBL-publication",
+      "title": "One maintainer transaction verifies exact source, replay, persisted release and sanitized fixed-host I/O",
+      "derivedFrom": [
+        "BR-276.1",
+        "BR-276.2",
+        "BR-276.3",
+        "BR-276.4",
+        "BR-276.5",
+        "BR-276.6",
+        "C-276.1",
+        "C-276.2"
+      ],
+      "artifactIds": [
+        "ART-policy",
+        "ART-adapters",
+        "ART-command",
+        "ART-tests",
+        "ART-guide",
+        "ART-package",
+        "ART-inventory",
+        "ART-readme",
+        "ART-knip"
+      ],
+      "sourceRef": "architecture.md"
+    }
+  ],
+  "artifacts": [
+    {
+      "id": "ART-tests",
+      "path": "scripts/releases/publication.test.ts",
+      "kind": "test",
+      "sourceRef": "architecture.md"
+    },
+    {
+      "id": "ART-package",
+      "path": "package.json",
+      "kind": "config",
+      "sourceRef": "architecture.md"
+    },
+    {
+      "id": "ART-knip",
+      "path": ".knip.json",
+      "kind": "config",
+      "sourceRef": "architecture.md"
+    },
+    {
+      "id": "ART-policy",
+      "path": "scripts/releases/publication.ts",
+      "kind": "runtime",
+      "sourceRef": "architecture.md"
+    },
+    {
+      "id": "ART-adapters",
+      "path": "scripts/releases/adapters.ts",
+      "kind": "runtime",
+      "sourceRef": "architecture.md"
+    },
+    {
+      "id": "ART-command",
+      "path": "scripts/publish-stable-release.ts",
+      "kind": "runtime",
+      "sourceRef": "architecture.md"
+    },
+    {
+      "id": "ART-guide",
+      "path": "docs/RELEASE_PUBLISHING.md",
+      "kind": "doc",
+      "sourceRef": "architecture.md"
+    },
+    {
+      "id": "ART-inventory",
+      "path": "scripts/AGENTS.md",
+      "kind": "doc",
+      "sourceRef": "architecture.md"
+    },
+    {
+      "id": "ART-readme",
+      "path": "README.md",
+      "kind": "doc",
+      "sourceRef": "architecture.md"
+    }
+  ],
+  "testPlans": [],
+  "tasks": []
+}

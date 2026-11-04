@@ -1,0 +1,38 @@
+{
+  "ticket": "MDT-276",
+  "generatedAt": "2026-11-04T09:54:07.466Z",
+  "requirements": [
+    {
+      "id": "BR-276.1",
+      "routePolicy": "bdd"
+    },
+    {
+      "id": "BR-276.2",
+      "routePolicy": "bdd"
+    },
+    {
+      "id": "BR-276.3",
+      "routePolicy": "bdd"
+    },
+    {
+      "id": "BR-276.4",
+      "routePolicy": "bdd"
+    },
+    {
+      "id": "BR-276.5",
+      "routePolicy": "bdd"
+    },
+    {
+      "id": "BR-276.6",
+      "routePolicy": "bdd"
+    },
+    {
+      "id": "C-276.1",
+      "routePolicy": "tests"
+    },
+    {
+      "id": "C-276.2",
+      "routePolicy": "tests"
+    }
+  ]
+}
