@@ -5,6 +5,8 @@ status: In Progress
 dateCreated: 2026-11-04T07:04:32.353Z
 type: Bug Fix
 priority: High
+phaseEpic: MDT-251
+relatedTickets: MDT-273
 ---
 
 # Drain admitted work before native runtime shutdown
