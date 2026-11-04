@@ -156,3 +156,9 @@ and a bounded cache; diagnostic GET reads that cache only. It never resumes
 creation or repairs a manual file. See the canonical
 [cloud recovery contract](../../docs/architecture/cloud-sync/data-and-consistency.md#explicit-local-creation-recovery)
 and [operator procedure](../../docs/architecture/cloud-sync/operations.md#explicit-retained-creation-recovery-mdt-200).
+
+## Native stable release discovery (MDT-271)
+
+The common runtime owns one `ReleaseDiscoveryService`; construction is inert, start schedules without awaiting GitHub, and stop aborts/settles its checks, config watcher and timers. Shared policy/provider/store own fixed official-feed validation, numeric release comparison, private bounded metadata and a separate durable retry budget under CONFIG_DIR/updates. A same-host lease coordinates backend processes sharing that directory. No project watcher, browser, CLI or MCP server creates a checker.
+
+The system capability exposes owner-only GET `/api/system/releases`, POST `/api/system/releases/check` and PUT `/api/system/releases/settings`. The release route's CORS preflight continues to auth, so OPTIONS follows the owner policy too. Responses are sanitized/no-store. Settings delegate to the existing configuration application service; global `updates.enabled` defaults off and appears in config inspection. Ticket startup and operations do not depend on discovery availability. See [architecture and bounds](../../docs/CRs/MDT-271/architecture.md). Notification delivery and installation are separate capabilities.

@@ -142,6 +142,7 @@ export function strictPatchValidator(selector: string): z.ZodTypeAny {
     'discovery.searchPaths': DiscoverySearchPathsPatchSchema,
     'discovery.maxDepth': DiscoveryMaxDepthPatchSchema,
     'system.cacheTimeout': SystemCacheTimeoutPatchSchema,
+    'updates.enabled': z.boolean(),
     'system.logLevel': SystemLogLevelPatchSchema,
     'links.enableAutoLinking': LinkBooleanPatchSchema,
     'links.enableTicketLinks': LinkBooleanPatchSchema,

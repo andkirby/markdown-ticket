@@ -82,3 +82,11 @@ These remain client-only unless a separate decision promotes them:
 | Card density | localStorage | Browser-only visual density |
 | Event history visibility | localStorage | Browser-only panel state |
 | Document tree recents/sort/collapse | localStorage | Browser/session UX state |
+
+## Native release discovery (MDT-271)
+
+| Selector | Scope | Exposure | Owner | Validation / default |
+|---|---|---|---|---|
+| `updates.enabled` | global | editable | settings | Strict boolean; false. Anonymous official stable checks only. |
+
+The dedicated owner-only `/api/system/releases/settings` control uses the existing configuration application service. Metadata, ETag and retry budgets in CONFIG_DIR/updates are derived operational state, excluded from config inspection. This registration does not claim a rendered Settings checkbox.

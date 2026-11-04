@@ -15,6 +15,7 @@ const PublicReadApiPrefix = {
  */
 const RAW_PREVIEW_PREFIX = '/api/documents/raw-preview'
 const TICKET_IDENTITY_DIAGNOSTICS = /^\/api\/projects\/[^/]+\/ticket-identities(?:\/|$)/i
+const RELEASE_DISCOVERY = /^\/api\/system\/releases(?:\/|$)/i
 const CREATION_RECOVERY = /^\/api\/projects\/[^/]+\/cloud-sync\/creation-recovery(?:\/|$)/i
 
 const OwnerOnlyApiPrefix = {
@@ -25,6 +26,10 @@ const OwnerOnlyApiPrefix = {
   FILESYSTEM: '/api/filesystem',
   READ_TOKENS: '/api/read-tokens',
 } as const
+
+export function isReleaseDiscoveryRoute(path: string): boolean {
+  return RELEASE_DISCOVERY.test(path.split('?')[0] ?? path)
+}
 
 function isSafeReadMethod(method: string): boolean {
   return ['GET', 'HEAD', 'OPTIONS'].includes(method.toUpperCase())
@@ -53,7 +58,8 @@ export function isReadOnlyMutationCandidate(path: string, method: string): boole
 }
 
 export function isOwnerOnlyRoute(path: string): boolean {
-  return TICKET_IDENTITY_DIAGNOSTICS.test(path.split('?')[0] ?? path)
+  return isReleaseDiscoveryRoute(path)
+    || TICKET_IDENTITY_DIAGNOSTICS.test(path.split('?')[0] ?? path)
     || path.startsWith(OwnerOnlyApiPrefix.BUILD)
     || CREATION_RECOVERY.test(path.split('?')[0] ?? path)
     || path.startsWith(OwnerOnlyApiPrefix.CACHE)

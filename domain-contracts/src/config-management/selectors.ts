@@ -68,6 +68,13 @@ export interface ConfigSelector {
  * Source of truth: docs/CRs/MDT-168/configuration-exposure.md
  */
 export const CONFIG_SELECTOR_ALLOWLIST: readonly ConfigSelector[] = [
+  {
+    selector: 'updates.enabled',
+    scope: ConfigScope.GLOBAL,
+    exposure: Exposure.EDITABLE,
+    ownerSurface: ConfigOwnerSurface.SETTINGS,
+    validation: 'Boolean. Opt in to anonymous official stable release checks; default false.',
+  },
   // --- project (local .mdt-config.toml) ---
   {
     selector: 'project.name',

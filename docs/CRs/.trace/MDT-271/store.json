@@ -161,7 +161,16 @@
       "artifactIds": [
         "ART-config",
         "ART-router",
-        "ART-service"
+        "ART-service",
+        "ART-config-selector",
+        "ART-config-patch",
+        "ART-config-shape",
+        "ART-config-normalize",
+        "ART-config-api",
+        "ART-config-settings",
+        "ART-config-entry",
+        "ART-config-owner-doc",
+        "ART-config-exposure-doc"
       ],
       "sourceRef": "CR:MDT-271"
     },
@@ -174,7 +183,9 @@
       "artifactIds": [
         "ART-contract",
         "ART-policy",
-        "ART-provider"
+        "ART-provider",
+        "ART-contracts-index",
+        "ART-policy-acceptance"
       ],
       "sourceRef": "CR:MDT-271"
     },
@@ -187,7 +198,10 @@
       "artifactIds": [
         "ART-store",
         "ART-service",
-        "ART-policy"
+        "ART-policy",
+        "ART-core-acceptance",
+        "ART-boundary-acceptance",
+        "ART-working-state-doc"
       ],
       "sourceRef": "CR:MDT-271"
     },
@@ -225,7 +239,12 @@
       ],
       "artifactIds": [
         "ART-router",
-        "ART-contract"
+        "ART-contract",
+        "ART-app",
+        "ART-system-entry",
+        "ART-access-policy",
+        "ART-jest-source-map",
+        "ART-api-acceptance"
       ],
       "sourceRef": "CR:MDT-271"
     },
@@ -237,7 +256,9 @@
       ],
       "artifactIds": [
         "ART-runtime",
-        "ART-service"
+        "ART-service",
+        "ART-runtime-options",
+        "ART-runtime-owner-doc"
       ],
       "sourceRef": "CR:MDT-271"
     },
@@ -249,7 +270,8 @@
       ],
       "artifactIds": [
         "ART-runtime",
-        "ART-router"
+        "ART-router",
+        "ART-browser-acceptance"
       ],
       "sourceRef": "CR:MDT-271"
     }
@@ -302,8 +324,255 @@
       "path": "domain-contracts/src/app-config/schema.ts",
       "kind": "config",
       "sourceRef": "CR:MDT-271"
+    },
+    {
+      "id": "ART-contracts-index",
+      "path": "domain-contracts/src/index.ts",
+      "kind": "runtime",
+      "sourceRef": "CR:MDT-271"
+    },
+    {
+      "id": "ART-core-acceptance",
+      "path": "shared/tests/services/release-discovery/discovery.test.ts",
+      "kind": "test",
+      "sourceRef": "CR:MDT-271"
+    },
+    {
+      "id": "ART-boundary-acceptance",
+      "path": "shared/tests/services/release-discovery/boundaries.test.ts",
+      "kind": "test",
+      "sourceRef": "CR:MDT-271"
+    },
+    {
+      "id": "ART-policy-acceptance",
+      "path": "shared/tests/services/release-discovery/policy.test.ts",
+      "kind": "test",
+      "sourceRef": "CR:MDT-271"
+    },
+    {
+      "id": "ART-config-selector",
+      "path": "domain-contracts/src/config-management/selectors.ts",
+      "kind": "config",
+      "sourceRef": "CR:MDT-271"
+    },
+    {
+      "id": "ART-config-patch",
+      "path": "domain-contracts/src/config-management/patch-schemas.ts",
+      "kind": "config",
+      "sourceRef": "CR:MDT-271"
+    },
+    {
+      "id": "ART-config-shape",
+      "path": "domain-contracts/src/__tests__/contract-types.test.ts",
+      "kind": "test",
+      "sourceRef": "CR:MDT-271"
+    },
+    {
+      "id": "ART-config-normalize",
+      "path": "shared/utils/config-validator.ts",
+      "kind": "runtime",
+      "sourceRef": "CR:MDT-271"
+    },
+    {
+      "id": "ART-app",
+      "path": "server/app.ts",
+      "kind": "runtime",
+      "sourceRef": "CR:MDT-271"
+    },
+    {
+      "id": "ART-runtime-options",
+      "path": "server/bootstrap/types.ts",
+      "kind": "runtime",
+      "sourceRef": "CR:MDT-271"
+    },
+    {
+      "id": "ART-config-api",
+      "path": "server/modules/config/router.ts",
+      "kind": "runtime",
+      "sourceRef": "CR:MDT-271"
+    },
+    {
+      "id": "ART-config-settings",
+      "path": "server/modules/config/releaseSettings.ts",
+      "kind": "runtime",
+      "sourceRef": "CR:MDT-271"
+    },
+    {
+      "id": "ART-config-entry",
+      "path": "server/modules/config/index.ts",
+      "kind": "runtime",
+      "sourceRef": "CR:MDT-271"
+    },
+    {
+      "id": "ART-system-entry",
+      "path": "server/modules/system/index.ts",
+      "kind": "runtime",
+      "sourceRef": "CR:MDT-271"
+    },
+    {
+      "id": "ART-access-policy",
+      "path": "server/security/accessPolicy.ts",
+      "kind": "runtime",
+      "sourceRef": "CR:MDT-271"
+    },
+    {
+      "id": "ART-jest-source-map",
+      "path": "server/jest.config.mjs",
+      "kind": "config",
+      "sourceRef": "CR:MDT-271"
+    },
+    {
+      "id": "ART-api-acceptance",
+      "path": "server/tests/api/release-discovery.test.ts",
+      "kind": "test",
+      "sourceRef": "CR:MDT-271"
+    },
+    {
+      "id": "ART-browser-acceptance",
+      "path": "tests/e2e/smoke/release-discovery.spec.ts",
+      "kind": "test",
+      "sourceRef": "CR:MDT-271"
+    },
+    {
+      "id": "ART-config-owner-doc",
+      "path": "docs/CONFIG_GLOBAL_SPECIFICATION.md",
+      "kind": "doc",
+      "sourceRef": "CR:MDT-271"
+    },
+    {
+      "id": "ART-config-exposure-doc",
+      "path": "docs/CRs/MDT-168/configuration-exposure.md",
+      "kind": "doc",
+      "sourceRef": "CR:MDT-271"
+    },
+    {
+      "id": "ART-runtime-owner-doc",
+      "path": "server/docs/ARCHITECTURE.md",
+      "kind": "doc",
+      "sourceRef": "CR:MDT-271"
+    },
+    {
+      "id": "ART-working-state-doc",
+      "path": "docs/MDT_WORKING_STATE_FILES.md",
+      "kind": "doc",
+      "sourceRef": "CR:MDT-271"
     }
   ],
-  "testPlans": [],
-  "tasks": []
+  "testPlans": [
+    {
+      "id": "TEST-core",
+      "kind": "integration",
+      "title": "Durable release discovery core acceptance",
+      "covers": [
+        "BR-1",
+        "BR-2",
+        "BR-3",
+        "BR-4",
+        "BR-5",
+        "BR-6",
+        "BR-7",
+        "OBL-1",
+        "OBL-2",
+        "OBL-3",
+        "OBL-4",
+        "OBL-5",
+        "OBL-6",
+        "OBL-7"
+      ],
+      "file": "shared/tests/services/release-discovery/discovery.test.ts",
+      "sourceRef": "CR:MDT-271"
+    },
+    {
+      "id": "TEST-api",
+      "kind": "integration",
+      "title": "Owner controls and offline ticket acceptance",
+      "covers": [
+        "BR-6",
+        "BR-8",
+        "OBL-8"
+      ],
+      "file": "server/tests/api/release-discovery.test.ts",
+      "sourceRef": "CR:MDT-271"
+    },
+    {
+      "id": "TEST-browser",
+      "kind": "e2e",
+      "title": "Board and ticket access with disabled or unavailable discovery",
+      "covers": [
+        "BR-8",
+        "OBL-8"
+      ],
+      "file": "tests/e2e/smoke/release-discovery.spec.ts",
+      "sourceRef": "CR:MDT-271"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "TASK-1",
+      "title": "Implement shared discovery core",
+      "ownsArtifactIds": [
+        "ART-contract",
+        "ART-policy",
+        "ART-provider",
+        "ART-store",
+        "ART-service",
+        "ART-contracts-index",
+        "ART-core-acceptance",
+        "ART-boundary-acceptance",
+        "ART-policy-acceptance"
+      ],
+      "makesGreenIds": [
+        "TEST-core"
+      ],
+      "skills": [
+        "mdt:implement",
+        "zod-validation-utilities"
+      ],
+      "sourceRef": "CR:MDT-271"
+    },
+    {
+      "id": "TASK-2",
+      "title": "Integrate owner controls and runtime",
+      "ownsArtifactIds": [
+        "ART-config",
+        "ART-router",
+        "ART-runtime",
+        "ART-config-selector",
+        "ART-config-patch",
+        "ART-config-shape",
+        "ART-config-normalize",
+        "ART-app",
+        "ART-runtime-options",
+        "ART-config-api",
+        "ART-config-settings",
+        "ART-config-entry",
+        "ART-system-entry",
+        "ART-access-policy",
+        "ART-jest-source-map",
+        "ART-api-acceptance",
+        "ART-browser-acceptance",
+        "ART-config-owner-doc",
+        "ART-config-exposure-doc",
+        "ART-runtime-owner-doc",
+        "ART-working-state-doc"
+      ],
+      "makesGreenIds": [
+        "TEST-api",
+        "TEST-browser",
+        "opt_in",
+        "stable_comparison",
+        "request_budget",
+        "cache_revalidation",
+        "honest_failures",
+        "owner_controls",
+        "stop_settlement",
+        "offline_tickets"
+      ],
+      "skills": [
+        "mdt:implement",
+        "zod-validation-utilities"
+      ],
+      "sourceRef": "CR:MDT-271"
+    }
+  ]
 }

@@ -56,7 +56,10 @@ export const GLOBAL_CLOUD_SYNC_DEFAULTS = {
   allowedOrigins: [] as string[],
 } as const
 
+export const GLOBAL_UPDATES_DEFAULTS = { enabled: false } as const
+
 export const GLOBAL_CONFIG_DEFAULTS = {
+  updates: { ...GLOBAL_UPDATES_DEFAULTS },
   discovery: { ...GLOBAL_DISCOVERY_DEFAULTS },
   links: { ...GLOBAL_LINKS_DEFAULTS },
   system: { ...GLOBAL_SYSTEM_DEFAULTS },
@@ -123,17 +126,24 @@ export const GlobalCloudSyncConfigSchema = z.strictObject({
   allowedOrigins: [...GLOBAL_CLOUD_SYNC_DEFAULTS.allowedOrigins],
 })
 
+export const GlobalUpdatesConfigSchema = z.strictObject({
+  enabled: z.boolean().catch(false).default(false),
+}).catch({ ...GLOBAL_UPDATES_DEFAULTS }).prefault({ ...GLOBAL_UPDATES_DEFAULTS })
+
 export const GlobalConfigSchema = z.object({
+  updates: GlobalUpdatesConfigSchema,
   discovery: GlobalDiscoveryConfigSchema.prefault({ ...GLOBAL_DISCOVERY_DEFAULTS, searchPaths: [...GLOBAL_DISCOVERY_DEFAULTS.searchPaths] }),
   links: GlobalLinksConfigSchema.prefault({ ...GLOBAL_LINKS_DEFAULTS }),
   system: GlobalSystemConfigSchema.prefault({ ...GLOBAL_SYSTEM_DEFAULTS }),
   cloudSync: GlobalCloudSyncConfigSchema.prefault({ ...GLOBAL_CLOUD_SYNC_DEFAULTS, allowedOrigins: [...GLOBAL_CLOUD_SYNC_DEFAULTS.allowedOrigins] }),
 }).catch({
+  updates: { ...GLOBAL_UPDATES_DEFAULTS },
   discovery: { ...GLOBAL_DISCOVERY_DEFAULTS, searchPaths: [...GLOBAL_DISCOVERY_DEFAULTS.searchPaths] },
   links: { ...GLOBAL_LINKS_DEFAULTS },
   system: { ...GLOBAL_SYSTEM_DEFAULTS },
   cloudSync: { ...GLOBAL_CLOUD_SYNC_DEFAULTS, allowedOrigins: [...GLOBAL_CLOUD_SYNC_DEFAULTS.allowedOrigins] },
 }).prefault({
+  updates: { ...GLOBAL_UPDATES_DEFAULTS },
   discovery: { ...GLOBAL_DISCOVERY_DEFAULTS, searchPaths: [...GLOBAL_DISCOVERY_DEFAULTS.searchPaths] },
   links: { ...GLOBAL_LINKS_DEFAULTS },
   system: { ...GLOBAL_SYSTEM_DEFAULTS },

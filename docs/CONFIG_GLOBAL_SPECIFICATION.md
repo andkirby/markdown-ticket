@@ -311,3 +311,18 @@ Enable debug logging to see:
 
 **Related Documentation**:
 - [Full Configuration Specification](./CONFIG_SPECIFICATION.md) - Complete configuration reference
+
+## Native stable release discovery
+
+The default is:
+
+```toml
+[updates]
+enabled = false
+```
+
+ Set the strict boolean through global `updates.enabled` or owner-only PUT `/api/system/releases/settings` with `{ "enabled": true }`. GET `/api/system/releases` reads sanitized state; POST `/api/system/releases/check` with `{}` requests an eligible check. Owner browser mutations follow the normal owner-intent requirement. No installation or asset download occurs.
+
+Checks target only the official stable GitHub feed, every six hours, with a 60-second manual cooldown, exponential failure backoff and persisted provider retry deadlines. Timeout is eight seconds and response limit 256 KiB. Unavailable checks retain dated valid candidates, never imply up-to-date. Unknown/development builds remain non-comparable. Disabling aborts owned work and scheduling; ticket operations remain independent.
+
+CONFIG_DIR/updates contains private derived control/cache records and a same-host exclusive lease shared by backend processes. Cache corruption cannot erase request budgets. Corrupt control or uncertain/foreign-host lease fails closed; stop all backends before operator repair and preserve any known provider deadlines. This is local filesystem coordination. No Docker integration, notification UI or CLI/MCP checker is included. See [MDT-271 architecture](CRs/MDT-271/architecture.md).

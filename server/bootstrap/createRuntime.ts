@@ -17,15 +17,18 @@ import { CloudProjectionSync } from '@mdt/shared/services/cloud-sync/projection-
 import { resolveTrustedServiceProfile } from '@mdt/shared/services/cloud-sync/trusted-service-profile.js'
 // Services
 import { ProjectService as SharedProjectService } from '@mdt/shared/services/ProjectService.js'
+import { ReleaseDiscoveryService } from '@mdt/shared/services/release-discovery/ReleaseDiscoveryService.js'
+import { parseBuildIdentity } from '@mdt/shared/utils/buildIdentity.js'
 import { logger } from '@mdt/shared/utils/server-logger.js'
 import { ProjectionStreamManager } from '../services/cloud-sync/ProjectionStreamManager.js'
 import { TicketIdentityObservation } from '../services/cloud-sync/TicketIdentityObservation.js'
+import { GlobalConfigStorageAdapter } from '../services/config/adapters/GlobalConfigStorageAdapter.js'
 import { DocumentService } from '../services/DocumentService.js'
 import FileWatcherService from '../services/fileWatcher/index.js'
+
 import { initializeProjectWatcherIntegration } from '../services/fileWatcher/projectRegistrationIntegration.js'
 import { PinStateService } from '../services/PinStateService.js'
 import { TicketService } from '../services/TicketService.js'
-
 import { TreeService } from '../services/TreeService.js'
 
 interface FileInvokerAdapter {
@@ -37,6 +40,13 @@ interface FileInvokerAdapter {
 export function createRuntime(options: RuntimeOptions) {
   let registration: (() => Promise<void>) | undefined
   let disposed = false
+  const releaseConfig = new GlobalConfigStorageAdapter(options.runtimeConfig.configDir)
+  const releaseDiscovery = new ReleaseDiscoveryService({
+    ...options.releaseDiscoveryOptions,
+    directory: options.runtimeConfig.configDir,
+    identity: parseBuildIdentity(options.buildIdentity, 'backend'),
+    readEnabled: async () => (await releaseConfig.read()).updates.enabled,
+  })
   // Core services
   const fileWatcher = options.fileWatcher ?? new FileWatcherService()
   const projectDiscovery = options.projectDiscovery ?? new SharedProjectService()
@@ -264,6 +274,7 @@ export function createRuntime(options: RuntimeOptions) {
     for (const [event, listener] of listeners)
       fileWatcher.off(event, listener)
     listeners.length = 0
+    const releaseChecks = releaseDiscovery.stop()
     const registrations = registration?.()
     const observation = ticketIdentityObservation.stop()
     projectionStreamManager.stopAll()
@@ -273,7 +284,7 @@ export function createRuntime(options: RuntimeOptions) {
     credentialResolvedListeners.length = 0
     cloudToLocalProject.clear()
     const watchers = fileWatcher.stop()
-    await Promise.all([registrations, observation, streams, watchers, ...retries])
+    await Promise.all([releaseChecks, registrations, observation, streams, watchers, ...retries])
   }
   async function start(): Promise<void> {
     if (state === 'stopped')
@@ -294,6 +305,9 @@ export function createRuntime(options: RuntimeOptions) {
       })
 
       try {
+        await releaseDiscovery.start()
+        if (disposed)
+          return
         if (options.watcherIntegration !== false)
           await initializeMultiProjectWatchers()
         if (disposed)
@@ -330,6 +344,7 @@ export function createRuntime(options: RuntimeOptions) {
     return stopping
   }
   return {
+    releaseDiscovery,
     fileWatcher,
     projectDiscovery,
     ticketService,

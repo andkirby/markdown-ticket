@@ -28,6 +28,7 @@ import { ConfigSideEffectRegistry } from '../../services/config/ConfigSideEffect
  * (project-scope selectors apply to the currently selected project).
  */
 interface ConfigRouteContext {
+  refreshReleaseDiscovery?: () => Promise<void>
   /** Catalog lookup receives a validated project reference, never a filesystem path. */
   resolveProject?: (projectRef: string) => Promise<{ id: string, path: string } | undefined>
   /** Resolve the project path for a project/registry-scope selector. */
@@ -206,6 +207,16 @@ function buildSideEffectRegistry(
   getProjectId: () => string | undefined,
 ): ConfigSideEffectRegistry {
   const effects = []
+  if (context.refreshReleaseDiscovery) {
+    effects.push({
+      name: 'release-discovery-refresh',
+      triggers: ['global'],
+      run: async () => {
+        await context.refreshReleaseDiscovery?.()
+        return { name: 'release-discovery-refresh', ok: true }
+      },
+    })
+  }
 
   // Global discovery change -> invalidate the project discovery cache so the
   // next read observes the new search paths / maxDepth / autoDiscover.

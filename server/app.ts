@@ -12,13 +12,14 @@ import { createProjectAccess } from './http/projectAccess.js'
 import { createRequestWork, trackRequest } from './http/requestWork.js'
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js'
 import { createAuthRouter, createPublicReadTokensRouter, createReadTokensRouter, createShareRouter } from './modules/access/index.js'
-import { createConfigRouter } from './modules/config/index.js'
+import { createConfigRouter, createReleaseSettings } from './modules/config/index.js'
 import { createDocumentRouter, DocumentConfigurationController, DocumentController } from './modules/documents/index.js'
 import { createProjectRouter, ProjectController } from './modules/projects/index.js'
 import { createSSERouter } from './modules/realtime/index.js'
 import { createSearchRouter, SearchController } from './modules/search/index.js'
-import { createDevToolsRouter, createSystemRouter, SystemController } from './modules/system/index.js'
+import { createDevToolsRouter, createReleaseRouter, createSystemRouter, SystemController } from './modules/system/index.js'
 import { createCloudCreationRecoveryRouter, createCloudStatusRouter, createPinRouter, createTicketIdentityRouter, createTicketRouter, PinController, TicketController } from './modules/tickets/index.js'
+import { isReleaseDiscoveryRoute } from './security/accessPolicy.js'
 import { createApiAuthMiddleware } from './security/apiAuth.js'
 import { createCorsOptions, createOriginPolicy, securityHeaders } from './security/originPolicy.js'
 import { findProjectByRef } from './security/projectSharing.js'
@@ -53,7 +54,11 @@ export function createApplication(options: ApplicationOptions = {}) {
   }
 
   app.use(securityHeaders)
-  app.use(cors(createCorsOptions(originPolicy, logger)))
+  const corsOptions = createCorsOptions(originPolicy, logger)
+  // Release controls authorize OPTIONS too; CORS must pass these to the auth gate.
+  app.use(cors((req, done) => done(null, isReleaseDiscoveryRoute(req.url ?? '')
+    ? { ...corsOptions, preflightContinue: true }
+    : corsOptions)))
   app.use(express.json())
   const requestWork = createRequestWork()
   app.use('/api', requestWork.middleware)
@@ -61,7 +66,7 @@ export function createApplication(options: ApplicationOptions = {}) {
   if (options.preAuthRouter)
     app.use(options.preAuthRouter)
   const runtime = createRuntime({ ...options, runtimeConfig })
-  const { fileWatcher, projectDiscovery, ticketService, documentService, treeService, pinStateService, ticketIdentityObservation, projectionStreamManager, projectionStreamRolloutEnabled } = runtime
+  const { releaseDiscovery, fileWatcher, projectDiscovery, ticketService, documentService, treeService, pinStateService, ticketIdentityObservation, projectionStreamManager, projectionStreamRolloutEnabled } = runtime
   app.locals.projectService = projectDiscovery
   const projectController = new ProjectController(projectDiscovery, fileWatcher)
   const ticketController = new TicketController(projectDiscovery, ticketService)
@@ -113,12 +118,15 @@ export function createApplication(options: ApplicationOptions = {}) {
   // System routes (status, directories, filesystem, config)
   app.use('/api', createSystemRouter(fileWatcher, systemController, projectDiscovery, documentService.fileInvoker as FileInvokerAdapter, parseBuildIdentity(options.buildIdentity, 'backend')))
 
+  app.use('/api/system/releases', createReleaseRouter(releaseDiscovery, createReleaseSettings(runtimeConfig.configDir)))
+
   // Configuration management routes (MDT-168): thin extracted config endpoints.
   // Owner-only via the /api/config prefix in accessPolicy.ts. Real post-write side
   // effects (discovery cache + document watcher refresh) are injected here.
   app.use(
     '/api/config',
     createConfigRouter({
+      refreshReleaseDiscovery: () => releaseDiscovery.refreshConfiguration(),
       resolveProject: async (projectRef) => {
         const project = findProjectByRef(await projectDiscovery.getAllProjects(), projectRef)
         return project ? { id: project.id, path: project.project.path } : undefined

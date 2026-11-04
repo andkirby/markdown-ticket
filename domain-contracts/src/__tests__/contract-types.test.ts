@@ -50,6 +50,7 @@ interface ExpectedCreateTicketInput {
   rationale?: string
 }
 interface ExpectedGlobalConfig {
+  updates: { enabled: boolean }
   discovery: { autoDiscover: boolean, searchPaths: string[], maxDepth: number }
   links: { enableAutoLinking: boolean, enableTicketLinks: boolean, enableDocumentLinks: boolean, enableHoverPreviews: boolean, linkValidation: boolean }
   system: { logLevel: 'error' | 'warn' | 'info' | 'debug', cacheTimeout: number }

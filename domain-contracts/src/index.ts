@@ -26,6 +26,8 @@ export * from './config-management'
 // Export project-related schemas and validation
 export * from './project'
 
+export * from './release-discovery'
+
 // Export unified search contracts (MDT-179)
 export * from './search'
 

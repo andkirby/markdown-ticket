@@ -3,6 +3,7 @@ import { GLOBAL_CONFIG_DEFAULTS, validateGlobalConfig } from '@mdt/domain-contra
 import { logQuiet } from './logger.js'
 
 const defaultConfig: GlobalConfig = {
+  updates: { ...GLOBAL_CONFIG_DEFAULTS.updates },
   discovery: { ...GLOBAL_CONFIG_DEFAULTS.discovery, searchPaths: [...GLOBAL_CONFIG_DEFAULTS.discovery.searchPaths] },
   links: { ...GLOBAL_CONFIG_DEFAULTS.links },
   system: { ...GLOBAL_CONFIG_DEFAULTS.system },
@@ -37,6 +38,7 @@ export function migrateConfig(oldConfig: unknown, quiet = false): GlobalConfig {
   logQuiet(quiet, 'Migrating old configuration structure...')
 
   return {
+    updates: { enabled: getBool(asRecord(config.updates).enabled, false) },
     discovery: {
       autoDiscover: getBool(discovery.autoDiscover, defaultConfig.discovery.autoDiscover),
       searchPaths: getArray(discovery.searchPaths, defaultConfig.discovery.searchPaths),
@@ -61,6 +63,7 @@ export function validateConfig(config: unknown, quiet = false): GlobalConfig {
   const root = asRecord(config)
 
   return validateGlobalConfig({
+    updates: root.updates,
     discovery: {
       autoDiscover: getBool(asRecord(root.discovery).autoDiscover, defaultConfig.discovery.autoDiscover),
       searchPaths: getArray(asRecord(root.discovery).searchPaths, defaultConfig.discovery.searchPaths),

@@ -75,3 +75,7 @@ These live in this repo's "Project-wide patterns" `.gitignore` section and preda
 ## Repository-only review images
 
 This repository ignores new `*.png` files at any depth. MDT-248 review screenshots are disposable pre-development aids and may be deleted after implementation/UAT; retain the specs, embedded mockups and executable styleguide as the durable record. Already tracked PNGs stay tracked. This repository/user preference is outside the managed project-init scaffold; do not apply it to other projects through `projectGitignore.ts`.
+
+## Installation operational state outside projects
+
+Native release discovery (MDT-271) owns `CONFIG_DIR/updates/control.json` (installation identity and durable request budget), `cache.json` (validated release metadata/ETag), `lease.json` / `lease.reclaim` (same-host process coordination), and short-lived atomic-write temporary files. They are private derived operational state, outside ticket/project storage, and must not be committed or copied as project configuration. No project scaffold or repository ignore pattern is added: these files live under the operator's CONFIG_DIR. Preserve retry deadlines when repairing corrupt control state with all backends stopped; deleting metadata alone must never reset the budget.
