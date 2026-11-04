@@ -19,7 +19,7 @@ phaseEpic: MDT-251
 - Parent epic: [MDT-251 — Make MDT available as an app](./MDT-251-mdt-app.md).
 - Source research: [MDT-269](./MDT-269-research-self-update-and-notifications.md), [findings](./MDT-269/research.md).
 - Gap register: [gap-analysis.md](./MDT-269/gap-analysis.md).
-- Planning status: Proposed; this ticket does not establish delivered behavior.
+- Research status: In Progress. The [experimental architecture](MDT-273/architecture.md) defines disposable execution and explicit no-go gates; production update execution remains disabled.
 
 ### Research Objective
 - Determine whether one native local managed installation can activate an exact release and recover from failure while preserving local ticket/configuration/journal data.
