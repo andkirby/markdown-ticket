@@ -1,0 +1,435 @@
+{
+  "version": 1,
+  "ticket": {
+    "key": "MDT-277"
+  },
+  "requirements": [
+    {
+      "id": "BR-1.1",
+      "kind": "behavior",
+      "text": "Stopping rejects new dispatch and settles admitted foreground work even after client disconnect.",
+      "sourceRef": "requirements.md",
+      "routePolicy": "bdd"
+    },
+    {
+      "id": "BR-1.2",
+      "kind": "behavior",
+      "text": "SIGTERM and SIGINT use one idempotent executable shutdown path, including repeated signals and startup races.",
+      "sourceRef": "requirements.md",
+      "routePolicy": "bdd"
+    },
+    {
+      "id": "BR-1.3",
+      "kind": "behavior",
+      "text": "HTTP, SSE, session and stdio resources close after owned work settles without breaking protocol or background disposal.",
+      "sourceRef": "requirements.md",
+      "routePolicy": "bdd"
+    },
+    {
+      "id": "BR-1.4",
+      "kind": "behavior",
+      "text": "Deadline/disposal failure is non-success, verified with actual mutation outcomes and unrelated-process preservation.",
+      "sourceRef": "requirements.md",
+      "routePolicy": "bdd"
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "graceful_native_stop",
+      "title": "Native graceful shutdown",
+      "covers": [
+        "BR-1.1",
+        "BR-1.2",
+        "BR-1.3",
+        "BR-1.4"
+      ],
+      "given": "Compiled consumers have admitted delayed work",
+      "when": "SIGTERM or SIGINT and repeated stop arrive",
+      "then": "Work and protocol responses settle before clean disposal; new admission is denied; unrelated processes survive",
+      "sourceRef": "bdd.md"
+    },
+    {
+      "id": "deadline_failure",
+      "title": "Stop deadline fails honestly",
+      "covers": [
+        "BR-1.4"
+      ],
+      "given": "Admitted work exceeds the deadline",
+      "when": "Shutdown begins",
+      "then": "Exit is nonzero with unresolved-work failure",
+      "sourceRef": "bdd.md"
+    }
+  ],
+  "obligations": [
+    {
+      "id": "OBL-stop",
+      "title": "Own admission and promise/resource settlement before successful native exit",
+      "derivedFrom": [
+        "BR-1.1",
+        "BR-1.2",
+        "BR-1.3",
+        "BR-1.4"
+      ],
+      "artifactIds": [
+        "ART-1",
+        "ART-2",
+        "ART-3",
+        "ART-4",
+        "ART-5",
+        "ART-6",
+        "ART-7",
+        "ART-8",
+        "ART-9",
+        "ART-10",
+        "ART-11",
+        "ART-12",
+        "ART-13",
+        "ART-14",
+        "ART-15",
+        "ART-16",
+        "ART-17",
+        "ART-18",
+        "ART-19",
+        "ART-20",
+        "ART-21",
+        "ART-22",
+        "ART-23",
+        "ART-24",
+        "ART-25",
+        "ART-26",
+        "ART-27",
+        "ART-28",
+        "ART-29",
+        "ART-30",
+        "ART-31",
+        "ART-32",
+        "ART-33",
+        "ART-34",
+        "ART-35"
+      ],
+      "sourceRef": "architecture.md"
+    }
+  ],
+  "artifacts": [
+    {
+      "id": "ART-1",
+      "path": "shared/utils/workGroup.ts",
+      "kind": "runtime",
+      "sourceRef": "architecture.md"
+    },
+    {
+      "id": "ART-2",
+      "path": "shared/utils/shutdown.node.ts",
+      "kind": "runtime",
+      "sourceRef": "architecture.md"
+    },
+    {
+      "id": "ART-3",
+      "path": "server/http/requestWork.ts",
+      "kind": "runtime",
+      "sourceRef": "architecture.md"
+    },
+    {
+      "id": "ART-4",
+      "path": "scripts/native-shutdown.test.ts",
+      "kind": "test",
+      "sourceRef": "architecture.md"
+    },
+    {
+      "id": "ART-5",
+      "path": "scripts/probe-native-shutdown.ts",
+      "kind": "test",
+      "sourceRef": "architecture.md"
+    },
+    {
+      "id": "ART-6",
+      "path": "server/tests/api/request-shutdown.test.ts",
+      "kind": "test",
+      "sourceRef": "architecture.md"
+    },
+    {
+      "id": "ART-7",
+      "path": "mcp-server/tests/native-shutdown.test.ts",
+      "kind": "test",
+      "sourceRef": "architecture.md"
+    },
+    {
+      "id": "ART-8",
+      "path": "server/app.ts",
+      "kind": "runtime",
+      "sourceRef": "architecture.md"
+    },
+    {
+      "id": "ART-9",
+      "path": "server/server.ts",
+      "kind": "runtime",
+      "sourceRef": "architecture.md"
+    },
+    {
+      "id": "ART-10",
+      "path": "mcp-server/src/index.ts",
+      "kind": "runtime",
+      "sourceRef": "architecture.md"
+    },
+    {
+      "id": "ART-11",
+      "path": "mcp-server/src/transports/http.ts",
+      "kind": "runtime",
+      "sourceRef": "architecture.md"
+    },
+    {
+      "id": "ART-12",
+      "path": "mcp-server/src/transports/stdio.ts",
+      "kind": "runtime",
+      "sourceRef": "architecture.md"
+    },
+    {
+      "id": "ART-13",
+      "path": "server/docs/ARCHITECTURE.md",
+      "kind": "doc",
+      "sourceRef": "architecture.md"
+    },
+    {
+      "id": "ART-14",
+      "path": "docs/architecture/cloud-sync/operations.md",
+      "kind": "doc",
+      "sourceRef": "architecture.md"
+    },
+    {
+      "id": "ART-15",
+      "path": "docs/MCP_SERVER_GUIDE.md",
+      "kind": "doc",
+      "sourceRef": "architecture.md"
+    },
+    {
+      "id": "ART-16",
+      "path": "docs/CRs/MDT-277-drain-native-runtime-shutdown.md",
+      "kind": "doc",
+      "sourceRef": "architecture.md"
+    },
+    {
+      "id": "ART-17",
+      "path": "docs/CRs/MDT-277/tasks.md",
+      "kind": "doc",
+      "sourceRef": "architecture.md"
+    },
+    {
+      "id": "ART-18",
+      "path": "server/modules/access/auth.ts",
+      "kind": "runtime",
+      "sourceRef": "architecture.md"
+    },
+    {
+      "id": "ART-19",
+      "path": "server/modules/access/readTokens.ts",
+      "kind": "runtime",
+      "sourceRef": "architecture.md"
+    },
+    {
+      "id": "ART-20",
+      "path": "server/modules/access/share.ts",
+      "kind": "runtime",
+      "sourceRef": "architecture.md"
+    },
+    {
+      "id": "ART-21",
+      "path": "server/modules/config/router.ts",
+      "kind": "runtime",
+      "sourceRef": "architecture.md"
+    },
+    {
+      "id": "ART-22",
+      "path": "server/modules/documents/router.ts",
+      "kind": "runtime",
+      "sourceRef": "architecture.md"
+    },
+    {
+      "id": "ART-23",
+      "path": "server/modules/projects/router.ts",
+      "kind": "runtime",
+      "sourceRef": "architecture.md"
+    },
+    {
+      "id": "ART-24",
+      "path": "server/modules/search/router.ts",
+      "kind": "runtime",
+      "sourceRef": "architecture.md"
+    },
+    {
+      "id": "ART-25",
+      "path": "server/modules/system/devtools.ts",
+      "kind": "runtime",
+      "sourceRef": "architecture.md"
+    },
+    {
+      "id": "ART-26",
+      "path": "server/modules/system/router.ts",
+      "kind": "runtime",
+      "sourceRef": "architecture.md"
+    },
+    {
+      "id": "ART-27",
+      "path": "server/modules/tickets/cloudCreationRecovery.ts",
+      "kind": "runtime",
+      "sourceRef": "architecture.md"
+    },
+    {
+      "id": "ART-28",
+      "path": "server/modules/tickets/pins.ts",
+      "kind": "runtime",
+      "sourceRef": "architecture.md"
+    },
+    {
+      "id": "ART-29",
+      "path": "server/modules/tickets/router.ts",
+      "kind": "runtime",
+      "sourceRef": "architecture.md"
+    },
+    {
+      "id": "ART-30",
+      "path": "server/modules/tickets/ticketIdentities.ts",
+      "kind": "runtime",
+      "sourceRef": "architecture.md"
+    },
+    {
+      "id": "ART-31",
+      "path": "server/modules/realtime/router.ts",
+      "kind": "runtime",
+      "sourceRef": "architecture.md"
+    },
+    {
+      "id": "ART-32",
+      "path": "docs/CRs/MDT-277/architecture.md",
+      "kind": "doc",
+      "sourceRef": "architecture.md"
+    },
+    {
+      "id": "ART-33",
+      "path": "docs/CRs/MDT-277/tests.md",
+      "kind": "doc",
+      "sourceRef": "architecture.md"
+    },
+    {
+      "id": "ART-34",
+      "path": "docs/CRs/MDT-277/requirements.md",
+      "kind": "doc",
+      "sourceRef": "architecture.md"
+    },
+    {
+      "id": "ART-35",
+      "path": "docs/CRs/MDT-277/bdd.md",
+      "kind": "doc",
+      "sourceRef": "architecture.md"
+    }
+  ],
+  "testPlans": [
+    {
+      "id": "TEST-group",
+      "kind": "unit",
+      "title": "Promise admission and settlement",
+      "covers": [
+        "BR-1.1",
+        "BR-1.2",
+        "BR-1.3",
+        "BR-1.4",
+        "OBL-stop"
+      ],
+      "file": "scripts/native-shutdown.test.ts",
+      "sourceRef": "tests.md"
+    },
+    {
+      "id": "TEST-api",
+      "kind": "integration",
+      "title": "Application shutdown boundary",
+      "covers": [
+        "BR-1.1",
+        "BR-1.2",
+        "BR-1.3",
+        "BR-1.4",
+        "OBL-stop"
+      ],
+      "file": "server/tests/api/request-shutdown.test.ts",
+      "sourceRef": "tests.md"
+    },
+    {
+      "id": "TEST-mcp",
+      "kind": "integration",
+      "title": "MCP disposal and protocol",
+      "covers": [
+        "BR-1.1",
+        "BR-1.2",
+        "BR-1.3",
+        "BR-1.4",
+        "OBL-stop"
+      ],
+      "file": "mcp-server/tests/native-shutdown.test.ts",
+      "sourceRef": "tests.md"
+    },
+    {
+      "id": "TEST-native",
+      "kind": "e2e",
+      "title": "Compiled native signal acceptance",
+      "covers": [
+        "BR-1.1",
+        "BR-1.2",
+        "BR-1.3",
+        "BR-1.4",
+        "OBL-stop"
+      ],
+      "file": "scripts/probe-native-shutdown.ts",
+      "sourceRef": "tests.md"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "TASK-1",
+      "title": "Repair native shutdown ownership",
+      "ownsArtifactIds": [
+        "ART-1",
+        "ART-2",
+        "ART-3",
+        "ART-4",
+        "ART-5",
+        "ART-6",
+        "ART-7",
+        "ART-8",
+        "ART-9",
+        "ART-10",
+        "ART-11",
+        "ART-12",
+        "ART-13",
+        "ART-14",
+        "ART-15",
+        "ART-16",
+        "ART-17",
+        "ART-18",
+        "ART-19",
+        "ART-20",
+        "ART-21",
+        "ART-22",
+        "ART-23",
+        "ART-24",
+        "ART-25",
+        "ART-26",
+        "ART-27",
+        "ART-28",
+        "ART-29",
+        "ART-30",
+        "ART-31",
+        "ART-32",
+        "ART-33",
+        "ART-34",
+        "ART-35"
+      ],
+      "makesGreenIds": [
+        "TEST-group",
+        "TEST-api",
+        "TEST-mcp",
+        "TEST-native",
+        "graceful_native_stop",
+        "deadline_failure"
+      ],
+      "sourceRef": "tasks.md"
+    }
+  ]
+}
