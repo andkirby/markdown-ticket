@@ -31,3 +31,5 @@ Files: shared lifecycle helpers; server HTTP admission adapter, composition/exec
 - User authorized autonomous architecture-first repair and completion of MDT-273. Design reviewed against current public Express/SDK seams; existing background drain remains unchanged.
 
 Test configuration maps the new shared pure lifecycle helper to real source in both Jest consumers; no runtime mock substitutes for admission or settlement.
+
+Regression prerequisite: the prior build-identity change left MCP Jest loading shared ESM build output from its CJS runner. Map the real build-identity source (as the backend already does) in a separate prerequisite commit, then rebuild and recapture behavioral RED before restoring this repair. No protocol or acceptance assertion changes.
