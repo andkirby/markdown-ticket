@@ -49,6 +49,10 @@ phaseEpic: MDT-251
 - Only the supervisor/installer owns replacement; web handlers request fixed operations and render state.
 - Exclude Docker/Compose integration, image builds/publication, container updates and Docker-specific validation; also exclude universal source mutation, silent auto-apply, arbitrary shell/URLs, new registries, cloud deployment and unsupported operating systems.
 
+### POC handoff
+
+[MDT-273](MDT-273/poc.md) now records positive feasibility evidence for a disposable macOS 15.7.9 arm64 per-user launchd layout, using the MDT-277 shutdown repair. Consume its explicit trust, migration-free compatibility, process-crash and external-client limits. Its throwaway supervisor is not production code. This ticket remains Proposed and execution-disabled: persistent discovery/notices, production artifact trust, installer/opt-in, recovery acknowledgement/retention, authorization and deployed acceptance still require implementation.
+
 ## 3. Open Questions
 
 | Decision | Required resolution |

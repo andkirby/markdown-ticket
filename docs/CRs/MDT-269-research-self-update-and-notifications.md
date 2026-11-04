@@ -86,5 +86,5 @@ phaseEpic: MDT-251
 ### Next Steps After Research
 - Record recommendations and remaining uncertainty; keep proposed implementation separate from current architecture.
 - Follow-up tickets created at the user's request: MDT-270 (native local build identity), MDT-276 (stable release publication), MDT-271 (discovery), MDT-272 (notifications), MDT-273 (managed-update POC), MDT-274 (owner-controlled execution).
-- Identity and publication were split at the user's request. MDT-271 depends on both; MDT-273 depends only on identity and can use controlled local source fixtures.
-- All follow-ups remain Proposed; specify them in dependency order. Production execution requires positive MDT-273 evidence, not only a completed research status.
+- Identity and publication were split at the user's request. MDT-271 depends on both; MDT-273 uses controlled local source fixtures and now also depends on the discovered shutdown prerequisite MDT-277.
+- Delivery update: MDT-270 and MDT-277 are implemented on the isolated delivery branch. MDT-273 records bounded managed recovery evidence; publication, discovery, notices and production execution remain Proposed. Production execution requires reviewed positive evidence for the exact adapter and its own acceptance gates, not only a completed research status.

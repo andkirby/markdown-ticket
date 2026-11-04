@@ -1,4 +1,6 @@
-# MDT-273 experimental architecture
+# MDT-273 initial experimental architecture
+
+This is the historical pre-MDT-277 design. Its shutdown/process-owner observations describe that baseline. The completion experiment uses the [managed architecture](managed-architecture.md) and repaired runtime, with executed findings in [poc.md](poc.md).
 
 ## Purpose and decision boundary
 

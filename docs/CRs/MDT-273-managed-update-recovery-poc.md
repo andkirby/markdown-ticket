@@ -1,12 +1,12 @@
 ---
 code: MDT-273
 creationId: 05e187f6-1c44-4a6d-a7d8-6457a85ad373
-status: In Progress
+status: Implemented
 dateCreated: 2026-11-03T20:58:49.944Z
 type: Research
 priority: Medium
 relatedTickets: MDT-269
-dependsOn: MDT-270
+dependsOn: MDT-270,MDT-277
 phaseEpic: MDT-251
 ---
 
@@ -19,7 +19,7 @@ phaseEpic: MDT-251
 - Parent epic: [MDT-251 — Make MDT available as an app](./MDT-251-mdt-app.md).
 - Source research: [MDT-269](./MDT-269-research-self-update-and-notifications.md), [findings](./MDT-269/research.md).
 - Gap register: [gap-analysis.md](./MDT-269/gap-analysis.md).
-- Research status: NO-GO for production execution. The [PoC report](MDT-273/poc.md), [executed evidence](MDT-273/evidence.md), [runbook](MDT-273/runbook.md) and [shutdown repair specification](MDT-273/shutdown-gap.md) record the result; the ticket remains In Progress because positive safety gates are unmet.
+- Research result: GO for production design within the proved disposable macOS 15.7.9 arm64 launchd boundary. The [PoC report](MDT-273/poc.md), [executed evidence](MDT-273/evidence.md) and [runbook](MDT-273/runbook.md) record 38 main observations plus real in-flight build-crash and unavailable-dependency supplements. Production execution remains disabled; completion is restricted to this research boundary.
 
 ### Research Objective
 - Determine whether one native local managed installation can activate an exact release and recover from failure while preserving local ticket/configuration/journal data.
@@ -54,17 +54,17 @@ phaseEpic: MDT-251
 
 ## 4. Acceptance Criteria
 
-- [ ] AC-1: Evidence identifies the supported platform, installation ID, managed layout, supervisor, owned frontend/backend/MCP processes, externally managed CLI/MCP limits and unsupported cases; target selection never relies only on cwd or a port.
-- [ ] AC-2: Only an explicit exact release/commit can be staged; a branch advancing beyond it does not change the selected candidate. Tampered/mismatched identity is rejected before activation under a documented trust policy.
-- [ ] AC-3: Frozen dependency installation/build occurs in a separate release area. Download/install/build/verification failure leaves the old release and its serving assets usable.
-- [ ] AC-4: A host-owned durable operation record and exclusive installation lock survive requester/backend exit. Concurrent requests cannot activate two candidates; retrying the same operation does not activate twice.
-- [ ] AC-5: Graceful stop drains documented owned runtime work, watchers and streams; unrelated processes/listeners remain running and no broad port-based kill is used.
-- [ ] AC-6: Successful activation is proved by actual running frontend/backend/MCP identity and health, not process spawn or generic HTTP 200; mixed-version/partial activation is detected.
-- [ ] AC-7: Crash/interruption drills at staging, switching and post-start/pre-success produce an inspectable operation and explicit recovery action without deleting evidence or claiming success prematurely.
-- [ ] AC-8: A compatible health-failure drill restores the prior code and verifies it. An incompatible data/config/migration case refuses unsafe downgrade and records recovery-required with instructions.
-- [ ] AC-9: Before/after evidence proves ticket contents, configuration, credentials and cloud journals are preserved; no cloud migration/deployment occurs, no credentials enter logs, and no production data is used.
-- [ ] AC-10: Dirty/diverged/custom/unmanaged installations fail closed without stash/reset or filesystem replacement; missing build tooling, disk/permission failures and unavailable dependencies are exercised.
-- [ ] AC-11: Deliver a reproducible POC report, bounded artifact/log inventory, operator runbook and explicit go/no-go verdict per RQ, including unsupported platforms and unresolved failure modes.
+- [x] AC-1: Evidence identifies the supported platform, installation ID, managed layout, supervisor, owned frontend/backend/MCP processes, externally managed CLI/MCP limits and unsupported cases; target selection never relies only on cwd or a port.
+- [x] AC-2: Only an explicit exact release/commit can be staged; a branch advancing beyond it does not change the selected candidate. Tampered/mismatched identity is rejected before activation under a documented trust policy.
+- [x] AC-3: Frozen dependency installation/build occurs in a separate release area. Download/install/build/verification failure leaves the old release and its serving assets usable.
+- [x] AC-4: A host-owned durable operation record and exclusive installation lock survive requester/backend exit. Concurrent requests cannot activate two candidates; retrying the same operation does not activate twice.
+- [x] AC-5: Graceful stop drains documented owned runtime work, watchers and streams; unrelated processes/listeners remain running and no broad port-based kill is used.
+- [x] AC-6: Successful activation is proved by actual running frontend/backend/MCP identity and health, not process spawn or generic HTTP 200; mixed-version/partial activation is detected.
+- [x] AC-7: Crash/interruption drills at staging, switching and post-start/pre-success produce an inspectable operation and explicit recovery action without deleting evidence or claiming success prematurely.
+- [x] AC-8: A compatible health-failure drill restores the prior code and verifies it. An incompatible data/config/migration case refuses unsafe downgrade and records recovery-required with instructions.
+- [x] AC-9: Before/after evidence proves ticket contents, configuration, credentials and cloud journals are preserved; no cloud migration/deployment occurs, no credentials enter logs, and no production data is used.
+- [x] AC-10: Dirty/diverged/custom/unmanaged installations fail closed without stash/reset or filesystem replacement; missing build tooling, disk/permission failures and unavailable dependencies are exercised.
+- [x] AC-11: Deliver a reproducible POC report, bounded artifact/log inventory, operator runbook and explicit go/no-go verdict per RQ, including unsupported platforms and unresolved failure modes.
 - [x] AC-12: A positive verdict requires all safety drills above to pass. A negative/inconclusive result documents remediation and keeps production execution disabled; completing this research ticket alone never authorizes the update UI.
 
 ### Decision Outcomes
@@ -77,16 +77,16 @@ phaseEpic: MDT-251
 - Build identity (MDT-270) is required; GitHub publication (MDT-276) and persistent notification delivery are not POC prerequisites. Use controlled exact-tag/source fixtures for the disposable installation drills.
 - Follow with production owner-controlled execution only after reviewing a positive report and the supported adapter boundary.
 
-## 6. Executed Findings — 2026-11-04
+## 6. Initial Findings — Historical No-Go
 
-- Two clean exact stable-tag fixture builds passed frozen install and full native compilation. Real browser/frontend, backend and MCP identities were observed for both releases.
-- Fresh finalized replay recorded 19 observations. Both compiled backend and MCP abandoned admitted delayed work on SIGTERM and SIGINT while exiting 0; MCP's HTTP session cleanup was bypassed. No-signal controls completed the same operations, including an actual synthetic ticket mutation.
-- Lock contention, journal retention through process crashes, old assets and synthetic data preservation passed their bounded experiments. They do not establish OS-supervisor recovery, coordinated activation or safe data rollback.
-- AC-5 failed; the remaining partial/unverified gates are enumerated in the report. Overall verdict: NO-GO. No production updater/UI is implemented or enabled by this research; Docker remains outside scope.
-- The prepared shutdown ticket has explicit acceptance criteria. Allocation through native tools and CLI is blocked by ambiguous historical MDT-213 identities across the isolated Git worktrees, so no ticket key was invented. Resolve that allocation issue, deliver the shutdown repair, then resume the missing supervisor/activation/compatibility drills.
+- The [initial report](MDT-273/initial-poc.md) and [initial evidence](MDT-273/initial-evidence.md) retain the pre-repair 19-observation investigation. Actual backend/MCP shutdown abandoned admitted work while exiting 0.
+- That result correctly blocked managed activation. The defect was subsequently allocated and repaired as [MDT-277](MDT-277-drain-native-runtime-shutdown.md), commit `6421bc56`, with 20 compiled native scenarios and independent review passing.
+- Historical ticket-allocation ambiguity was resolved without rewriting historical identities. The owned delivery checkout preserves the concurrent MDT-206 work.
 
-## 7. Completion Continuation
+## 7. Completion Evidence — 2026-11-04
 
-- User authorized completing the remaining work autonomously. The shutdown prerequisite is allocated and implemented as MDT-277 (`6421bc56`); both the asynchronous-auth gate and complete idle-signal coverage passed independent review.
-- Ticket allocation was restored without rewriting historical ticket identities. This work now uses an independent checkout, preserving the original agent's MDT-206 changes.
-- [Managed experimental architecture](MDT-273/managed-architecture.md) is committed before the completion experiments. Actual launchd restart/child cleanup and bounded disk-image ENOSPC probes passed. The [initial No-Go](MDT-273/initial-poc.md) is retained as historical evidence; no positive completion claim is made until all remaining gates execute.
+- The [managed experimental architecture](MDT-273/managed-architecture.md) was committed before execution. The fresh sequential matrix passed 38 observations with unchanged eight-file harness inputs; an independently hashed nine-file supplement killed the actual host-owned Bun build child/group and verified cleanup/recovery. A separately hashed ten-file supplement proved matching-lock unavailable-artifact failure with an isolated cache, taking the total to 40 observations. The 21 retained operations include expected failures, verified rollbacks and explicit recovery-required outcomes.
+- Exact staging, serving bytes and real browser/backend/MCP identities passed. Admitted ticket mutation and MCP work settled once across activation; SSE closed. Mixed/partial activation rolled back, and unresolved native stop prevented switching.
+- Actual host SIGKILL drills cover staging, switching, after-pointer and post-start/pre-success, plus in-flight Bun build cleanup. Real environment/build faults leave the old release usable. Incompatible configuration refuses downgrade, with actual old-code read-health failure and preserved ticket/credential/journal bytes.
+- Final report includes an AC-by-AC evidence map, per-RQ verdicts, bounded hashed replay inventory and operator runbook. Unique launchd job/processes and bounded disk image were cleaned up; no active-user service, cloud deployment/migration or production updater was changed.
+- Scope remains one synthetic migration-free macOS installation and explicit incompatible-config refusal. Production trust, compatibility metadata, persisted acknowledgement/retention policy, installer delivery, discovery and notification features remain separate work. Docker stays outside self-update scope.

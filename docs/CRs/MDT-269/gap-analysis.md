@@ -15,13 +15,14 @@
 | 1b, independent of 1a | [MDT-276](../MDT-276-verified-stable-release-publication.md) | Verified stable GitHub Release publication | None | AC-1–AC-7 |
 | 2 | [MDT-271](../MDT-271-cached-release-discovery.md) | Cached, opt-in installation-owned release discovery | MDT-270, MDT-276 | AC-1–AC-12 |
 | 3 | [MDT-272](../MDT-272-persistent-update-notifications.md) | Persistent owner notices, personal state, audience filtering and reload awareness | MDT-271 | AC-1–AC-12 |
-| Parallel after 1 | [MDT-273](../MDT-273-managed-update-recovery-poc.md) | Disposable managed-install POC and explicit safety verdict | MDT-270 | AC-1–AC-12 |
+| POC prerequisite | [MDT-277](../MDT-277-drain-native-runtime-shutdown.md) | Native admitted-work shutdown and deadline repair | None | AC-1–AC-8 |
+| After 1a and shutdown repair | [MDT-273](../MDT-273-managed-update-recovery-poc.md) | Disposable managed-install POC and explicit safety verdict | MDT-270, MDT-277 | AC-1–AC-12 |
 | After 3 and positive POC | [MDT-274](../MDT-274-owner-controlled-managed-updates.md) | Production plan/apply/progress UI over a proved host adapter | MDT-272, MDT-273 | AC-1–AC-12 |
 
 - Discovery and notifications can ship without managed replacement.
 - A negative/inconclusive MDT-273 outcome leaves execution disabled. A terminal research status alone is insufficient for MDT-274: its acceptance gate requires reviewed positive evidence for the actual adapter/platform/layout.
 - MDT-269 is linked as research context, not a blocking dependency; its Proposed lifecycle status does not prevent follow-up specification.
-- Native `dependsOn` relations express sequencing. MDT-269–274 and MDT-276 use the existing Approved MDT-251 epic and remain Proposed. MDT-271 requires identity plus publication; MDT-273 requires identity alone.
+- Native `dependsOn` relations express sequencing under the existing Approved MDT-251 epic. MDT-270 and MDT-277 are implemented on the delivery branch; MDT-273 records the bounded managed completion evidence. Publication/discovery/notices/production execution remain Proposed. MDT-271 requires identity plus publication; MDT-273 also requires the discovered shutdown repair.
 - Split ownership: former MDT-270 AC-7–AC-9 publication outcomes now belong to MDT-276; former AC-10 documentation responsibilities are separated into MDT-270 AC-7 (build/diagnostics) and MDT-276 AC-7 (publication). MDT-270 AC-1–AC-6 retain their meanings.
 
 ## Gap register
@@ -71,8 +72,9 @@
 - Update canonical owner documentation only when the corresponding behavior is implemented and supported by its required evidence.
 - Planning verification is refreshed after the split: six Proposed delivery tickets, 62 unchecked acceptance criteria and G1–G14; identity and publication are independently deliverable, with both feeding discovery. Documentation and native dependency checks are recorded separately from software readiness.
 
-## Native recovery evidence — 2026-11-04
+## Native recovery completion — 2026-11-04
 
-- [MDT-273 PoC](../MDT-273/poc.md) reproduced a G10 shutdown blocker: both compiled backend and MCP can abandon admitted work while reporting exit 0. A successful stop signal is not a safe replacement boundary.
-- Exact separate native builds and actual component identities work, but G8 host supervision, G10 coordinated activation/replay and G11 compatibility-safe rollback remain unproved. Production execution stays gated by a positive MDT-273 verdict.
-- [Shutdown repair specification](../MDT-273/shutdown-gap.md) contains the required acceptance criteria. Ticket allocation is currently blocked by historical key ambiguity across Git worktrees; this is an unallocated specification, not a new ticket.
+- [MDT-270](../MDT-270-local-build-identity.md) provides native component identity. [MDT-277](../MDT-277-drain-native-runtime-shutdown.md) repairs the actual admitted-work shutdown defect found by the [initial MDT-273 No-Go](../MDT-273/initial-poc.md).
+- The current [MDT-273 report](../MDT-273/poc.md) records a positive feasibility verdict for the disposable macOS 15.7.9 arm64 launchd boundary: 38 sequential main observations plus an actual in-flight-build crash supplement. G8–G11 have bounded experimental evidence, including compatible code rollback and incompatible-config refusal; they are not delivered production updater functionality.
+- [Evidence and limits](../MDT-273/evidence.md) distinguish fixed local source trust from publisher verification, process crashes from power loss, and migration-free fixtures from real migration compatibility. Production gaps G12–G14 remain with MDT-274, whose persistent discovery/notice prerequisites are also still Proposed.
+- The temporary OS job/build processes/disk image were cleaned up. Production updating remains disabled; Docker remains excluded. A completed research ticket never authorizes the update UI.

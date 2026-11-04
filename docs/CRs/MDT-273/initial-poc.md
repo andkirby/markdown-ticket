@@ -28,7 +28,7 @@ A local trust fixture tags the base as `99.0.0`, creates an empty candidate comm
 | `poc/native-recovery/crash.py` | Advisory lock contention, process-crash journal/pointer observations and bounded fault probes |
 | `poc/native-recovery/README.md` | Replay commands |
 
-The code is a throwaway experiment under the existing ignored `poc/` convention, not production updater code. A local replay archive and sanitized evidence are retained under worktree Git metadata; [evidence.md](evidence.md) records hashes and exact inputs. A fresh checkout alone does not contain the spike: it also needs that archive. Tracked deliverables are this report, the architecture, evidence summary, [runbook](runbook.md) and [shutdown repair specification](shutdown-gap.md).
+The code is a throwaway experiment under the existing ignored `poc/` convention, not production updater code. A local replay archive and sanitized evidence are retained under worktree Git metadata; [evidence.md](initial-evidence.md) records hashes and exact inputs. A fresh checkout alone does not contain the spike: it also needs that archive. Tracked deliverables are this report, the architecture, evidence summary, [runbook](runbook.md) and [shutdown repair specification](shutdown-gap.md).
 
 ## Execution Log
 
