@@ -601,3 +601,7 @@ retry timer. The journal runner drains flushes launched by its interval; explici
 foreground operations retain their own lifetime. Active identity observations
 are drained without publishing after stop. No timeout race substitutes for owned
 work settlement.
+
+### Foreground shutdown admission (MDT-277)
+
+Native executable shutdown now rejects new API admission and settles the returned promises of admitted handlers before disposing the background runtime described above. Socket closure/client disconnect is not mutation completion. After foreground settlement, runtime stop still owns projection/observation/journal/watchers/SSE disposal. A shutdown deadline or failed disposal is a nonzero recovery outcome; it does not certify that data is safe to downgrade. Configure the executable deadline with MDT_SHUTDOWN_TIMEOUT_MS (default 10000ms, range 1..300000). Do not change cloud rollout or migration policy for a native local update.

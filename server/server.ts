@@ -5,6 +5,7 @@ import { readBuildIdentity } from '@mdt/shared/utils/buildIdentity.node.js'
 import { DEFAULT_PORTS } from '@mdt/shared/utils/constants.js'
 import { parsePortEnv } from '@mdt/shared/utils/env.js'
 import { logger } from '@mdt/shared/utils/server-logger.js'
+import { installShutdownHandlers, shutdownTimeout } from '@mdt/shared/utils/shutdown.node.js'
 import { config } from 'dotenv'
 import { createApplication } from './app.js'
 import { setupLogInterception } from './modules/system/devtools.js'
@@ -36,23 +37,19 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   let stopping: Promise<void> | undefined
   function stop(): Promise<void> {
     stopping ??= (async () => {
-      const closed = new Promise<void>(resolve => server.close(() => resolve()))
+      await handle.requestWork.stop()
+      await handle.runtime.stop()
+      const closed = new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()))
       for (const socket of sockets)
         socket.destroy()
-      await handle.runtime.stop()
       await closed
     })()
     return stopping
   }
-  for (const signal of ['SIGTERM', 'SIGINT'] as const) {
-    process.once(signal, () => {
-      void stop().then(() => process.exit(0), (error) => {
-        logger.error('Shutdown failed', error)
-        process.exit(1)
-      })
-    })
-  }
+  installShutdownHandlers(stop, shutdownTimeout(process.env.MDT_SHUTDOWN_TIMEOUT_MS), error => logger.error('Shutdown failed', error))
   server.once('listening', () => {
+    if (stopping)
+      return
     logger.info(`Ticket board server running at http://${host}:${port}`)
     void handle.runtime.start().catch(async (error) => {
       logger.error('Runtime startup failed', error)

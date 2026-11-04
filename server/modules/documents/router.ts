@@ -1,9 +1,10 @@
 import type { NextFunction, Request, Response } from 'express'
 import type { DocumentController } from '../../modules/documents/DocumentController.js'
-
 import { Router } from 'express'
+
 import { parseRequest } from '../../http/parseRequest.js'
 import { OptionalProjectRefQuerySchema, VisibilityBodySchema } from '../../http/readSchemas.js'
+import { trackRequest } from '../../http/requestWork.js'
 
 /**
  * Router for document-related endpoints.
@@ -56,7 +57,7 @@ export function createDocumentRouter(
    *       400: { $ref: '#/components/responses/BadRequest' }
    *       404: { $ref: '#/components/responses/NotFound' }
    */
-  router.get('/', requireVisibleProject, documentController.getDocuments.bind(documentController))
+  router.get('/', trackRequest(requireVisibleProject), trackRequest(documentController.getDocuments.bind(documentController)))
 
   /**
    * @openapi
@@ -84,7 +85,7 @@ export function createDocumentRouter(
    *       403: { description: Access denied or invalid file path }
    *       404: { $ref: '#/components/responses/NotFound' }
    */
-  router.get('/content', requireVisibleProject, documentController.getDocumentContent.bind(documentController))
+  router.get('/content', trackRequest(requireVisibleProject), trackRequest(documentController.getDocumentContent.bind(documentController)))
 
   /**
    * @openapi
@@ -116,7 +117,7 @@ export function createDocumentRouter(
    *       400: { $ref: '#/components/responses/BadRequest' }
    *       404: { $ref: '#/components/responses/NotFound' }
    */
-  router.put('/favs', documentController.putDocumentFavs.bind(documentController))
+  router.put('/favs', trackRequest(documentController.putDocumentFavs.bind(documentController)))
 
   /**
    * @openapi
@@ -143,7 +144,7 @@ export function createDocumentRouter(
    *       400: { $ref: '#/components/responses/BadRequest' }
    *       404: { $ref: '#/components/responses/NotFound' }
    */
-  router.post('/configure', projectAccess.configureDocuments.bind(projectAccess))
+  router.post('/configure', trackRequest(projectAccess.configureDocuments.bind(projectAccess)))
 
   /**
    * @openapi
@@ -176,7 +177,7 @@ export function createDocumentRouter(
    *       400: { $ref: '#/components/responses/BadRequest' }
    *       403: { description: Read-only or shared session cannot mint preview tokens }
    */
-  router.post('/preview-token', requireVisibleProject, documentController.mintPreviewToken.bind(documentController))
+  router.post('/preview-token', trackRequest(requireVisibleProject), trackRequest(documentController.mintPreviewToken.bind(documentController)))
 
   /**
    * @openapi
@@ -215,7 +216,7 @@ export function createDocumentRouter(
    *       404: { description: Unknown project or file }
    *       415: { description: Unsupported document type }
    */
-  router.get('/raw-preview/:token/*', documentController.serveRawPreview.bind(documentController))
+  router.get('/raw-preview/:token/*', trackRequest(documentController.serveRawPreview.bind(documentController)))
 
   return router
 }

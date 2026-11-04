@@ -9,6 +9,7 @@ import type { MCPTools } from '../tools/index.js'
 import type { HttpTransportSecurityConfig } from './httpSecurity.js'
 import process from 'node:process'
 import { buildIdentityVersion, parseBuildIdentity, unknownBuildIdentity } from '@mdt/shared/utils/buildIdentity.js'
+import { WorkGroup, WorkStoppingError } from '@mdt/shared/utils/workGroup.js'
 
 import cors from 'cors'
 
@@ -29,6 +30,7 @@ const MCP_PROTOCOL_VERSION = '2025-06-18'
 interface HttpTransportApp {
   app: Express
   sessionManager: SessionManager
+  stop: () => Promise<void>
 }
 
 /**
@@ -46,31 +48,31 @@ export async function startHttpTransport(
   mcpTools: MCPTools,
   config: HttpTransportConfig,
   identity: BuildIdentity = unknownBuildIdentity('mcp'),
-): Promise<void> {
+): Promise<{ stop: () => Promise<void> }> {
   const host = config.host || '127.0.0.1'
-  const { app, sessionManager } = createHttpTransportApp(mcpTools, config, identity)
-
-  // Start HTTP server
-  const httpServer = app.listen(config.port, host, () => {
-    console.error(`✅ HTTP transport listening on http://${host}:${config.port}/mcp`)
-  })
-
-  // Graceful shutdown
-  process.on('SIGTERM', () => {
-    console.error('🛑 SIGTERM received, shutting down HTTP transport...')
-    sessionManager.shutdown()
-    httpServer.close(() => {
-      console.error('✅ HTTP transport shut down complete')
+  const runtime = createHttpTransportApp(mcpTools, config, identity)
+  const httpServer = runtime.app.listen(config.port, host)
+  try {
+    await new Promise<void>((resolve, reject) => {
+      httpServer.once('listening', resolve)
+      httpServer.once('error', reject)
     })
-  })
-
-  return new Promise((resolve) => {
-    httpServer.on('listening', () => resolve())
-    httpServer.on('error', (error) => {
-      console.error('❌ HTTP transport failed to start:', error)
-      throw error
-    })
-  })
+  }
+  catch (error) {
+    await runtime.stop()
+    throw error
+  }
+  console.error(`HTTP transport listening on http://${host}:${config.port}/mcp`)
+  let stopping: Promise<void> | undefined
+  return {
+    stop: () => {
+      stopping ??= (async () => {
+        await runtime.stop()
+        await new Promise<void>((resolve, reject) => httpServer.close(error => error ? reject(error) : resolve()))
+      })()
+      return stopping
+    },
+  }
 }
 
 export function createHttpTransportApp(
@@ -80,6 +82,15 @@ export function createHttpTransportApp(
 ): HttpTransportApp {
   const buildIdentity = parseBuildIdentity(identity, 'mcp')
   const app = express()
+  const work = new WorkGroup()
+  const streams = new Set<Response>()
+  app.use((_req, res, next) => {
+    if (work.stopping) {
+      res.set('Connection', 'close').status(503).json({ error: 'SERVER_STOPPING', message: 'Runtime is stopping' })
+      return
+    }
+    next()
+  })
   validateHttpTransportConfig(config)
   app.set('trust proxy', config.trustProxy || false)
 
@@ -159,212 +170,217 @@ export function createHttpTransportApp(
    */
   app.post('/mcp', async (req: Request, res: Response) => {
     try {
-      console.error(`📨 POST /mcp request from: ${req.headers['user-agent'] || 'Unknown'}`)
-
-      // Simple request data extraction like Python: data = await request.json()
-      const data = req.body
-      const request_id = data.id
-      const method = data.method
-      const params = data.params || {}
-
-      const resourceReply = buildIdentityResourceReply(method, params, buildIdentity)
-      if (resourceReply)
-        return res.status(200).json({ jsonrpc: '2.0', id: request_id, ...resourceReply })
-
-      console.error(`📨 Method: ${method}, ID: ${request_id}`)
-
-      // Handle JSON-RPC 2.0 requests exactly like Python server
-      if (method === 'initialize') {
-        const response = {
-          jsonrpc: '2.0',
-          id: request_id,
-          result: {
-            protocolVersion: '2025-06-18',
-            capabilities: {
-              tools: {},
-              resources: {},
-              logging: {},
-            },
-            serverInfo: {
-              name: 'markdown-ticket',
-              version: buildIdentityVersion(buildIdentity),
-            },
-          },
-        }
-        console.error(`📤 Sending initialize response`)
-        return res.status(200).json(response)
-      }
-
-      else if (method === 'tools/list') {
-        const tools = mcpTools.getTools()
-        const response = {
-          jsonrpc: '2.0',
-          id: request_id,
-          result: { tools },
-        }
-        console.error(`📤 Sending tools list response`)
-        return res.status(200).json(response)
-      }
-
-      else if (method === 'tools/call') {
-        const tool_name = params.name
-        const tool_args = params.arguments === undefined ? {} : params.arguments
-
-        // Check rate limit before processing tool call
-        const rateLimitResult = rateLimitManager.checkRateLimit(tool_name, getCallerIdentity(req))
-        if (!rateLimitResult.allowed) {
-          const errorMessage = `Rate limit exceeded for tool '${tool_name}'. Maximum ${rateLimitManager.getStats().config.maxRequests} requests per ${rateLimitManager.getStats().config.windowMs / 1000} seconds.`
-
-          // Include retry information if available
-          const fullMessage = rateLimitResult.retryAfter
-            ? `${errorMessage} Retry after ${rateLimitResult.retryAfter} seconds.`
-            : errorMessage
-
-          const response = {
-            jsonrpc: '2.0',
-            id: request_id,
-            error: {
-              code: -32000,
-              message: fullMessage,
-            },
-          }
-
-          // Add retry-after header if available
-          if (rateLimitResult.retryAfter) {
-            res.setHeader('Retry-After', rateLimitResult.retryAfter)
-          }
-
-          console.error(`🚫 Rate limit exceeded for tool ${tool_name}`)
-          return res.status(429).json(response)
-        }
-
+      return await work.run(async () => {
         try {
-          const result = await mcpTools.handleToolCall(tool_name, tool_args)
+          console.error(`📨 POST /mcp request from: ${req.headers['user-agent'] || 'Unknown'}`)
 
-          // Sanitize the result content if sanitization is enabled
-          const sanitizedResult = Sanitizer.sanitize(result)
+          // Simple request data extraction like Python: data = await request.json()
+          const data = req.body
+          const request_id = data.id
+          const method = data.method
+          const params = data.params || {}
 
-          const response = {
-            jsonrpc: '2.0',
-            id: request_id,
-            result: {
-              content: [
-                {
-                  type: 'text',
-                  text: sanitizedResult,
+          const resourceReply = buildIdentityResourceReply(method, params, buildIdentity)
+          if (resourceReply)
+            return res.status(200).json({ jsonrpc: '2.0', id: request_id, ...resourceReply })
+
+          console.error(`📨 Method: ${method}, ID: ${request_id}`)
+
+          // Handle JSON-RPC 2.0 requests exactly like Python server
+          if (method === 'initialize') {
+            const response = {
+              jsonrpc: '2.0',
+              id: request_id,
+              result: {
+                protocolVersion: '2025-06-18',
+                capabilities: {
+                  tools: {},
+                  resources: {},
+                  logging: {},
                 },
-              ],
-            },
+                serverInfo: {
+                  name: 'markdown-ticket',
+                  version: buildIdentityVersion(buildIdentity),
+                },
+              },
+            }
+            console.error(`📤 Sending initialize response`)
+            return res.status(200).json(response)
           }
-          console.error(`📤 Sending tool call response for ${tool_name}`)
-          return res.status(200).json(response)
-        }
-        catch (error) {
-          // Handle ToolError instances
-          if (error instanceof ToolError) {
-            if (error.isProtocolError()) {
-              // Protocol errors should return JSON-RPC error responses
-              const jsonRpcError = error.toJsonRpcError()
+
+          else if (method === 'tools/list') {
+            const tools = mcpTools.getTools()
+            const response = {
+              jsonrpc: '2.0',
+              id: request_id,
+              result: { tools },
+            }
+            console.error(`📤 Sending tools list response`)
+            return res.status(200).json(response)
+          }
+
+          else if (method === 'tools/call') {
+            const tool_name = params.name
+            const tool_args = params.arguments === undefined ? {} : params.arguments
+
+            // Check rate limit before processing tool call
+            const rateLimitResult = rateLimitManager.checkRateLimit(tool_name, getCallerIdentity(req))
+            if (!rateLimitResult.allowed) {
+              const errorMessage = `Rate limit exceeded for tool '${tool_name}'. Maximum ${rateLimitManager.getStats().config.maxRequests} requests per ${rateLimitManager.getStats().config.windowMs / 1000} seconds.`
+
+              // Include retry information if available
+              const fullMessage = rateLimitResult.retryAfter
+                ? `${errorMessage} Retry after ${rateLimitResult.retryAfter} seconds.`
+                : errorMessage
+
               const response = {
                 jsonrpc: '2.0',
                 id: request_id,
                 error: {
-                  code: jsonRpcError.code,
-                  message: jsonRpcError.message,
-                  ...(jsonRpcError.data && typeof jsonRpcError.data === 'object' ? { data: jsonRpcError.data } : {}),
+                  code: -32000,
+                  message: fullMessage,
                 },
               }
-              console.error(`📤 Sending protocol error response for ${tool_name} with code ${jsonRpcError.code}`)
-              return res.status(200).json(response)
+
+              // Add retry-after header if available
+              if (rateLimitResult.retryAfter) {
+                res.setHeader('Retry-After', rateLimitResult.retryAfter)
+              }
+
+              console.error(`🚫 Rate limit exceeded for tool ${tool_name}`)
+              return res.status(429).json(response)
             }
-            else {
-              // Tool execution errors should return { result: { content: [...], isError: true } }
-              const toolErrorResult = error.toToolErrorResult()
+
+            try {
+              const result = await mcpTools.handleToolCall(tool_name, tool_args)
+
+              // Sanitize the result content if sanitization is enabled
+              const sanitizedResult = Sanitizer.sanitize(result)
+
               const response = {
                 jsonrpc: '2.0',
                 id: request_id,
-                result: toolErrorResult,
+                result: {
+                  content: [
+                    {
+                      type: 'text',
+                      text: sanitizedResult,
+                    },
+                  ],
+                },
               }
-              console.error(`📤 Sending tool execution error response for ${tool_name}`)
+              console.error(`📤 Sending tool call response for ${tool_name}`)
+              return res.status(200).json(response)
+            }
+            catch (error) {
+              // Handle ToolError instances
+              if (error instanceof ToolError) {
+                if (error.isProtocolError()) {
+                  // Protocol errors should return JSON-RPC error responses
+                  const jsonRpcError = error.toJsonRpcError()
+                  const response = {
+                    jsonrpc: '2.0',
+                    id: request_id,
+                    error: {
+                      code: jsonRpcError.code,
+                      message: jsonRpcError.message,
+                      ...(jsonRpcError.data && typeof jsonRpcError.data === 'object' ? { data: jsonRpcError.data } : {}),
+                    },
+                  }
+                  console.error(`📤 Sending protocol error response for ${tool_name} with code ${jsonRpcError.code}`)
+                  return res.status(200).json(response)
+                }
+                else {
+                  // Tool execution errors should return { result: { content: [...], isError: true } }
+                  const toolErrorResult = error.toToolErrorResult()
+                  const response = {
+                    jsonrpc: '2.0',
+                    id: request_id,
+                    result: toolErrorResult,
+                  }
+                  console.error(`📤 Sending tool execution error response for ${tool_name}`)
+                  return res.status(200).json(response)
+                }
+              }
+
+              // Handle other error types for backward compatibility
+              const errorMessage = (error as Error).message
+              let errorCode = -32000 // Default internal error
+
+              // Convert JavaScript errors to proper JSON-RPC error codes
+              if (errorMessage.includes('Unknown tool') || errorMessage.includes('Available tools:')) {
+                errorCode = -32601 // Method not found
+              }
+              else if (errorMessage.includes('Invalid params')
+                || errorMessage.includes('validation')
+                || errorMessage.includes('required')
+                || errorMessage.includes('must be')
+                || errorMessage.includes('is required')
+                || errorMessage.includes('invalid')) {
+                errorCode = -32602 // Invalid params
+              }
+              else if (errorMessage.includes('not found')
+                || errorMessage.includes('does not exist')
+                || errorMessage.includes('No such file')
+                || errorMessage.includes('ENOENT')) {
+                errorCode = -32000 // Resource not found
+              }
+
+              const response = {
+                jsonrpc: '2.0',
+                id: request_id,
+                error: {
+                  code: errorCode,
+                  message: errorMessage,
+                },
+              }
+              console.error(`📤 Sending tool error response for ${tool_name} with code ${errorCode}`)
               return res.status(200).json(response)
             }
           }
 
-          // Handle other error types for backward compatibility
-          const errorMessage = (error as Error).message
-          let errorCode = -32000 // Default internal error
-
-          // Convert JavaScript errors to proper JSON-RPC error codes
-          if (errorMessage.includes('Unknown tool') || errorMessage.includes('Available tools:')) {
-            errorCode = -32601 // Method not found
-          }
-          else if (errorMessage.includes('Invalid params')
-            || errorMessage.includes('validation')
-            || errorMessage.includes('required')
-            || errorMessage.includes('must be')
-            || errorMessage.includes('is required')
-            || errorMessage.includes('invalid')) {
-            errorCode = -32602 // Invalid params
-          }
-          else if (errorMessage.includes('not found')
-            || errorMessage.includes('does not exist')
-            || errorMessage.includes('No such file')
-            || errorMessage.includes('ENOENT')) {
-            errorCode = -32000 // Resource not found
+          else if (method === 'logging/setLevel') {
+            // Handle logging level setting like Python server
+            const level = params.level || 'info'
+            console.error(`🔧 Logging level set to: ${level}`)
+            const response = {
+              jsonrpc: '2.0',
+              id: request_id,
+              result: {},
+            }
+            console.error(`📤 Sending logging/setLevel response`)
+            return res.status(200).json(response)
           }
 
+          else {
+            // Method not found - like Python server
+            const response = {
+              jsonrpc: '2.0',
+              id: request_id,
+              error: {
+                code: -32601,
+                message: `Method not found: ${method}`,
+              },
+            }
+            console.error(`📤 Sending method not found response for ${method}`)
+            return res.status(200).json(response)
+          }
+        }
+        catch (error) {
+          console.error('❌ HTTP transport error:', error)
           const response = {
             jsonrpc: '2.0',
-            id: request_id,
             error: {
-              code: errorCode,
-              message: errorMessage,
+              code: -32603,
+              message: 'Internal error',
+              data: (error as Error).message,
             },
           }
-          console.error(`📤 Sending tool error response for ${tool_name} with code ${errorCode}`)
-          return res.status(200).json(response)
+          return res.status(500).json(response)
         }
-      }
-
-      else if (method === 'logging/setLevel') {
-        // Handle logging level setting like Python server
-        const level = params.level || 'info'
-        console.error(`🔧 Logging level set to: ${level}`)
-        const response = {
-          jsonrpc: '2.0',
-          id: request_id,
-          result: {},
-        }
-        console.error(`📤 Sending logging/setLevel response`)
-        return res.status(200).json(response)
-      }
-
-      else {
-        // Method not found - like Python server
-        const response = {
-          jsonrpc: '2.0',
-          id: request_id,
-          error: {
-            code: -32601,
-            message: `Method not found: ${method}`,
-          },
-        }
-        console.error(`📤 Sending method not found response for ${method}`)
-        return res.status(200).json(response)
-      }
+      })
     }
-    catch (error) {
-      console.error('❌ HTTP transport error:', error)
-      const response = {
-        jsonrpc: '2.0',
-        error: {
-          code: -32603,
-          message: 'Internal error',
-          data: (error as Error).message,
-        },
-      }
-      return res.status(500).json(response)
-    }
+    catch (error) { return res.status(error instanceof WorkStoppingError ? 503 : 500).json({ error: error instanceof WorkStoppingError ? 'SERVER_STOPPING' : 'INTERNAL_ERROR', message: error instanceof WorkStoppingError ? 'Runtime is stopping' : 'Internal error' }) }
   })
 
   /**
@@ -428,6 +444,8 @@ export function createHttpTransportApp(
       }
     }
 
+    streams.add(res)
+
     // Set up SSE
     res.setHeader('Content-Type', 'text/event-stream')
     res.setHeader('Cache-Control', 'no-cache')
@@ -471,7 +489,12 @@ export function createHttpTransportApp(
     }, 5000)
 
     // Handle client disconnect
+    let cleaned = false
     const cleanup = () => {
+      if (cleaned)
+        return
+      cleaned = true
+      streams.delete(res)
       console.error(`🔌 SSE connection closed: ${connectionId}`)
       clearInterval(keepaliveInterval)
       if (session && eventHandler) {
@@ -480,6 +503,7 @@ export function createHttpTransportApp(
     }
 
     req.on('close', cleanup)
+    res.on('close', cleanup)
     req.on('error', (error) => {
       console.error(`❌ SSE connection error for ${connectionId}:`, error)
       cleanup()
@@ -588,7 +612,17 @@ export function createHttpTransportApp(
     app.get('/sessions', ...sessionsHandlers)
   }
 
-  return { app, sessionManager }
+  let stopping: Promise<void> | undefined
+  const stop = () => {
+    stopping ??= (async () => {
+      await work.stop()
+      for (const stream of streams)
+        stream.end()
+      sessionManager.shutdown()
+    })()
+    return stopping
+  }
+  return { app, sessionManager, stop }
 }
 
 /**

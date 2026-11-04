@@ -27,6 +27,7 @@ export default {
     'node_modules/(?!(supertest|@modelcontextprotocol|@mdt/shared|@mdt/domain-contracts))',
   ],
   moduleNameMapper: {
+    '^@mdt/shared/utils/(workGroup|shutdown\\.node)\\.js$': '<rootDir>/../shared/utils/$1.ts',
     '^@mdt/shared/utils/buildIdentity(\\.node)?\\.js$': '<rootDir>/../shared/utils/buildIdentity$1.ts',
     // Map local .js imports to .ts files for Jest
     '^(\\.{1,2}/.*)\\.js$': '$1',

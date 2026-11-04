@@ -4,6 +4,7 @@ import type FileWatcherService from '../../services/fileWatcher/index.js'
 import type { ProjectServiceExtension } from '../projects/index.js'
 import { logger } from '@mdt/shared/utils/server-logger.js'
 import { Router } from 'express'
+import { trackRequest } from '../../http/requestWork.js'
 import { getRequestAccess } from '../../security/apiAuth.js'
 import { createDefaultOriginPolicy } from '../../security/originPolicy.js'
 import { filterProjectsForAccess } from '../../security/projectSharing.js'
@@ -47,7 +48,7 @@ export function createSSERouter(
    *               description: SSE formatted events
    */
 
-  router.get('/', async (req: Request, res: any) => {
+  router.get('/', trackRequest(async (req: Request, res: any) => {
     const accessControlAllowOrigin = originPolicy.getAccessControlAllowOrigin(req.headers.origin)
     const headers: Record<string, string> = {
       'Content-Type': 'text/event-stream',
@@ -98,7 +99,7 @@ export function createSSERouter(
     })
 
     logger.info(`SSE client connected. Total clients: ${fileWatcher.getClientCount()}`)
-  })
+  }))
 
   return router
 }

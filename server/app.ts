@@ -9,6 +9,7 @@ import express from 'express'
 import { createRuntime } from './bootstrap/createRuntime.js'
 import { buildRuntimeConfig } from './config/runtimeConfig.js'
 import { createProjectAccess } from './http/projectAccess.js'
+import { createRequestWork, trackRequest } from './http/requestWork.js'
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js'
 import { createAuthRouter, createPublicReadTokensRouter, createReadTokensRouter, createShareRouter } from './modules/access/index.js'
 import { createConfigRouter } from './modules/config/index.js'
@@ -54,6 +55,8 @@ export function createApplication(options: ApplicationOptions = {}) {
   app.use(securityHeaders)
   app.use(cors(createCorsOptions(originPolicy, logger)))
   app.use(express.json())
+  const requestWork = createRequestWork()
+  app.use('/api', requestWork.middleware)
 
   if (options.preAuthRouter)
     app.use(options.preAuthRouter)
@@ -76,16 +79,16 @@ export function createApplication(options: ApplicationOptions = {}) {
   app.use('/api/read-tokens', createPublicReadTokensRouter())
 
   // Backend API auth gate: after generic middleware and auth session routes, before protected /api routers.
-  app.use('/api', createApiAuthMiddleware(runtimeConfig.auth, {
+  app.use('/api', trackRequest(createApiAuthMiddleware(runtimeConfig.auth, {
     allowLocalReadSessionFallback: runtimeConfig.readSessions.allowLocalFallback,
     configDir: runtimeConfig.configDir,
     originPolicy,
     readSessionSecret: runtimeConfig.readSessions.secret,
-  }))
+  })))
 
   // Multi-Project API routes
   const searchController = new SearchController(ticketService.searchService)
-  app.post('/api/projects/search', searchController.searchLegacy.bind(searchController))
+  app.post('/api/projects/search', trackRequest(searchController.searchLegacy.bind(searchController)))
   app.use('/api/projects', createProjectRouter(projectController))
   app.use('/api/projects', createTicketRouter(ticketController))
   app.use('/api/projects', createTicketIdentityRouter(ticketIdentityObservation))
@@ -156,5 +159,5 @@ export function createApplication(options: ApplicationOptions = {}) {
   // Error handler middleware
   app.use(errorHandler)
 
-  return { app, fileWatcher, projectDiscovery, ticketService, runtime }
+  return { app, fileWatcher, projectDiscovery, ticketService, runtime, requestWork }
 }

@@ -3,6 +3,7 @@ import type { ProjectServiceExtension } from '../projects/index.js'
 import { Router } from 'express'
 import { getRuntimeConfig } from '../../config/runtimeConfig.js'
 import { parseRequest } from '../../http/parseRequest.js'
+import { trackRequest } from '../../http/requestWork.js'
 import { ShareParamsSchema } from '../../http/sessionSchemas.js'
 import { shouldUseSecureSessionCookie } from '../../security/apiSession.js'
 import { findProjectByShareId, sanitizeProjectForAccess } from '../../security/projectSharing.js'
@@ -12,7 +13,7 @@ import { appendMergedReadSessionCookie } from '../../security/readSession.js'
 export function createShareRouter(projectService: ProjectServiceExtension): Router {
   const router = Router()
 
-  router.post('/:shareId/session', publicTokenExchangeRateLimit, async (req: Request, res: Response) => {
+  router.post('/:shareId/session', trackRequest(publicTokenExchangeRateLimit), trackRequest(async (req: Request, res: Response) => {
     const params = parseRequest(ShareParamsSchema, req.params, res, 'params')
     if (!params.success)
       return
@@ -48,7 +49,7 @@ export function createShareRouter(projectService: ProjectServiceExtension): Rout
         shareIds: [shareId],
       }),
     })
-  })
+  }))
 
   return router
 }

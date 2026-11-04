@@ -2,12 +2,13 @@
 
 import process from 'node:process'
 import { MarkdownService } from '@mdt/shared/services/MarkdownService.js'
-
 import { ProjectService } from '@mdt/shared/services/ProjectService.js'
+
 import { TemplateService } from '@mdt/shared/services/TemplateService.js'
 import { TitleExtractionService } from '@mdt/shared/services/TitleExtractionService.js'
 import { WorktreeService } from '@mdt/shared/services/WorktreeService.js'
 import { readBuildIdentity } from '@mdt/shared/utils/buildIdentity.node.js'
+import { installShutdownHandlers, shutdownTimeout } from '@mdt/shared/utils/shutdown.node.js'
 import { ConfigService } from './config/index.js'
 import { CRService } from './services/crService.js'
 import { MCPTools } from './tools/index.js'
@@ -28,6 +29,9 @@ class MCPCRServer {
   private mcpTools: MCPTools | undefined
   private quiet: boolean
   private detectedProject: string | null = null
+  private starting?: Promise<void>
+  private stopped = false
+  private transport?: { stop: () => Promise<void> }
 
   constructor(quiet: boolean = false) {
     this.quiet = quiet
@@ -55,15 +59,7 @@ class MCPCRServer {
       process.exit(1)
     })
 
-    process.on('SIGINT', () => {
-      this.log('\n🛑 Received SIGINT, shutting down gracefully...')
-      process.exit(0)
-    })
-
-    process.on('SIGTERM', () => {
-      this.log('\n🛑 Received SIGTERM, shutting down gracefully...')
-      process.exit(0)
-    })
+    installShutdownHandlers(() => this.stop(), shutdownTimeout(process.env.MDT_SHUTDOWN_TIMEOUT_MS), error => console.error('Shutdown failed:', error.message))
   }
 
   private initializeServices(): void {
@@ -119,10 +115,23 @@ class MCPCRServer {
     }
   }
 
-  async start(): Promise<void> {
+  start(): Promise<void> {
+    this.starting ??= this.startRuntime()
+    return this.starting
+  }
+
+  private async stop(): Promise<void> {
+    this.stopped = true
+    await this.starting
+    await this.transport?.stop()
+  }
+
+  private async startRuntime(): Promise<void> {
     try {
       // Detect project from cwd (before starting transports)
       await this.startupProjectDetection()
+      if (this.stopped)
+        return
 
       // Initialize MCP tools with detected project context
       this.initializeMCPTools()
@@ -151,10 +160,10 @@ class MCPCRServer {
       const transportSelection = selectMcpTransport(process.env)
 
       if (transportSelection.mode === 'http') {
-        await startHttpTransport(this.mcpTools!, transportSelection.httpConfig!, buildIdentity)
+        this.transport = await startHttpTransport(this.mcpTools!, transportSelection.httpConfig!, buildIdentity)
       }
       else {
-        await startStdioTransport(this.mcpTools!, buildIdentity)
+        this.transport = await startStdioTransport(this.mcpTools!, buildIdentity)
       }
     }
     catch (error) {

@@ -2,6 +2,7 @@ import type { Request, Response } from 'express'
 import { Router } from 'express'
 import { getRuntimeConfig } from '../../config/runtimeConfig.js'
 import { parseRequest } from '../../http/parseRequest.js'
+import { trackRequest } from '../../http/requestWork.js'
 import { SubmittedTokenBodySchema } from '../../http/sessionSchemas.js'
 import { extractApiCredential, isLoopbackBypassEligible, OWNER_INTENT_HEADER, resolveActiveReadSession, timingSafeTokenMatches } from '../../security/apiAuth.js'
 import {
@@ -23,7 +24,7 @@ import { createReadTokenStore, ReadTokenRejectedError } from '../../security/rea
 export function createAuthRouter(): Router {
   const router = Router()
 
-  router.get('/session', async (req: Request, res: Response) => {
+  router.get('/session', trackRequest(async (req: Request, res: Response) => {
     const runtimeConfig = getRuntimeConfig(req.app)
     const session = getOwnerSessionState(req, runtimeConfig.auth.token)
     const readSession = await resolveActiveReadSession(
@@ -57,9 +58,9 @@ export function createAuthRouter(): Router {
       readAuthenticated,
       localExempt,
     })
-  })
+  }))
 
-  router.post('/session', publicTokenExchangeRateLimit, (req: Request, res: Response) => {
+  router.post('/session', trackRequest(publicTokenExchangeRateLimit), trackRequest((req: Request, res: Response) => {
     const runtimeConfig = getRuntimeConfig(req.app)
     const body = parseRequest(SubmittedTokenBodySchema, req.body, res, 'body')
     if (!body.success)
@@ -77,9 +78,9 @@ export function createAuthRouter(): Router {
     })
 
     res.json({ authenticated: true })
-  })
+  }))
 
-  router.post('/read-token', publicTokenExchangeRateLimit, async (req: Request, res: Response) => {
+  router.post('/read-token', trackRequest(publicTokenExchangeRateLimit), trackRequest(async (req: Request, res: Response) => {
     const runtimeConfig = getRuntimeConfig(req.app)
     const body = parseRequest(SubmittedTokenBodySchema, req.body, res, 'body')
     if (!body.success)
@@ -128,9 +129,9 @@ export function createAuthRouter(): Router {
 
       res.status(500).json({ error: 'Token was not accepted' })
     }
-  })
+  }))
 
-  router.delete('/session', publicTokenExchangeRateLimit, (req: Request, res: Response) => {
+  router.delete('/session', trackRequest(publicTokenExchangeRateLimit), trackRequest((req: Request, res: Response) => {
     const runtimeConfig = getRuntimeConfig(req.app)
     const originPolicy = createOriginPolicy(runtimeConfig.origins.allowedOrigins)
     const credential = extractApiCredential(req)
@@ -147,7 +148,7 @@ export function createAuthRouter(): Router {
 
     appendClearOwnerSessionCookie(res, shouldUseSecureSessionCookie(req.secure, req.headers, runtimeConfig.nodeEnv))
     res.status(204).send()
-  })
+  }))
 
   return router
 }

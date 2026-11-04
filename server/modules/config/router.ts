@@ -1,5 +1,5 @@
-/* eslint-disable ts/no-unsafe-type-assertion -- MDT-258 baseline: pre-existing casts, strip as they are rewritten */
 import type { ConfigSelector } from '@mdt/domain-contracts'
+/* eslint-disable ts/no-unsafe-type-assertion -- MDT-258 baseline: pre-existing casts, strip as they are rewritten */
 /**
  * Configuration management routes (MDT-168).
  *
@@ -15,6 +15,7 @@ import { Router } from 'express'
 import { getRuntimeConfig } from '../../config/runtimeConfig.js'
 import { parseRequest } from '../../http/parseRequest.js'
 import { OptionalProjectRefQuerySchema } from '../../http/readSchemas.js'
+import { trackRequest } from '../../http/requestWork.js'
 import { ConfigController } from '../../modules/config/ConfigController.js'
 import { GlobalConfigStorageAdapter } from '../../services/config/adapters/GlobalConfigStorageAdapter.js'
 import { ProjectConfigStorageAdapter } from '../../services/config/adapters/ProjectConfigStorageAdapter.js'
@@ -125,12 +126,12 @@ export function createConfigRouter(context: ConfigRouteContext = {}): Router {
    *       403: { description: Read-only or anonymous denied }
    *       500: { $ref: '#/components/schemas/Error500' }
    */
-  router.get('/selectors', async (req, res, next) => {
+  router.get('/selectors', trackRequest(async (req, res, next) => {
     try {
       await (await bindAdapters(req, res))?.getSelectors(req, res)
     }
     catch (error) { next(error) }
-  })
+  }))
 
   /**
    * @openapi
@@ -182,12 +183,12 @@ export function createConfigRouter(context: ConfigRouteContext = {}): Router {
    *       403: { description: Read-only or anonymous denied }
    *       500: { $ref: '#/components/schemas/Error500' }
    */
-  router.patch('/', async (req, res, next) => {
+  router.patch('/', trackRequest(async (req, res, next) => {
     try {
       await (await bindAdapters(req, res))?.patchConfig(req, res)
     }
     catch (error) { next(error) }
-  })
+  }))
 
   return router
 }

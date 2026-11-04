@@ -12,6 +12,7 @@ import { Router } from 'express'
 import { getRuntimeConfig } from '../../config/runtimeConfig.js'
 import { parseRequest } from '../../http/parseRequest.js'
 import { FilesystemPathBodySchema } from '../../http/readSchemas.js'
+import { trackRequest } from '../../http/requestWork.js'
 import { FilesystemAccessDeniedError } from '../../security/filesystemAccess.js'
 import { SystemService } from './SystemService.js'
 
@@ -66,9 +67,9 @@ export function createSystemRouter(
    *       403:
    *         description: Owner access required
    */
-  router.get('/system/build', (_req: Request, res: Response) => {
+  router.get('/system/build', trackRequest((_req: Request, res: Response) => {
     res.set('Cache-Control', 'no-store').json(buildIdentity)
-  })
+  }))
 
   /**
    * @openapi
@@ -91,18 +92,18 @@ export function createSystemRouter(
    *                 timestamp: { type: string, format: date-time }
    *                 sseClients: { type: integer }
    */
-  router.get('/status', (_req: Request, res: Response) => {
+  router.get('/status', trackRequest((_req: Request, res: Response) => {
     res.json({
       status: 'ok',
       message: 'Ticket board server is running',
       timestamp: new Date().toISOString(),
       sseClients: fileWatcher.getClientCount(),
     })
-  })
+  }))
 
-  router.get('/health', (_req: Request, res: Response) => {
+  router.get('/health', trackRequest((_req: Request, res: Response) => {
     res.json({ status: 'ok' })
-  })
+  }))
 
   /**
    * @openapi
@@ -122,7 +123,7 @@ export function createSystemRouter(
    *                 home: { type: string }
    *                 directories: { type: array, items: { type: string } }
    */
-  router.get('/directories', systemController.getSystemDirectories.bind(systemController))
+  router.get('/directories', trackRequest(systemController.getSystemDirectories.bind(systemController)))
 
   /**
    * @openapi
@@ -145,7 +146,7 @@ export function createSystemRouter(
    *           application/json:
    *             schema: { $ref: '#/components/schemas/Error404' }
    */
-  router.get('/config/links', async (req: Request, res: Response) => {
+  router.get('/config/links', trackRequest(async (req: Request, res: Response) => {
     try {
       const configDir = getRuntimeConfig(req.app).configDir
       const config = await system.loadGlobalConfig(configDir)
@@ -155,7 +156,7 @@ export function createSystemRouter(
     catch {
       res.status(500).json({ error: 'Failed to read configuration file' })
     }
-  })
+  }))
 
   /**
    * @openapi
@@ -180,7 +181,7 @@ export function createSystemRouter(
    *                 path: { type: string }
    *                 children: { type: array, items: { type: object } }
    */
-  router.get('/filesystem', systemController.getFileSystemTree.bind(systemController))
+  router.get('/filesystem', trackRequest(systemController.getFileSystemTree.bind(systemController)))
 
   /**
    * @openapi
@@ -215,7 +216,7 @@ export function createSystemRouter(
    *           application/json:
    *             schema: { $ref: '#/components/schemas/Error400' }
    */
-  router.post('/filesystem/exists', async (req: Request, res: Response) => {
+  router.post('/filesystem/exists', trackRequest(async (req: Request, res: Response) => {
     const body = parseRequest(FilesystemPathBodySchema, req.body, res, 'body')
     if (!body.success)
       return
@@ -234,7 +235,7 @@ export function createSystemRouter(
       console.error('Error checking directory existence:', error)
       res.status(500).json({ error: 'Failed to check directory existence' })
     }
-  })
+  }))
 
   /**
    * @openapi
@@ -260,7 +261,7 @@ export function createSystemRouter(
    *           application/json:
    *             schema: { $ref: '#/components/schemas/Error500' }
    */
-  router.post('/cache/clear', async (req: Request, res: Response) => {
+  router.post('/cache/clear', trackRequest(async (req: Request, res: Response) => {
     if (!requireMaintenanceEnabled(req, res)) {
       return
     }
@@ -278,7 +279,7 @@ export function createSystemRouter(
       console.error('Error clearing cache:', error)
       res.status(500).json({ error: 'Failed to clear cache' })
     }
-  })
+  }))
 
   /**
    * @openapi
@@ -303,7 +304,7 @@ export function createSystemRouter(
    *                     searchPaths: { type: array, items: { type: string } }
    *                     maxDepth: { type: integer }
    */
-  router.get('/config', async (req: Request, res: Response) => {
+  router.get('/config', trackRequest(async (req: Request, res: Response) => {
     try {
       const configDir = getRuntimeConfig(req.app).configDir
       const config = await system.loadGlobalConfig(configDir)
@@ -318,7 +319,7 @@ export function createSystemRouter(
       console.error('Error reading config:', error)
       res.status(500).json({ error: 'Failed to read config' })
     }
-  })
+  }))
 
   /**
    * @openapi
@@ -345,7 +346,7 @@ export function createSystemRouter(
    *           application/json:
    *             schema: { $ref: '#/components/schemas/Error500' }
    */
-  router.get('/config/global', async (req: Request, res: Response) => {
+  router.get('/config/global', trackRequest(async (req: Request, res: Response) => {
     try {
       const configDir = getRuntimeConfig(req.app).configDir
       logger.debug(`Reading global config from: ${path.join(configDir, 'config.toml')}`)
@@ -356,7 +357,7 @@ export function createSystemRouter(
       console.error('Error reading global config:', error)
       res.status(500).json({ error: 'Failed to read global config' })
     }
-  })
+  }))
 
   /**
    * @openapi
@@ -382,7 +383,7 @@ export function createSystemRouter(
    *           application/json:
    *             schema: { $ref: '#/components/schemas/Error500' }
    */
-  router.post('/config/clear', async (req: Request, res: Response) => {
+  router.post('/config/clear', trackRequest(async (req: Request, res: Response) => {
     if (!requireMaintenanceEnabled(req, res)) {
       return
     }
@@ -404,7 +405,7 @@ export function createSystemRouter(
       console.error('Error clearing config cache:', error)
       res.status(500).json({ error: 'Failed to clear config cache' })
     }
-  })
+  }))
 
   /**
    * @openapi
@@ -489,7 +490,7 @@ export function createSystemRouter(
    */
 
   // GET /api/config/selector - Return preferences and state
-  router.get('/config/selector', async (req: Request, res: Response) => {
+  router.get('/config/selector', trackRequest(async (req: Request, res: Response) => {
     try {
       const configDir = getRuntimeConfig(req.app).configDir
       logger.debug('getConfigDir returned:', configDir)
@@ -508,10 +509,10 @@ export function createSystemRouter(
       console.error('Error reading selector config:', error)
       res.status(500).json({ error: 'Failed to read selector config' })
     }
-  })
+  }))
 
   // POST /api/config/selector - Persist selector state
-  router.post('/config/selector', async (req: Request, res: Response) => {
+  router.post('/config/selector', trackRequest(async (req: Request, res: Response) => {
     if (!requireMaintenanceEnabled(req, res)) {
       return
     }
@@ -533,7 +534,7 @@ export function createSystemRouter(
       console.error('Error writing selector state:', error)
       res.status(500).json({ error: 'Failed to write selector state' })
     }
-  })
+  }))
 
   return router
 }

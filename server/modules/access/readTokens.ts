@@ -11,6 +11,7 @@ import { InviteInputSchema, ReadTokenCreateInputSchema } from '@mdt/domain-contr
 import { Router } from 'express'
 import { getRuntimeConfig } from '../../config/runtimeConfig.js'
 import { parseRequest } from '../../http/parseRequest.js'
+import { trackRequest } from '../../http/requestWork.js'
 import { InviteCodeParamsSchema, TokenIdParamsSchema } from '../../http/sessionSchemas.js'
 import { getRequestAccess } from '../../security/apiAuth.js'
 import { shouldUseSecureSessionCookie } from '../../security/apiSession.js'
@@ -24,7 +25,7 @@ const ephemeralInvites = new Map<string, TokenResolution>()
 export function createPublicReadTokensRouter(): Router {
   const router = Router()
 
-  router.post('/invites/:code/session', publicTokenExchangeRateLimit, async (req: Request, res: Response) => {
+  router.post('/invites/:code/session', trackRequest(publicTokenExchangeRateLimit), trackRequest(async (req: Request, res: Response) => {
     const params = parseRequest(InviteCodeParamsSchema, req.params, res, 'params')
     if (!params.success)
       return
@@ -57,7 +58,7 @@ export function createPublicReadTokensRouter(): Router {
     catch {
       res.status(401).json({ error: 'Invite was not accepted' })
     }
-  })
+  }))
 
   return router
 }
@@ -65,7 +66,7 @@ export function createPublicReadTokensRouter(): Router {
 export function createReadTokensRouter(): Router {
   const router = Router()
 
-  router.get('/', async (req: Request, res: Response) => {
+  router.get('/', trackRequest(async (req: Request, res: Response) => {
     if (!getRequestAccess(req).canWrite) {
       res.status(403).json({ error: 'Forbidden' })
       return
@@ -76,9 +77,9 @@ export function createReadTokensRouter(): Router {
       linkOrigins: getPublicLinkOriginOptions(req.headers, getRuntimeConfig(req.app)),
     }
     res.json(response)
-  })
+  }))
 
-  router.post('/', async (req: Request, res: Response) => {
+  router.post('/', trackRequest(async (req: Request, res: Response) => {
     if (!getRequestAccess(req).canWrite) {
       res.status(403).json({ error: 'Forbidden' })
       return
@@ -95,9 +96,9 @@ export function createReadTokensRouter(): Router {
     catch (error) {
       sendRejected(error, res)
     }
-  })
+  }))
 
-  router.post('/:tokenId/invites', async (req: Request, res: Response) => {
+  router.post('/:tokenId/invites', trackRequest(async (req: Request, res: Response) => {
     if (!getRequestAccess(req).canWrite) {
       res.status(403).json({ error: 'Forbidden' })
       return
@@ -131,9 +132,9 @@ export function createReadTokensRouter(): Router {
     catch (error) {
       sendRejected(error, res)
     }
-  })
+  }))
 
-  router.post('/:tokenId/revoke', async (req: Request, res: Response) => {
+  router.post('/:tokenId/revoke', trackRequest(async (req: Request, res: Response) => {
     if (!getRequestAccess(req).canWrite) {
       res.status(403).json({ error: 'Forbidden' })
       return
@@ -155,7 +156,7 @@ export function createReadTokensRouter(): Router {
     catch (error) {
       sendRejected(error, res)
     }
-  })
+  }))
 
   return router
 }

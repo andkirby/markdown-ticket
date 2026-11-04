@@ -1,5 +1,6 @@
 import type { ProjectController } from './ProjectController.js'
 import { Router } from 'express'
+import { trackRequest } from '../../http/requestWork.js'
 
 export function createProjectRouter(projectController: ProjectController): Router {
   const router = Router()
@@ -20,7 +21,7 @@ export function createProjectRouter(projectController: ProjectController): Route
    *               items:
    *                 $ref: '#/components/schemas/Project'
    */
-  router.get('/', projectController.getAllProjects.bind(projectController))
+  router.get('/', trackRequest(projectController.getAllProjects.bind(projectController)))
 
   /**
    * @openapi
@@ -40,7 +41,7 @@ export function createProjectRouter(projectController: ProjectController): Route
    *       404:
    *         $ref: '#/components/responses/NotFound'
    */
-  router.get('/:projectId/config', projectController.getProjectConfig.bind(projectController))
+  router.get('/:projectId/config', trackRequest(projectController.getProjectConfig.bind(projectController)))
 
   /**
    * @openapi
@@ -56,7 +57,7 @@ export function createProjectRouter(projectController: ProjectController): Route
    *       400:
    *         $ref: '#/components/responses/BadRequest'
    */
-  router.post('/create', projectController.createProject.bind(projectController))
+  router.post('/create', trackRequest(projectController.createProject.bind(projectController)))
 
   /**
    * @openapi
@@ -76,9 +77,9 @@ export function createProjectRouter(projectController: ProjectController): Route
    *       404:
    *         $ref: '#/components/responses/NotFound'
    */
-  router.put('/:code/update', projectController.updateProject.bind(projectController))
+  router.put('/:code/update', trackRequest(projectController.updateProject.bind(projectController)))
 
-  router.put('/:code/sharing', projectController.updateProjectSharing.bind(projectController))
+  router.put('/:code/sharing', trackRequest(projectController.updateProjectSharing.bind(projectController)))
 
   /**
    * @openapi
@@ -98,7 +99,7 @@ export function createProjectRouter(projectController: ProjectController): Route
    *       404:
    *         $ref: '#/components/responses/NotFound'
    */
-  router.put('/:code/enable', projectController.enableProject.bind(projectController))
+  router.put('/:code/enable', trackRequest(projectController.enableProject.bind(projectController)))
 
   /**
    * @openapi
@@ -118,6 +119,6 @@ export function createProjectRouter(projectController: ProjectController): Route
    *       404:
    *         $ref: '#/components/responses/NotFound'
    */
-  router.put('/:code/disable', projectController.disableProject.bind(projectController))
+  router.put('/:code/disable', trackRequest(projectController.disableProject.bind(projectController)))
   return router
 }

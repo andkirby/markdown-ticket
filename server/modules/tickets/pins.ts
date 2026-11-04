@@ -5,6 +5,7 @@ import { Router } from 'express'
 import { z } from 'zod'
 import { parseRequest } from '../../http/parseRequest.js'
 import { OptionalProjectRefQuerySchema } from '../../http/readSchemas.js'
+import { trackRequest } from '../../http/requestWork.js'
 
 /**
  * Router for pin-rail endpoints (MDT-197, project-scoped per UAT 2026-10-30).
@@ -68,7 +69,7 @@ export function createPinRouter(pinController: PinController, projectAccess: Pro
    *                       favoritedAt: { type: string, format: date-time }
    *       404: { $ref: '#/components/responses/NotFound' }
    */
-  router.get('/', requireVisibleProject, pinController.getPinState.bind(pinController))
+  router.get('/', trackRequest(requireVisibleProject), trackRequest(pinController.getPinState.bind(pinController)))
 
   /**
    * @openapi
@@ -99,7 +100,7 @@ export function createPinRouter(pinController: PinController, projectAccess: Pro
    *       400: { $ref: '#/components/responses/BadRequest' }
    *       404: { $ref: '#/components/responses/NotFound' }
    */
-  router.put('/', requireVisibleProject, pinController.putPinState.bind(pinController))
+  router.put('/', trackRequest(requireVisibleProject), trackRequest(pinController.putPinState.bind(pinController)))
 
   return router
 }

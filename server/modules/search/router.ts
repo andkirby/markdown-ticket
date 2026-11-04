@@ -1,11 +1,12 @@
+import type { SearchController } from './SearchController.js'
 /**
  * Search routes — MDT-179
  *
  * POST /api/search — unified search across entity types
  */
 
-import type { SearchController } from './SearchController.js'
 import { Router } from 'express'
+import { trackRequest } from '../../http/requestWork.js'
 
 /**
  * Router for unified search endpoints.
@@ -51,7 +52,7 @@ export function createSearchRouter(searchController: SearchController): Router {
    *       200:
    *         description: Search results grouped by entity type
    */
-  router.post('/', (req, res) => searchController.search(req, res))
+  router.post('/', trackRequest((req, res) => searchController.search(req, res)))
 
   return router
 }

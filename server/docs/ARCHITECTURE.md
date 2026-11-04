@@ -29,6 +29,12 @@ awaits runtime start and disposal and owns its listener sockets. API documentati
 is an injected router because its OpenAPI generator uses the executable's ESM
 location; tests can construct the application without that presentation adapter.
 
+## Foreground admission and executable shutdown
+
+`server/http/requestWork.ts` admits API requests after body parsing and tracks the promises returned by explicit `trackRequest` route adapters, including nested auth/config/capability handlers. A disconnected response does not settle its mutation. New admission receives 503 once stopping begins; already admitted middleware can continue through its lease. Handlers must return/await their work; deliberately detached background work needs its own runtime owner.
+
+The executable has one idempotent SIGTERM/SIGINT owner from `shared/utils/shutdown.node.ts`. Stop drains foreground handler/response work, then the existing background runtime, then its listener/sockets. SSE setup is foreground work; stream lifetime remains runtime-owned. `MDT_SHUTDOWN_TIMEOUT_MS` defaults to 10000 and accepts integer milliseconds 1..300000. Deadline or disposal failure exits nonzero and reports recovery-required; repeated signals cannot convert unresolved work into clean success. This is a stop contract, not an installed updater/supervisor.
+
 ## Capability owners
 
 | Public entrypoint | HTTP responsibility | Application/data owner |

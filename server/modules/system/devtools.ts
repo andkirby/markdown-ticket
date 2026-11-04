@@ -5,6 +5,7 @@ import { DevLogBatchSchema, FrontendLogBatchSchema } from '@mdt/domain-contracts
 import { Router } from 'express'
 import { parseRequest } from '../../http/parseRequest.js'
 import { LogQuerySchema } from '../../http/readSchemas.js'
+import { trackRequest } from '../../http/requestWork.js'
 import { createDefaultOriginPolicy } from '../../security/originPolicy.js'
 
 // Type definitions
@@ -202,7 +203,7 @@ export function createDevToolsRouter(originPolicy: OriginPolicy = createDefaultO
    *           application/json:
    *             schema: { type: array, items: { $ref: '#/components/schemas/LogEntry' } }
    */
-  router.get('/logs', (req: AuthenticatedRequest, res: Response) => {
+  router.get('/logs', trackRequest((req: AuthenticatedRequest, res: Response) => {
     const query = parseRequest(LogQuerySchema, req.query, res, 'query')
     if (!query.success)
       return
@@ -218,7 +219,7 @@ export function createDevToolsRouter(originPolicy: OriginPolicy = createDefaultO
     }
 
     res.json(logs)
-  })
+  }))
 
   /**
    * @openapi
@@ -241,7 +242,7 @@ export function createDevToolsRouter(originPolicy: OriginPolicy = createDefaultO
    *               type: string
    *               example: 'data: {"type":"connected","message":"Log stream connected"}'
    */
-  router.get('/logs/stream', (req: Request, res: Response) => {
+  router.get('/logs/stream', trackRequest((req: Request, res: Response) => {
     const query = parseRequest(LogQuerySchema, req.query, res, 'query')
     if (!query.success)
       return
@@ -272,7 +273,7 @@ export function createDevToolsRouter(originPolicy: OriginPolicy = createDefaultO
     req.on('close', () => {
       clearInterval(heartbeat)
     })
-  })
+  }))
 
   // ============================================================================
   // Frontend Logging API
@@ -292,7 +293,7 @@ export function createDevToolsRouter(originPolicy: OriginPolicy = createDefaultO
    *           application/json:
    *             schema: { $ref: '#/components/schemas/FrontendSessionStatus' }
    */
-  router.get('/frontend/logs/status', (req: Request, res: Response) => {
+  router.get('/frontend/logs/status', trackRequest((req: Request, res: Response) => {
     const status: FrontendSessionStatus = {
       active: frontendSessionActive,
       sessionStart: frontendSessionStart,
@@ -300,7 +301,7 @@ export function createDevToolsRouter(originPolicy: OriginPolicy = createDefaultO
     }
 
     res.json(status)
-  })
+  }))
 
   /**
    * @openapi
@@ -320,13 +321,13 @@ export function createDevToolsRouter(originPolicy: OriginPolicy = createDefaultO
    *                 status: { type: string, example: 'started' }
    *                 sessionStart: { type: integer, example: 1701234567890 }
    */
-  router.post('/frontend/logs/start', (req: Request, res: Response) => {
+  router.post('/frontend/logs/start', trackRequest((req: Request, res: Response) => {
     frontendSessionActive = true
     frontendSessionStart = Date.now()
 
     console.log('🔍 Frontend logging session started')
     res.json({ status: 'started', sessionStart: frontendSessionStart })
-  })
+  }))
 
   /**
    * @openapi
@@ -345,13 +346,13 @@ export function createDevToolsRouter(originPolicy: OriginPolicy = createDefaultO
    *               properties:
    *                 status: { type: string, example: 'stopped' }
    */
-  router.post('/frontend/logs/stop', (req: Request, res: Response) => {
+  router.post('/frontend/logs/stop', trackRequest((req: Request, res: Response) => {
     frontendSessionActive = false
     frontendSessionStart = null
 
     console.log('🔍 Frontend logging session stopped')
     res.json({ status: 'stopped' })
-  })
+  }))
 
   /**
    * @openapi
@@ -374,7 +375,7 @@ export function createDevToolsRouter(originPolicy: OriginPolicy = createDefaultO
    *           application/json:
    *             schema: { type: object, properties: { received: { type: integer } } }
    */
-  router.post('/frontend/logs', (req: AuthenticatedRequest, res: Response) => {
+  router.post('/frontend/logs', trackRequest((req: AuthenticatedRequest, res: Response) => {
     const body = parseRequest(FrontendLogBatchSchema, req.body, res, 'body')
     if (!body.success)
       return
@@ -390,7 +391,7 @@ export function createDevToolsRouter(originPolicy: OriginPolicy = createDefaultO
       console.log(`📝 Received ${logs.length} frontend log entries`)
     }
     res.json({ received: logs?.length || 0 })
-  })
+  }))
 
   /**
    * @openapi
@@ -413,7 +414,7 @@ export function createDevToolsRouter(originPolicy: OriginPolicy = createDefaultO
    *           application/json:
    *             schema: { $ref: '#/components/schemas/FrontendLogsResponse' }
    */
-  router.get('/frontend/logs', (req: AuthenticatedRequest, res: Response) => {
+  router.get('/frontend/logs', trackRequest((req: AuthenticatedRequest, res: Response) => {
     const query = parseRequest(LogQuerySchema, req.query, res, 'query')
     if (!query.success)
       return
@@ -431,7 +432,7 @@ export function createDevToolsRouter(originPolicy: OriginPolicy = createDefaultO
     const recentLogs = filteredLogs.slice(-lines)
 
     res.json({ logs: recentLogs, total: filteredLogs.length })
-  })
+  }))
 
   // ============================================================================
   // DEV Mode Logging API
@@ -451,7 +452,7 @@ export function createDevToolsRouter(originPolicy: OriginPolicy = createDefaultO
    *           application/json:
    *             schema: { $ref: '#/components/schemas/DevModeStatus' }
    */
-  router.get('/frontend/dev-logs/status', (req: Request, res: Response) => {
+  router.get('/frontend/dev-logs/status', trackRequest((req: Request, res: Response) => {
     const now = Date.now()
 
     // Auto-disable after timeout
@@ -474,7 +475,7 @@ export function createDevToolsRouter(originPolicy: OriginPolicy = createDefaultO
     }
 
     res.json(status)
-  })
+  }))
 
   /**
    * @openapi
@@ -497,7 +498,7 @@ export function createDevToolsRouter(originPolicy: OriginPolicy = createDefaultO
    *             schema: { $ref: '#/components/schemas/DevModeLogResponse' }
    *       403: { $ref: '#/components/responses/DevModeInactive' }
    */
-  router.post('/frontend/dev-logs', devModeRateLimit, (req: AuthenticatedRequest, res: Response) => {
+  router.post('/frontend/dev-logs', trackRequest(devModeRateLimit), trackRequest((req: AuthenticatedRequest, res: Response) => {
     if (!devModeActive) {
       res.status(403).json({
         error: 'DEV mode not active',
@@ -531,7 +532,7 @@ export function createDevToolsRouter(originPolicy: OriginPolicy = createDefaultO
         resetTime: devModeRateLimitStart + 60000,
       },
     })
-  })
+  }))
 
   /**
    * @openapi
@@ -554,7 +555,7 @@ export function createDevToolsRouter(originPolicy: OriginPolicy = createDefaultO
    *             schema: { $ref: '#/components/schemas/DevModeLogsResponse' }
    *       403: { $ref: '#/components/responses/DevModeInactive' }
    */
-  router.get('/frontend/dev-logs', (req: AuthenticatedRequest, res: Response) => {
+  router.get('/frontend/dev-logs', trackRequest((req: AuthenticatedRequest, res: Response) => {
     if (!devModeActive) {
       res.status(403).json({
         error: 'DEV mode not active',
@@ -586,7 +587,7 @@ export function createDevToolsRouter(originPolicy: OriginPolicy = createDefaultO
       devMode: true,
       timeRemaining: devModeStart ? (DEV_MODE_TIMEOUT - (Date.now() - devModeStart)) : null,
     })
-  })
+  }))
 
   return router
 }

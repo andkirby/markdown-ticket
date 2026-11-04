@@ -3,6 +3,7 @@ import type { TicketController } from './TicketController.js'
 import { Router } from 'express'
 import { parseRequest } from '../../http/parseRequest.js'
 import { CloudStatusParamsSchema } from '../../http/readSchemas.js'
+import { trackRequest } from '../../http/requestWork.js'
 
 export function createTicketRouter(ticketController: Pick<TicketController, 'getProjectCRs' | 'getUnifiedTickets' | 'getCloudProjections' | 'getCR' | 'createCR' | 'patchCR' | 'updateCR' | 'getSubDocument' | 'getTraceStoreMetadata' | 'getTraceStore' | 'deleteCR'>): Router {
   const router = Router()
@@ -27,20 +28,20 @@ export function createTicketRouter(ticketController: Pick<TicketController, 'get
    *       404:
    *         $ref: '#/components/responses/NotFound'
    */
-  router.get('/:projectId/crs', ticketController.getProjectCRs.bind(ticketController))
+  router.get('/:projectId/crs', trackRequest(ticketController.getProjectCRs.bind(ticketController)))
 
   /**
    * MDT-226: unified ticket view — canonical local tickets plus projection-only
    * read-only entries with kind/readOnly/stale capability metadata. The browser
    * consumes this instead of a separate /cloud-projections request (C-11).
    */
-  router.get('/:projectId/tickets/unified', ticketController.getUnifiedTickets.bind(ticketController))
+  router.get('/:projectId/tickets/unified', trackRequest(ticketController.getUnifiedTickets.bind(ticketController)))
 
   /**
    * Owner-only, header-only cloud projection feed. Registered before the
    * generic CR routes so no ticket wildcard can consume it.
    */
-  router.get('/:projectId/cloud-projections', ticketController.getCloudProjections.bind(ticketController))
+  router.get('/:projectId/cloud-projections', trackRequest(ticketController.getCloudProjections.bind(ticketController)))
 
   /**
    * @openapi
@@ -61,7 +62,7 @@ export function createTicketRouter(ticketController: Pick<TicketController, 'get
    *       404:
    *         $ref: '#/components/responses/NotFound'
    */
-  router.get('/:projectId/crs/:crId', ticketController.getCR.bind(ticketController))
+  router.get('/:projectId/crs/:crId', trackRequest(ticketController.getCR.bind(ticketController)))
 
   /**
    * @openapi
@@ -88,18 +89,18 @@ export function createTicketRouter(ticketController: Pick<TicketController, 'get
    *       404:
    *         $ref: '#/components/responses/NotFound'
    */
-  router.get('/:projectId/crs/:crId/subdocuments/:subDocName', ticketController.getSubDocument.bind(ticketController))
+  router.get('/:projectId/crs/:crId/subdocuments/:subDocName', trackRequest(ticketController.getSubDocument.bind(ticketController)))
 
-  router.get('/:projectId/crs/:crId/trace-store/meta', ticketController.getTraceStoreMetadata.bind(ticketController))
+  router.get('/:projectId/crs/:crId/trace-store/meta', trackRequest(ticketController.getTraceStoreMetadata.bind(ticketController)))
 
-  router.get('/:projectId/crs/:crId/trace-store', ticketController.getTraceStore.bind(ticketController))
+  router.get('/:projectId/crs/:crId/trace-store', trackRequest(ticketController.getTraceStore.bind(ticketController)))
 
   // MDT-151: Catch path-traversal attempts that Express resolves before route matching
   // e.g. /subdocuments/../etc/passwd → resolved to /etc/passwd, misses the subdocuments route
   // Return same 404 body as subdocument handler to avoid information leakage
-  router.get('/:projectId/crs/:crId/*', (_req, res) => {
+  router.get('/:projectId/crs/:crId/*', trackRequest((_req, res) => {
     res.status(404).json({ error: 'Not Found', message: 'SubDocument not found' })
-  })
+  }))
 
   /**
    * @openapi
@@ -119,7 +120,7 @@ export function createTicketRouter(ticketController: Pick<TicketController, 'get
    *       404:
    *         $ref: '#/components/responses/NotFound'
    */
-  router.post('/:projectId/crs', ticketController.createCR.bind(ticketController))
+  router.post('/:projectId/crs', trackRequest(ticketController.createCR.bind(ticketController)))
 
   /**
    * @openapi
@@ -140,7 +141,7 @@ export function createTicketRouter(ticketController: Pick<TicketController, 'get
    *       404:
    *         $ref: '#/components/responses/NotFound'
    */
-  router.patch('/:projectId/crs/:crId', ticketController.patchCR.bind(ticketController))
+  router.patch('/:projectId/crs/:crId', trackRequest(ticketController.patchCR.bind(ticketController)))
 
   /**
    * @openapi
@@ -161,7 +162,7 @@ export function createTicketRouter(ticketController: Pick<TicketController, 'get
    *       404:
    *         $ref: '#/components/responses/NotFound'
    */
-  router.put('/:projectId/crs/:crId', ticketController.updateCR.bind(ticketController))
+  router.put('/:projectId/crs/:crId', trackRequest(ticketController.updateCR.bind(ticketController)))
 
   /**
    * @openapi
@@ -178,7 +179,7 @@ export function createTicketRouter(ticketController: Pick<TicketController, 'get
    *       404:
    *         $ref: '#/components/responses/NotFound'
    */
-  router.delete('/:projectId/crs/:crId', ticketController.deleteCR.bind(ticketController))
+  router.delete('/:projectId/crs/:crId', trackRequest(ticketController.deleteCR.bind(ticketController)))
   return router
 }
 
@@ -189,7 +190,7 @@ export function createCloudStatusRouter(manager: { getStatus: (projectId: string
   // and persisted activation state only — no credential, HTTP, WebSocket, or D1
   // call (BR-1.5, C-11, C-15). MDT-203 may render this in Project Settings and
   // MDT-223 in CLI diagnostics.
-  router.get('/:id/cloud-sync/status', (req, res) => {
+  router.get('/:id/cloud-sync/status', trackRequest((req, res) => {
     const params = parseRequest(CloudStatusParamsSchema, req.params, res, 'params')
     if (!params.success)
       return
@@ -203,7 +204,7 @@ export function createCloudStatusRouter(manager: { getStatus: (projectId: string
       rolloutEnabled,
       ...status,
     })
-  })
+  }))
 
   return router
 }

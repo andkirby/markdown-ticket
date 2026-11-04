@@ -1,7 +1,7 @@
 ---
 code: MDT-277
 creationId: 86ef22bf-9917-4cb8-b7f5-b6d285265af6
-status: In Progress
+status: Implemented
 dateCreated: 2026-11-04T07:04:32.353Z
 type: Bug Fix
 priority: High
@@ -52,17 +52,27 @@ relatedTickets: MDT-273
 
 ## 4. Acceptance Criteria
 
-- [ ] AC-1: SIGTERM and SIGINT use the same idempotent shutdown path per runtime; repeated signals or overlapping disposal neither skip cleanup nor exit prematurely.
-- [ ] AC-2: Once stopping begins, new API mutations/MCP tool work receive an explicit unavailable/stopping result without invoking mutation services; already admitted work is tracked to settlement.
-- [ ] AC-3: An admitted delayed backend ticket mutation and admitted MCP tool call finish their required owned work or persist an explicit recovery outcome before a clean exit. Client disconnect or socket destruction does not count as settlement.
-- [ ] AC-4: MCP HTTP session/listener disposal is invoked and awaited; stdio closes through its owned transport without human stdout output. Backend retains watcher/SSE/background-journal disposal and drains admitted foreground work.
-- [ ] AC-5: A configured stop deadline cannot produce a clean graceful-success claim while required work is unresolved; the supervisor receives a distinguishable failure/recovery outcome and preserved evidence.
-- [ ] AC-6: Real compiled executable tests exercise idle and in-flight work under both signals, controls without signals, late admission and repeated stop. Fixture mutations are neither silently dropped nor duplicated, and protocol/auth behavior is preserved.
-- [ ] AC-7: Tests verify the documented owned work, including async mutation/journal settlement, rather than only asserting process exit, HTTP 200, closed sockets or a mocked dispose call.
-- [ ] AC-8: The shutdown contract and operator deadline/recovery semantics are documented, an unrelated sentinel remains alive, and MDT-273 rerun prerequisites remain explicit. This fix alone does not authorize production updating.
+- [x] AC-1: SIGTERM and SIGINT use the same idempotent shutdown path per runtime; repeated signals or overlapping disposal neither skip cleanup nor exit prematurely.
+- [x] AC-2: Once stopping begins, new API mutations/MCP tool work receive an explicit unavailable/stopping result without invoking mutation services; already admitted work is tracked to settlement.
+- [x] AC-3: An admitted delayed backend ticket mutation and admitted MCP tool call finish their required owned work or persist an explicit recovery outcome before a clean exit. Client disconnect or socket destruction does not count as settlement.
+- [x] AC-4: MCP HTTP session/listener disposal is invoked and awaited; stdio closes through its owned transport without human stdout output. Backend retains watcher/SSE/background-journal disposal and drains admitted foreground work.
+- [x] AC-5: A configured stop deadline cannot produce a clean graceful-success claim while required work is unresolved; the supervisor receives a distinguishable failure/recovery outcome and preserved evidence.
+- [x] AC-6: Real compiled executable tests exercise idle and in-flight work under both signals, controls without signals, late admission and repeated stop. Fixture mutations are neither silently dropped nor duplicated, and protocol/auth behavior is preserved.
+- [x] AC-7: Tests verify the documented owned work, including async mutation/journal settlement, rather than only asserting process exit, HTTP 200, closed sockets or a mocked dispose call.
+- [x] AC-8: The shutdown contract and operator deadline/recovery semantics are documented, an unrelated sentinel remains alive, and MDT-273 rerun prerequisites remain explicit. This fix alone does not authorize production updating.
 
 ## 5. Verification
 
 - Reproduce the two MDT-273 controls and four failing signal cases before implementation.
 - Add focused lifecycle tests and native compiled acceptance using synthetic data and retained operation evidence.
 - Review architecture before implementation; re-run the managed-install POC only after this shutdown contract is proved.
+## 6. Implementation Verification
+
+- Architecture and task ownership: [architecture](MDT-277/architecture.md), [tests](MDT-277/tests.md), [tasks](MDT-277/tasks.md); canonical Spec Trace records preserve the requirement/task links.
+- Explicit promise admission/settlement is shared by backend request adapters and MCP lifecycle owners. Native timeout/disposal failures are non-successful; no updater or data migration is introduced.
+- Frozen regression inputs demonstrate the previous missing admission/stop behavior before implementation. The MCP real-source Jest mapping prerequisite is committed separately; behavioral RED was recaptured after it.
+- Focused checks: 3 lifecycle unit tests, 2 HTTP admission/disconnect tests, 1 MCP stop test and 19 existing protocol-boundary tests passed. The compiled native probe passed all 20 scenarios. Full native build and deterministic mutation checks passed. Independent read-only completion review passed all eight criteria after the authentication refinement.
+
+- Independent review refinement adds a real common-authentication delay regression and idle SIGINT for all consumers. The former failed before wrapping the shared async auth registration; the unchanged prior implementation remained the preserved baseline for this focused repair milestone.
+
+- The completed milestone includes 20 compiled scenarios and a passing real-authentication regression. Broader API regression: 377 passed with 8 existing skips before the added auth case; MCP protocol/security regression: 41 passed. Unexecuted/skipped lanes are not counted as proven. No production updater or user-service restart was introduced.

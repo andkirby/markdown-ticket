@@ -350,3 +350,11 @@ Their human labels display on one line, and selector JSON escapes every line
 separator. List emits exactly one selector per indexed heading; text within a
 heading cannot inject additional selector records. Selector safety uses direct
 segment encoding, with no synthetic restoration tokens.
+
+## Native shutdown lifecycle (MDT-277)
+
+The native executable owns SIGTERM/SIGINT once for both transports. New HTTP dispatch receives 503 after stop begins; stdio rejects new SDK handler admission with a protocol error. Admitted handlers and protocol sends settle before HTTP streams/sessions/listener or the SDK stdio transport close. A client disconnect is not settlement of its asynchronous operation. Repeated signals are idempotent, and startup is settled/cancelled before disposal.
+
+MDT_SHUTDOWN_TIMEOUT_MS defaults to 10000 milliseconds and accepts integers 1..300000. An unresolved deadline or disposal error logs to stderr and exits nonzero; only settled disposal exits cleanly. Quiet mode does not suppress shutdown failure diagnostics, and stdout remains protocol-only. Externally launched MCP processes remain owned by their clients; this contract does not give an updater permission to replace them.
+
+The disposable compiled acceptance command is `bun scripts/probe-native-shutdown.ts` after `bun run build:all`. It checks 20 native scenarios, including controls, both signals, repeated stop, streams, client disconnect, startup and deadline failure. It never restarts existing user services.

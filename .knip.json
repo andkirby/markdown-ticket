@@ -39,7 +39,8 @@
         "index.ts",
         "tools/**/*.ts",
         "**/__tests__/**/*.test.ts",
-        "**/tests/**/*.test.ts"
+        "**/tests/**/*.test.ts",
+        "utils/shutdown.node.ts"
       ],
       "project": [
         "**/*.ts"

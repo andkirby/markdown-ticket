@@ -8,6 +8,7 @@ import {
 } from '@mdt/domain-contracts'
 import { Router } from 'express'
 import { parseRequest } from '../../http/parseRequest.js'
+import { trackRequest } from '../../http/requestWork.js'
 import { ProjectRefParamsSchema } from '../../http/ticketSchemas.js'
 import { getRequestAccess } from '../../security/apiAuth.js'
 import { isWriteAccess } from '../../security/projectSharing.js'
@@ -58,15 +59,15 @@ function sendRecoveryError(res: Response, error: unknown): void {
 export function createCloudCreationRecoveryRouter(service: CreationRecoveryPort): Router {
   const router = Router()
   const recovery = Router({ mergeParams: true })
-  recovery.use((req, res, next) => {
+  recovery.use(trackRequest((req, res, next) => {
     if (!isWriteAccess(getRequestAccess(req))) {
       res.status(403).json({ error: 'Forbidden' })
       return
     }
     next()
-  })
+  }))
 
-  recovery.get('/', async (req, res) => {
+  recovery.get('/', trackRequest(async (req, res) => {
     const params = parseRequest(ProjectRefParamsSchema, req.params, res, 'params')
     if (!params.success)
       return
@@ -76,9 +77,9 @@ export function createCloudCreationRecoveryRouter(service: CreationRecoveryPort)
     catch (error) {
       sendRecoveryError(res, error)
     }
-  })
+  }))
 
-  recovery.post('/resume', async (req, res) => {
+  recovery.post('/resume', trackRequest(async (req, res) => {
     const params = parseRequest(ProjectRefParamsSchema, req.params, res, 'params')
     if (!params.success)
       return
@@ -91,9 +92,9 @@ export function createCloudCreationRecoveryRouter(service: CreationRecoveryPort)
     catch (error) {
       sendRecoveryError(res, error)
     }
-  })
+  }))
 
-  recovery.post('/reconcile', async (req, res) => {
+  recovery.post('/reconcile', trackRequest(async (req, res) => {
     const params = parseRequest(ProjectRefParamsSchema, req.params, res, 'params')
     if (!params.success)
       return
@@ -106,8 +107,8 @@ export function createCloudCreationRecoveryRouter(service: CreationRecoveryPort)
     catch (error) {
       sendRecoveryError(res, error)
     }
-  })
+  }))
 
-  router.use('/:projectId/cloud-sync/creation-recovery', recovery)
+  router.use('/:projectId/cloud-sync/creation-recovery', trackRequest(recovery))
   return router
 }
