@@ -1,7 +1,7 @@
 ---
 code: MDT-273
 creationId: 05e187f6-1c44-4a6d-a7d8-6457a85ad373
-status: Proposed
+status: In Progress
 dateCreated: 2026-11-03T20:58:49.944Z
 type: Research
 priority: Medium
@@ -19,7 +19,7 @@ phaseEpic: MDT-251
 - Parent epic: [MDT-251 — Make MDT available as an app](./MDT-251-mdt-app.md).
 - Source research: [MDT-269](./MDT-269-research-self-update-and-notifications.md), [findings](./MDT-269/research.md).
 - Gap register: [gap-analysis.md](./MDT-269/gap-analysis.md).
-- Research status: In Progress. The [experimental architecture](MDT-273/architecture.md) defines disposable execution and explicit no-go gates; production update execution remains disabled.
+- Research status: NO-GO for production execution. The [PoC report](MDT-273/poc.md), [executed evidence](MDT-273/evidence.md), [runbook](MDT-273/runbook.md) and [shutdown repair specification](MDT-273/shutdown-gap.md) record the result; the ticket remains In Progress because positive safety gates are unmet.
 
 ### Research Objective
 - Determine whether one native local managed installation can activate an exact release and recover from failure while preserving local ticket/configuration/journal data.
@@ -65,7 +65,7 @@ phaseEpic: MDT-251
 - [ ] AC-9: Before/after evidence proves ticket contents, configuration, credentials and cloud journals are preserved; no cloud migration/deployment occurs, no credentials enter logs, and no production data is used.
 - [ ] AC-10: Dirty/diverged/custom/unmanaged installations fail closed without stash/reset or filesystem replacement; missing build tooling, disk/permission failures and unavailable dependencies are exercised.
 - [ ] AC-11: Deliver a reproducible POC report, bounded artifact/log inventory, operator runbook and explicit go/no-go verdict per RQ, including unsupported platforms and unresolved failure modes.
-- [ ] AC-12: A positive verdict requires all safety drills above to pass. A negative/inconclusive result documents remediation and keeps production execution disabled; completing this research ticket alone never authorizes the update UI.
+- [x] AC-12: A positive verdict requires all safety drills above to pass. A negative/inconclusive result documents remediation and keeps production execution disabled; completing this research ticket alone never authorizes the update UI.
 
 ### Decision Outcomes
 - Positive: enable design of the production execution capability only for the proved installation.
@@ -76,3 +76,11 @@ phaseEpic: MDT-251
 
 - Build identity (MDT-270) is required; GitHub publication (MDT-276) and persistent notification delivery are not POC prerequisites. Use controlled exact-tag/source fixtures for the disposable installation drills.
 - Follow with production owner-controlled execution only after reviewing a positive report and the supported adapter boundary.
+
+## 6. Executed Findings — 2026-11-04
+
+- Two clean exact stable-tag fixture builds passed frozen install and full native compilation. Real browser/frontend, backend and MCP identities were observed for both releases.
+- Fresh finalized replay recorded 19 observations. Both compiled backend and MCP abandoned admitted delayed work on SIGTERM and SIGINT while exiting 0; MCP's HTTP session cleanup was bypassed. No-signal controls completed the same operations, including an actual synthetic ticket mutation.
+- Lock contention, journal retention through process crashes, old assets and synthetic data preservation passed their bounded experiments. They do not establish OS-supervisor recovery, coordinated activation or safe data rollback.
+- AC-5 failed; the remaining partial/unverified gates are enumerated in the report. Overall verdict: NO-GO. No production updater/UI is implemented or enabled by this research; Docker remains outside scope.
+- The prepared shutdown ticket has explicit acceptance criteria. Allocation through native tools and CLI is blocked by ambiguous historical MDT-213 identities across the isolated Git worktrees, so no ticket key was invented. Resolve that allocation issue, deliver the shutdown repair, then resume the missing supervisor/activation/compatibility drills.

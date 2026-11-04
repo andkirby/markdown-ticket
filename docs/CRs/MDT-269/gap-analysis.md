@@ -70,3 +70,9 @@
 - Fixture/unit checks do not establish live publication, browser behavior or restart/rollback readiness. Record each lane separately.
 - Update canonical owner documentation only when the corresponding behavior is implemented and supported by its required evidence.
 - Planning verification is refreshed after the split: six Proposed delivery tickets, 62 unchecked acceptance criteria and G1–G14; identity and publication are independently deliverable, with both feeding discovery. Documentation and native dependency checks are recorded separately from software readiness.
+
+## Native recovery evidence — 2026-11-04
+
+- [MDT-273 PoC](../MDT-273/poc.md) reproduced a G10 shutdown blocker: both compiled backend and MCP can abandon admitted work while reporting exit 0. A successful stop signal is not a safe replacement boundary.
+- Exact separate native builds and actual component identities work, but G8 host supervision, G10 coordinated activation/replay and G11 compatibility-safe rollback remain unproved. Production execution stays gated by a positive MDT-273 verdict.
+- [Shutdown repair specification](../MDT-273/shutdown-gap.md) contains the required acceptance criteria. Ticket allocation is currently blocked by historical key ambiguity across Git worktrees; this is an unallocated specification, not a new ticket.
