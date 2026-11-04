@@ -84,3 +84,9 @@ phaseEpic: MDT-251
 - Lock contention, journal retention through process crashes, old assets and synthetic data preservation passed their bounded experiments. They do not establish OS-supervisor recovery, coordinated activation or safe data rollback.
 - AC-5 failed; the remaining partial/unverified gates are enumerated in the report. Overall verdict: NO-GO. No production updater/UI is implemented or enabled by this research; Docker remains outside scope.
 - The prepared shutdown ticket has explicit acceptance criteria. Allocation through native tools and CLI is blocked by ambiguous historical MDT-213 identities across the isolated Git worktrees, so no ticket key was invented. Resolve that allocation issue, deliver the shutdown repair, then resume the missing supervisor/activation/compatibility drills.
+
+## 7. Completion Continuation
+
+- User authorized completing the remaining work autonomously. The shutdown prerequisite is allocated and implemented as MDT-277 (`6421bc56`); both the asynchronous-auth gate and complete idle-signal coverage passed independent review.
+- Ticket allocation was restored without rewriting historical ticket identities. This work now uses an independent checkout, preserving the original agent's MDT-206 changes.
+- [Managed experimental architecture](MDT-273/managed-architecture.md) is committed before the completion experiments. Actual launchd restart/child cleanup and bounded disk-image ENOSPC probes passed. The [initial No-Go](MDT-273/initial-poc.md) is retained as historical evidence; no positive completion claim is made until all remaining gates execute.
