@@ -35,3 +35,5 @@ Test configuration maps the new shared pure lifecycle helper to real source in b
 Regression prerequisite: the prior build-identity change left MCP Jest loading shared ESM build output from its CJS runner. Map the real build-identity source (as the backend already does) in a separate prerequisite commit, then rebuild and recapture behavioral RED before restoring this repair. No protocol or acceptance assertion changes.
 
 Review refinement: the common asynchronous createApiAuthMiddleware registration is itself an owned HTTP handler and must use trackRequest. An admission lease alone is not pending work. The focused auth-resolution regression exercises that gap before the registration is fixed. Idle native acceptance covers both signals.
+
+Native module entry declaration: Knip resolves backend/MCP imports through compiled shared output and reports the separately consumed shutdown.node.ts source as unused. Declare this concrete Node lifecycle module in shared.entry (as other external tooling entry modules are declared), with no ignored issue or broad glob suppression. Native acceptance proves both executable consumers invoke it.

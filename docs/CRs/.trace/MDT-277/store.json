@@ -108,7 +108,8 @@
         "ART-35",
         "ART-server-test-config",
         "ART-mcp-test-config",
-        "ART-auth-regression"
+        "ART-auth-regression",
+        "ART-native-knip-entry"
       ],
       "sourceRef": "architecture.md"
     }
@@ -341,6 +342,12 @@
       "path": "server/tests/api/auth-shutdown.test.ts",
       "kind": "test",
       "sourceRef": "tests.md"
+    },
+    {
+      "id": "ART-native-knip-entry",
+      "path": ".knip.json",
+      "kind": "config",
+      "sourceRef": "architecture.md"
     }
   ],
   "testPlans": [
@@ -455,7 +462,8 @@
         "ART-35",
         "ART-server-test-config",
         "ART-mcp-test-config",
-        "ART-auth-regression"
+        "ART-auth-regression",
+        "ART-native-knip-entry"
       ],
       "makesGreenIds": [
         "TEST-group",
