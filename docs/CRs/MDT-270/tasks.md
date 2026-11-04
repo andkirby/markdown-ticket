@@ -23,7 +23,7 @@
 
 ## Completion boundary
 
-- Implementation remains In Progress until evidence/review are recorded; final ticket closure requires user review.
+- The user authorized autonomous completion. Accepted implementation evidence and independent review are recorded below; the ticket is Implemented on the isolated branch. Merge and release remain separate from this completed implementation.
 - Make separate scoped planning and implementation commits, leaving unrelated work unstaged.
 
 ## Accepted result

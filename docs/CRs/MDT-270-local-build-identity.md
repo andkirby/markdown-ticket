@@ -1,7 +1,7 @@
 ---
 code: MDT-270
 creationId: b683c9e8-0982-415d-834e-8ed487499b8c
-status: In Progress
+status: Implemented
 dateCreated: 2026-11-03T20:58:42.554Z
 type: Feature Enhancement
 priority: Medium
@@ -19,7 +19,7 @@ phaseEpic: MDT-251
 - Source research: [MDT-269](./MDT-269-research-self-update-and-notifications.md), [findings](./MDT-269/research.md).
 - Gap register: [gap-analysis.md](./MDT-269/gap-analysis.md).
 - Release publication was split into [MDT-276](./MDT-276-verified-stable-release-publication.md); it is not a prerequisite for this ticket.
-- Implementation status: In Progress under the user-authorized autonomous delivery. [Architecture](./MDT-270/architecture.md), [test plan](./MDT-270/tests.md) and [tasks](./MDT-270/tasks.md) define the implementation boundary; verification results below describe the delivered behavior; final ticket closure remains pending review.
+- Implementation status: Implemented under the user-authorized autonomous delivery. [Architecture](./MDT-270/architecture.md), [test plan](./MDT-270/tests.md) and [tasks](./MDT-270/tasks.md) define the implementation boundary; verification results below describe the delivered behavior; independent completion review passed all seven acceptance criteria.
 
 ### Problem
 - Operators cannot identify the running MDT release reliably or compare it with a published release.
@@ -73,7 +73,7 @@ phaseEpic: MDT-251
 
 ### Implementation evidence
 
-- Implemented on `codex/mdt-270-build-identity`, isolated from concurrent MDT-206 changes. Build-only provenance capture has one shared owner; executable snapshots do not run Git or make release-discovery requests.
+- Implemented initially on `codex/mdt-270-build-identity`, then retained on `codex/mdt-273-managed-recovery`, isolated from concurrent MDT-206 changes. Build-only provenance capture has one shared owner; executable snapshots do not run Git or make release-discovery requests.
 - `bun run build:all`: passed, including CLI and production frontend. Root tooling TypeScript check and focused ESLint with each package’s own configuration: passed.
 - Provenance: 10 tests / 48 assertions passed. Protected backend API: 4 tests passed. Chromium Settings acceptance: 2 journeys passed. Existing MCP HTTP security regression tests: 21 passed. Existing CLI suite: 280 tests / 924 assertions passed.
 - Compiled probe: actual Node CLI, backend and MCP stdio/HTTP ran from a disposable unrelated directory with Git absent from PATH. Manifest replacement after startup did not change their snapshots; frontend production assets contain captured provenance. The probe preserves the native monorepo output layout.
