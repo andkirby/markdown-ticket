@@ -3,7 +3,7 @@
 - Source: [MDT-269 research](./research.md); evidence snapshot 2026-11-03.
 - Parent epic: [MDT-251 — Make MDT available as an app](../MDT-251-mdt-app.md); MDT-269–274 and MDT-276 are grouped here alongside existing app navigation work.
 - User scope decision: self-update is for native local installations. Docker/Compose builds, image workflows, container updating and Docker-specific acceptance tests are excluded from this delivery track.
-- Ticket creation/split authorized by the user; all six follow-ups remain Proposed. Creation does not approve implementation or make these target behaviors current architecture.
+- Ticket creation/split authorized by the user; the six follow-ups were initially Proposed. Current delivery evidence is recorded below; ticket creation alone does not establish runtime behavior.
 - Each primary ticket contains its own gap analysis, scope, numbered acceptance criteria and verification obligations. This register maps shared gaps to their delivery owner.
 - Existing Sonner, SSE, configuration and auth infrastructure are reuse candidates, not evidence that persistent notices or safe self-update already exist.
 
@@ -22,7 +22,7 @@
 - Discovery and notifications can ship without managed replacement.
 - A negative/inconclusive MDT-273 outcome leaves execution disabled. A terminal research status alone is insufficient for MDT-274: its acceptance gate requires reviewed positive evidence for the actual adapter/platform/layout.
 - MDT-269 is linked as research context, not a blocking dependency; its Proposed lifecycle status does not prevent follow-up specification.
-- Native `dependsOn` relations express sequencing under the existing Approved MDT-251 epic. MDT-270 and MDT-277 are implemented on the delivery branch; MDT-273 records the bounded managed completion evidence. Publication/discovery/notices/production execution remain Proposed. MDT-271 requires identity plus publication; MDT-273 also requires the discovered shutdown repair.
+- Native `dependsOn` relations express sequencing under the existing Approved MDT-251 epic. MDT-270, MDT-273 and MDT-277 are integrated in main; MDT-276 delivers verified maintainer publication capability. Discovery/notices/production execution remain Proposed. The official release feed still requires a selected real publication. MDT-271 requires identity plus publication; MDT-273 also requires the discovered shutdown repair.
 - Split ownership: former MDT-270 AC-7–AC-9 publication outcomes now belong to MDT-276; former AC-10 documentation responsibilities are separated into MDT-270 AC-7 (build/diagnostics) and MDT-276 AC-7 (publication). MDT-270 AC-1–AC-6 retain their meanings.
 
 ## Gap register
@@ -30,7 +30,7 @@
 | Gap | Verified current state and evidence | Missing capability / consequence | Owner and closure criteria |
 |---|---|---|---|
 | G1: release identity | Root package `0.0.0`; server/CLI/MCP `1.0.0`; CLI/MCP hardcoded versions; no build identity in system status. [Research RQ1](./research.md#rq1-current-capabilities-and-integration-seams) | Cannot prove which code each process/browser serves or compare safely | MDT-270 AC-1–AC-7: embedded native-local per-consumer identity, Gitless prebuilt-runtime support, honest unknown/dev states, protected diagnostics, clean MCP stdout and build guidance |
-| G2: published release feed | Live Releases list empty; latest 404; tags through v0.34.0; local procedure only pushes tags. [Publication evidence](./research.md#live-publication-evidence) | A Releases-based checker has no usable feed | MDT-276 AC-1–AC-7: exact-tag publication, source validation, explicit failure/conflict/idempotency behavior, read-back and release guidance |
+| G2: published release feed | Research baseline: tags without release publication. MDT-276 now supplies the explicit verified command and actual private test-repository proof; the official latest endpoint still returns 404 on 2026-11-04. [Publication evidence](./research.md#live-publication-evidence) | Official feed remains unavailable until a maintainer deliberately publishes a real MDT release; tooling delivery is not production-feed population | MDT-276 AC-1–AC-7: exact-tag publication, source validation, explicit failure/conflict/idempotency behavior, read-back and release guidance |
 | G3: discovery/read model | No application release checker/cache. [Discovery policy proposal](./research.md#proposed-policy) | Cannot distinguish newer/equal/development/unknown/offline states | MDT-271 AC-2–AC-3, AC-5–AC-8: correct comparison, durable conditional cache and explicit failure/freshness |
 | G4: check ownership/settings | Existing runtime/config ownership, no update check policy. [Runtime/config seams](./research.md#rq1-current-capabilities-and-integration-seams) | Duplicate callers could bypass cooldown or outlive shutdown; unexpected outbound requests | MDT-271 AC-1, AC-4, AC-9–AC-12: opt-in, single-flight/backoff, protected configuration, no post-stop work, offline ticket access |
 | G5: persistent notices | Sonner is transient; EventBus/EventHistory are bounded in-memory diagnostics. [Notifications](./research.md#rq3-notification-integration) | Update facts disappear; no per-version read/dismiss/snooze semantics | MDT-272 AC-1–AC-5, AC-8, AC-11–AC-12: durable notice facts, isolated personal state and accessible actions |
@@ -78,3 +78,10 @@
 - The current [MDT-273 report](../MDT-273/poc.md) records a positive feasibility verdict for the disposable macOS 15.7.9 arm64 launchd boundary: 38 sequential main observations plus an actual in-flight-build crash supplement. G8–G11 have bounded experimental evidence, including compatible code rollback and incompatible-config refusal; they are not delivered production updater functionality.
 - [Evidence and limits](../MDT-273/evidence.md) distinguish fixed local source trust from publisher verification, process crashes from power loss, and migration-free fixtures from real migration compatibility. Production gaps G12–G14 remain with MDT-274, whose persistent discovery/notice prerequisites are also still Proposed.
 - The temporary OS job/build processes/disk image were cleaned up. Production updating remains disabled; Docker remains excluded. A completed research ticket never authorizes the update UI.
+
+
+## Publication capability delivered — 2026-11-04
+
+- [MDT-276](../MDT-276-verified-stable-release-publication.md) delivers local preparation plus explicit exact-tag publication, persisted read-back, replay/conflict handling and bounded notes/provider I/O. Thirty automated tests and actual private GitHub fixture publication/read-back/replay/conflict passed.
+- The production MDT latest endpoint was rechecked and remains 404. No production release was created. MDT-271 can now build against the verified publication contract while treating the current no-release response as unavailable; it must not fabricate an update candidate.
+- The small live fixture remains private. GitHub rejected archival after bounded retries; cleanup status is explicitly recorded instead of claiming the repository was archived. Runtime self-update, notifications and Docker integration were not added by this publication ticket.

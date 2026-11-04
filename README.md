@@ -272,7 +272,7 @@ markdown-ticket/
 - **v0.9.0** (2026-01-17): Modern UI, E2E testing, code metrics
 - **v0.8.0** (2025-12-29): API documentation, status buttons
 
-See **[RELEASE_NOTES.md](RELEASE_NOTES.md)** for full history.
+See **[RELEASE_NOTES.md](RELEASE_NOTES.md)** for full history. Maintainers publish verified stable releases with the [release publication guide](docs/RELEASE_PUBLISHING.md).
 
 ---
 

@@ -77,7 +77,8 @@
     "prettier",
     "rimraf",
     "rg",
-    "lefthook"
+    "lefthook",
+    "gh"
   ],
   "ignoreDependencies": [
     "happy-dom",

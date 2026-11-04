@@ -94,7 +94,7 @@ level: epic
 | App navigation | [MDT-250](./MDT-250-context-aware-app-links.md) | External ticket/document links and app delivery | Existing app handoff verification |
 | Update research | [MDT-269](./MDT-269-research-self-update-and-notifications.md) | Current-state evidence, gap analysis and delivery criteria | Research review; does not block identity specification |
 | Update foundation | [MDT-270](./MDT-270-local-build-identity.md) | Native local running build identity | Independent of release publication |
-| Release publication | [MDT-276](./MDT-276-verified-stable-release-publication.md) | Verified stable GitHub Releases and read-back | Independent of local identity implementation |
+| Release publication | [MDT-276](./MDT-276-verified-stable-release-publication.md) | Verified stable GitHub Releases and read-back | Independent of local identity; Maintainer command and actual private test-repository acceptance delivered; production publication is explicit, production remains unpublished |
 | Release discovery | [MDT-271](./MDT-271-cached-release-discovery.md) | Cached operator-enabled checks | Depends on MDT-270 and MDT-276 |
 | Notifications | [MDT-272](./MDT-272-persistent-update-notifications.md) | Persistent private owner notices and reload awareness | Depends on MDT-271 |
 | Shutdown prerequisite | [MDT-277](./MDT-277-drain-native-runtime-shutdown.md) | Drain admitted native work and report stop deadlines truthfully | Implemented; discovered by the initial POC |
@@ -113,7 +113,7 @@ level: epic
 - [ ] The app's website-origin configuration and server lifecycle expectations are explicit.
 - [ ] Users have documented setup, removal, and recovery procedures for the selected delivery approach.
 - [x] MDT-270 demonstrates native local build identity; frontend/backend/CLI/MCP identify their own artifacts honestly, including startup of prebuilt local artifacts without Git or network access.
-- [ ] MDT-276 demonstrates exact-tag stable-release publication, explicit failure/conflict/replay handling and verified read-back; a tag push alone is not publication success.
+- [x] MDT-276 demonstrates exact-tag stable-release publication, explicit failure/conflict/replay handling and verified read-back; a tag push alone is not publication success.
 - [ ] MDT-271 distinguishes newer/current/non-comparable/unavailable release states, persists operator choice/cache/backoff, and remains independent of offline ticket operations.
 - [ ] MDT-272 delivers persistent deduplicated owner notices, browser-local read/dismiss/snooze state, reconnect recovery and explicit input-safe reload; public/scoped viewers cannot access private notice state.
 - [x] MDT-273 records reproducible staging/activation/interruption/data-preservation evidence and an explicit go/no-go verdict for one documented managed installation.

@@ -185,6 +185,71 @@
       "sourceRef": "architecture.md"
     }
   ],
-  "testPlans": [],
-  "tasks": []
+  "testPlans": [
+    {
+      "id": "TEST-policy",
+      "kind": "unit",
+      "title": "Publication policy matrix",
+      "covers": [
+        "BR-276.1",
+        "BR-276.2",
+        "BR-276.3",
+        "BR-276.4",
+        "BR-276.5",
+        "BR-276.6",
+        "C-276.1",
+        "C-276.2",
+        "OBL-publication"
+      ],
+      "file": "scripts/releases/publication.test.ts",
+      "sourceRef": "tests.md"
+    },
+    {
+      "id": "TEST-command",
+      "kind": "integration",
+      "title": "Real Git and subprocess maintainer command",
+      "covers": [
+        "BR-276.1",
+        "BR-276.2",
+        "BR-276.3",
+        "BR-276.4",
+        "BR-276.5",
+        "BR-276.6",
+        "C-276.1",
+        "C-276.2",
+        "OBL-publication"
+      ],
+      "file": "scripts/releases/publication.test.ts",
+      "sourceRef": "tests.md"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "TASK-1",
+      "title": "Deliver exact stable publication command, operator guide and controlled acceptance",
+      "ownsArtifactIds": [
+        "ART-policy",
+        "ART-adapters",
+        "ART-command",
+        "ART-tests",
+        "ART-guide",
+        "ART-package",
+        "ART-inventory",
+        "ART-readme",
+        "ART-knip"
+      ],
+      "makesGreenIds": [
+        "TEST-policy",
+        "TEST-command",
+        "exact_publication",
+        "publication_replay",
+        "publication_failure"
+      ],
+      "skills": [
+        "mdt:implement",
+        "zod-validation-utilities"
+      ],
+      "sourceRef": "tasks.md"
+    }
+  ]
 }
