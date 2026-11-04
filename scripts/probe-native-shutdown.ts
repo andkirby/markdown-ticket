@@ -183,7 +183,7 @@ async function scenario(
   const exit = new Promise<number | null>(resolve =>
     child.once('exit', resolve),
   )
-  let stream: ReadableStreamDefaultReader<Uint8Array> | undefined
+  let stream: Pick<ReadableStreamDefaultReader<Uint8Array>, 'read' | 'cancel'> | undefined
   try {
     if (mode === 'startup') {
       await until(() => existsSync(`${marker}.startup`), 'startup reached')
