@@ -8,10 +8,8 @@ import { readTicketCreationResponse } from '../services/ticketCreationResponse'
 
 export function useTicketOperations(
   selectedProject: Project | null,
-  tickets: Ticket[],
   setTickets: (tickets: Ticket[] | ((prev: Ticket[]) => Ticket[])) => void,
-  fetchTicketsForProject: (project: Project) => Promise<void>,
-  trackUserUpdate: (key: string) => void,
+  beginMutation: (project: Project) => { isCurrent: () => boolean, finish: () => void },
 ) {
   const [error, setError] = useState<Error | null>(null)
 
@@ -37,6 +35,7 @@ export function useTicketOperations(
       throw new Error('No project selected')
     }
 
+    const mutation = beginMutation(currentProject)
     try {
       const response = await authFetch(`/api/projects/${currentProject.id}/crs`, {
         method: 'POST',
@@ -57,7 +56,8 @@ export function useTicketOperations(
       const newTicket = readTicketCreationResponse(await response.json())
 
       // Add to local state immediately
-      setTickets((prev: Ticket[]) => [...prev, newTicket])
+      if (mutation.isCurrent())
+        setTickets((prev: Ticket[]) => [...prev.filter(t => t.code !== newTicket.code), newTicket])
 
       return newTicket
     }
@@ -66,7 +66,10 @@ export function useTicketOperations(
       setError(error as Error)
       throw error
     }
-  }, [setTickets]) // Removed selectedProject from deps - using ref instead
+    finally {
+      mutation.finish()
+    }
+  }, [setTickets, beginMutation]) // Removed selectedProject from deps - using ref instead
 
   // Update a ticket
   const updateTicket = useCallback(async (ticketCode: string, updates: Partial<Ticket>): Promise<Ticket> => {
@@ -75,6 +78,9 @@ export function useTicketOperations(
       throw new Error('No project selected')
     }
 
+    const mutation = beginMutation(currentProject)
+    if (mutation.isCurrent())
+      setTickets(prev => prev.map(t => t.code === ticketCode ? { ...t, ...updates } : t))
     try {
       const response = await authFetch(`/api/projects/${currentProject.id}/crs/${ticketCode}`, {
         method: 'PATCH',
@@ -89,8 +95,7 @@ export function useTicketOperations(
 
       const updatedTicket = await response.json()
 
-      // Update local state
-      setTickets((prev: Ticket[]) => prev.map((t: Ticket) => t.code === ticketCode ? updatedTicket : t))
+      // Reconcile after settlement; an older PATCH response is not a snapshot.
 
       return updatedTicket
     }
@@ -99,21 +104,13 @@ export function useTicketOperations(
       setError(error as Error)
       throw error
     }
-  }, [setTickets]) // Removed selectedProject from deps - using ref instead
+    finally {
+      mutation.finish()
+    }
+  }, [setTickets, beginMutation]) // Removed selectedProject from deps - using ref instead
 
   // Optimistic update for immediate UI feedback
-  const updateTicketOptimistic = useCallback(async (ticketCode: string, updates: Partial<Ticket>, trackingKey?: string, currentColumnIndex?: number, currentTicketIndex?: number): Promise<Ticket> => {
-    // Use provided tracking key or derive from ticket
-    const finalTrackingKey = trackingKey || (() => {
-      const ticket = tickets.find(t => t.code === ticketCode)
-      return ticket?.filePath
-        ? ticket.filePath.split('/').pop()?.replace('.md', '') || ticketCode
-        : ticketCode
-    })()
-
-    // Track this as a user-initiated update to prevent unnecessary refresh
-    trackUserUpdate(finalTrackingKey)
-
+  const updateTicketOptimistic = useCallback(async (ticketCode: string, updates: Partial<Ticket>, _trackingKey?: string, currentColumnIndex?: number, currentTicketIndex?: number): Promise<Ticket> => {
     // Store position if ticket is being moved to 'On Hold' status
     if (updates.status === CRStatus.ON_HOLD && currentColumnIndex !== undefined && currentTicketIndex !== undefined) {
       storeTicketPosition(ticketCode, currentColumnIndex, currentTicketIndex)
@@ -142,28 +139,14 @@ export function useTicketOperations(
       ...updates,
     }
 
-    // Immediately update local state for instant UI feedback
-    setTickets((prevTickets: Ticket[]) =>
-      prevTickets.map((ticket: Ticket) =>
-        ticket.code === ticketCode
-          ? { ...ticket, ...updates, lastModified: new Date() }
-          : ticket,
-      ),
-    )
-
     // Fire-and-forget API call - don't await it
     updateTicket(ticketCode, updates).catch((error) => {
       console.error('Optimistic update failed, reverting:', error)
-      // Revert optimistic update on error
-      const currentProject = selectedProjectRef.current
-      if (currentProject) {
-        fetchTicketsForProject(currentProject)
-      }
     })
 
     // Return immediately with optimistic data
     return optimisticTicket
-  }, [tickets, trackUserUpdate, updateTicket, setTickets, fetchTicketsForProject, storeTicketPosition]) // Removed selectedProject - using ref
+  }, [updateTicket, storeTicketPosition]) // Removed selectedProject - using ref
 
   // Delete a ticket from the selected project
   const deleteTicket = useCallback(async (ticketCode: string): Promise<void> => {
@@ -172,6 +155,7 @@ export function useTicketOperations(
       throw new Error('No project selected')
     }
 
+    const mutation = beginMutation(currentProject)
     try {
       const response = await authFetch(`/api/projects/${currentProject.id}/crs/${ticketCode}`, {
         method: 'DELETE',
@@ -183,14 +167,18 @@ export function useTicketOperations(
       }
 
       // Remove from local state
-      setTickets((prev: Ticket[]) => prev.filter((t: Ticket) => t.code !== ticketCode))
+      if (mutation.isCurrent())
+        setTickets((prev: Ticket[]) => prev.filter((t: Ticket) => t.code !== ticketCode))
     }
     catch (error) {
       console.error('Failed to delete ticket:', error)
       setError(error as Error)
       throw error
     }
-  }, [setTickets]) // Removed selectedProject from deps - using ref instead
+    finally {
+      mutation.finish()
+    }
+  }, [setTickets, beginMutation]) // Removed selectedProject from deps - using ref instead
 
   const clearError = useCallback(() => {
     setError(null)

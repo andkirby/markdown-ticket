@@ -56,6 +56,7 @@ export function ProjectRouteHandler() {
     setSelectedProject,
     tickets,
     refreshProjects,
+    updateTicket,
     loading: projectsLoading,
   } = useProjectManager({ autoSelectFirst: false, handleSSEEvents: true })
 
@@ -415,6 +416,7 @@ export function ProjectRouteHandler() {
                     onTicketClick={handleTicketClick}
                     selectedProject={selectedProject}
                     tickets={tickets}
+                    updateTicketOptimistic={updateTicket}
                     filteredTickets={boardFilteredTickets}
                     filters={boardFilters}
                     mobileFilters={boardFilters}

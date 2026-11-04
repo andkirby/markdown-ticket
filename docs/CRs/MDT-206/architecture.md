@@ -2,7 +2,7 @@
 
 ## Overview
 
-MDT-206 adds a second board layout while preserving the existing flat board. `App.tsx` owns the icon-only peer view switcher and persisted board layout mode; `Board.tsx` remains the orchestrator for filtered tickets, sort preferences, optimistic status updates, and update errors; a new `SwimlaneBoard` owns epic grouping, lane controls, progress, and guarded lane-column drops.
+MDT-206 adds a second board layout while preserving the existing flat board. `App.tsx` is the route table; `ProjectRouteHandler` composes `useViewModeRouting`, which derives the board layout from the URL and owns view preferences; `Board.tsx` remains the orchestrator for filtered tickets, sort preferences, optimistic status updates, and update errors; a new `SwimlaneBoard` owns epic grouping, lane controls, progress, and guarded lane-column drops.
 
 ## Pattern
 
@@ -14,8 +14,9 @@ Rationale: the flat `Column` component is status-column specific. Swimlanes add 
 
 ```mermaid
 flowchart LR
-  App["App.tsx"] --> Switcher["ViewModeSwitcher icon group"]
-  App --> Mode["board layout mode persistence"]
+  App["App.tsx route table"] --> Handler["ProjectRouteHandler"]
+  Handler --> Switcher["ViewModeSwitcher icon group"]
+  Handler --> Mode["useViewModeRouting: URL and view preferences"]
   Mode --> Board["Board.tsx"]
   Board --> Tickets["displayTickets"]
   Tickets --> Swimlane["SwimlaneBoard"]
@@ -32,7 +33,7 @@ flowchart LR
 
 ## Module Boundaries
 
-- `frontend/src/App.tsx`: owns view-switcher actions, route selection, and `mdt-board-mode` persistence.
+- `frontend/src/App.tsx`: route table only. `frontend/src/components/routes/ProjectRouteHandler.tsx` composes the project page; `routes/hooks/useViewModeRouting.ts` owns URL-derived mode and persisted view preferences, per the frontend-routes owner doc.
 - `frontend/src/components/ViewModeSwitcher/`: owns the icon-only Board / Swimlanes / List / Docs peer control with semantic labels.
 - `frontend/src/components/Board.tsx`: owns passing display tickets and update callbacks into `SwimlaneBoard`, and preserving the flat board branch unchanged when mode is `flat`.
 - `frontend/src/components/SwimlaneBoard/index.tsx`: owns rendered swimlane UI, lane controls, lifecycle controls, and lane-column drop targets.
@@ -59,7 +60,7 @@ Epic Activate/Close actions use the existing ticket update path. If MDT-205 reje
 
 ## UX Notes
 
-The durable design specs now match the implementation boundary: Swimlanes is a peer control in the app header, but both Board and Swimlanes share the board route/container and differ by persisted board layout mode.
+The durable design specs now match the implementation boundary: Swimlanes is a peer control in the app header, but Board and Epics share the board container, with layout derived from their distinct project routes (`/prj/:code` and `/prj/:code/epics`).
 
 ## Rollback
 
@@ -72,3 +73,13 @@ Future epic detail modal, side-rail, or zoom-filter work must compose around `Sw
 ## UAT round 10: live-update boundary
 
 The board groups the ticket state supplied by `useProjectManager`; the swimlane helper is not the owner of file synchronization. The watcher emits partial ticket metadata, and `useSSEEvents` routes changes to `useProjectManager`. The current canonical detail fetch applies only `refs` and `externalRefs`, leaving `level` and `phaseEpic` stale. Reconcile authoritative board-relevant fields at that existing boundary, preserving project-selection and per-ticket stale-response guards, optimistic-update behavior, and external-reference resolution. Do not treat a partial SSE payload containing a code as a complete ticket. Any eventual implementation must handle field removal and overlapping changes, and avoid clobbering newer state with an older response.
+
+### Round-10 reviewed implementation decision (2026-11-03)
+
+Use the existing **unified list** as the authoritative board snapshot for every ticket add/change/delete, rather than blending a partial SSE patch, a detail response and a list response. The unified read retains canonical/projected capabilities, resolved external refs and worktree metadata; a local-only detail must not replace projected entries. Invalidate pending reads immediately at event receipt, debounce only the next read, and namespace request deduplication by selection/invalidation generation. Reject outdated lists, including A-to-B-to-A selection. While local writes are pending, retain optimistic state and reconcile after all writes settle; never skip an arbitrary first SSE echo. Deletion and clears are snapshot replacements. Reconnect refreshes tickets as well as projects.
+
+The existing reader displays Markdown and metadata for its selected ticket; there is no dynamic epic-child panel. Child assignment leaves authored epic Markdown intact. Its own full-detail reads require cleanup/generation guards for identity, event ordering and deletion; metadata list changes must not restart older content fetches or overwrite newer reader content. No new SSE fields or automatic Markdown edits are required.
+
+Same-project registry refreshes retain current ticket/optimistic state. Clearing the board belongs to a changed project identity, not a replacement project object from discovery.
+
+The production project route passes the selected manager `updateTicket` into the existing `ProjectView.updateTicketOptimistic` callback slot. That path updates local state immediately, awaits the PATCH, and participates in the same snapshot write barrier. `ProjectView` standalone fallback is not the production route mutation owner. Selection clearing belongs to `useTicketReconciliation`, keeping same-ID refresh policy with ticket state.

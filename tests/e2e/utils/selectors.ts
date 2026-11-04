@@ -97,6 +97,8 @@ export const swimlaneSelectors = {
   collapseAll: '[data-testid="swimlane-collapse-all"]',
   /** Expand all lanes action */
   expandAll: '[data-testid="swimlane-expand-all"]',
+  /** Number of child cards in one lane label */
+  laneChildCount: '.swimlane-board__count-pill',
   /** Lane count text */
   laneCount: '[data-testid="swimlane-lane-count"]',
   /** Any swimlane lane */
@@ -145,6 +147,8 @@ export const ticketSelectors = {
   typeBadge: '[data-testid="ticket-type"]',
   /** Ticket priority badge */
   priorityBadge: '[data-testid="ticket-priority"]',
+  /** Reader metadata disclosure, collapsed by default */
+  detailsToggle: '[data-testid="reader-details-toggle"]',
   /** Ticket content area */
   content: '[data-testid="ticket-content"]',
   /** Close detail button */

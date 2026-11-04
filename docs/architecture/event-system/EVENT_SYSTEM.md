@@ -83,8 +83,8 @@ write-access (owner) clients receive everything.
 |--------|----------------|
 | `services/sseClient.ts` | Single `EventSource`; parses messages; dedupes by `eventId` (last 100 ids / 5s); maps SSE types to EventBus events; reconnects with exponential backoff (1s→30s, max 5 attempts), then surfaces `sse:error`. |
 | `services/eventBus.ts` | App-wide pub/sub (`ticket:created/updated/deleted`, `ticket:subdocument:changed`, `document:file:changed`, `project:*`, `sse:*`). |
-| `hooks/useSSEEvents.ts` | Consumes ticket events for the current project: applies complete `ticketData` directly (no refetch) or debounces a full refetch (100ms). User-initiated (optimistic) updates are tracked and skipped once when the echo arrives (5s window). |
-| `hooks/useProjectManager.ts` | On `sse:reconnected`, refetches projects — reconnects are lossy, so a resync follows. |
+| `hooks/useSSEEvents.ts` | Consumes ticket events for the current project: treats every add/change/delete as an invalidation, immediately rejects pending snapshots, and debounces an authoritative unified-list refresh (100ms). Partial `ticketData` is never a complete ticket; optimistic echoes are not skipped. |
+| `hooks/useProjectManager.ts` | Composes project discovery with `useTicketReconciliation`: selection/request generations guard unified snapshots, including A/B/A selection; in-flight local writes protect optimistic state and trigger reconciliation on settlement. On `sse:reconnected`, refetches tickets and projects. |
 
 **There is no polling fallback.** SSE is the only live channel; a dead stream
 means stale UI until the EventSource reconnects (which triggers a resync).
@@ -122,3 +122,19 @@ The watcher facade remains the lifecycle coordinator, with watcher inspection
 and event-fixture seams used by runtime tests. Unused single-path initialization
 and forwarding compatibility methods are retired. This does not change lazy
 subscriptions, SSE wire events, stop/drain ownership or per-project reuse.
+
+### Ticket snapshot and reader ordering (MDT-206 round 10)
+
+Board/list snapshots come from `/api/projects/:id/tickets/unified`; canonical rows include resolved refs and worktree location, and projection-only rows retain `kind`/`readOnly`/`stale`. Every selected-project ticket event invalidates reads before the debounce. Request deduplication is isolated by caller, selection and read generation, so a post-event read cannot reuse a pre-event promise. Only the latest current-selection read can replace state; absent fields and deletions are authoritative. The production `ProjectRouteHandler` passes its selected-manager update callback through `ProjectView` to Board; local mutation start invalidates reads; snapshots do not apply while writes are pending. The final settlement reconciles again, including failed writes. Same-project discovery refreshes preserve current tickets; selection clearing is keyed by project ID.
+
+The existing ticket reader uses guarded full-detail reads for its own ticket. Identity, request order, cleanup and deletion prevent late reads restoring older content or another project's ticket. Child membership changes do not alter authored epic Markdown or create a generated child list. The Epics board owns live membership, counts and progress.
+
+### Known registry-message validation gap
+
+The backend registry watcher emits project events with `source: file_watcher`.
+The current browser `services/sseSchema.ts` accepts main/worktree sources and does
+not recognize `project-updated`; those registry messages are rejected before
+EventBus dispatch. Backend runtime registration still occurs independently.
+UI-triggered project metadata refresh emits `project:changed` directly and is a
+separate working path. MDT-206's lane verification does not establish external
+registry-to-browser project-list delivery; see its verification record.

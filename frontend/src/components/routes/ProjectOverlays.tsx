@@ -100,6 +100,7 @@ export function ProjectOverlays({
     <>
       <TicketViewer
         ticket={selectedTicket}
+        projectId={selectedProject?.id}
         isOpen={!!selectedTicket || !!ticketError}
         readerDocPath={readerDoc}
         ticketError={ticketError}

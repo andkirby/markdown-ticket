@@ -326,3 +326,19 @@ An open board may keep a newly marked epic as a card or retain children in No ep
 **Strict drift/lock:** not used.
 
 **More implementation required:** yes — `TASK-5` and `TASK-6`; no post-fix acceptance or closure is claimed. The previous Implemented status records the preceding round, not completion of this one.
+
+### UAT Session 2026-11-03 — round 10 review correction
+
+BR-2.6 refined in place: explicitly create a child after opening an epic, then assign while creation refresh is pending or settled. Review identified partial-event completeness, existing-only updates, unguarded list/detail ordering, stale deduplication and optimistic echo suppression gaps. The existing reader has authored Markdown/metadata and no generated child list; child assignment must preserve epic content. Updated requirements, BDD, architecture, tests, tasks and uat.md before implementation. Canonical trace is synchronized in stage order; no strict requirements lock, status change or acceptance completion. Verification results will be recorded separately.
+
+#### Round-10 implementation evidence
+
+The user confirmed the affected surface is an epic lane, with reader regression
+coverage kept separate. Implemented unified snapshot reconciliation, request and
+selection guards, production mutation callback wiring, same-project refresh
+preservation, safe reader detail refresh and unified capability/worktree metadata
+preservation. Final isolated wrapper: **43 passed / 0 failed**; focused checks:
+**57 frontend, 9 server, 7 shared-model** tests passed. Changed TypeScript, full
+build, targeted lint and all trace stages passed. Exact commands, prior failures,
+limits and logs: [verification record](MDT-206/verification.md). The ticket remains
+Implemented; user acceptance of this round has not been recorded.

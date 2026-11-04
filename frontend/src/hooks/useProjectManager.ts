@@ -7,6 +7,7 @@ import { dataLayer } from '../services/dataLayer'
 import { useEventBus } from '../services/eventBus'
 import { useSSEEvents } from './useSSEEvents'
 import { useTicketOperations } from './useTicketOperations'
+import { useTicketReconciliation } from './useTicketReconciliation'
 
 interface UseProjectManagerOptions {
   autoSelectFirst?: boolean
@@ -72,60 +73,13 @@ export function useProjectManager(options: UseProjectManagerOptions = {}): UsePr
 
   const [projects, setProjects] = useState<Project[]>([])
   const [selectedProjectValue, setSelectedProjectValue] = useState<Project | null>(null)
-  const [tickets, setTickets] = useState<Ticket[]>([])
   const [projectConfig, setProjectConfig] = useState<ProjectConfig | null>(null)
   const [loading, setLoading] = useState<boolean>(true)
   const [isBackendDown, setIsBackendDown] = useState<boolean>(false)
 
   const selectedProjectRef = useRef<Project | null>(null)
   const lastAccessModeRef = useRef(accessMode)
-  const ticketReadVersionsRef = useRef(new Map<string, number>())
-  const selectionGenerationRef = useRef(0)
-  useEffect(() => {
-    selectionGenerationRef.current++
-    ticketReadVersionsRef.current.clear()
-  }, [selectedProjectValue?.id])
-
-  // Fetch tickets for a specific project
-  const fetchTicketsForProject = useCallback(async (project: Project): Promise<void> => {
-    if (!project)
-      return
-
-    try {
-      const projectTickets = await dataLayer.fetchTickets(project.id)
-      setTickets(projectTickets)
-    }
-    catch (error) {
-      console.error('Failed to fetch tickets for project:', project.project.name, error)
-      throw error
-    }
-  }, [])
-
-  // Set up SSE events if this instance should handle them
-  const updateTicketInState = useCallback(async (ticketData: Ticket) => {
-    // Preserve immediate metadata feedback; resolve refs through the canonical read boundary.
-    const currentProject = selectedProjectRef.current
-    if (!currentProject)
-      return
-    const selectionGeneration = selectionGenerationRef.current
-    const key = `${currentProject.id}:${ticketData.code}`
-    const version = (ticketReadVersionsRef.current.get(key) ?? 0) + 1
-    ticketReadVersionsRef.current.set(key, version)
-    setTickets(prev => prev.map(ticket => ticket.code === ticketData.code
-      ? { ...ticket, ...ticketData, lastModified: ticketData.lastModified || new Date() }
-      : ticket))
-    try {
-      const canonical = await dataLayer.fetchTicket(currentProject.id, ticketData.code)
-      if (!canonical || selectionGenerationRef.current !== selectionGeneration || selectedProjectRef.current?.id !== currentProject.id || ticketReadVersionsRef.current.get(key) !== version)
-        return
-      setTickets(prev => prev.map(ticket => ticket.code === canonical.code
-        ? { ...ticket, refs: canonical.refs, externalRefs: canonical.externalRefs }
-        : ticket))
-    }
-    catch (error) {
-      console.error('Failed to refresh external references after ticket update:', error)
-    }
-  }, []) // No dependencies - uses ref instead
+  const { tickets, setTickets, clearTicketsForProject, invalidateTickets, fetchTicketsForProject, beginMutation } = useTicketReconciliation(selectedProjectValue)
 
   // Fetch all projects (uses deduped network call to prevent N× requests from N instances)
   const fetchProjects = useCallback(async (): Promise<void> => {
@@ -174,15 +128,13 @@ export function useProjectManager(options: UseProjectManagerOptions = {}): UsePr
   }, [fetchProjects])
 
   // Always call the hook (React hooks must be called unconditionally)
-  const sseEvents = useSSEEvents(fetchTicketsForProject, updateTicketInState, refreshProjects)
+  const sseEvents = useSSEEvents(fetchTicketsForProject, invalidateTickets, refreshProjects)
 
   // Set up ticket operations
   const ticketOps = useTicketOperations(
     selectedProjectValue,
-    tickets,
     setTickets,
-    fetchTicketsForProject,
-    sseEvents.trackUserUpdate,
+    beginMutation,
   )
 
   // Update refs when selectedProject changes
@@ -238,18 +190,22 @@ export function useProjectManager(options: UseProjectManagerOptions = {}): UsePr
     setTickets([])
     setProjectConfig(null)
     setIsBackendDown(false)
-  }, [accessMode])
+  }, [accessMode, setTickets])
 
   // Reconcile projects on SSE reconnection (only if this instance handles SSE events)
   useEventBus('sse:reconnected', useCallback(() => {
     if (!handleSSEEvents)
       return
 
+    invalidateTickets()
+    if (selectedProjectRef.current) {
+      fetchTicketsForProject(selectedProjectRef.current).catch(err => console.error('Failed to sync tickets after reconnect:', err))
+    }
     console.warn('[useProjectManager] SSE reconnected, syncing projects')
     refreshProjects().catch((err) => {
       console.error('Failed to sync projects after SSE reconnection:', err)
     })
-  }, [handleSSEEvents, refreshProjects]))
+  }, [handleSSEEvents, refreshProjects, invalidateTickets, fetchTicketsForProject]))
 
   // Handle project selection changes - extracted to avoid direct setState in useEffect
   // Store in ref to avoid dependency issues in useEffect
@@ -273,7 +229,7 @@ export function useProjectManager(options: UseProjectManagerOptions = {}): UsePr
       if (!refreshedProject) {
         console.warn(`Selected project ${project.id} no longer exists, clearing selection`)
         setSelectedProjectValue(null)
-        setTickets([])
+        clearTicketsForProject(null)
         setProjectConfig(null)
         return
       }
@@ -283,8 +239,9 @@ export function useProjectManager(options: UseProjectManagerOptions = {}): UsePr
         return
       }
 
-      // Clear tickets immediately to prevent showing wrong project's tickets
-      setTickets([])
+      // Discovery replaces project objects even when selection is unchanged.
+      // Preserve optimistic state while writes defer snapshot reconciliation.
+      clearTicketsForProject(project.id)
 
       // Load tickets immediately for fast UI response
       fetchTicketsForProject(project).catch((err) => {
@@ -298,10 +255,10 @@ export function useProjectManager(options: UseProjectManagerOptions = {}): UsePr
     }
     else {
       // No project selected - clear tickets
-      setTickets([])
+      clearTicketsForProject(null)
       setProjectConfig(null)
     }
-  }, [fetchProjectConfig, fetchTicketsForProject])
+  }, [fetchProjectConfig, fetchTicketsForProject, clearTicketsForProject])
 
   // Call the ref function in useEffect (refs are stable, no dependency issues)
   useEffect(() => {

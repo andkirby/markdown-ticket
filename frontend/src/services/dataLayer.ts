@@ -130,8 +130,8 @@ class DataLayer {
    * Fetch tickets for a specific project
    * MDT-133: Deduplicated to prevent duplicate concurrent requests
    */
-  async fetchTickets(projectId: string): Promise<Ticket[]> {
-    return this.dedupe(`tickets-${projectId}`, async () => {
+  async fetchTickets(projectId: string, generation = ''): Promise<Ticket[]> {
+    return this.dedupe(`tickets-${projectId}-${generation}`, async () => {
       try {
         // MDT-226: unified endpoint merges canonical local tickets with
         // projection-only read-only cloud entries (local wins on duplicate).

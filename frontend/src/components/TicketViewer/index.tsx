@@ -27,7 +27,6 @@ import { useDocumentFileTimestamps } from '../../hooks/useDocumentFileTimestamps
 import { formatTicketPageTitle, PageTitlePriority, usePageTitle } from '../../hooks/usePageTitle'
 import { cn } from '../../lib/utils'
 import { buildDocumentPath, buildReaderPath, buildTicketPath, buildTicketSubDocPath, isTraceGraphHash, TRACE_GRAPH_HASH_FRAGMENT } from '../../routes'
-import { dataLayer } from '../../services/dataLayer'
 import { useEventBus } from '../../services/eventBus'
 import { extractDocumentFrontmatter } from '../../utils/documentFrontmatter'
 import { apiPathToUrlPath, extractSubDocPath, filePathToApiPath, urlPathToApiPath } from '../../utils/subdocPathValidation'
@@ -57,6 +56,7 @@ import { useSidePane } from './useSidePane'
 import { useTicketDocumentContent } from './useTicketDocumentContent'
 import { useTicketDocumentNavigation } from './useTicketDocumentNavigation'
 import { useTicketDocumentRealtime } from './useTicketDocumentRealtime'
+import { useTicketRealtime } from './useTicketRealtime'
 import { useTicketReferenceDelivery } from './useTicketReferenceDelivery'
 import { useTraceStoreAvailability } from './useTraceStoreAvailability'
 
@@ -65,6 +65,7 @@ interface TicketViewerProps {
   isOpen: boolean
   onClose: () => void
   ticketsPath?: string
+  projectId?: string
   ticketError?: string | null
   /** Decoded ?doc= parameter while the route is the dedicated reader route. */
   readerDocPath?: string | null
@@ -116,11 +117,11 @@ function deriveTicketContextLabel(
   return (subdocument && humanizeTitleSegment(subdocument.name)) ?? (fallbackLabel || null)
 }
 
-const TicketViewer: React.FC<TicketViewerProps> = ({ ticket, isOpen, onClose, ticketsPath, ticketError, readerDocPath }) => {
+const TicketViewer: React.FC<TicketViewerProps> = ({ ticket, isOpen, onClose, ticketsPath, ticketError, readerDocPath, projectId }) => {
   const { projectCode, ticketKey: routeTicketKey } = useParams<{ projectCode: string, ticketKey: string }>()
   const location = useLocation()
   const navigate = useNavigate()
-  const [currentTicket, setCurrentTicket] = useState<Ticket | null>(ticket)
+  const { currentTicket, refreshTicket } = useTicketRealtime(ticket, isOpen, projectCode, projectId)
   const [markdownDensity, setMarkdownDensity] = useState(getMarkdownDensity)
   // MDT-174 hot-fix: Trace Graph open state is URL-synced via the reserved
   // `#trace` hash so the URL is a deep link into the graph view.
@@ -359,39 +360,6 @@ const TicketViewer: React.FC<TicketViewerProps> = ({ ticket, isOpen, onClose, ti
     navigate(location.pathname + location.search, { replace: true })
   }, [location.pathname, location.search, navigate])
 
-  // MDT-094: Update internal state when prop changes.
-  // When a ticket is selected, fetch full ticket content if not already present.
-  useEffect(() => {
-    setCurrentTicket((prev) => {
-      if (!ticket) {
-        return null
-      }
-
-      if (prev && prev.code === ticket.code) {
-        return {
-          ...prev,
-          ...ticket,
-          // Preserve richer viewer-local data when list metadata refreshes.
-          content: ticket.content || prev.content,
-          subdocuments: ticket.subdocuments || prev.subdocuments,
-        }
-      }
-
-      return ticket
-    })
-
-    // If ticket is opened but has no content, fetch the full ticket
-    if (ticket && isOpen && !ticket.content && projectCode) {
-      dataLayer.fetchTicket(projectCode, ticket.code)
-        .then((fullTicket: Ticket | null) => {
-          if (fullTicket) {
-            setCurrentTicket(fullTicket)
-          }
-        })
-        .catch((err: Error) => console.error('Failed to fetch ticket content:', err))
-    }
-  }, [ticket, isOpen, projectCode])
-
   useEffect(() => {
     const syncMarkdownDensity = () => setMarkdownDensity(getMarkdownDensity())
     const handleStorage = (event: StorageEvent) => {
@@ -435,49 +403,6 @@ const TicketViewer: React.FC<TicketViewerProps> = ({ ticket, isOpen, onClose, ti
       cancelled = true
     }
   }, [docModeActive, readerDocPath, projectCode])
-
-  // Listen for real-time updates to this specific ticket
-  useEventBus('ticket:updated', useCallback((event: TypedEvent<'ticket:updated'>) => {
-    const updatedTicket = event.payload.ticket
-    const updatedTicketCode = typeof updatedTicket === 'object' && updatedTicket && 'code' in updatedTicket
-      ? String(updatedTicket.code)
-      : event.payload.ticketCode
-
-    setCurrentTicket((prev: Ticket | null) => {
-      const openTicket = prev ?? ticket
-
-      if (!openTicket || openTicket.code !== updatedTicketCode) {
-        return prev
-      }
-
-      // Always refetch the full ticket when the open ticket file changes.
-      // SSE metadata parsing can legitimately fail or be partial for filesystem events.
-      dataLayer.fetchTicket(event.payload.projectId, updatedTicketCode)
-        .then((fullTicket: Ticket | null) => {
-          if (fullTicket) {
-            setCurrentTicket((current: Ticket | null) => {
-              if (!current || current.code !== fullTicket.code) {
-                return current
-              }
-
-              return { ...current, ...fullTicket }
-            })
-          }
-        })
-        .catch((err: Error) => console.error('Failed to fetch updated ticket:', err))
-
-      if (!updatedTicket || typeof updatedTicket !== 'object' || !('code' in updatedTicket)) {
-        return openTicket
-      }
-
-      const lastModified = updatedTicket.lastModified instanceof Date
-        ? updatedTicket.lastModified
-        : typeof updatedTicket.lastModified === 'string'
-          ? new Date(updatedTicket.lastModified)
-          : openTicket.lastModified
-      return { ...openTicket, ...updatedTicket, lastModified }
-    })
-  }, [ticket]))
 
   // MDT-064: Process content to hide H1 headers and extract title
   const processedContent = useMemo(() => {
@@ -888,11 +813,10 @@ const TicketViewer: React.FC<TicketViewerProps> = ({ ticket, isOpen, onClose, ti
       case 'add': {
         // Case 3: Refetch ticket to refresh tabs list
         if (projectCode) {
-          dataLayer.fetchTicket(projectCode, ticketCode)
+          refreshTicket()
             .then((fullTicket: Ticket | null) => {
               if (fullTicket) {
                 handleSSEUpdate(fullTicket.subdocuments ?? [])
-                setCurrentTicket(prev => prev?.code === fullTicket.code ? { ...prev, ...fullTicket } : prev)
               }
             })
             .catch((err: Error) => console.error('Failed to refetch ticket after add:', err))
@@ -909,11 +833,10 @@ const TicketViewer: React.FC<TicketViewerProps> = ({ ticket, isOpen, onClose, ti
         }
         // Case 4 & 5: Refetch ticket to refresh tabs list
         if (projectCode) {
-          dataLayer.fetchTicket(projectCode, ticketCode)
+          refreshTicket()
             .then((fullTicket: Ticket | null) => {
               if (fullTicket) {
                 handleSSEUpdate(fullTicket.subdocuments ?? [])
-                setCurrentTicket(prev => prev?.code === fullTicket.code ? { ...prev, ...fullTicket } : prev)
               }
             })
             .catch((err: Error) => console.error('Failed to refetch ticket after unlink:', err))
@@ -921,7 +844,7 @@ const TicketViewer: React.FC<TicketViewerProps> = ({ ticket, isOpen, onClose, ti
         break
       }
     }
-  }, [currentTicket, selectedPath, invalidateCache, invalidateAndRefetch, selectPath, projectCode, handleSSEUpdate]))
+  }, [currentTicket, selectedPath, invalidateCache, invalidateAndRefetch, selectPath, projectCode, handleSSEUpdate, refreshTicket]))
 
   const ticketContextLabel = useMemo(() => {
     if (!currentTicket) {

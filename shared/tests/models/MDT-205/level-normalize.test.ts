@@ -65,3 +65,10 @@ describe('normalizeTicketMetadata — level field', () => {
     expect(meta.level).toBe(CRLevel.EPIC)
   })
 })
+
+describe('unified snapshot metadata (MDT-206)', () => {
+  it.each([normalizeTicket, normalizeTicketMetadata])('preserves source, read-only/stale capabilities and worktree location', (normalize) => {
+    expect(normalize({ ...baseRaw, kind: 'projected', readOnly: true, stale: true })).toMatchObject({ kind: 'projected', readOnly: true, stale: true })
+    expect(normalize({ ...baseRaw, kind: 'canonical', readOnly: false, stale: false, inWorktree: true, worktreePath: '/tmp/worktree' })).toMatchObject({ kind: 'canonical', readOnly: false, stale: false, inWorktree: true, worktreePath: '/tmp/worktree' })
+  })
+})

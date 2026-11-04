@@ -1,106 +1,39 @@
 import type { Project } from '@mdt/shared/models/Project'
-import type { Ticket } from '../types'
-import { useCallback, useRef } from 'react'
+import type { TicketEventPayload, TypedEvent } from '../services/eventBus'
+import { useCallback, useEffect, useRef } from 'react'
 import { useEventBus } from '../services/eventBus'
-
-// Simple debounce utility that preserves function parameter types
-function debounce<T extends (...args: never[]) => unknown>(func: T, wait: number): (...args: Parameters<T>) => void {
-  let timeout: NodeJS.Timeout
-  return (...args: Parameters<T>) => {
-    clearTimeout(timeout)
-    timeout = setTimeout(() => func(...args), wait)
-  }
-}
 
 export function useSSEEvents(
   fetchTicketsForProject: (project: Project) => Promise<void>,
-  updateTicketInState: (ticket: Ticket) => void,
+  invalidateTickets: () => void,
   refreshProjects?: () => Promise<void>,
 ) {
   const currentProjectRef = useRef<Project | null>(null)
-  const userInitiatedUpdatesRef = useRef(new Set<string>())
+  const refreshTimerRef = useRef<ReturnType<typeof setTimeout>>()
+  useEffect(() => () => clearTimeout(refreshTimerRef.current), [])
 
-  // Debounce refresh to avoid multiple rapid refreshes
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- debounce handles memoization correctly
-  const debouncedRefresh = useCallback(
-    debounce((project: Project) => {
-      fetchTicketsForProject(project).catch((err) => {
-        console.error('Failed to refresh tickets after update:', err)
-      })
-    }, 100), // Reduced from 300ms to 100ms for faster response
-    [fetchTicketsForProject],
-  )
-
-  // Set up event listeners for real-time updates
-  useEventBus('ticket:created', useCallback((event) => {
-    const currentProject = currentProjectRef.current
-    if (!currentProject)
+  const onTicketEvent = useCallback((event: TypedEvent<'ticket:updated'> | TypedEvent<'ticket:created'> | TypedEvent<'ticket:deleted'>) => {
+    const project = currentProjectRef.current
+    if (!project)
+      return
+    const payload: TicketEventPayload = event.payload
+    if (project.id !== payload.projectId && project.project.code?.toUpperCase() !== payload.projectId.toUpperCase())
       return
 
-    const projectCode = currentProject.project?.code
-    if (currentProject.id === event.payload.projectId
-      || (projectCode && (projectCode === event.payload.projectId || projectCode.toUpperCase() === event.payload.projectId.toUpperCase()))) {
-      console.warn('Ticket created in current project, refreshing...')
-      debouncedRefresh(currentProject)
-    }
-  }, [debouncedRefresh]))
-
-  useEventBus('ticket:updated', useCallback((event) => {
-    const currentProject = currentProjectRef.current
-    if (!currentProject)
-      return
-
-    const projectCode = currentProject.project?.code
-    const matchesProject = currentProject.id === event.payload.projectId
-      || (projectCode && (projectCode === event.payload.projectId || projectCode.toUpperCase() === event.payload.projectId.toUpperCase()))
-
-    if (matchesProject) {
-      const ticketPayload = event.payload.ticket
-      const hasTicketData = !!ticketPayload
-      const ticketStatus = ticketPayload && typeof ticketPayload === 'object' && 'status' in ticketPayload
-        ? String(ticketPayload.status ?? 'unknown')
-        : 'no-ticket-data'
-      const hasCompleteTicketData = !!(ticketPayload
-        && typeof ticketPayload === 'object'
-        && 'code' in ticketPayload
-        && ticketPayload.code)
-
-      // Check if this was a user-initiated update (optimistic)
-      const ticketKey = event.payload.ticketCode
-
-      // Log for debugging
-      console.warn('[SSE] ticket:updated', { ticketKey, projectId: event.payload.projectId, hasTicketData, trackingSet: Array.from(userInitiatedUpdatesRef.current) })
-
-      if (userInitiatedUpdatesRef.current.has(ticketKey)) {
-        userInitiatedUpdatesRef.current.delete(ticketKey)
-        console.warn('[SSE] Skipping user-initiated update:', ticketKey)
-        return
+    // Invalidate NOW, before the debounce: an already-running list must not
+    // commit a pre-event snapshot during the next 100ms.
+    invalidateTickets()
+    clearTimeout(refreshTimerRef.current)
+    refreshTimerRef.current = setTimeout(() => {
+      if (currentProjectRef.current?.id === project.id) {
+        fetchTicketsForProject(project).catch(error => console.error('Failed to refresh tickets after event:', error))
       }
+    }, 100)
+  }, [fetchTicketsForProject, invalidateTickets])
 
-      // If we have complete ticket data, update directly without full refresh
-      if (hasCompleteTicketData) {
-        console.warn('[SSE] Updating ticket directly from SSE data:', ticketKey, 'status:', ticketStatus)
-        updateTicketInState(ticketPayload as Ticket)
-      }
-      else {
-        console.warn('[SSE] Ticket updated in current project, refreshing...')
-        debouncedRefresh(currentProject)
-      }
-    }
-  }, [debouncedRefresh, updateTicketInState]))
-
-  useEventBus('ticket:deleted', useCallback((event) => {
-    const currentProject = currentProjectRef.current
-    if (!currentProject)
-      return
-
-    const projectCode = currentProject.project?.code
-    if (currentProject.id === event.payload.projectId
-      || (projectCode && (projectCode === event.payload.projectId || projectCode.toUpperCase() === event.payload.projectId.toUpperCase()))) {
-      console.warn('Ticket deleted in current project, refreshing...')
-      debouncedRefresh(currentProject)
-    }
-  }, [debouncedRefresh]))
+  useEventBus('ticket:created', onTicketEvent)
+  useEventBus('ticket:updated', onTicketEvent)
+  useEventBus('ticket:deleted', onTicketEvent)
 
   // Handle project creation events
   useEventBus('project:created', useCallback((event) => {
@@ -148,19 +81,5 @@ export function useSSEEvents(
     console.error('API Error:', event.payload.message)
   }, []))
 
-  const trackUserUpdate = useCallback((trackingKey: string) => {
-    userInitiatedUpdatesRef.current.add(trackingKey)
-
-    // Set a timeout to clean up tracking in case SSE event doesn't arrive
-    setTimeout(() => {
-      if (userInitiatedUpdatesRef.current.has(trackingKey)) {
-        userInitiatedUpdatesRef.current.delete(trackingKey)
-      }
-    }, 5000) // 5 second cleanup
-  }, [])
-
-  return {
-    selectedProjectRef: currentProjectRef,
-    trackUserUpdate,
-  }
+  return { selectedProjectRef: currentProjectRef }
 }

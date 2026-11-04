@@ -22,7 +22,7 @@ bun test --isolate frontend/src/components/ViewModeSwitcher/ViewModeSwitcher.tes
 bun test --isolate frontend/src/components/TicketCard.test.tsx
 bun test --isolate frontend/src/__tests__/routes.test.ts
 bun test --isolate frontend/src/components/SettingsModal.test.tsx
-bunx playwright test tests/e2e/board/swimlane-board.spec.ts --project=chromium
+bun run test:e2e -- tests/e2e/board/swimlane-board.spec.ts --project=chromium
 bun run --cwd server jest tests/integration/api.metadata.test.ts --runInBand
 ```
 
@@ -42,3 +42,18 @@ bun run --cwd server jest tests/integration/api.metadata.test.ts --runInBand
 The 2026-11-02 isolated Chromium reproduction observed both failures: after a file change, the status moved live while the epic level or child assignment stayed stale; reload corrected each. This is defect evidence, not a passing acceptance test.
 
 Add production-path E2E coverage for promotion and demotion, plus assignment, reassignment and clearing, with the board already open. Assert the lane/card placement, counts and progress before reload, then agreement after reload. Include a simultaneous status change, another observing client, and external-reference preservation. Cover delayed/out-of-order canonical responses and project switching at the appropriate existing test seam. Test the actual watcher → SSE → state → board journey; do not substitute a fabricated component-only event.
+
+### Reviewed round-10 verification (2026-11-03; pending)
+
+Use `bun run test:e2e -- ... --project=chromium`. Add `tests/e2e/board/live-epic-updates.spec.ts`: production lazy watcher activation, create-then-assign with creation read held, assignment after creation read, reassignment/clear, promotion/demotion, count/progress, simultaneous status, second board, reader preservation and reload agreement. Reorder unified reads (including deletion, burst events and A/B/A selection), detail reads and local optimistic writes at the browser network seam. Adapt the existing external-reference delayed-read test to the authoritative unified endpoint; retain its selection assertions. Cover refs add/replace/clear, cloud capability fields and worktree flags at their owning API seam. Do not initialize test watchers manually. Historical green counts above belong to earlier rounds.
+
+### Final round-10 evidence
+
+Final combined wrapper: **43 passed / 0 failed**, including six new live epic
+cases, the existing swimlane and drag/drop suites, production late-registration,
+SSE updates and external references. Focused checks: **57 frontend**, **9 server**,
+**7 shared-model** tests passed. TypeScript (18 changed files across five projects),
+full build, targeted lint and all trace stages passed. The metadata-refresh race
+has RED→GREEN evidence at the actual production mutation path. See
+[verification.md](verification.md) for exact commands, earlier failed runs, their
+resolution, log locations, metrics baseline and unverified/separate gaps.

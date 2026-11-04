@@ -231,8 +231,8 @@
     {
       "id": "BR-2.6",
       "kind": "behavior",
-      "text": "WHEN a persisted ticket level or phaseEpic changes while the board is open, the system shall update epic lanes, cards, child counts and progress from authoritative data without a page reload, including promotion, demotion, assignment, reassignment and clearing, while preserving live status and external-reference updates.",
-      "sourceRef": "CR:MDT-206",
+      "text": "When persisted tickets are created then assigned, promoted/demoted, reassigned or cleared while an epic board is open, reconcile latest authoritative lanes, cards, counts, progress, status and refs without reload despite overlapping reads or writes. Preserve project selection, cloud capabilities and worktree metadata. The existing reader refreshes its own ticket safely; child assignment preserves authored epic Markdown and does not create a generated child list.",
+      "sourceRef": "CR:MDT-206 UAT 2026-11-03",
       "routePolicy": "bdd"
     }
   ],
@@ -440,14 +440,14 @@
     },
     {
       "id": "live_epic_membership_change_updates_board",
-      "title": "Live child epic membership updates lane and progress",
+      "title": "Create then assign a child while epic board and reader are open",
       "covers": [
         "BR-2.6"
       ],
-      "given": "A board is open with valid epic lanes and a child ticket",
-      "when": "Its persisted phaseEpic is assigned, reassigned and cleared",
-      "then": "Without reload the child moves to the correct lane and affected counts and progress update; the view agrees with a reload",
-      "sourceRef": "CR:MDT-206"
+      "given": "An epic board and its existing Markdown reader are open before a child exists",
+      "when": "A child is created then assigned before or after the creation read settles, reassigned and cleared",
+      "then": "Latest lane placement, counts, progress, status and refs update without reload on observing boards and agree after reload; epic reader authored content remains intact",
+      "sourceRef": "CR:MDT-206 UAT 2026-11-03"
     }
   ],
   "obligations": [
@@ -553,23 +553,6 @@
       "sourceRef": "CR:MDT-206"
     },
     {
-      "id": "OBL-board-mode-owner",
-      "title": "App owns Board, Epics, List, and Docs selection via deep-linkable routes (/epics mirrors /list); the bare project path redirects to the Default View preference",
-      "derivedFrom": [
-        "BR-1.1",
-        "BR-1.2",
-        "BR-1.3"
-      ],
-      "artifactIds": [
-        "ART-app",
-        "ART-routes",
-        "ART-view-mode-switcher",
-        "ART-board",
-        "ART-swimlane-component"
-      ],
-      "sourceRef": "CR:MDT-206"
-    },
-    {
       "id": "OBL-semantic-css",
       "title": "Swimlane and switcher styling uses Design 3 semantic classes, aligned sizing, per-column scroll within a lane max-height, lane-label layout, collapsed horizontal reflow, tokenized control size (--sz-control + --sz-icon), and token-based colors",
       "derivedFrom": [
@@ -604,8 +587,25 @@
       "sourceRef": "CR:MDT-206"
     },
     {
+      "id": "OBL-board-mode-owner",
+      "title": "Route table and project route hooks own Board, Epics, List and Docs selection via deep-linkable routes; bare project path redirects to Default View",
+      "derivedFrom": [
+        "BR-1.1",
+        "BR-1.2",
+        "BR-1.3"
+      ],
+      "artifactIds": [
+        "ART-app",
+        "ART-routes",
+        "ART-view-mode-switcher",
+        "ART-board",
+        "ART-swimlane-component"
+      ],
+      "sourceRef": "docs/architecture/frontend-routes-architecture.md; MDT-206 UAT 2026-11-03"
+    },
+    {
       "id": "OBL-live-epic-grouping",
-      "title": "Reconcile authoritative level and phaseEpic on live ticket changes while preserving existing status, refs, project-switch and stale-response protections",
+      "title": "Reconcile unified snapshots with immediate invalidation and generation-isolated reads; route production mutations through selected-manager write settlement, preserve same-ID refresh state and safely refresh reader without Markdown auto-edits",
       "derivedFrom": [
         "BR-2.6"
       ],
@@ -613,9 +613,24 @@
         "ART-live-watcher",
         "ART-live-event-hook",
         "ART-live-project-manager",
-        "ART-board-e2e"
+        "ART-live-data-layer",
+        "ART-live-reconciler",
+        "ART-live-operations",
+        "ART-live-reader",
+        "ART-live-reader-hook",
+        "ART-live-unified",
+        "ART-live-contract",
+        "ART-live-e2e",
+        "ART-live-refs-e2e",
+        "ART-live-unified-test",
+        "ART-live-owner-doc",
+        "ART-live-ticket-entity",
+        "ART-live-normalizer",
+        "ART-live-normalizer-test",
+        "ART-live-overlays",
+        "ART-live-route-handler"
       ],
-      "sourceRef": "CR:MDT-206"
+      "sourceRef": "CR:MDT-206 UAT 2026-11-03"
     }
   ],
   "artifacts": [
@@ -750,6 +765,102 @@
       "path": "frontend/src/hooks/useProjectManager.ts",
       "kind": "runtime",
       "sourceRef": "CR:MDT-206"
+    },
+    {
+      "id": "ART-live-data-layer",
+      "path": "frontend/src/services/dataLayer.ts",
+      "kind": "runtime",
+      "sourceRef": "CR:MDT-206 UAT 2026-11-03"
+    },
+    {
+      "id": "ART-live-reconciler",
+      "path": "frontend/src/hooks/useTicketReconciliation.ts",
+      "kind": "runtime",
+      "sourceRef": "CR:MDT-206 UAT 2026-11-03"
+    },
+    {
+      "id": "ART-live-operations",
+      "path": "frontend/src/hooks/useTicketOperations.ts",
+      "kind": "runtime",
+      "sourceRef": "CR:MDT-206 UAT 2026-11-03"
+    },
+    {
+      "id": "ART-live-reader",
+      "path": "frontend/src/components/TicketViewer/index.tsx",
+      "kind": "runtime",
+      "sourceRef": "CR:MDT-206 UAT 2026-11-03"
+    },
+    {
+      "id": "ART-live-reader-hook",
+      "path": "frontend/src/components/TicketViewer/useTicketRealtime.ts",
+      "kind": "runtime",
+      "sourceRef": "CR:MDT-206 UAT 2026-11-03"
+    },
+    {
+      "id": "ART-live-unified",
+      "path": "server/services/TicketService.ts",
+      "kind": "runtime",
+      "sourceRef": "CR:MDT-206 UAT 2026-11-03"
+    },
+    {
+      "id": "ART-live-contract",
+      "path": "domain-contracts/src/ticket/view.ts",
+      "kind": "runtime",
+      "sourceRef": "CR:MDT-206 UAT 2026-11-03"
+    },
+    {
+      "id": "ART-live-e2e",
+      "path": "tests/e2e/board/live-epic-updates.spec.ts",
+      "kind": "test",
+      "sourceRef": "CR:MDT-206 UAT 2026-11-03"
+    },
+    {
+      "id": "ART-live-refs-e2e",
+      "path": "tests/e2e/ticket/external-references.spec.ts",
+      "kind": "test",
+      "sourceRef": "CR:MDT-206 UAT 2026-11-03"
+    },
+    {
+      "id": "ART-live-unified-test",
+      "path": "server/tests/api/unified-tickets-level.test.ts",
+      "kind": "test",
+      "sourceRef": "CR:MDT-206 UAT 2026-11-03"
+    },
+    {
+      "id": "ART-live-owner-doc",
+      "path": "docs/architecture/event-system/EVENT_SYSTEM.md",
+      "kind": "doc",
+      "sourceRef": "CR:MDT-206 UAT 2026-11-03"
+    },
+    {
+      "id": "ART-live-ticket-entity",
+      "path": "domain-contracts/src/ticket/entity.ts",
+      "kind": "runtime",
+      "sourceRef": "CR:MDT-206 UAT 2026-11-03"
+    },
+    {
+      "id": "ART-live-normalizer",
+      "path": "shared/models/Ticket.ts",
+      "kind": "runtime",
+      "sourceRef": "CR:MDT-206 UAT 2026-11-03"
+    },
+    {
+      "id": "ART-live-normalizer-test",
+      "path": "shared/tests/models/MDT-205/level-normalize.test.ts",
+      "kind": "test",
+      "sourceRef": "CR:MDT-206 UAT 2026-11-03"
+    },
+    {
+      "id": "ART-live-overlays",
+      "path": "frontend/src/components/routes/ProjectOverlays.tsx",
+      "kind": "runtime",
+      "sourceRef": "CR:MDT-206 UAT 2026-11-03"
+    },
+    {
+      "id": "ART-live-route-handler",
+      "path": "frontend/src/components/routes/ProjectRouteHandler.tsx",
+      "kind": "runtime",
+      "sourceRef": "CR:MDT-206 UAT production mutation path"
     }
   ],
   "testPlans": [
@@ -840,24 +951,46 @@
     {
       "id": "TEST-live-epic-grouping",
       "kind": "e2e",
-      "title": "File changes update epic lanes and memberships on open boards without reload",
+      "title": "Production watcher create-then-assign, reassignment/clear, promotion/demotion, count/progress, second observer, preserved reader and reload agreement",
       "covers": [
         "BR-2.6",
         "OBL-live-epic-grouping"
       ],
-      "file": "tests/e2e/board/swimlane-board.spec.ts",
-      "sourceRef": "CR:MDT-206"
+      "file": "tests/e2e/board/live-epic-updates.spec.ts",
+      "sourceRef": "CR:MDT-206 UAT 2026-11-03"
     },
     {
-      "id": "TEST-live-epic-races",
+      "id": "TEST-live-epic-refs",
       "kind": "e2e",
-      "title": "Live reconciliation preserves latest state, project selection and external references under delayed responses",
+      "title": "External refs absent/add/replace/clear and delayed unified snapshot across A/B/A selection",
       "covers": [
         "BR-2.6",
         "OBL-live-epic-grouping"
       ],
       "file": "tests/e2e/ticket/external-references.spec.ts",
-      "sourceRef": "CR:MDT-206"
+      "sourceRef": "CR:MDT-206 UAT 2026-11-03"
+    },
+    {
+      "id": "TEST-live-epic-unified",
+      "kind": "integration",
+      "title": "Unified adapter and shared normalizer preserve local worktree metadata and cloud projection capabilities",
+      "covers": [
+        "BR-2.6",
+        "OBL-live-epic-grouping"
+      ],
+      "file": "server/tests/api/unified-tickets-level.test.ts",
+      "sourceRef": "CR:MDT-206 UAT 2026-11-03"
+    },
+    {
+      "id": "TEST-live-epic-races",
+      "kind": "e2e",
+      "title": "Reordered creation/list/detail reads, burst changes, deletion, A/B/A selection and optimistic writes across same-project metadata refresh",
+      "covers": [
+        "BR-2.6",
+        "OBL-live-epic-grouping"
+      ],
+      "file": "tests/e2e/board/live-epic-updates.spec.ts",
+      "sourceRef": "CR:MDT-206 UAT 2026-11-03"
     }
   ],
   "tasks": [
@@ -953,40 +1086,60 @@
       "sourceRef": "CR:MDT-206"
     },
     {
+      "id": "TASK-6",
+      "title": "Verify live epic journeys and race regressions",
+      "ownsArtifactIds": [
+        "ART-board-e2e",
+        "ART-live-e2e",
+        "ART-live-refs-e2e",
+        "ART-live-unified-test",
+        "ART-live-normalizer-test"
+      ],
+      "makesGreenIds": [
+        "live_epic_level_change_updates_board",
+        "live_epic_membership_change_updates_board",
+        "TEST-live-epic-grouping",
+        "TEST-live-epic-races",
+        "TEST-live-epic-refs",
+        "TEST-live-epic-unified"
+      ],
+      "skills": [
+        "mdt:implement"
+      ],
+      "sourceRef": "CR:MDT-206 UAT 2026-11-03"
+    },
+    {
       "id": "TASK-5",
-      "title": "Reconcile live ticket state for epic level and membership changes",
+      "title": "Implement reviewed live reconciliation, production mutation wiring and reader ordering; inspect unchanged watcher contract",
       "ownsArtifactIds": [
         "ART-live-watcher",
         "ART-live-event-hook",
-        "ART-live-project-manager"
+        "ART-live-project-manager",
+        "ART-live-data-layer",
+        "ART-live-reconciler",
+        "ART-live-operations",
+        "ART-live-reader",
+        "ART-live-reader-hook",
+        "ART-live-unified",
+        "ART-live-contract",
+        "ART-live-owner-doc",
+        "ART-live-ticket-entity",
+        "ART-live-normalizer",
+        "ART-live-overlays",
+        "ART-live-route-handler"
       ],
       "makesGreenIds": [
         "live_epic_level_change_updates_board",
         "live_epic_membership_change_updates_board",
         "TEST-live-epic-grouping",
-        "TEST-live-epic-races"
+        "TEST-live-epic-races",
+        "TEST-live-epic-refs",
+        "TEST-live-epic-unified"
       ],
       "skills": [
         "mdt:implement"
       ],
-      "sourceRef": "CR:MDT-206"
-    },
-    {
-      "id": "TASK-6",
-      "title": "Add live epic grouping and stale response regression coverage",
-      "ownsArtifactIds": [
-        "ART-board-e2e"
-      ],
-      "makesGreenIds": [
-        "live_epic_level_change_updates_board",
-        "live_epic_membership_change_updates_board",
-        "TEST-live-epic-grouping",
-        "TEST-live-epic-races"
-      ],
-      "skills": [
-        "mdt:implement"
-      ],
-      "sourceRef": "CR:MDT-206"
+      "sourceRef": "CR:MDT-206 UAT 2026-11-03"
     }
   ]
 }

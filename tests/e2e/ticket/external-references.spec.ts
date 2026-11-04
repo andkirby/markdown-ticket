@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test'
 import { execFile } from 'node:child_process'
 import { appendFile, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -6,6 +7,13 @@ import { promisify } from 'node:util'
 import { expect, test } from '../fixtures/test-fixtures.js'
 import { createExternalReferenceProject } from '../setup/external-references.js'
 import { boardSelectors, externalReferenceSelectors, quickSearchSelectors, projectSelectors, selectorSelectors, ticketSelectors } from '../utils/selectors.js'
+
+async function expandReaderDetails(page: Page) {
+  const disclosure = page.locator(ticketSelectors.detailsToggle)
+  await expect(disclosure).toBeVisible()
+  if (await disclosure.getAttribute('aria-expanded') === 'false')
+    await disclosure.click()
+}
 
 function badgeGeometry(root: Element) {
   const measure = (element: Element) => {
@@ -245,6 +253,7 @@ baseUrl = false
     await expect(card).toBeVisible()
     await expect(card.locator(externalReferenceSelectors.link)).toHaveCount(0)
     await card.click()
+    await expandReaderDetails(page)
     await expect(page.locator(ticketSelectors.detailPanel).locator(externalReferenceSelectors.link)).toHaveAttribute('href', 'https://jira.example.test/jira/browse/PRJ-123')
   })
 
@@ -432,6 +441,7 @@ test('MDT-252 compact/light and comfortable/dark retain targets, contrast and ch
     await expect(trigger).toBeFocused()
     await card.click()
     const viewer = page.locator(ticketSelectors.detailPanel)
+    await expandReaderDetails(page)
     const viewerGeometry = await viewer.evaluate(badgeGeometry)
     await testInfo.attach(`viewer-badge-geometry-${theme}-${size}`, { body: JSON.stringify(viewerGeometry), contentType: 'application/json' })
     expect(viewerGeometry.external).toEqual(viewerGeometry.related)
@@ -574,6 +584,7 @@ test('MDT-252 live absent/add/replace/clear updates board, search and viewer wit
   await expect(card.locator(externalReferenceSelectors.link)).toHaveAttribute('href', `https://jira.example.test/jira/browse/PRJ-${issue}`)
   await page.keyboard.press(`${process.platform === 'darwin' ? 'Meta' : 'Control'}+k`)
   await expect(page.locator(quickSearchSelectors.input)).toBeFocused()
+  await page.getByRole('tab', { name: 'Tickets', exact: true }).click()
   await expect(page.locator(quickSearchSelectors.input)).toHaveValue('')
   await page.locator(quickSearchSelectors.input).fill(jiraRef)
   await expect(page.locator(quickSearchSelectors.input)).toHaveValue(jiraRef)
@@ -581,6 +592,7 @@ test('MDT-252 live absent/add/replace/clear updates board, search and viewer wit
   await page.keyboard.press('Escape')
   await card.click()
   const viewer = page.locator(ticketSelectors.detailPanel)
+  await expandReaderDetails(page)
   await expect(viewer.locator(externalReferenceSelectors.link)).toHaveAttribute('href', `https://jira.example.test/jira/browse/PRJ-${issue}`)
   expect((await request.patch(api, { data: { refs: [`gh:acme/widgets#${issue}`] } })).ok()).toBe(true)
   await expect(viewer.locator(externalReferenceSelectors.link)).toHaveAttribute('href', `https://github.example.test/acme/widgets/issues/${issue}`)
@@ -588,6 +600,7 @@ test('MDT-252 live absent/add/replace/clear updates board, search and viewer wit
   await page.keyboard.press('Escape')
   await page.keyboard.press(`${process.platform === 'darwin' ? 'Meta' : 'Control'}+k`)
   await expect(page.locator(quickSearchSelectors.input)).toBeFocused()
+  await page.getByRole('tab', { name: 'Tickets', exact: true }).click()
   await expect(page.locator(quickSearchSelectors.input)).toHaveValue('')
   await page.locator(quickSearchSelectors.input).fill(jiraRef)
   await expect(page.locator(quickSearchSelectors.input)).toHaveValue(jiraRef)
@@ -627,6 +640,10 @@ test('MDT-252 invalidation cannot reuse an in-flight pre-mutation search respons
   })
   try {
     await page.keyboard.press(`${process.platform === 'darwin' ? 'Meta' : 'Control'}+k`)
+    // Current-project queries filter locally. This test owns the remote
+    // request-dedup seam, so explicitly opt in to the all-projects search.
+    await page.getByRole('tab', { name: 'Tickets', exact: true }).click()
+    await page.locator(quickSearchSelectors.allProjects).click()
     await page.locator(quickSearchSelectors.input).fill(jiraRef)
     await expect.poll(() => held).toBe(true)
     expect((await request.patch(`${e2eContext.backendUrl}/api/projects/${fixture.project.key}/crs/${ticket.code}`, { data: { refs: [`gh:acme/widgets#${issue}`] } })).ok()).toBe(true)
@@ -655,7 +672,7 @@ test('MDT-252 delayed canonical refs cannot overwrite a newer A to B to A select
   let held = false
   let release = () => {}
   const released = new Promise<void>((resolve) => { release = resolve })
-  await page.route(`**/api/projects/*/crs/${ticket.code}`, async (route) => {
+  await page.route('**/api/projects/*/tickets/unified', async (route) => {
     if (route.request().method() !== 'GET' || held) {
       await route.continue()
       return

@@ -131,9 +131,13 @@ export function normalizeTicket(rawTicket: unknown): Ticket {
 
   // MDT-226/MDT-239: preserve the unified-item source discriminator so
   // projected stubs keep their identity (isProjectedStub) downstream.
-  if (ticket.kind === 'projected') {
-    normalizedTicket.kind = 'projected'
+  if (ticket.kind === 'projected' || ticket.kind === 'canonical') {
+    normalizedTicket.kind = ticket.kind
   }
+  if (typeof ticket.readOnly === 'boolean')
+    normalizedTicket.readOnly = ticket.readOnly
+  if (typeof ticket.stale === 'boolean')
+    normalizedTicket.stale = ticket.stale
 
   // MDT-093: Preserve subdocuments array if present
   if (Array.isArray(ticket.subdocuments)) {
@@ -198,9 +202,13 @@ export function normalizeTicketMetadata(rawTicket: unknown): TicketMetadata {
 
   // MDT-226/MDT-239: preserve the unified-item source discriminator
   // (see normalizeTicket).
-  if (ticket.kind === 'projected') {
-    normalizedMetadata.kind = 'projected'
+  if (ticket.kind === 'projected' || ticket.kind === 'canonical') {
+    normalizedMetadata.kind = ticket.kind
   }
+  if (typeof ticket.readOnly === 'boolean')
+    normalizedMetadata.readOnly = ticket.readOnly
+  if (typeof ticket.stale === 'boolean')
+    normalizedMetadata.stale = ticket.stale
 
   return normalizedMetadata
 }

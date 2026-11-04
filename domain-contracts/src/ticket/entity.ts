@@ -48,6 +48,9 @@ export interface Ticket {
    * preserve it or projected stubs lose their identity downstream.
    */
   kind?: 'canonical' | 'projected'
+  /** Unified browser-view capabilities; absent on plain file reads. */
+  readOnly?: boolean
+  stale?: boolean
   inWorktree?: boolean
   worktreePath?: string
   subdocuments?: SubDocument[]
@@ -90,6 +93,9 @@ export const TicketSchema: z.ZodType<Ticket> = z.object({
   relatedTickets: z.array(z.string()),
   dependsOn: z.array(z.string()),
   blocks: z.array(z.string()),
+  kind: z.enum(['canonical', 'projected']).optional(),
+  readOnly: z.boolean().optional(),
+  stale: z.boolean().optional(),
   inWorktree: z.boolean().optional(),
   worktreePath: z.string().optional(),
   subdocuments: z.array(SubDocumentSchema).optional(),

@@ -191,6 +191,8 @@ export class TicketService {
 
     const canonical: UnifiedTicketItem[] = localTickets.map(t => ({
       kind: 'canonical',
+      inWorktree: t.inWorktree,
+      worktreePath: t.worktreePath,
       readOnly: false,
       stale: false,
       code: t.code,
