@@ -1,0 +1,309 @@
+{
+  "version": 1,
+  "ticket": {
+    "key": "MDT-271"
+  },
+  "requirements": [
+    {
+      "id": "BR-1",
+      "kind": "behavior",
+      "text": "Persist operator opt-in, default off; disabled discovery makes no upstream requests and cancels scheduling.",
+      "sourceRef": "docs/CRs/MDT-271-cached-release-discovery.md#AC-1",
+      "routePolicy": "bdd"
+    },
+    {
+      "id": "BR-2",
+      "kind": "behavior",
+      "text": "Compare validated stable candidates numerically only against release build identities; other builds are non-comparable; reject draft, prerelease and malformed feed data.",
+      "sourceRef": "docs/CRs/MDT-271-cached-release-discovery.md#AC-2,AC-3",
+      "routePolicy": "bdd"
+    },
+    {
+      "id": "BR-3",
+      "kind": "behavior",
+      "text": "Coordinate one installation request across concurrent callers and backend processes; persist cooldown, scheduling, backoff and provider deadlines before another request.",
+      "sourceRef": "docs/CRs/MDT-271-cached-release-discovery.md#AC-4,AC-8",
+      "routePolicy": "bdd"
+    },
+    {
+      "id": "BR-4",
+      "kind": "behavior",
+      "text": "Persist bounded validated metadata and ETag independently of request budget; valid 304 refreshes metadata and unusable 304 stays recoverably unavailable.",
+      "sourceRef": "docs/CRs/MDT-271-cached-release-discovery.md#AC-5,AC-6",
+      "routePolicy": "bdd"
+    },
+    {
+      "id": "BR-5",
+      "kind": "behavior",
+      "text": "Distinguish unavailable outcomes from up-to-date, preserving dated valid last-known candidates through network, timeout, missing release, throttle, invalid, oversized and server failures.",
+      "sourceRef": "docs/CRs/MDT-271-cached-release-discovery.md#AC-7",
+      "routePolicy": "bdd"
+    },
+    {
+      "id": "BR-6",
+      "kind": "behavior",
+      "text": "Owner-only snapshot/check/settings controls validate input and return sanitized state; only the fixed official stable feed and canonical release links are trusted.",
+      "sourceRef": "docs/CRs/MDT-271-cached-release-discovery.md#AC-9,AC-10",
+      "routePolicy": "bdd"
+    },
+    {
+      "id": "BR-7",
+      "kind": "behavior",
+      "text": "Runtime stop cancels timers, aborts and settles owned work without later writes or events; no other consumer owns periodic checks.",
+      "sourceRef": "docs/CRs/MDT-271-cached-release-discovery.md#AC-11",
+      "routePolicy": "bdd"
+    },
+    {
+      "id": "BR-8",
+      "kind": "behavior",
+      "text": "Offline, disabled or failed discovery never prevents startup or ticket access; this delivery adds no CLI command, updater or notification UI.",
+      "sourceRef": "docs/CRs/MDT-271-cached-release-discovery.md#AC-12",
+      "routePolicy": "bdd"
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "opt_in",
+      "title": "Checks start only after persisted opt-in",
+      "covers": [
+        "BR-1"
+      ],
+      "given": "Checks default off",
+      "when": "Enable then disable checks and restart",
+      "then": "No requests while off; persisted choice cancels future checks",
+      "sourceRef": "CR:MDT-271"
+    },
+    {
+      "id": "stable_comparison",
+      "title": "Stable numeric comparison and honest provenance",
+      "covers": [
+        "BR-2"
+      ],
+      "given": "A release, development or unknown build",
+      "when": "Observe newer, equal, older, draft, prerelease or malformed candidates",
+      "then": "Only a newer validated stable candidate against a release build is update-available",
+      "sourceRef": "CR:MDT-271"
+    },
+    {
+      "id": "request_budget",
+      "title": "One durable budget across callers and processes",
+      "covers": [
+        "BR-3"
+      ],
+      "given": "Multiple backend processes share the installation directory",
+      "when": "Call manual and scheduled checks concurrently then restart under retry deadline",
+      "then": "At most one upstream request; neither restart nor manual checks bypass cooldown or provider limits",
+      "sourceRef": "CR:MDT-271"
+    },
+    {
+      "id": "cache_revalidation",
+      "title": "Bounded cache and conditional revalidation",
+      "covers": [
+        "BR-4"
+      ],
+      "given": "Valid or corrupt metadata with an independent durable request budget",
+      "when": "Restart then receive 304 with or without valid metadata",
+      "then": "Valid metadata refreshes; invalid metadata stays unavailable and preserves retry budget",
+      "sourceRef": "CR:MDT-271"
+    },
+    {
+      "id": "honest_failures",
+      "title": "Unavailable checks preserve dated last-known data",
+      "covers": [
+        "BR-5"
+      ],
+      "given": "An earlier successful release check",
+      "when": "Fail with offline, timeout, 404, 403/429, malformed, oversized or 5xx response",
+      "then": "Sanitized failure categories remain distinguishable from up-to-date",
+      "sourceRef": "CR:MDT-271"
+    },
+    {
+      "id": "owner_controls",
+      "title": "Protected sanitized fixed-source controls",
+      "covers": [
+        "BR-6"
+      ],
+      "given": "Owner, anonymous and scoped-read callers",
+      "when": "Read or mutate discovery with hostile inputs or upstream links",
+      "then": "Only owner passes; input is strict, output sanitized and only the official source is fetched",
+      "sourceRef": "CR:MDT-271"
+    },
+    {
+      "id": "stop_settlement",
+      "title": "Stop and disable settle in-flight work",
+      "covers": [
+        "BR-7"
+      ],
+      "given": "An enabled runtime with blocked upstream body",
+      "when": "Stop or disable before completion then advance time",
+      "then": "Work settles, scheduling stops, no writes occur after stop returns",
+      "sourceRef": "CR:MDT-271"
+    },
+    {
+      "id": "offline_tickets",
+      "title": "Ticket access survives discovery failure",
+      "covers": [
+        "BR-8"
+      ],
+      "given": "An enabled offline installation",
+      "when": "Start the app and use ordinary ticket routes",
+      "then": "Startup and ticket access succeed independently of discovery",
+      "sourceRef": "CR:MDT-271"
+    }
+  ],
+  "obligations": [
+    {
+      "id": "OBL-1",
+      "title": "Persist opt-in through existing global configuration owner",
+      "derivedFrom": [
+        "BR-1"
+      ],
+      "artifactIds": [
+        "ART-config",
+        "ART-router",
+        "ART-service"
+      ],
+      "sourceRef": "CR:MDT-271"
+    },
+    {
+      "id": "OBL-2",
+      "title": "Strict fixed-source provider and numeric provenance-aware comparison",
+      "derivedFrom": [
+        "BR-2"
+      ],
+      "artifactIds": [
+        "ART-contract",
+        "ART-policy",
+        "ART-provider"
+      ],
+      "sourceRef": "CR:MDT-271"
+    },
+    {
+      "id": "OBL-3",
+      "title": "Lease and durable independent budget guard every upstream request",
+      "derivedFrom": [
+        "BR-3"
+      ],
+      "artifactIds": [
+        "ART-store",
+        "ART-service",
+        "ART-policy"
+      ],
+      "sourceRef": "CR:MDT-271"
+    },
+    {
+      "id": "OBL-4",
+      "title": "Validate bounded metadata and conditional cache independently",
+      "derivedFrom": [
+        "BR-4"
+      ],
+      "artifactIds": [
+        "ART-store",
+        "ART-provider",
+        "ART-service"
+      ],
+      "sourceRef": "CR:MDT-271"
+    },
+    {
+      "id": "OBL-5",
+      "title": "Sanitize and preserve honest unavailable outcomes",
+      "derivedFrom": [
+        "BR-5"
+      ],
+      "artifactIds": [
+        "ART-contract",
+        "ART-provider",
+        "ART-service"
+      ],
+      "sourceRef": "CR:MDT-271"
+    },
+    {
+      "id": "OBL-6",
+      "title": "Protect exact release routes and sanitize their response contract",
+      "derivedFrom": [
+        "BR-6"
+      ],
+      "artifactIds": [
+        "ART-router",
+        "ART-contract"
+      ],
+      "sourceRef": "CR:MDT-271"
+    },
+    {
+      "id": "OBL-7",
+      "title": "Runtime owns abortable checker and awaits disposal",
+      "derivedFrom": [
+        "BR-7"
+      ],
+      "artifactIds": [
+        "ART-runtime",
+        "ART-service"
+      ],
+      "sourceRef": "CR:MDT-271"
+    },
+    {
+      "id": "OBL-8",
+      "title": "Startup and ticket routes stay independent from discovery",
+      "derivedFrom": [
+        "BR-8"
+      ],
+      "artifactIds": [
+        "ART-runtime",
+        "ART-router"
+      ],
+      "sourceRef": "CR:MDT-271"
+    }
+  ],
+  "artifacts": [
+    {
+      "id": "ART-contract",
+      "path": "domain-contracts/src/release-discovery.ts",
+      "kind": "runtime",
+      "sourceRef": "CR:MDT-271"
+    },
+    {
+      "id": "ART-policy",
+      "path": "shared/services/release-discovery/policy.ts",
+      "kind": "runtime",
+      "sourceRef": "CR:MDT-271"
+    },
+    {
+      "id": "ART-provider",
+      "path": "shared/services/release-discovery/provider.ts",
+      "kind": "runtime",
+      "sourceRef": "CR:MDT-271"
+    },
+    {
+      "id": "ART-store",
+      "path": "shared/services/release-discovery/store.ts",
+      "kind": "runtime",
+      "sourceRef": "CR:MDT-271"
+    },
+    {
+      "id": "ART-service",
+      "path": "shared/services/release-discovery/ReleaseDiscoveryService.ts",
+      "kind": "runtime",
+      "sourceRef": "CR:MDT-271"
+    },
+    {
+      "id": "ART-router",
+      "path": "server/modules/system/releases.ts",
+      "kind": "runtime",
+      "sourceRef": "CR:MDT-271"
+    },
+    {
+      "id": "ART-runtime",
+      "path": "server/bootstrap/createRuntime.ts",
+      "kind": "runtime",
+      "sourceRef": "CR:MDT-271"
+    },
+    {
+      "id": "ART-config",
+      "path": "domain-contracts/src/app-config/schema.ts",
+      "kind": "config",
+      "sourceRef": "CR:MDT-271"
+    }
+  ],
+  "testPlans": [],
+  "tasks": []
+}
