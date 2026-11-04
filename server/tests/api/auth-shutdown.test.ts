@@ -26,6 +26,8 @@ it('stop owns real asynchronous authentication and its subsequent admitted dispa
       projectRefs: ['probe'],
       tokenIds: ['fixture'],
       staticProjectRefs: [],
+      shareIds: [],
+      tokenProjectRefs: [],
     })
   jest.spyOn(stores, 'createReadTokenStore').mockImplementation(options => ({
     ...originalStore(options),
