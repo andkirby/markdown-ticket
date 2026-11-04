@@ -29,3 +29,5 @@ Files: shared lifecycle helpers; server HTTP admission adapter, composition/exec
 - Output/protocol errors are settled outcomes; unresolved work at deadline is failure, not clean stop.
 - Least confident: SDK response flushing and HTTP SSE teardown. Native process tests must prove these, including both signals, repeat signals and timeout failure before completion.
 - User authorized autonomous architecture-first repair and completion of MDT-273. Design reviewed against current public Express/SDK seams; existing background drain remains unchanged.
+
+Test configuration maps the new shared pure lifecycle helper to real source in both Jest consumers; no runtime mock substitutes for admission or settlement.

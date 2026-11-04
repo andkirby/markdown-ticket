@@ -105,7 +105,9 @@
         "ART-32",
         "ART-33",
         "ART-34",
-        "ART-35"
+        "ART-35",
+        "ART-server-test-config",
+        "ART-mcp-test-config"
       ],
       "sourceRef": "architecture.md"
     }
@@ -320,6 +322,18 @@
       "path": "docs/CRs/MDT-277/bdd.md",
       "kind": "doc",
       "sourceRef": "architecture.md"
+    },
+    {
+      "id": "ART-server-test-config",
+      "path": "server/jest.config.mjs",
+      "kind": "config",
+      "sourceRef": "architecture.md"
+    },
+    {
+      "id": "ART-mcp-test-config",
+      "path": "mcp-server/jest.config.mjs",
+      "kind": "config",
+      "sourceRef": "architecture.md"
     }
   ],
   "testPlans": [
@@ -419,7 +433,9 @@
         "ART-32",
         "ART-33",
         "ART-34",
-        "ART-35"
+        "ART-35",
+        "ART-server-test-config",
+        "ART-mcp-test-config"
       ],
       "makesGreenIds": [
         "TEST-group",
