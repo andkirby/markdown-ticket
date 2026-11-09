@@ -11,3 +11,7 @@ Canonical scenarios and preserved IDs are rendered in bdd.trace.md.
 ## Retained document tree
 
 Given authorized discovery has loaded, reopening or switching away/back within the safe freshness window reuses it. Documents View and the palette share acquisition. Expiry/invalidation revalidates; events arriving mid-load cannot publish stale data. Read-only activation revalidates before redisplay; generation changes retire old snapshots. Retention eviction/disposal cannot revive old responses.
+
+## UAT 2026-11-09
+
+Given another visible project Smart Flyer (SMFL), when All is selected with All projects off, SMFL, smf and smart fl return that project. Projects and All preserve the query and show the same matching project. Toggling ticket location does not remove it; remote tickets appear only with the toggle on. Click and Enter open SMFL and close the palette. Explicit @CODE queries retain ticket-only routing.

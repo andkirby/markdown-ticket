@@ -6,6 +6,46 @@ import { quickSearchSelectors as qs, ticketSelectors } from '../utils/selectors.
 
 const shortcut = `${process.platform === 'darwin' ? 'Meta' : 'Control'}+k`
 
+test('MDT-179 All discovers SMFL independently of ticket location and opens it by click or Enter', async ({ page, e2eContext }) => {
+  const current = await createExternalReferenceProject(e2eContext)
+  await current.ticket('Current project ticket', [])
+  const destination = await e2eContext.projectFactory.createProject('empty', { name: 'Smart Flyer', code: 'SMFL' })
+  const remote = await e2eContext.projectFactory.createTestCR(destination.key, { title: 'SMFL remote ticket', type: 'Feature Enhancement' })
+
+  for (const action of ['click', 'Enter']) {
+    await page.goto(`/prj/${current.project.key}`)
+    await waitForBoardReady(page)
+    await page.keyboard.press(shortcut)
+    const input = page.locator(qs.input)
+    const toggle = page.locator(qs.allProjects)
+    const projectRow = page.getByTestId('project-result-item').filter({ hasText: 'Smart Flyer' })
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+    for (const query of ['SMFL', 'smf', 'smart fl']) {
+      await input.fill(query)
+      await expect(projectRow).toBeVisible()
+    }
+    await input.fill('SMFL')
+    await expect(page.locator(qs.resultItem).filter({ hasText: remote.crCode! })).toHaveCount(0)
+    await page.getByRole('tab', { name: 'Projects', exact: true }).click()
+    await expect(projectRow).toBeVisible()
+    await expect(input).toHaveValue('SMFL')
+    await page.getByRole('tab', { name: 'All', exact: true }).click()
+    await expect(projectRow).toBeVisible()
+    await toggle.click()
+    await expect(page.locator(qs.results)).toContainText(remote.crCode!)
+    await expect(projectRow).toBeVisible()
+    await toggle.click()
+    await expect(page.locator(qs.resultItem).filter({ hasText: remote.crCode! })).toHaveCount(0)
+    await expect(projectRow).toBeVisible()
+    if (action === 'click')
+      await projectRow.click()
+    else
+      await input.press('Enter')
+    await expect(page).toHaveURL(new RegExp(`/prj/${destination.key}$`))
+    await expect(page.locator(qs.modal)).not.toBeVisible()
+  }
+})
+
 test('MDT-136 numbers and text stay local until All projects is enabled', async ({ page, e2eContext }) => {
   const current = await createExternalReferenceProject(e2eContext)
   const other = await createExternalReferenceProject(e2eContext)

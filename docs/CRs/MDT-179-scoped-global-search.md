@@ -158,6 +158,13 @@ implementationNotes: Current-project document search and shared bounded frontend
 - Final acceptance: 53 browser tests, 119 affected frontend unit tests and 48 document API tests passed; build, types, lint, scoped complexity and all five strict trace stages passed. Independent review round 2 passed after correcting the stable-ID/code collision finding. Local proof and reviewed limitations are recorded in the UAT brief.
 
 
+### UAT Session 2026-11-09
+
+- User reported SMFL missing in All while visible in Projects and authorized UAT plus implementation. Original implementation thread: thr_2wmf75r7un.
+- Refine BR-3.1/BR-3.2 and reconcile Edge-1 in place: All and Projects discover the same authorized visible projects independently of ticket location. Preserve explicit @CODE, ticket and document boundaries.
+- Updated requirements, BDD, architecture, tests, tasks and surface docs; replaced uat.md with the current-round brief. Sync and relock requirements for strict drift validation. TASK-9 is the focused implementation slice; prior completed tasks remain historical delivery.
+- Verification: focused unit/browser RED→GREEN, 62 browser tests and 89 affected unit tests passed; changed types, frontend build, frontend ESLint, semantic classes and strict trace passed. Two legacy ticket-empty tests now explicitly select Tickets; assertions are preserved. The user clarified that the starting project was MDT; the unit regression uses MDT explicitly. No commit or server restart.
+
 > Requirements trace projection: [requirements.trace.md](./MDT-179/requirements.trace.md)
 >
 > Requirements notes: [requirements.md](./MDT-179/requirements.md)

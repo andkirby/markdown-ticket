@@ -51,7 +51,7 @@ export function QuickSearchModal({ isOpen, onClose, tickets, onSelectTicket, onS
     : null
   const showsTickets = scope === SearchScope.GLOBAL || scope === SearchScope.TICKETS
   const { matches: projectMatches } = useProjectSearch({
-    projects: (projects ?? []).filter(project => scope === SearchScope.PROJECTS || allProjects || project.project.code === currentProjectCode),
+    projects: projects ?? [],
     query: searchText,
   })
   const projectResults = parts.mode !== 'project_scope' && (scope === SearchScope.GLOBAL || scope === SearchScope.PROJECTS) ? projectMatches : []
@@ -145,7 +145,7 @@ export function QuickSearchModal({ isOpen, onClose, tickets, onSelectTicket, onS
         <div className="search-toolbar">
           <SearchScopeBar activeScope={scope} onScopeChange={setScope} />
           {showsTickets && (
-            <button type="button" className="search-location-toggle" data-testid="quick-search-all-projects" title="Search keys, titles and references across all projects" aria-pressed={allProjects || !currentProjectCode} disabled={!currentProjectCode} onClick={() => setAllProjects(value => !value)}>All projects</button>
+            <button type="button" className="search-location-toggle" data-testid="quick-search-all-projects" title="Search ticket keys, titles and references across all projects" aria-pressed={allProjects || !currentProjectCode} disabled={!currentProjectCode} onClick={() => setAllProjects(value => !value)}>All projects</button>
           )}
         </div>
         <div className="search-results-body">

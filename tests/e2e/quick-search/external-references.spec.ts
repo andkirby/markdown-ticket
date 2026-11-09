@@ -96,6 +96,8 @@ test('MDT-252 physical keyboard reaches result links and details, then returns t
   await page.keyboard.press('Shift+F6')
   await expect(input).toBeFocused()
   await expect(input).toHaveValue('Independent search')
+  // The ticket-only empty state is independent of All's document status group.
+  await page.getByRole('tab', { name: 'Tickets', exact: true }).click()
   await input.fill('no-such-result-mdt252')
   await expect(results).not.toBeVisible()
   await page.keyboard.press('F6')

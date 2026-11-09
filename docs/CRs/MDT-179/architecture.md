@@ -33,7 +33,7 @@ Remote revocation is not instantaneous. Owner/local cached display may lag an un
 
 ## Location and UX decisions
 
-All projects broadens tickets/projects only. All/Documents labels the documents group with the current project. With no current project, Documents explains selection is needed and makes no request. Explicit ticket keys and @CODE suppress document matches; Documents explains its filename/title current-project boundary. Preserve MDT-136 query reset, highlights, native Tab/roving tabs, footer and rounded constrained modal.
+All projects broadens tickets only; project discovery uses all visible projects in All and Projects. All/Documents labels the documents group with the current project. With no current project, Documents explains selection is needed and makes no request. Explicit ticket keys and @CODE suppress document matches; Documents explains its filename/title current-project boundary. Preserve MDT-136 query reset, highlights, native Tab/roving tabs, footer and rounded constrained modal.
 
 Visible ordering remains remote tickets → local tickets → projects → documents. Counts, offsets, identity, scrolling and Enter use exactly those visible rows. Document loading/error/unavailable contributes zero selection targets while ticket/project results stay usable. Click/Enter both route the exact current-project relative path and close the palette.
 
@@ -58,3 +58,11 @@ The palette resets query/scope in a layout effect on open/project change, before
 ## Favorite write consistency
 
 DocumentsLayout remains the favorite mutation owner. It serializes its existing full-state PUTs and keeps the latest pending intent separate from discovery snapshots. An older save response cannot replace a newer optimistic choice; only the latest intent reconciles or rolls back. Project changes retire the previous intent. This is preservation of the existing favorite outcome, not a second metadata cache or a new favorite API. Current shared GET responses retain existing favorite enrichment.
+
+## UAT 2026-11-09: project discovery boundary
+
+QuickSearchModal passes the existing authorized projects prop directly to useProjectSearch in both All and Projects; it must not prefilter this list by currentProjectCode or allProjects. Existing matcher, group ordering and selection offsets remain the owners. The All projects toggle controls ticket location only. Explicit @CODE still suppresses project groups. No new fetch, endpoint, project registry or visibility policy is added.
+
+Cross-project document search remains deferred under the 2026-11-02 UAT scope recorded in the CR. The delivered document search reuses the selected project's discovery tree; the All projects toggle does not acquire other projects' document trees. Expanding document location requires a later scope refinement.
+
+UAT preservation artifacts: quick-search/modal.spec.ts and quick-search/external-references.spec.ts retain their ticket-only no-match assertions with Tickets selected, independently of All’s accepted Documents status group.

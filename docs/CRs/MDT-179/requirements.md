@@ -14,8 +14,12 @@ C10: retain at most five inactive project snapshots and 2 MiB serialized data; n
 
 ## Location policy
 
-Edge-1 resolved: All projects preserves ticket/project behavior and documents remain visibly current-project only. No project means no request plus an explanatory Documents state.
+Edge-1 resolved: All projects controls ticket location; All and Projects discover the same visible projects. Documents remain visibly current-project only. No project means no request plus an explanatory Documents state.
 
 Edge-2 resolved: explicit full ticket keys/@CODE preserve ticket routing and suppress documents. Documents explains current-project filename/title search. No implicit retargeting.
 
 C1–C9 preserve constrained modal, responsive readability, focus/keyboard, visibility policy, existing ticket/project behavior, metadata-only matching and existing discovery/viewer boundaries. All canonical stages must pass strict validation against the updated locked baseline. Backend incremental caching is Proposed MDT-275 under MDT-228; ticket body full-text remains MDT-211.
+
+## UAT 2026-11-09: visible project discovery
+
+Refine BR-3.1 and BR-3.2 in place: in All and Projects, match names and case-insensitive code prefixes across the same authorized visible-project list, independently of the ticket-location toggle. Typing SMFL from another project must return Smart Flyer with All projects off. BR-3.4 explicit @CODE ticket searches still suppress project groups. Edge-1 is refined to state that the toggle affects tickets only. C4 visibility, C5 ticket lookup and C7 current-project documents retain their boundaries.

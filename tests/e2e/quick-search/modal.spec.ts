@@ -216,6 +216,8 @@ test.describe('Quick Search Modal', () => {
     const modifier = isMac ? 'Meta' : 'Control'
     await page.keyboard.press(`${modifier}+k`)
 
+    // Check the ticket empty state independently of document status groups.
+    await page.getByRole('tab', { name: 'Tickets', exact: true }).click()
     // Type a query that won't match anything
     await page.locator(quickSearchSelectors.input).fill('zzzzzzzzzzzznonexistent')
 

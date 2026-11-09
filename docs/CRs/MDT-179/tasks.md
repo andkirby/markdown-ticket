@@ -42,3 +42,19 @@ TASK-8 additionally modifies tests/e2e/documents/favs.spec.ts to await and asser
 Independent-review backtrack, TASK-8: stable IDs are the only discovery/cache identity; remove alias merging. The legacy code-based index resolves through the visible-project code registry. Modify additionally frontend/src/utils/documentExistenceCache.test.ts and rename its timestamp hook parameter/documentation to projectCode in frontend/src/hooks/useDocumentFileTimestamps.ts (callers already supply codes). Strengthen identity tests and register the project list from the existing palette integration.
 
 Commit hygiene: untrack the five legacy generated *.trace.md views and .tasks-status.yaml while retaining local files, per docs/MDT_WORKING_STATE_FILES.md. Canonical trace JSON/baseline and human workflow documents remain tracked.
+
+## UAT 2026-11-09: TASK-9 visible project discovery
+
+Objective: All and Projects discover the same visible projects regardless of ticket location.
+
+Modifies: frontend/src/components/QuickSearch/QuickSearchModal.tsx; frontend/src/components/QuickSearch/__tests__/QuickSearchModal.keyboard.test.tsx; tests/e2e/quick-search/uat.spec.ts; docs/design/surfaces/quick-search.spec.md; docs/design/surfaces/quick-search.interactions.md; current MDT-179 workflow docs/ticket and canonical trace store/requirements lock. Creates/deletes: none. Preserve the pre-existing unrelated dirty paths.
+
+Makes GREEN: all_visible_projects_discoverable, TEST-visible-project-discovery. Canonical TASK-9 owns the existing modal, keyboard-test and new UAT artifact.
+
+Verify: bun test --isolate frontend/src/components/QuickSearch/__tests__/QuickSearchModal.keyboard.test.tsx; bun run test:e2e -- tests/e2e/quick-search/uat.spec.ts -g "MDT-179 All discovers"; then scoped-search and quick-search browser regression, affected units, validate:ts, build and scoped ESLint.
+
+Observe: SMFL, smf and smart fl show Smart Flyer from another current project with All projects off; click/Enter open SMFL; toggling ticket location affects tickets only.
+
+- [x] Project discovery regression and acceptance verified.
+
+TASK-9 preservation amendment: additionally modify tests/e2e/quick-search/modal.spec.ts and tests/e2e/quick-search/external-references.spec.ts, selecting Tickets for their existing ticket-only no-match assertions. Own ART-search-modal-e2e and ART-search-external-e2e. First implementation evidence records the product change and 60/62 broad browser result; the follow-up plan captures these two assertions RED before their scope correction, then verifies the full browser suite.

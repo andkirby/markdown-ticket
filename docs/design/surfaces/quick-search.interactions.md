@@ -23,12 +23,12 @@ Related mockups: `quick-search.mockups.md`
 
 | Scope Value | Label | Included Local Results | Remote Ticket Search |
 |-------------|-------|------------------------|----------------------|
-| `global` | `All` | current-project tickets and projects | All projects toggle, full-key and `@CODE query` syntax enable remote tickets |
+| `global` | `All` | current-project tickets, all visible project matches and current-project documents | All projects toggle, full-key and `@CODE query` syntax enable remote tickets |
 | `tickets` | `Tickets` | current-project tickets | All projects toggle, full-key and `@CODE query` syntax enable remote tickets |
 | `projects` | `Projects` | projects only | remote ticket search is not shown |
-| `documents` | `Documents` | future document matches | hidden until document search is wired |
+| `documents` | `Documents` | current-project filename/default-title matches | remote ticket search is not shown |
 
-The visible entity tabs are All, Tickets and Projects. Left/Right and Home/End select tabs; native Tab traverses controls. Documents remains hidden until document search has a real source.
+The visible entity tabs are All, Tickets, Projects and Documents. Left/Right and Home/End select tabs; native Tab traverses controls. The All projects toggle controls ticket location only. Project discovery always uses all authorized visible projects; documents remain current-project only.
 
 ## Query Interpretation
 
@@ -88,7 +88,7 @@ Keyboard selection uses the same order. When a group is hidden by scope or has n
 | project row | call `onSelectProject(project)` and close modal |
 | cross-project ticket row | call `onSelectTicket(ticket, targetProjectCode)` and close modal |
 | current-project ticket row | call `onSelectTicket(ticket)` and close modal |
-| document row | future: open document target and close modal |
+| document row | open the exact current-project document target and close modal |
 
 Project rows are checked after the cross-project/current-ticket offset is computed, so keyboard selection must never activate a ticket from a project row index.
 
@@ -119,7 +119,7 @@ The UI shows loading immediately after remote search is scheduled, even though t
 
 - Do not add hidden repeated-key scope switching unless the active scope remains visibly selected.
 - Do not blend project and ticket results into one mixed list.
-- Do not promote Documents scope until document result sourcing and navigation are implemented.
+- Keep Documents scope tied to current-project filename/default-title discovery and exact document navigation.
 - Keep remote ticket API details in code/contracts; this doc only records the user-visible interaction.
 
 ## MDT-136 location precedence

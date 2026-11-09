@@ -27,3 +27,9 @@ The existing favorites regression reloads only after its final full-state PUT is
 ## Identity regression
 
 Independent review found the former cold alias choice could turn an unambiguous stable-ID request into an ambiguous code request. Acquisition must retain the selected ID. Replace tests that assumed IDs/codes were interchangeable with stronger loader-reference assertions and distinct per-project trees, covering a code equal to another ID, preloaded code-like IDs, in-flight isolation and removed-project retirement. Legacy adapter tests explicitly resolve codes using visible project metadata. No backend lookup-policy change is part of this fix.
+
+## UAT 2026-11-09
+
+TEST-visible-project-discovery covers BR-3.1/3.2/2.3/4.4 and C4/C5. Add regression assertions to the existing modal keyboard harness and a real full-stack case in tests/e2e/quick-search/uat.spec.ts: other-project code/prefix/name matching with ticket location off, scope parity, toggle independence, local-versus-remote tickets, and click/Enter navigation. Run focused RED before product edits, then all scoped-search/quick-search browser tests, affected modal/project/query units, changed types, frontend build and scoped lint with source frozen during acceptance.
+
+Acceptance backtrack: the first broad run passed 60/62; two legacy ticket empty-state assertions assumed All had no Documents status group. Preserve their assertions and select Tickets for their terminal no-match checks in quick-search/modal.spec.ts and quick-search/external-references.spec.ts. This reconciles ticket-only test intent with the accepted grouped document state; no product empty-state behavior is changed.

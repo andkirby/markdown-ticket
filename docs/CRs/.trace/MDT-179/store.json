@@ -65,16 +65,6 @@
       ]
     },
     {
-      "id": "BR-3.2",
-      "kind": "behavior",
-      "text": "WHEN user types a project code query, the system shall match and return projects whose code matches the query as a case-insensitive prefix",
-      "sourceRef": "MDT-179 AC: Functional #8",
-      "routePolicy": "bdd",
-      "tags": [
-        "timing:now"
-      ]
-    },
-    {
       "id": "BR-3.3",
       "kind": "behavior",
       "text": "WHEN user types an exact ticket key (e.g., 'MDT-179'), the system shall prioritize the ticket lookup over project and document matching",
@@ -235,16 +225,6 @@
       ]
     },
     {
-      "id": "BR-3.1",
-      "kind": "behavior",
-      "text": "WHEN user types a partial project name query (e.g., 'task ma'), the system shall match and return projects whose name contains word prefixes matching each query term",
-      "sourceRef": "MDT-179 AC: Functional #8",
-      "routePolicy": "bdd",
-      "tags": [
-        "timing:now"
-      ]
-    },
-    {
       "id": "BR-1.4",
       "kind": "behavior",
       "text": "WHEN a user navigates Quick Search by keyboard, native Tab and Shift+Tab shall traverse controls and links, and Left/Right/Home/End on the entity tabs shall select scope without pointer input.",
@@ -389,18 +369,43 @@
       "routePolicy": "tests"
     },
     {
-      "id": "Edge-1",
-      "kind": "edge_case",
-      "text": "All projects affects tickets/projects only. Documents stay labeled with the selected current project; no project means an explanation and no document request.",
-      "sourceRef": "requirements.md#location-policy",
-      "routePolicy": "tests"
-    },
-    {
       "id": "Edge-2",
       "kind": "edge_case",
       "text": "Explicit ticket-key/@CODE syntax suppresses documents without retargeting acquisition. Documents explains current-project filename/title search.",
       "sourceRef": "requirements.md#location-policy",
       "routePolicy": "tests"
+    },
+    {
+      "id": "BR-3.1",
+      "kind": "behavior",
+      "text": "WHEN the user types a partial project name query in All or Projects, the system shall return matching projects from the same authorized visible-project list regardless of current project or the All projects ticket-location toggle.",
+      "sourceRef": "docs/CRs/MDT-179/requirements.md",
+      "routePolicy": "bdd",
+      "tags": [
+        "timing:now",
+        "uat-2026-11-09"
+      ]
+    },
+    {
+      "id": "BR-3.2",
+      "kind": "behavior",
+      "text": "WHEN the user types a project code query in All or Projects, the system shall return visible projects whose codes match as case-insensitive prefixes, independently of the All projects ticket-location toggle.",
+      "sourceRef": "docs/CRs/MDT-179/requirements.md",
+      "routePolicy": "bdd",
+      "tags": [
+        "timing:now",
+        "uat-2026-11-09"
+      ]
+    },
+    {
+      "id": "Edge-1",
+      "kind": "edge_case",
+      "text": "All projects affects ticket location only. All and Projects discover all authorized visible projects. Documents stay labeled with the selected current project; no project means an explanation and no document request.",
+      "sourceRef": "docs/CRs/MDT-179/requirements.md",
+      "routePolicy": "tests",
+      "tags": [
+        "uat-2026-11-09"
+      ]
     }
   ],
   "scenarios": [
@@ -677,6 +682,20 @@
       "when": "The palette reopens or the project is revisited, or discovery is invalidated",
       "then": "Safe warm access reuses a bounded retained tree; consumers share refresh and old responses cannot publish after context changes",
       "sourceRef": "bdd.md"
+    },
+    {
+      "id": "all_visible_projects_discoverable",
+      "title": "All discovers other visible projects independently of ticket location",
+      "covers": [
+        "BR-3.1",
+        "BR-3.2",
+        "BR-2.3",
+        "BR-4.4"
+      ],
+      "given": "Current project differs from visible Smart Flyer (SMFL) and All projects is off",
+      "when": "User searches SMFL, smf and smart fl in All, switches Projects/All and toggles ticket location",
+      "then": "Smart Flyer remains available; remote tickets follow ticket location; click and Enter open SMFL and close the palette",
+      "sourceRef": "docs/CRs/MDT-179/bdd.md"
     }
   ],
   "obligations": [
@@ -977,6 +996,25 @@
         "ART-document-search-hook"
       ],
       "sourceRef": "architecture.md#identity-and-refresh-preservation"
+    },
+    {
+      "id": "OBL-visible-project-discovery",
+      "title": "Use authorized visible projects independently of ticket location; preserve ticket routing and ticket-only no-match assertions alongside document group states",
+      "derivedFrom": [
+        "BR-3.1",
+        "BR-3.2",
+        "C4",
+        "C5",
+        "Edge-1"
+      ],
+      "artifactIds": [
+        "ART-quick-search-modal",
+        "ART-search-keyboard-test",
+        "ART-search-uat-test",
+        "ART-search-modal-e2e",
+        "ART-search-external-e2e"
+      ],
+      "sourceRef": "docs/CRs/MDT-179/architecture.md"
     }
   ],
   "artifacts": [
@@ -1219,6 +1257,24 @@
       "path": "frontend/src/hooks/useDocumentFileTimestamps.ts",
       "kind": "runtime",
       "sourceRef": "architecture.md#identity-and-refresh-preservation"
+    },
+    {
+      "id": "ART-search-uat-test",
+      "path": "tests/e2e/quick-search/uat.spec.ts",
+      "kind": "test",
+      "sourceRef": "docs/CRs/MDT-179/architecture.md"
+    },
+    {
+      "id": "ART-search-modal-e2e",
+      "path": "tests/e2e/quick-search/modal.spec.ts",
+      "kind": "test",
+      "sourceRef": "docs/CRs/MDT-179/architecture.md"
+    },
+    {
+      "id": "ART-search-external-e2e",
+      "path": "tests/e2e/quick-search/external-references.spec.ts",
+      "kind": "test",
+      "sourceRef": "docs/CRs/MDT-179/architecture.md"
     }
   ],
   "testPlans": [
@@ -1431,6 +1487,22 @@
       ],
       "file": "frontend/src/services/documents/DocumentTreeReader.test.ts",
       "sourceRef": "tests.md#identity-regression"
+    },
+    {
+      "id": "TEST-visible-project-discovery",
+      "kind": "e2e",
+      "title": "Visible project code/name discovery in All, scope parity, ticket toggle and click/Enter navigation",
+      "covers": [
+        "BR-3.1",
+        "BR-3.2",
+        "BR-2.3",
+        "BR-4.4",
+        "C4",
+        "C5",
+        "Edge-1"
+      ],
+      "file": "tests/e2e/quick-search/uat.spec.ts",
+      "sourceRef": "docs/CRs/MDT-179/tests.md"
     }
   ],
   "tasks": [
@@ -1622,6 +1694,26 @@
         "mdt-frontend"
       ],
       "sourceRef": "tasks.md#shared-reader"
+    },
+    {
+      "id": "TASK-9",
+      "title": "Discover all visible projects in All independently of ticket location and preserve ticket-only empty-state tests",
+      "ownsArtifactIds": [
+        "ART-quick-search-modal",
+        "ART-search-keyboard-test",
+        "ART-search-uat-test",
+        "ART-search-modal-e2e",
+        "ART-search-external-e2e"
+      ],
+      "makesGreenIds": [
+        "all_visible_projects_discoverable",
+        "TEST-visible-project-discovery"
+      ],
+      "skills": [
+        "mdt-frontend",
+        "playwright-cli"
+      ],
+      "sourceRef": "docs/CRs/MDT-179/tasks.md"
     }
   ]
 }

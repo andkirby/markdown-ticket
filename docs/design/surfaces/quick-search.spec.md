@@ -79,12 +79,12 @@ These refs are drift anchors, not a code inventory. Keep them short and update t
 
 | Scope | Label | Visible Now | Result Groups |
 |-------|-------|-------------|---------------|
-| `global` | `All` | yes | current-project tickets, cross-project tickets when explicit syntax or All projects enables remote location, project matches |
+| `global` | `All` | yes | current-project tickets and documents, all visible project matches, cross-project tickets when explicit syntax or All projects enables remote location |
 | `tickets` | `Tickets` | yes | current-project tickets, cross-project tickets when explicit syntax or All projects enables remote location |
 | `projects` | `Projects` | yes | project matches only |
 | `documents` | `Documents` | yes | current-project filename/default-title results only |
 
-Documents uses the shared current-project discovery reader. All projects broadens ticket/project results only.
+Documents uses the shared current-project discovery reader. All projects broadens ticket results only. All and Projects discover all authorized visible projects independently of ticket location.
 
 ## Result Groups
 
@@ -153,7 +153,7 @@ Only keep class names that express durable composition or state. Exact token val
 
 ## Search Location and Match Visibility
 
-The toolbar below the input contains entity tabs and a separate All projects pressed toggle. Location defaults to the current project on every open; without a current project it defaults to all projects. Numbers, #numbers, reference identifiers and ordinary text remain local unless the user enables All projects. Full ticket keys and @CODE query syntax are explicit lookup accelerators; the input context badge states the effective location. Switching the toggle preserves input and entity type. Explicit @CODE ticket queries suppress project-discovery groups. In All, project matches obey location; the explicit Projects tab remains a global project-discovery entry point and hides the ticket-location control.
+The toolbar below the input contains entity tabs and a separate All projects pressed toggle. Location defaults to the current project on every open; without a current project it defaults to all projects. Numbers, #numbers, reference identifiers and ordinary text remain local unless the user enables All projects. Full ticket keys and @CODE query syntax are explicit lookup accelerators; the input context badge states the effective location. Switching the toggle preserves input and entity type. Explicit @CODE ticket queries suppress project-discovery groups. In All and Projects, project matches use the same authorized visible-project list independently of ticket location; Projects hides the ticket-location control.
 
 Match highlights mark literal case-insensitive substrings in visible ticket keys/titles, project labels/names and external short labels, including overflow. Exclude @CODE syntax from the highlight query. Keep exact content and accessible identities; a highlight must not replace status/priority glyphs or turn native links into row actions. Selected row and match highlight have distinct treatments in light and dark themes.
 

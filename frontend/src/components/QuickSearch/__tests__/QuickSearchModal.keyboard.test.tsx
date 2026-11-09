@@ -142,6 +142,22 @@ describe('QuickSearchModal keyboard navigation (MDT-179)', () => {
     expect(screen.getByTestId('project-result-item').textContent).toContain('Task Manager')
   })
 
+  it('All discovers other visible projects by code and name with ticket location off (BR-3.1, BR-3.2)', () => {
+    const destination = makeProject('Smart Flyer', 'SMFL')
+    renderModal({ projects: [...PROJECTS, destination] })
+    const input = screen.getByTestId('quick-search-input')
+    const toggle = screen.getByTestId('quick-search-all-projects')
+    expect(toggle.getAttribute('aria-pressed')).toBe('false')
+
+    for (const query of ['SMFL', 'smf', 'smart fl']) {
+      fireEvent.change(input, { target: { value: query } })
+      expect(screen.getByTestId('project-result-item').textContent).toContain('Smart Flyer')
+    }
+    fireEvent.keyDown(input, { key: 'Enter' })
+    expect(mockOnSelectProject).toHaveBeenCalledWith(destination)
+    expect(mockOnClose).toHaveBeenCalledTimes(1)
+  })
+
   it('Enter on project result calls onSelectProject (BR-2.3)', () => {
     renderModal()
     const input = screen.getByTestId('quick-search-input')

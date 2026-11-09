@@ -1,51 +1,39 @@
-# MDT-179 UAT — current-project document discovery
+# UAT Refinement Brief
 
-## Current round — 2026-11-03
+## Objective
 
-User authorized ticket organization, UAT refinement and implementation with maintainability first. MDT-179 implements filename/default-title discovery and shared frontend retention. Proposed MDT-275 separates optional incremental backend caching; both are grouped under MDT-228. No backend cache, full-text search or cross-project documents are added.
+2026-11-09: searching SMFL from MDT or another current project must show Smart Flyer in All without changing tabs or enabling All projects. User authorized UAT and implementation. Original implementation: BB thread thr_2wmf75r7un. Prior document-discovery acceptance is recorded in CR Section 8 and Git history.
 
-## Accepted refinement
+## Approved Changes
 
-- Enable Documents in All/Documents using the existing eligible tree and access rules; filename fallback, literal case-insensitive AND matching and ten stable results. Paths disambiguate; ticket subdocuments and body/path-only matches stay excluded.
-- All projects keeps its ticket/project semantics. Documents remains current-project labeled. Explicit ticket keys/@CODE suppress documents; Documents explains the boundary. No current project means no request and explanatory state. Edge-1/2 are resolved defaults under the authorized implementation round.
-- Click/Enter route the exact relative document path and close. Existing highlights, native Tab/roving tabs, scroll following, footer and modal corners stay in place.
-- One reader serves Quick Search, Documents View and the existing SmartLink index projection. Warm safe-context returns reuse acquisition; pending consumers coalesce. The legacy code-based index resolves known codes to stable IDs; acquisition and cache keys remain IDs. Retain five inactive projects/2 MiB serialized data; active oversized responses remain usable. No persistence or polling.
-- Revalidate on document/project/access/network/focus events and after 60 seconds on access. Protected reactivation hides expired rows; read-only always needs authorized GET. File-only metadata refresh keeps the existing viewer mounted, preserving deletion fallback. Idle views have no guaranteed silent-event-loss detection without a trigger; remote revocation is not instantaneous.
+All and Projects match the same authorized visible project list by code prefix and partial name. All projects controls ticket location only. Preserve explicit @CODE routing and existing ticket/document boundaries.
 
-## Canonical trace
+## Changed Requirement IDs
 
-BR-7.1–7.4 and C7–C9 from preparation are retained; BR-7.5/C10 add shared retention. Edge-1/2 are resolved and routed to tests. Added retained_document_tree, OBL-retained-document-tree, OBL-search-harness and TASK-8 while preserving all prior IDs. Requirements are locked. Latest strict validation passes requirements, BDD, architecture, tests and tasks with zero issues.
+BR-3.1 and BR-3.2 refined in place; Edge-1 reconciles the ticket-only toggle; no requirement removed. C4/C5/C7 remain preservation constraints.
 
-## Evidence and iteration
+## Affected Downstream Trace
 
-- Repository PoC: 236 documents/~60 KB; existing uncached GET median 98.8 ms/p95 179.7 ms; local matching p95 0.1 ms. See poc.md/raw samples. These are acquisition/matching measurements, not measured backend-cache gains.
-- Initial immutable RED evidence: .git/mdt/evidence/MDT-179/before/20261103T210932.793877Z-2fcfb197.json (missing reader); 20261103T211047.915620Z-bad313ac.json (Documents integration). Architecture refinement RED: 20261103T211557.491472Z-d5fba769.json found the independent SmartLink GET. Original and revised sealed plans remain in thread scratch; final closure plan binds the current completed snapshot.
-- UAT found and corrected duplicate discovery ownership, filename-tab fallback remounting, protected-reopen test synchronization and mismatched project ID/code identity, atomic palette-open reset and empty status spacing. Abandoned pending entries have focused RED→GREEN evidence in /tmp/mdt179-pending-red.log and the reader tests.
-- Recorded pre-final runs: 52 browser acceptance/regression tests passed; 115 affected frontend unit tests passed. A held-first-save favorite race was reproduced and corrected with immutable RED→GREEN proof (.git/mdt/evidence/MDT-179/runs/20261103T214650.659036Z-f9bebf02.json). The first independent review then identified a HIGH cold-alias collision issue. The identity boundary was revised to stable-ID acquisition with explicit code-only legacy resolution, strengthened loader-reference/in-flight tests and removed-project retirement; 119 affected unit tests pass. The final deterministic proof and second independent review passed below; these earlier runs alone do not establish final completion.
+all_visible_projects_discoverable; OBL-visible-project-discovery; TEST-visible-project-discovery; TASK-9. Existing modal/keyboard artifacts and ART-search-uat-test own delivery and proof.
 
-## Final verification
+## Execution Slices
 
-All final verification commands exited 0 with no approved skips:
+TASK-9 removes the current-project prefilter in QuickSearchModal and clarifies the toggle tooltip. Direct files: QuickSearchModal.tsx, its keyboard harness, quick-search/uat.spec.ts and existing surface docs. GREEN targets: all_visible_projects_discoverable and TEST-visible-project-discovery. One slice suffices because matching and navigation already exist.
 
-| Check | Result |
-|---|---|
-| Browser acceptance + scoped search, MDT-136, Documents and SmartLink regression | 53 passed |
-| Affected frontend units (nine files) | 119 passed |
-| Existing document API suite | 48 passed |
-| Changed TypeScript + frontend build | Passed |
-| Scoped ESLint, zero warnings | Passed |
-| New/changed feature complexity gate | Passed; existing unrelated red-zone files were not expanded into this slice |
-| Strict canonical requirements/BDD/architecture/tests/tasks validation | All five stages passed, zero issues |
-| Independent completion review, round 2 | PASS; PV-1 stable-ID acquisition correction verified |
+## Validation
 
-Local immutable proof: `.git/mdt/evidence/MDT-179/runs/20261103T220901.307374Z-69b3291b.json`, evidence digest `66cba491e739587c309fd7978754231917b70c727ac5545b46875e3f44df7d7e`. The final sealed plan and validated completion envelope are beside it in the local evidence store. Earlier proof/review rounds remain historical evidence; closure annotations and commits follow the accepted review snapshot.
+Requirements were relocked; all five strict stages passed with zero issues. Source was frozen during browser acceptance.
 
-The first review's HIGH alias collision finding was corrected by separating stable-ID acquisition from code-only legacy lookup. Regression tests assert the actual loader reference and distinct trees, including preloaded code-like IDs, in-flight isolation and project removal. No backend lookup-policy change or backend cache is included.
+- Focused modal regression: 1 failing test before the source edit; 10/10 passed afterward. The fixture explicitly starts in MDT and finds SMFL.
+- Focused browser regression: 1 failed before the source edit; 1 passed afterward, exercising SMFL/code prefix/name, All/Projects parity, ticket opt-in and click/Enter navigation.
+- Full browser command: `bun run test:e2e -- tests/e2e/scoped-search.spec.ts tests/e2e/quick-search` — 62 passed, zero failed. Two legacy ticket-only empty-state assertions were preserved with Tickets explicitly selected. Their preservation pre-check failed 2/2 before that adjustment and passed 2/2 afterward.
+- Affected units: `bun test --isolate frontend/src/components/QuickSearch frontend/src/hooks/__tests__/useProjectSearch.test.ts frontend/src/hooks/useQuickSearch.test.ts` — 89 passed, zero failed.
+- `bun run validate:ts`, `bun run build`, scoped frontend ESLint with zero warnings, contracted semantic classes and `git diff --check` passed. E2E files are intentionally ignored by the repo ESLint configuration; their static check is TypeScript, and their runtime check is Playwright.
+- Browser evidence: `.git/mdt/evidence/MDT-179/runs/20261109T082214.535429Z-0801cd89.json`, browser command exit 0 / 62 passed. That aggregate run is marked blocked because its later lint invocation included ignored E2E files with zero warnings required. Corrected frontend lint passed separately; this is not a failed browser run.
+- Original implementation evidence: `.git/mdt/evidence/MDT-179/runs/20261109T081806.148195Z-ee9914db.json` preserves product RED→GREEN and the initial 60/62 broad result. Follow-up evidence retains the two ticket-empty assertion failures and their scope correction. These are sequential evidence rounds, not a single cumulative implementation audit.
+- Final static snapshot proof and read-only completion review are stored under `.git/mdt/evidence/MDT-179/` as `smfl-20261109-final-run.json` and `smfl-20261109-review.json`. The review result is recorded in that local artifact; prior immutable runs retain their original verdicts.
+- Independent completion review passed with no blocking issues. Subsequent documentation closure corrected stale hidden-Documents text and recorded the existing reason for current-project document scope; product and test source stayed unchanged.
 
-No user server was restarted; browser tests use the isolated ephemeral-port wrapper. Warm browser checks observed no extra discovery request for typing, palette reopen, safe project return or transition into Documents View. The recorded repository PoC remains an uncached acquisition baseline, not a backend-cache gain claim.
+## Watchlist
 
-## History
-
-2026-11-02: analysis-only same-ticket UAT preparation, discovery/access investigation, strict lock initially unavailable, then user-authorized real-repository PoC. The later caching review received Astra's CONFIRM WITH REQUIRED CHANGES design verdict; caching.md preserves the reviewed SHA, required corrections and alternatives. Those historical restrictions/recommendations were superseded by the user's 2026-11-03 implementation authorization for the smaller frontend delivery. Backend acceptance remains separate in MDT-275.
-
-Repository artifact policy: canonical `.trace/MDT-179/` state and authored workflow notes are committed. The five rendered `*.trace.md` views and local `.tasks-status.yaml` are retained on disk and removed from legacy Git tracking, following docs/MDT_WORKING_STATE_FILES.md. Historical research proposals remain prose, not false completed-task checkboxes.
+Use only the supplied visible-project list; no broader project fetch. Preserve @CODE suppression, remote ticket opt-in, current-project documents and selection offsets. Freeze source while browser acceptance runs. No user server restart or deployment requested. The user subsequently authorized committing this work and any needed durable documentation updates.
