@@ -86,4 +86,22 @@ describe('config API — validation errors', () => {
     expect(res.body.effective).toBe(false)
     expect(typeof res.body.filePath).toBe('string')
   })
+
+  it('atomically patches reader pins, preserves other preferences and rejects invalid lists without a write', async () => {
+    await fs.writeFile(path.join(configDir, 'user.toml'), '[ui.ticketKey]\ntypeIconNearKey = true\n', 'utf8')
+    const app = appWithConfigRouter(configDir)
+    const selector = 'ui.reader.pinnedDocuments'
+    const value = [{ path: './tasks.md', label: ' Work ' }, { path: 'notes/report.html' }]
+    const saved = await request(app).patch('/api/config').send({ selector, value })
+    expect(saved.status).toBe(200)
+    expect(saved.body.effective).toEqual([{ path: 'tasks.md', label: 'Work' }, { path: 'notes/report.html' }])
+    const before = await fs.readFile(path.join(configDir, 'user.toml'), 'utf8')
+    expect(before).toContain('typeIconNearKey = true')
+    const rejected = await request(app).patch('/api/config').send({ selector, value: [{ path: 'tasks.md' }, { path: './tasks.md' }] })
+    expect(rejected.status).toBe(400)
+    expect(await fs.readFile(path.join(configDir, 'user.toml'), 'utf8')).toBe(before)
+    const empty = await request(app).patch('/api/config').send({ selector, value: [] })
+    expect(empty.status).toBe(200)
+    expect(empty.body.effective).toEqual([])
+  })
 })

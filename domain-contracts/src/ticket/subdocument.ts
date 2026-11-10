@@ -29,9 +29,9 @@ export interface SubDocument {
   name: string
   kind: 'file' | 'folder'
   children: SubDocument[]
-  isVirtual?: boolean
-  filePath?: string
-  docKind?: SubDocumentDocKind
+  isVirtual?: boolean | undefined
+  filePath?: string | undefined
+  docKind?: SubDocumentDocKind | undefined
 }
 
 export const DEFAULT_SUBDOCUMENT_ORDER: readonly string[] = [

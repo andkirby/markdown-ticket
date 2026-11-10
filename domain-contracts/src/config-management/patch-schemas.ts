@@ -12,6 +12,7 @@
  */
 import { z } from 'zod'
 import {
+  ReaderPinnedDocumentsSchema,
   SafeConfigPathStringSchema,
   SafeConfigStringOptionalSchema,
   SafeConfigStringSchema,
@@ -154,6 +155,7 @@ export function strictPatchValidator(selector: string): z.ZodTypeAny {
       ProjectSelectorCompactInactivePatchSchema,
     'ui.ticketKey.typeIconNearKey': TicketKeyBooleanPatchSchema,
     'ui.ticketKey.typeIconInBadge': TicketKeyBooleanPatchSchema,
+    'ui.reader.pinnedDocuments': ReaderPinnedDocumentsSchema,
   }
   const schema = map[selector]
   if (!schema) {

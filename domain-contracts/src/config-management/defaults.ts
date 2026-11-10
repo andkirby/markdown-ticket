@@ -1,3 +1,4 @@
+export { READER_PINNED_DOCUMENTS_DEFAULTS } from '../app-config/schema'
 /**
  * Canonical configuration-contract defaults (MDT-168).
  *

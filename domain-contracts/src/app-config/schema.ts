@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { classifySubdocumentDocKind } from '../ticket/subdocument'
 
 /**
  * SEC-001: Safe config string schema for user-editable fields persisted to TOML.
@@ -32,6 +33,44 @@ export const SafeConfigPathStringSchema = z.string()
   .refine(s => !s.includes('\r'), 'Path must not contain carriage returns')
 
 export type SafeConfigString = z.infer<typeof SafeConfigStringSchema>
+
+const ReaderPinnedPathSchema = SafeConfigStringSchema
+  .transform(path => path.trim().replace(/^\.\//u, ''))
+  .refine(path => path.split('/').every(segment => segment !== '' && segment !== '.' && segment !== '..')
+    && !/[:\\?#]/u.test(path) && classifySubdocumentDocKind(path) !== undefined, 'Use a ticket-relative .md, .html or .htm file path without traversal')
+
+/** Strict write contract; tolerant persisted reads wrap this schema below. */
+export const ReaderPinnedDocumentSchema = z.strictObject({
+  path: ReaderPinnedPathSchema,
+  label: SafeConfigStringOptionalSchema.transform(label => label.trim()).optional(),
+}).transform(({ path, label }) => label ? { path, label } : { path })
+
+export type ReaderPinnedDocument = z.infer<typeof ReaderPinnedDocumentSchema>
+
+export const ReaderPinnedDocumentsSchema = z.array(ReaderPinnedDocumentSchema)
+  .superRefine((entries, context) => {
+    const paths = new Set<string>()
+    entries.forEach((entry, index) => {
+      if (paths.has(entry.path)) {
+        context.addIssue({ code: 'custom', path: [index, 'path'], message: 'This document is already pinned' })
+      }
+      paths.add(entry.path)
+    })
+  })
+
+export const READER_PINNED_DOCUMENTS_DEFAULTS: ReaderPinnedDocument[] = [
+  { path: 'requirements.md' },
+  { path: 'tasks.md' },
+  { path: 'uat.md' },
+]
+
+export const ReaderOptionsSchema = z.object({
+  pinnedDocuments: ReaderPinnedDocumentsSchema
+    .catch(() => READER_PINNED_DOCUMENTS_DEFAULTS.map(entry => ({ ...entry })))
+    .prefault(READER_PINNED_DOCUMENTS_DEFAULTS),
+}).catch(() => ({ pinnedDocuments: READER_PINNED_DOCUMENTS_DEFAULTS.map(entry => ({ ...entry })) })).prefault({ pinnedDocuments: READER_PINNED_DOCUMENTS_DEFAULTS })
+
+export type ReaderOptions = z.infer<typeof ReaderOptionsSchema>
 
 export const GLOBAL_DISCOVERY_DEFAULTS = {
   autoDiscover: true,
@@ -90,6 +129,7 @@ export const USER_CONFIG_DEFAULTS = {
   ui: {
     projectSelector: { ...PROJECT_SELECTOR_PREFERENCES_DEFAULTS },
     ticketKey: { typeIconNearKey: false, typeIconInBadge: false },
+    reader: { pinnedDocuments: READER_PINNED_DOCUMENTS_DEFAULTS.map(entry => ({ ...entry })) },
   },
 } as const
 
@@ -175,6 +215,7 @@ export const TicketKeyOptionsSchema = z.object({
 })
 
 export const UserUIConfigSchema = z.object({
+  reader: ReaderOptionsSchema,
   projectSelector: SelectorPreferencesSchema.prefault({ ...PROJECT_SELECTOR_PREFERENCES_DEFAULTS }),
   ticketKey: TicketKeyOptionsSchema.prefault({
     typeIconNearKey: false,
@@ -183,25 +224,30 @@ export const UserUIConfigSchema = z.object({
 }).catch({
   projectSelector: { ...PROJECT_SELECTOR_PREFERENCES_DEFAULTS },
   ticketKey: { typeIconNearKey: false, typeIconInBadge: false },
+  reader: { pinnedDocuments: READER_PINNED_DOCUMENTS_DEFAULTS.map(entry => ({ ...entry })) },
 }).prefault({
   projectSelector: { ...PROJECT_SELECTOR_PREFERENCES_DEFAULTS },
   ticketKey: { typeIconNearKey: false, typeIconInBadge: false },
+  reader: { pinnedDocuments: READER_PINNED_DOCUMENTS_DEFAULTS.map(entry => ({ ...entry })) },
 })
 
 export const UserConfigSchema = z.object({
   ui: UserUIConfigSchema.prefault({
     projectSelector: { ...PROJECT_SELECTOR_PREFERENCES_DEFAULTS },
     ticketKey: { typeIconNearKey: false, typeIconInBadge: false },
+    reader: { pinnedDocuments: READER_PINNED_DOCUMENTS_DEFAULTS.map(entry => ({ ...entry })) },
   }),
 }).catch({
   ui: {
     projectSelector: { ...PROJECT_SELECTOR_PREFERENCES_DEFAULTS },
     ticketKey: { typeIconNearKey: false, typeIconInBadge: false },
+    reader: { pinnedDocuments: READER_PINNED_DOCUMENTS_DEFAULTS.map(entry => ({ ...entry })) },
   },
 }).prefault({
   ui: {
     projectSelector: { ...PROJECT_SELECTOR_PREFERENCES_DEFAULTS },
     ticketKey: { typeIconNearKey: false, typeIconInBadge: false },
+    reader: { pinnedDocuments: READER_PINNED_DOCUMENTS_DEFAULTS.map(entry => ({ ...entry })) },
   },
 })
 

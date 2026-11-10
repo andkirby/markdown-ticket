@@ -500,9 +500,9 @@ export function createSystemRouter(
       res.json({
         preferences: userConfig.ui.projectSelector,
         selectorState,
-        // MDT-244: ticket-key display options ride the same non-owner
-        // user-scope read so every viewer renders according to config.
+        // This projection preserves the existing owner-only config boundary.
         ticketKeyOptions: userConfig.ui.ticketKey,
+        readerOptions: userConfig.ui.reader,
       })
     }
     catch (error) {

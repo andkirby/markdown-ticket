@@ -50,6 +50,20 @@ describe('scope storage adapters', () => {
   })
 
   describe('UserConfigStorageAdapter', () => {
+    it('round trips one ordered pin list without losing other preferences', async () => {
+      await fs.writeFile(path.join(configDir, 'user.toml'), '[ui.projectSelector]\nvisibleCount = 11\n[ui.ticketKey]\ntypeIconNearKey = true\n', 'utf8')
+      const adapter = new UserConfigStorageAdapter(configDir)
+      const pinnedDocuments = [{ path: 'notes/review.md', label: 'Review' }, { path: 'tasks.md' }]
+      await adapter.write(current => ({ ...current, ui: { ...current.ui, reader: { pinnedDocuments } } }))
+      const reread = await adapter.read()
+      expect(reread.ui.reader.pinnedDocuments).toEqual(pinnedDocuments)
+      expect(reread.ui.projectSelector.visibleCount).toBe(11)
+      expect(reread.ui.ticketKey.typeIconNearKey).toBe(true)
+      await adapter.write(current => ({ ...current, ui: { ...current.ui, reader: { pinnedDocuments: [] } } }))
+      expect((await adapter.read()).ui.reader.pinnedDocuments).toEqual([])
+      expect((await fs.readdir(configDir)).some(file => file.endsWith('.tmp'))).toBe(false)
+    })
+
     it('reads tolerant defaults when missing and writes atomically', async () => {
       const adapter = new UserConfigStorageAdapter(configDir)
       expect((await adapter.read()).ui.projectSelector.visibleCount).toBe(7)

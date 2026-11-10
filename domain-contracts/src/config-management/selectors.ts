@@ -242,6 +242,13 @@ export const CONFIG_SELECTOR_ALLOWLIST: readonly ConfigSelector[] = [
 
   // --- stable user preferences (CONFIG_DIR/user.toml) ---
   {
+    selector: 'ui.reader.pinnedDocuments',
+    scope: ConfigScope.USER,
+    exposure: Exposure.EDITABLE,
+    ownerSurface: ConfigOwnerSurface.SETTINGS,
+    validation: 'Ordered unique ticket-relative document paths with optional short labels. Main is built in; an empty list is valid.',
+  },
+  {
     selector: 'ui.projectSelector.visibleCount',
     scope: ConfigScope.USER,
     exposure: Exposure.EDITABLE,

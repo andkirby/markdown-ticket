@@ -29,6 +29,9 @@ describe('Selector Config Endpoint Tests (MDT-129)', () => {
     configDir = context.configDir
     app = context.app
     authRequest = context.authRequest
+    // Each Supertest request starts/stops an ephemeral listener. Do not reuse
+    // a pooled socket after that listener's port has been reassigned.
+    authRequest.set('Connection', 'close')
   })
 
   // Use the app runtime config dir so test file I/O matches the server under test
@@ -54,6 +57,11 @@ describe('Selector Config Endpoint Tests (MDT-129)', () => {
           accentStyle: 'gradient',
         })
         expect(response.body.selectorState).toEqual({})
+        expect(response.body.readerOptions).toEqual({ pinnedDocuments: [
+          { path: 'requirements.md' },
+          { path: 'tasks.md' },
+          { path: 'uat.md' },
+        ] })
       })
     })
 
@@ -111,6 +119,16 @@ compactInactive = false
           autocolor: true,
           accentStyle: 'gradient',
         })
+      })
+
+      it('projects the saved ordered reader pins, including an explicit empty list', async () => {
+        const userPath = join(getCurrentConfigDir(), 'user.toml')
+        writeFileSync(userPath, '[ui.reader]\npinnedDocuments = [{ path = "notes/review.md", label = "Review" }, { path = "tasks.md" }]\n')
+        const saved = await createGetRequest(authRequest, '/api/config/selector')
+        expect(saved.body.readerOptions.pinnedDocuments).toEqual([{ path: 'notes/review.md', label: 'Review' }, { path: 'tasks.md' }])
+        writeFileSync(userPath, '[ui.reader]\npinnedDocuments = []\n')
+        const empty = await createGetRequest(authRequest, '/api/config/selector')
+        expect(empty.body.readerOptions.pinnedDocuments).toEqual([])
       })
     })
 
