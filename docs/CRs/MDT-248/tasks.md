@@ -1,6 +1,32 @@
 # Tasks: MDT-248
 
-## Execution closure — UAT r19 and 2026-11-02 review
+## Current remaining work — UAT r20, approved 2026-11-09
+
+The shipped baseline and historical tasks below remain evidence for r19 and subsequent corrections. R20 is not implemented or accepted. Execute only TASK-24–TASK-26 for this round; earlier task ownership is supporting context. One editing owner per slice; dependent shared files are changed sequentially.
+
+### TASK-24 — global pin configuration and focused Settings editor
+
+- Own the user config schema/defaults/allowlist/PATCH/read projection, shared effective-value store, dedicated ordered editor and contextual Settings entry. Add paths and optional short labels, Up/Down/Remove, preview, staged defaults, atomic Save and Cancel with failed-save recovery. Reuse current settings shell; exclude duplicate generic-selector rendering.
+- Direct artifacts: domain-contracts app-config/config-management; UserConfigStorageAdapter; server/modules/system/router.ts; frontend SettingsModal/PinnedDocumentsSettings, config/readerPinnedDocuments, useBackendConfig and route overlay entry; corresponding config/storage/editor/store/browser tests.
+- GREEN: reader_pinned_documents_settings, reader_pinned_documents_save_failure, reader_pinned_settings_returns_to_reader; TEST-reader-pins-config, TEST-reader-pins-storage, TEST-reader-pins-projection, TEST-reader-pins-store, TEST-reader-pins-editor, TEST-reader-pins-settings.
+- Gate: owner enforcement, read-only rendering, absent/invalid/empty defaults, persisted config round trip and reader context preserved. No dependency on MDT-278 or MDT-238.
+
+### TASK-25 — pane-owned shortcuts, label compression and full navigator
+
+- After TASK-24 contract/store is stable, compose shared navigation in both toolbars from existing source trees and callbacks. Implement short labels, readable ellipsis, leading-prefix/tail removal, mandatory current/All documents, one temporary current slot, single-file simplification and repository absence. No new session/history state.
+- Evolve the existing tree into a roomy source/pane-scoped navigator with desktop/full-height-sheet presentation, visible selected row and explicit bilateral comparison. Preserve focus/keyboard/outside/Escape rules; maintain the static single-file current-document comparison action.
+- Direct artifacts: TicketViewer/ReaderDocumentNavigation.tsx, readerDocumentShortcuts.ts, ReaderPaneToolbar, TicketDocumentPicker and row/navigation helpers, both host pane compositions/CSS, plus focused model/navigator/browser tests.
+- GREEN: reader_shortcuts_keep_order_on_overflow, reader_navigator_preserves_pane_scope, reader_single_document_has_no_switcher, reader_navigator_adapts_to_available_space, existing picker/toolbar/history scenarios; TEST-reader-shortcuts-unit, TEST-reader-navigator-unit, TEST-reader-navigation-customization.
+- Gate: 340px panes, long/short/custom labels, multiple densities/zoom and short viewports without clipping, wrapping, horizontal rail scrolling or history/scroll loss. Owner key may move to path line; fixed actions stay visible.
+
+### TASK-26 — production styleguide, docs and regression closure
+
+- After both prior GREEN gates, update actual-component styleguide cases, canonical surface specs/mockups and configuration exposure/inspection inventory. Reconcile MDT-267 as absorbed once the replacement is delivered; keep MDT-278 separate. Remove obsolete title-trigger-only examples from current production guidance.
+- Direct artifacts: frontend/src/styleguide/readerToolbars.tsx and shared case panes/model; tests/e2e/ticket/reader-document-navigation.spec.ts and selectors; canonical reader/navigation/settings surface docs and configuration exposure/inspection inventory.
+- GREEN: toolbar_styleguide_cases plus TEST-reader-navigation-customization, TEST-reader-ux-contract and existing source/history/outline/metadata/frontmatter/promotion regressions. Verify appropriate frontend/server/domain builds, units, browser journeys, changed-file TS, scoped lint/CSS/semantic checks and all canonical stages.
+- Preserve images as disposable review artifacts outside Git. Record actual command results and remaining human-acceptance gaps in the current brief. Do not infer r20 completion from the older r19 results.
+
+## Historical execution closure — UAT r19 and 2026-11-02 review
 
 TASK-1–TASK-20 are implemented. Current verification and its limits are recorded in [uat.md](uat.md). Historical task sections below retain round ownership and GREEN gates; they are not outstanding work. The closure adds pending-navigation/history lifetime regressions and extracts picker/outline keyboard helpers and production styleguide case rendering/data, plus clipping-surface measurement helpers, to keep new modules outside the metrics red zone. Canonical TASK-20 owns these closure corrections and TEST-main-history-unit.
 
@@ -242,7 +268,7 @@ the close to the ticket column (spec rule: modal chrome never overlays the pane)
 
 - None yet.
 
-## Current UAT r13 slice — TASK-14
+## Historical UAT r13 slice — TASK-14
 
 Implement explicit same-project ticket-reference Open beside through the existing delivery seam; resolve actual Main/subdocument files with stale/error protection; make right root-ticket ownership and its document picker work. Repair shared dropdown search/ancestry, pane markers, keyboard operation and dismissal.
 
@@ -252,7 +278,7 @@ TASK-14 focused implementation/checks are complete: 31 regression E2E checks, 3 
 
 TASK-14 follow-up: source-owned reference fetching must use existing CR root/subdocument APIs for ticket files outside documentPaths. Add ticket_reference_outside_document_paths to the direct GREEN gate; keep repository path policy unchanged. Correct split glyph dimensions, single search focus treatment, flat pane markers and full-row selection.
 
-## Current UAT r14 slice — TASK-15
+## Historical UAT r14 slice — TASK-15
 
 One owner implements the symmetric toolbar and live styleguide case matrix. Refine BR-1.15; add BR-1.22. Own ReaderPaneToolbar/CSS, CopyPathButton toolbar variant, picker bilateral action/path labels, main delivery intent, corresponding source files/CSS, styling/token/primitive owner docs, shared surface spec and styleguide fixture entry. Preserve all r12/r13 navigation, configured-path dispatch, history and promotion behavior.
 
@@ -260,7 +286,7 @@ Direct GREEN targets: pane_toolbar_identity_and_actions, reference_picker_opens_
 
 TASK-15 implementation and focused verification complete: 31 Chromium reader journeys, 57 unit/component tests, production/styleguide build, TypeScript, scoped lint, semantic/whitespace and all-stage trace validation pass. Existing Main-open metadata absence now resolves through the same authoritative ticket entry seam. Human acceptance remains pending; no ticket closure, commit or push.
 
-## Current UAT r15 slice — TASK-16
+## Historical UAT r15 slice — TASK-16
 
 Implement approved ticket-reference chip correction: zero flow space, line-sized ghost chip with minimum 24px invisible target, safe line-end overlay, pane-aware inline/context glyphs and actual opposite-pane ticket delivery. Update the existing production styleguide matrix and verification. One editing owner. Preserve surrounding reader work and keep sample vocabulary ABC/JRP/Acme Balloon. No commit or push.
 
@@ -270,7 +296,7 @@ TASK-16 regression correction also owns useTicketDocumentRealtime and its focuse
 
 TASK-16 focused implementation/verification complete: final reader Chromium 33/33 (1.0m), focused unit/component 72/72, production/styleguide build, frontend TypeScript, scoped lint/semantic/whitespace and all trace stages pass. Zero-flow geometry, mirrored inline/context delivery, touch reachability and owner-safe Back are covered. No commit/push. Human acceptance and the separately listed reader gaps remain open.
 
-## Current UAT r16 slice — TASK-17
+## Historical UAT r16 slice — TASK-17
 
 Standardize file metadata above content on main/reference/Documents view through DocumentMetadata; label all timestamp tooltips Updated at / Created at. Retain file dates in reference fetch results, project-index metadata for repository files and exact source ownership; no parent-ticket fallback or per-document metadata endpoint. Update executable styleguide and owner docs.
 
@@ -278,7 +304,7 @@ Own shared metadata/timestamp components/CSS, existing main/reference/Documents 
 
 TASK-17 implementation/focused verification complete: reader Chromium 34/34 (1.2m), unit/component 99/99, build/TS/scoped lint/semantic/whitespace and all-stage trace validation pass. Unknown-date omission and identical-path/date cross-project reset are covered by TEST-document-source-identity. No commit/push; human acceptance and prior reader gaps remain open.
 
-## Current UAT r17 slice — TASK-18
+## Historical UAT r17 slice — TASK-18
 
 One owner repairs compact comparison access and complete-reader viewport bounds. Own useReaderPaneLayout, ReaderPaneSwitch/CSS, splitLayout, main/reference composition/CSS, main TableOfContents scoping/CSS, production styleguide matrix, selector/test updates and design/spec/trace sync. Preserve sources/history/scroll across switches/resize/fullscreen, keep global Close reachable, and reuse promotion for Use reference as main. Main uses a stable internal scroll container in every mode; ToC Top targets only main.
 
@@ -286,13 +312,13 @@ Direct GREEN: narrow_viewport_pane_overlays, compact_reader_switch_preserves_bot
 
 TASK-18 implementation/focused verification complete: Chromium 53 passed, 1 existing skip (36/36 reader journeys plus 17/18 subdocument-navigation checks, 1.2m); 99/99 units (272 assertions), build/TS/scoped lint/semantic/whitespace and all-stage trace validation pass. Complete-card and compact-state screenshots inspected. Portal/body lifecycle and cached-content history restore regressions are corrected. No commit/push; human acceptance remains pending. Mobile picker sheet and dedicated table-navigation enhancements remain separate open work.
 
-## Current UAT r18 slice — TASK-19
+## Historical UAT r18 slice — TASK-19
 
 One owner applies the approved labelled, high-contrast floating Open beside button in both pane directions. Own TicketReferenceLink, useReferenceChipPlacement, SmartLink CSS, production styleguide note/cases, existing E2E and owner design/spec/trace updates. Preserve native link/context menu, path policy, directional delivery and main/reference history/scroll. Direct GREEN: ticket_reference_chip_preserves_flow, ticket_reference_action_is_discoverable, reference_ticket_link_opens_in_main and TEST-reader-reference-chip. Supporting: complete reader Chromium, existing focused units, build/TS/scoped lint/semantic/whitespace and canonical validation. No commit/push or server restart; human acceptance, mobile picker sheet and dedicated table navigation remain pending.
 
 TASK-19 implementation/focused verification complete: final reader Chromium 37/37 (1.0m, retries enabled but none used), focused units 99/99 (272 assertions), production/styleguide build, frontend TypeScript, scoped lint/semantic/whitespace and all-stage trace validation pass. Production light/dark screenshots inspected for both directions. Actual inset positioning fixes the scrollable-overflow union caused by negative transforms; pointer-step, Tab, touch, contrast and clipping checks pass. Earlier full attempt's picker timeout coincided with startup styleguide page reload; the complete fresh run is green. No commit/push or human acceptance; earlier separate gaps remain pending.
 
-## Current UAT r19 slice — TASK-20
+## Historical UAT r19 slice — TASK-20
 
 One editing owner implements ReaderDocumentOutline/useDocumentOutline/CSS, composes the same icon-only control in both ReaderPaneToolbars and production cases, removes the reader's floating main ToC, and checks generic repository/ticket opposite-pane SmartLinks through ReferenceLink. Own the affected main/reference composition, source-scoped DOM observation, timing-safe outline scroll, cross-mode history restore, styleguide/spec/selector/test updates and current trace sync.
 

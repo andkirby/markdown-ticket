@@ -1,5 +1,7 @@
 # Ticket Side Doc — Mockups
 
+**R20 navigation supersedes the historical drawings below.** Current shortcut, full-navigator, narrow-owner and single-document states are in [reader document navigation](reader-document-navigation.mockups.md). These older drawings preserve header/lifecycle discussions; their title/chevron picker controls must not be implemented for r20.
+
 Related: [spec](ticket-side-doc.spec.md), [interactions](ticket-side-doc.interactions.md), [shared shell](ticket-viewer.mockups.md).
 **MDT-248 implemented reader states.** Later r14–r19 annotations and production styleguide cases supersede earlier toolbar drawings; see [closure evidence](../../CRs/MDT-248/uat.md).
 

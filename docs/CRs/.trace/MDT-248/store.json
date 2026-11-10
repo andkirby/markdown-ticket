@@ -85,16 +85,6 @@
       ]
     },
     {
-      "id": "C3",
-      "kind": "constraint",
-      "text": "All pane controls shall be keyboard-operable with keyboard-only focus-visible rings, and Escape shall walk outward one layer per press in the order trace shell, pane, modal.",
-      "sourceRef": "interactions.md Keyboard and focus",
-      "routePolicy": "tests",
-      "tags": [
-        "timing:now"
-      ]
-    },
-    {
       "id": "C4",
       "kind": "constraint",
       "text": "Pane content shall render through the same markdown pipeline, theme tokens, and density setting as ticket prose (document prose variant).",
@@ -259,27 +249,6 @@
       "routePolicy": "bdd"
     },
     {
-      "id": "BR-1.13",
-      "kind": "behavior",
-      "text": "WHEN a ticket document picker is opened, show a searchable owner-scoped tree including Main; name selection changes its pane and separately labelled Open beside changes only reference; search reveals matching descendants and only actual ancestors, matches relative file paths, markers identify each pane, arrows navigate/expand/collapse, Escape restores trigger focus, and outside activation dismisses without consuming the target.",
-      "sourceRef": "requirements.md",
-      "routePolicy": "bdd"
-    },
-    {
-      "id": "BR-1.22",
-      "kind": "behavior",
-      "text": "WHEN a document picker row's separate directional action is activated, the system shall open that source in the opposite pane: main uses ArrowRightToLine to open in right; reference uses ArrowLeftToLine to open in left, retaining the source pane/session and preserving main visit history. Both menus share visible ghost hover, nested-action hover, press and keyboard focus states, independent of selection. The styleguide shall demonstrate the same production toolbar/picker components for single, same-ticket, other-ticket, repository, long-name and narrow layouts.",
-      "sourceRef": "docs/CRs/MDT-248/requirements.md#uat-r14--symmetric-production-toolbar",
-      "routePolicy": "bdd"
-    },
-    {
-      "id": "BR-1.15",
-      "kind": "behavior",
-      "text": "WHILE reading in single, split or fullscreen mode, the system shall keep a compact shared identity header and aligned pane toolbars visible, place priority before the main ticket key, expose visible Copy path ghost controls for both documents, label ticket documents by filename/namespace rather than Markdown H1 or external keys, put the source path below the document label, show a separate owner key only for another ticket, keep actions and standard Close aligned trailing, and offer Documents hand-off only for repository documents and Trace Graph only when available. Both reader panes and Documents view shall reuse an in-flow document metadata block above content, showing only the exact displayed file's known Created/Updated dates with no parent-ticket fallback. Tooltip/native title says Created at or Updated at plus the full localized date/time; existing toggling and sync states remain. Repository dates reuse the existing project document index; unknown dates stay absent.",
-      "sourceRef": "docs/CRs/MDT-248/requirements.md#uat-r16--source-owned-shared-document-metadata",
-      "routePolicy": "bdd"
-    },
-    {
       "id": "BR-1.9",
       "kind": "behavior",
       "text": "WHILE an open comparison has less than 689px of reader-body width (two 340px columns and the 9px divider), the system shall show one full-width pane and an explicit Main / Reference switch. Both sources, histories and scroll positions remain intact; opening a reference activates Reference and main navigation activates Main. Switching panes does not hide or discard the reference session. Use reference as main remains reachable. At sufficient width restore both columns, retaining the last interacted pane for a later compact transition.",
@@ -348,6 +317,76 @@
       "text": "WHEN a ticket subdocument or repository Markdown source has a leading standalone --- block with a later standalone closing ---, remove that block from prose and show its raw escaped YAML in a collapsed Frontmatter disclosure above the body. Main, reference and promoted repository reading reuse the Documents-view presentation. Metadata must not become headings, outline entries, links or derived ticket/date fields. Absent, empty, non-leading and unterminated blocks retain the existing extraction/body policy; source changes begin collapsed, root-ticket metadata stays in its existing upstream pipeline, and sandboxed HTML is unchanged.",
       "sourceRef": "docs/design/surfaces/documents-view-file-updates.spec.md#frontmatter-display",
       "routePolicy": "bdd"
+    },
+    {
+      "id": "BR-1.13",
+      "kind": "behavior",
+      "text": "WHEN All documents is opened for a multi-document ticket pane, show a roomy reader-centred searchable navigator scoped to that pane's owning ticket, with pinned shortcuts, complete hierarchy, recognisable filename/namespace labels, actual ancestry, selected/other-pane markers and a fully visible selected row below pinned search. File selection changes only that pane; a separately labelled directional action targets the opposite pane. Preserve keyboard, empty/Clear search, outside/Escape focus and stale-source rules. Use a full-height sheet when available reader space cannot support the desktop navigator.",
+      "sourceRef": "docs/CRs/MDT-248/requirements.md#uat-r20--approved-pinned-document-navigation-2026-11-09",
+      "routePolicy": "bdd"
+    },
+    {
+      "id": "BR-1.15",
+      "kind": "behavior",
+      "text": "WHILE reading in single, split or fullscreen mode, the system shall keep a compact shared identity header and aligned pane toolbars visible, place priority before the main ticket key, expose visible Copy path ghost controls for both documents, label ticket documents by filename/namespace rather than Markdown H1 or external keys, put the source path below the document label, show a separate owner key only for another ticket, keep actions and standard Close aligned trailing, and offer Documents hand-off only for repository documents and Trace Graph only when available. Both reader panes and Documents view shall reuse an in-flow document metadata block above content, showing only the exact displayed file's known Created/Updated dates with no parent-ticket fallback. Tooltip/native title says Created at or Updated at plus the full localized date/time; existing toggling and sync states remain. Repository dates reuse the existing project document index; unknown dates stay absent. UAT r20 replaces the title-triggered picker with an ordered shortcut area and All documents in the same toolbar band; other-ticket ownership may move to the secondary path line at narrow widths so fixed actions remain visible.",
+      "sourceRef": "docs/CRs/MDT-248/requirements.md#uat-r20--approved-pinned-document-navigation-2026-11-09",
+      "routePolicy": "bdd"
+    },
+    {
+      "id": "BR-1.22",
+      "kind": "behavior",
+      "text": "WHEN a document navigator row's separate directional action is activated, open that source in the opposite pane: main uses ArrowRightToLine to open right; reference uses ArrowLeftToLine to open left, retaining source/session and main visit history. Both navigators share visible ghost/nested hover, press and keyboard/touch states independent of selection. Single-document static identity retains an explicit current-document opposite-pane action without a useless selector. Production styleguide covers pinned/custom-labelled/overflow/single-file/navigator/settings and same-ticket/other-ticket/repository states.",
+      "sourceRef": "docs/CRs/MDT-248/requirements.md#uat-r20--approved-pinned-document-navigation-2026-11-09",
+      "routePolicy": "bdd"
+    },
+    {
+      "id": "BR-1.28",
+      "kind": "behavior",
+      "text": "WHEN a ticket pane renders document shortcuts, resolve configured paths against its own ticket and retain configured order, omitting absent files without placeholders. Keep Main first when space permits; keep the selected document and All documents reachable. Use an optional configured short label or ellipsize bounded labels without reducing standard font size; then remove complete trailing optional tabs until the leading prefix fits. A selected document outside that prefix gets one temporary current slot, not a growing open-tab list. Hidden tabs remain in the navigator. Resizing, zoom, density and saved-setting changes recompute from available pane width without wrapping, horizontal navigation scrolling, reordered preferences or navigation side effects.",
+      "sourceRef": "docs/CRs/MDT-248/requirements.md#uat-r20--approved-pinned-document-navigation-2026-11-09",
+      "routePolicy": "bdd"
+    },
+    {
+      "id": "BR-1.29",
+      "kind": "behavior",
+      "text": "WHEN a ticket has only its Main document, show static source identity without document tabs, selector chevron, document count or All documents navigator; retain useful history, copy, outline and explicit comparison access. WHEN reading a repository document, retain document-only presentation with no invented ticket or pinned ticket-document controls. Multi-document main/reference panes use the same navigation model, including after promotion.",
+      "sourceRef": "docs/CRs/MDT-248/requirements.md#uat-r20--approved-pinned-document-navigation-2026-11-09",
+      "routePolicy": "bdd"
+    },
+    {
+      "id": "Edge-9",
+      "kind": "edge_case",
+      "text": "IF pin configuration is absent, unreadable or invalid, use the documented defaults safely; an explicitly saved empty list means no optional pins, not reset-to-default. Reject duplicate canonical paths, root Main entries, absolute/traversal/URL paths and control characters. Well-formed paths absent in the current ticket remain valid global choices. Failed saves keep last-known good reader state and recoverable form errors.",
+      "sourceRef": "docs/CRs/MDT-248/requirements.md#uat-r20--approved-pinned-document-navigation-2026-11-09",
+      "routePolicy": "tests"
+    },
+    {
+      "id": "Edge-10",
+      "kind": "edge_case",
+      "text": "IF labels are long, the selected tab is a hidden trailing pin, panes differ in owner or width, or reader geometry changes while a navigator/settings form is open, preserve source ownership and mandatory controls. Keep the selected tab as the sole temporary exception to leading-prefix removal; move an other-ticket owner key onto the source-path line when necessary. No clipped actions, navigation reordering, hidden active source, draft leakage or late result from an old owner is allowed.",
+      "sourceRef": "docs/CRs/MDT-248/requirements.md#uat-r20--approved-pinned-document-navigation-2026-11-09",
+      "routePolicy": "tests"
+    },
+    {
+      "id": "C3",
+      "kind": "constraint",
+      "text": "All reader/settings controls are keyboard-operable with one visible focus signal. Escape dismisses only the active top layer: Settings cancels its draft and restores its reader entry point, document navigator/outline/history menus dismiss before Trace shell, visible reference hide and reader close. Dirty staged changes never save implicitly. Reuse modal focus/portal/body-lock conventions.",
+      "sourceRef": "docs/CRs/MDT-248/requirements.md#uat-r20--approved-pinned-document-navigation-2026-11-09",
+      "routePolicy": "tests"
+    },
+    {
+      "id": "BR-1.27",
+      "kind": "behavior",
+      "text": "WHEN an owner opens Settings > Appearance > Ticket reader, allow adding/removing/reordering by drag-and-drop handles as well as keyboard-accessible Move up/down controls ticket-relative pinned document paths and optional short labels, previewing the ordered shortcuts, staging Restore defaults and saving or cancelling the list. Persist the whole validated list atomically to user-scope ui.reader.pinnedDocuments across projects and browsers; default to requirements.md, tasks.md, uat.md, with Main built in separately. Save success updates both open pane toolbars without source/history/scroll changes. Invalid input or failed/denied saves retain the draft and last saved reader configuration; Cancel/Close/Escape discards unsaved changes. Non-owner sessions retain built-in defaults and never probe owner-only configuration endpoints; owner-capable sessions load saved settings through the existing gated UI projection.",
+      "sourceRef": "docs/CRs/MDT-248/requirements.md#implementation-preflight--2026-11-10",
+      "routePolicy": "bdd"
+    },
+    {
+      "id": "C9",
+      "kind": "constraint",
+      "text": "Pinned document configuration has one authority: user-scope ui.reader.pinnedDocuments in CONFIG_DIR/user.toml, owner-editable through the existing configuration PATCH allowlist and readable by owner-capable sessions through the existing owner-gated user-UI projection; non-owner sessions use built-in defaults without probing it. Reuse contract validation/defaults and atomic user storage; preserve unrelated fields. No per-ticket pins, browser override, global config.toml duplication, new endpoint, registry rewrite, permission expansion or general Settings redesign is introduced.",
+      "sourceRef": "docs/CRs/MDT-248/requirements.md#implementation-preflight--2026-11-10",
+      "routePolicy": "tests"
     }
   ],
   "scenarios": [
@@ -439,17 +478,6 @@
       "when": "the back control is right-clicked and a history entry is activated",
       "then": "the menu lists that direction's entries as title over file path and the pane jumps to the chosen document with the stack intact",
       "sourceRef": "UAT r7"
-    },
-    {
-      "id": "ticket_document_picker_opens_beside",
-      "title": "Pick and compare internal ticket documents",
-      "covers": [
-        "BR-1.13"
-      ],
-      "given": "Implementation is open and the searchable ticket document picker is visible.",
-      "when": "The user filters for architecture and activates Open beside, then opens review beside.",
-      "then": "The main document stays unchanged; review replaces architecture on the right and Back can return to architecture.",
-      "sourceRef": "docs/CRs/MDT-248/bdd.md"
     },
     {
       "id": "compact_headers_preserve_document_identity",
@@ -551,17 +579,6 @@
       "given": "Main ticket A links to B and C in the same project.",
       "when": "Activate Open B beside via sibling action or context menu; browse B documents and then open C beside.",
       "then": "A URL/document/scroll remain unchanged; right shows actual B Main/subdoc and its own picker, then C; Back restores B. Normal clicks navigate main. Outside-reader/cross-project links are unchanged; failed/stale requests cannot replace reference.",
-      "sourceRef": "bdd.md"
-    },
-    {
-      "id": "document_picker_search_and_keyboard",
-      "title": "Search and navigate an owner-scoped document tree",
-      "covers": [
-        "BR-1.13"
-      ],
-      "given": "Collapsed nested folders have repeated leaf names; both panes have their own document owners.",
-      "when": "Search a name or real path, clear search, navigate with arrows, select or open beside, dismiss with Escape or outside pointer.",
-      "then": "Only matching files and actual ancestors appear; search reveals them without erasing expansion; tree keyboard, sibling actions and pane-correct markers work; Escape restores trigger focus and outside activation is not swallowed.",
       "sourceRef": "bdd.md"
     },
     {
@@ -789,6 +806,122 @@
       "when": "The user reads main, opens the same document beside, expands metadata, promotes reference and switches sources",
       "then": "Each source has an independent collapsed Frontmatter disclosure with escaped raw YAML, prose/outline contain only the document body, plain documents omit the disclosure and promoted repository metadata remains available",
       "sourceRef": "tests/e2e/ticket/side-doc-pane.spec.ts"
+    },
+    {
+      "id": "reader_pinned_documents_settings",
+      "title": "Owner customises and persists pinned document shortcuts",
+      "covers": [
+        "BR-1.27"
+      ],
+      "given": "An owner opens Settings > Appearance > Ticket reader with the default pins.",
+      "when": "They add review.md, enter a short label, reorder entries and Save, then reopen another project/browser.",
+      "then": "The saved order/labels apply to each ticket's existing files; both open panes update without document/history/scroll changes; Main remains built in.",
+      "sourceRef": "docs/CRs/MDT-248/bdd.md#reader_pinned_documents_settings"
+    },
+    {
+      "id": "reader_pinned_documents_save_failure",
+      "title": "Invalid or failed pin edits preserve last saved navigation",
+      "covers": [
+        "BR-1.27"
+      ],
+      "given": "Saved pins are active and Settings has a staged edit.",
+      "when": "The owner enters duplicate/traversal paths or a Save is denied/fails, then retries or cancels.",
+      "then": "Field/error feedback preserves the draft and last-good reader configuration; successful retry commits atomically; Cancel/Close/Escape discards the draft; a non-owner cannot PATCH.",
+      "sourceRef": "docs/CRs/MDT-248/bdd.md#reader_pinned_documents_save_failure"
+    },
+    {
+      "id": "reader_shortcuts_keep_order_on_overflow",
+      "title": "Labels compress and trailing pins hide in configured order",
+      "covers": [
+        "BR-1.28"
+      ],
+      "given": "A pane has ordered pins and long labels, with a late pin or unpinned file selected.",
+      "when": "The divider/window, density or zoom reduces available toolbar width and later widens it.",
+      "then": "Labels use saved short labels or ellipsis at standard font size; complete trailing optional tabs disappear first, leading pins keep order, current and All documents remain reachable, and no source/history/scroll changes occur.",
+      "sourceRef": "docs/CRs/MDT-248/bdd.md#reader_shortcuts_keep_order_on_overflow"
+    },
+    {
+      "id": "reader_navigator_preserves_pane_scope",
+      "title": "Full document navigation and comparison remain source-owned",
+      "covers": [
+        "BR-1.13",
+        "BR-1.22",
+        "BR-1.14"
+      ],
+      "given": "Main and reference show same-ticket, different-ticket or repository sources.",
+      "when": "All documents is opened in a ticket pane, searched, and a file or separate opposite-pane action is activated.",
+      "then": "The owner/pane heading and paths identify the source; name selection stays local, the arrow opens opposite, no third pane is created and independent Back/Forward restore their own source/scroll.",
+      "sourceRef": "docs/CRs/MDT-248/bdd.md#reader_navigator_preserves_pane_scope"
+    },
+    {
+      "id": "reader_single_document_has_no_switcher",
+      "title": "One-document and repository sources avoid empty navigation",
+      "covers": [
+        "BR-1.29",
+        "BR-1.22"
+      ],
+      "given": "A ticket has only Main, or a repository reference is promoted.",
+      "when": "The reader opens or the source changes live between one and several ticket documents.",
+      "then": "Only multi-document ticket sources expose shortcuts/All documents; single Main retains static identity and explicit current-document comparison; repository mode has no ticket navigation; histories/copy/outline remain useful.",
+      "sourceRef": "docs/CRs/MDT-248/bdd.md#reader_single_document_has_no_switcher"
+    },
+    {
+      "id": "reader_navigator_adapts_to_available_space",
+      "title": "Navigator remains usable on narrow and short readers",
+      "covers": [
+        "BR-1.13",
+        "BR-1.28"
+      ],
+      "given": "A selected file is deep in a bulky hierarchy and reader space is narrow or short.",
+      "when": "All documents is opened, searched with the keyboard, cleared, selected or dismissed with Escape.",
+      "then": "The responsive navigator uses available space, keeps search/selected row/actions visible, exposes hidden pins, restores focus correctly and never closes the reference/viewer behind it.",
+      "sourceRef": "docs/CRs/MDT-248/bdd.md#reader_navigator_adapts_to_available_space"
+    },
+    {
+      "id": "reader_pinned_settings_returns_to_reader",
+      "title": "Contextual pin settings preserve reading context",
+      "covers": [
+        "BR-1.27",
+        "BR-1.14"
+      ],
+      "given": "Both panes have reading positions and the owner opens Configure pinned tabs from one navigator.",
+      "when": "They edit and save or cancel, then close Settings.",
+      "then": "Settings opens the focused Appearance section without a nested navigator stack; saved values update both panes, cancellation does not; closing restores the originating pane entry and both source/scroll/history states.",
+      "sourceRef": "docs/CRs/MDT-248/bdd.md#reader_pinned_settings_returns_to_reader"
+    },
+    {
+      "id": "ticket_document_picker_opens_beside",
+      "title": "Pick and compare internal ticket documents through All documents",
+      "covers": [
+        "BR-1.13",
+        "BR-1.22"
+      ],
+      "given": "A multi-document ticket is open with its own selected source and reading position.",
+      "when": "The user opens All documents and activates a file's separate opposite-pane action.",
+      "then": "The destination opens opposite while source selection/scroll stay intact; the navigator closes and source-qualified pane markers and history remain correct.",
+      "sourceRef": "docs/CRs/MDT-248/bdd.md#uat-r20--pinned-navigation-and-its-focused-settings-editor"
+    },
+    {
+      "id": "document_picker_search_and_keyboard",
+      "title": "Search and navigate the owner-scoped full document navigator",
+      "covers": [
+        "BR-1.13"
+      ],
+      "given": "A multi-document ticket has nested namespaces, short labels and repeated filenames.",
+      "when": "The user opens All documents, searches names/labels/paths, clears or traverses the tree, and selects or presses Escape.",
+      "then": "Actual ancestry and full source identity stay clear, the selected row is not hidden beneath search, keyboard selection stays local and Escape restores its trigger without closing the reader.",
+      "sourceRef": "docs/CRs/MDT-248/bdd.md#uat-r20--pinned-navigation-and-its-focused-settings-editor"
+    },
+    {
+      "id": "reader_pinned_documents_drag_reorder",
+      "title": "Drag pinned document handles and retain keyboard reorder",
+      "covers": [
+        "BR-1.27"
+      ],
+      "given": "The owner has three ordered draft pin rows in Settings.",
+      "when": "They drag the third row before the first, then move a row with Move up/down and Save.",
+      "then": "Preview and persisted settings have the resulting order, row edits stay attached to their source, and both pointer drag and keyboard controls remain usable.",
+      "sourceRef": "CR:MDT-248"
     }
   ],
   "obligations": [
@@ -1374,6 +1507,132 @@
         "ART-e2e-spec"
       ],
       "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "OBL-reader-pins-config",
+      "title": "One validated user-wide ordered pin configuration with safe read and atomic owner-only write",
+      "derivedFrom": [
+        "BR-1.27",
+        "C9",
+        "Edge-9"
+      ],
+      "artifactIds": [
+        "ART-reader-pins-schema",
+        "ART-reader-pins-validation",
+        "ART-reader-pins-selector",
+        "ART-reader-pins-patch",
+        "ART-reader-pins-defaults",
+        "ART-reader-pins-storage",
+        "ART-reader-pins-projection",
+        "ART-reader-pins-store",
+        "ART-reader-pins-client",
+        "ART-reader-pins-contract-tests",
+        "ART-reader-pins-storage-tests",
+        "ART-reader-pins-projection-tests",
+        "ART-reader-pins-store-tests",
+        "ART-reader-pins-exposure-spec"
+      ],
+      "sourceRef": "docs/CRs/MDT-248/architecture.md#uat-r20--approved-target-pending-implementation"
+    },
+    {
+      "id": "OBL-reader-shortcuts",
+      "title": "Shared source-owned current/pinned rail with readable labels and leading-prefix tail overflow",
+      "derivedFrom": [
+        "BR-1.28",
+        "BR-1.29",
+        "BR-1.15",
+        "C1",
+        "C2",
+        "C3",
+        "C8",
+        "Edge-10"
+      ],
+      "artifactIds": [
+        "ART-reader-doc-navigation",
+        "ART-reader-shortcuts",
+        "ART-reader-shortcuts-tests",
+        "ART-reader-navigation-e2e",
+        "ART-reader-toolbar",
+        "ART-reader-toolbar-css",
+        "ART-ticket-viewer",
+        "ART-side-pane-component",
+        "ART-reader-toolbar-cases",
+        "ART-reader-toolbar-spec",
+        "ART-reader-navigation-mockups"
+      ],
+      "sourceRef": "docs/CRs/MDT-248/architecture.md#uat-r20--approved-target-pending-implementation"
+    },
+    {
+      "id": "OBL-reader-pins-editor",
+      "title": "Dedicated ordered path/short-label editor and source-preserving contextual Settings return",
+      "derivedFrom": [
+        "BR-1.27",
+        "BR-1.14",
+        "C2",
+        "C3",
+        "C9",
+        "Edge-9"
+      ],
+      "artifactIds": [
+        "ART-reader-pins-editor",
+        "ART-reader-settings-host",
+        "ART-reader-settings-entry",
+        "ART-reader-route-owner",
+        "ART-reader-settings-hook",
+        "ART-reader-pins-client",
+        "ART-reader-pins-store",
+        "ART-reader-pins-editor-tests",
+        "ART-reader-navigation-e2e",
+        "ART-reader-settings-spec",
+        "ART-reader-settings-mockups",
+        "ART-reader-settings-parent-spec",
+        "ART-reader-pins-settings-css",
+        "ART-reader-settings-parent-mockups"
+      ],
+      "sourceRef": "docs/CRs/MDT-248/architecture.md#uat-r20--approved-target-pending-implementation"
+    },
+    {
+      "id": "OBL-reader-navigator",
+      "title": "Roomy source-scoped All documents navigator and constrained sheet with bilateral comparison",
+      "derivedFrom": [
+        "BR-1.13",
+        "BR-1.22",
+        "BR-1.29",
+        "C3",
+        "C8",
+        "Edge-8",
+        "Edge-10"
+      ],
+      "artifactIds": [
+        "ART-picker",
+        "ART-picker-row",
+        "ART-picker-rows",
+        "ART-picker-navigation",
+        "ART-side-pane-css",
+        "ART-reader-doc-navigation",
+        "ART-reader-navigation-e2e",
+        "ART-reader-navigator-spec",
+        "ART-reader-navigation-mockups",
+        "ART-modal",
+        "ART-reader-ux",
+        "ART-reader-navigator-tests"
+      ],
+      "sourceRef": "docs/CRs/MDT-248/architecture.md#uat-r20--approved-target-pending-implementation"
+    },
+    {
+      "id": "OBL-reader-pins-loader",
+      "title": "Owner-capable config bootstrap and reset on capability loss without privileged read probes",
+      "derivedFrom": [
+        "BR-1.27",
+        "C9",
+        "Edge-9"
+      ],
+      "artifactIds": [
+        "ART-reader-pins-loader",
+        "ART-reader-pins-store",
+        "ART-reader-route-table"
+      ],
+      "sourceRef": "CR:MDT-248"
     }
   ],
   "artifacts": [
@@ -1820,6 +2079,198 @@
       "path": "frontend/src/components/DocumentsView/MarkdownViewer.test.tsx",
       "kind": "test",
       "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "ART-reader-pins-schema",
+      "path": "domain-contracts/src/app-config/schema.ts",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-248/architecture.md#uat-r20--approved-target-pending-implementation"
+    },
+    {
+      "id": "ART-reader-pins-validation",
+      "path": "domain-contracts/src/app-config/validation.ts",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-248/architecture.md#uat-r20--approved-target-pending-implementation"
+    },
+    {
+      "id": "ART-reader-pins-selector",
+      "path": "domain-contracts/src/config-management/selectors.ts",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-248/architecture.md#uat-r20--approved-target-pending-implementation"
+    },
+    {
+      "id": "ART-reader-pins-patch",
+      "path": "domain-contracts/src/config-management/patch-schemas.ts",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-248/architecture.md#uat-r20--approved-target-pending-implementation"
+    },
+    {
+      "id": "ART-reader-pins-defaults",
+      "path": "domain-contracts/src/config-management/defaults.ts",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-248/architecture.md#uat-r20--approved-target-pending-implementation"
+    },
+    {
+      "id": "ART-reader-pins-storage",
+      "path": "server/services/config/adapters/UserConfigStorageAdapter.ts",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-248/architecture.md#uat-r20--approved-target-pending-implementation"
+    },
+    {
+      "id": "ART-reader-pins-projection",
+      "path": "server/modules/system/router.ts",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-248/architecture.md#uat-r20--approved-target-pending-implementation"
+    },
+    {
+      "id": "ART-reader-pins-store",
+      "path": "frontend/src/config/readerPinnedDocuments.ts",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-248/architecture.md#uat-r20--approved-target-pending-implementation"
+    },
+    {
+      "id": "ART-reader-pins-editor",
+      "path": "frontend/src/components/SettingsModal/PinnedDocumentsSettings.tsx",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-248/architecture.md#uat-r20--approved-target-pending-implementation"
+    },
+    {
+      "id": "ART-reader-settings-host",
+      "path": "frontend/src/components/SettingsModal.tsx",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-248/architecture.md#uat-r20--approved-target-pending-implementation"
+    },
+    {
+      "id": "ART-reader-settings-entry",
+      "path": "frontend/src/components/routes/ProjectOverlays.tsx",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-248/architecture.md#uat-r20--approved-target-pending-implementation"
+    },
+    {
+      "id": "ART-reader-settings-hook",
+      "path": "frontend/src/hooks/useBackendConfig.ts",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-248/architecture.md#uat-r20--approved-target-pending-implementation"
+    },
+    {
+      "id": "ART-reader-pins-client",
+      "path": "frontend/src/config/configApiClient.ts",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-248/architecture.md#uat-r20--approved-target-pending-implementation"
+    },
+    {
+      "id": "ART-reader-doc-navigation",
+      "path": "frontend/src/components/TicketViewer/ReaderDocumentNavigation.tsx",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-248/architecture.md#uat-r20--approved-target-pending-implementation"
+    },
+    {
+      "id": "ART-reader-shortcuts",
+      "path": "frontend/src/components/TicketViewer/readerDocumentShortcuts.ts",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-248/architecture.md#uat-r20--approved-target-pending-implementation"
+    },
+    {
+      "id": "ART-reader-shortcuts-tests",
+      "path": "frontend/src/components/TicketViewer/readerDocumentShortcuts.test.ts",
+      "kind": "test",
+      "sourceRef": "docs/CRs/MDT-248/architecture.md#uat-r20--approved-target-pending-implementation"
+    },
+    {
+      "id": "ART-reader-pins-contract-tests",
+      "path": "domain-contracts/src/config-management/__tests__/reader-pins.test.ts",
+      "kind": "test",
+      "sourceRef": "docs/CRs/MDT-248/architecture.md#uat-r20--approved-target-pending-implementation"
+    },
+    {
+      "id": "ART-reader-pins-storage-tests",
+      "path": "server/tests/services/config/adapters/StorageAdapters.test.ts",
+      "kind": "test",
+      "sourceRef": "docs/CRs/MDT-248/architecture.md#uat-r20--approved-target-pending-implementation"
+    },
+    {
+      "id": "ART-reader-pins-projection-tests",
+      "path": "server/tests/api/selector.test.ts",
+      "kind": "test",
+      "sourceRef": "docs/CRs/MDT-248/architecture.md#uat-r20--approved-target-pending-implementation"
+    },
+    {
+      "id": "ART-reader-pins-editor-tests",
+      "path": "frontend/src/components/SettingsModal/PinnedDocumentsSettings.test.tsx",
+      "kind": "test",
+      "sourceRef": "docs/CRs/MDT-248/architecture.md#uat-r20--approved-target-pending-implementation"
+    },
+    {
+      "id": "ART-reader-pins-store-tests",
+      "path": "frontend/src/config/readerPinnedDocuments.test.ts",
+      "kind": "test",
+      "sourceRef": "docs/CRs/MDT-248/architecture.md#uat-r20--approved-target-pending-implementation"
+    },
+    {
+      "id": "ART-reader-navigation-e2e",
+      "path": "tests/e2e/ticket/reader-document-navigation.spec.ts",
+      "kind": "test",
+      "sourceRef": "docs/CRs/MDT-248/architecture.md#uat-r20--approved-target-pending-implementation"
+    },
+    {
+      "id": "ART-reader-navigator-spec",
+      "path": "docs/design/surfaces/reader-document-navigator.spec.md",
+      "kind": "doc",
+      "sourceRef": "docs/CRs/MDT-248/architecture.md#uat-r20--approved-target-pending-implementation"
+    },
+    {
+      "id": "ART-reader-settings-spec",
+      "path": "docs/design/surfaces/reader-document-settings.spec.md",
+      "kind": "doc",
+      "sourceRef": "docs/CRs/MDT-248/architecture.md#uat-r20--approved-target-pending-implementation"
+    },
+    {
+      "id": "ART-reader-navigation-mockups",
+      "path": "docs/design/surfaces/reader-document-navigation.mockups.md",
+      "kind": "doc",
+      "sourceRef": "docs/CRs/MDT-248/architecture.md#uat-r20--approved-target-pending-implementation"
+    },
+    {
+      "id": "ART-reader-settings-mockups",
+      "path": "docs/design/surfaces/reader-document-settings.mockups.md",
+      "kind": "doc",
+      "sourceRef": "docs/CRs/MDT-248/architecture.md#uat-r20--approved-target-pending-implementation"
+    },
+    {
+      "id": "ART-reader-settings-parent-spec",
+      "path": "docs/design/surfaces/settings.spec.md",
+      "kind": "doc",
+      "sourceRef": "docs/CRs/MDT-248/architecture.md#uat-r20--approved-target-pending-implementation"
+    },
+    {
+      "id": "ART-reader-pins-exposure-spec",
+      "path": "docs/CRs/MDT-168/configuration-exposure.md",
+      "kind": "doc",
+      "sourceRef": "docs/CRs/MDT-248/architecture.md#uat-r20--approved-target-pending-implementation"
+    },
+    {
+      "id": "ART-reader-navigator-tests",
+      "path": "frontend/src/components/TicketViewer/TicketDocumentPicker.test.tsx",
+      "kind": "test",
+      "sourceRef": "docs/CRs/MDT-248/architecture.md#uat-r20--approved-target-pending-implementation"
+    },
+    {
+      "id": "ART-reader-pins-settings-css",
+      "path": "frontend/src/components/SettingsModal/settings.css",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-248/architecture.md#uat-r20--approved-target-pending-implementation"
+    },
+    {
+      "id": "ART-reader-settings-parent-mockups",
+      "path": "docs/design/surfaces/settings.mockups.md",
+      "kind": "doc",
+      "sourceRef": "docs/CRs/MDT-248/architecture.md#uat-r20--approved-target-pending-implementation"
+    },
+    {
+      "id": "ART-reader-pins-loader",
+      "path": "frontend/src/components/ReaderPinnedDocumentsLoader.tsx",
+      "kind": "runtime",
+      "sourceRef": "CR:MDT-248"
     }
   ],
   "testPlans": [
@@ -2237,6 +2688,136 @@
         "C8"
       ],
       "file": "frontend/src/components/DocumentsView/MarkdownViewer.test.tsx",
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "TEST-reader-pins-config",
+      "kind": "unit",
+      "title": "Validated pin defaults, empty list, canonical paths and short labels",
+      "covers": [
+        "BR-1.27",
+        "C9",
+        "Edge-9"
+      ],
+      "file": "domain-contracts/src/config-management/__tests__/reader-pins.test.ts",
+      "sourceRef": "docs/CRs/MDT-248/tests.md#uat-r20--verification-intent-not-executed"
+    },
+    {
+      "id": "TEST-reader-pins-storage",
+      "kind": "unit",
+      "title": "Atomic whole-list user.toml persistence preserves unrelated fields",
+      "covers": [
+        "BR-1.27",
+        "C9",
+        "Edge-9"
+      ],
+      "file": "server/tests/services/config/adapters/StorageAdapters.test.ts",
+      "sourceRef": "docs/CRs/MDT-248/tests.md#uat-r20--verification-intent-not-executed"
+    },
+    {
+      "id": "TEST-reader-pins-editor",
+      "kind": "unit",
+      "title": "Ordered draft editor, labels/defaults/preview and Save/Cancel/failure semantics",
+      "covers": [
+        "BR-1.27",
+        "C3",
+        "C9",
+        "Edge-9"
+      ],
+      "file": "frontend/src/components/SettingsModal/PinnedDocumentsSettings.test.tsx",
+      "sourceRef": "docs/CRs/MDT-248/tests.md#uat-r20--verification-intent-not-executed"
+    },
+    {
+      "id": "TEST-reader-pins-store",
+      "kind": "unit",
+      "title": "Effective saved config updates both panes without draft leaks or local overrides",
+      "covers": [
+        "BR-1.27",
+        "C2",
+        "C9",
+        "Edge-9"
+      ],
+      "file": "frontend/src/config/readerPinnedDocuments.test.ts",
+      "sourceRef": "docs/CRs/MDT-248/tests.md#uat-r20--verification-intent-not-executed"
+    },
+    {
+      "id": "TEST-reader-pins-settings",
+      "kind": "e2e",
+      "title": "Focused settings entry, persisted global pins/labels and source-preserving return",
+      "covers": [
+        "BR-1.27",
+        "BR-1.14",
+        "C2",
+        "C3",
+        "C9",
+        "Edge-9"
+      ],
+      "file": "tests/e2e/ticket/reader-document-navigation.spec.ts",
+      "sourceRef": "docs/CRs/MDT-248/tests.md#uat-r20--verification-intent-not-executed"
+    },
+    {
+      "id": "TEST-reader-shortcuts-unit",
+      "kind": "unit",
+      "title": "Source-qualified matching, late current slot, readable label bounds and leading-prefix overflow",
+      "covers": [
+        "BR-1.28",
+        "BR-1.29",
+        "C2",
+        "C8",
+        "Edge-10"
+      ],
+      "file": "frontend/src/components/TicketViewer/readerDocumentShortcuts.test.ts",
+      "sourceRef": "docs/CRs/MDT-248/tests.md#uat-r20--verification-intent-not-executed"
+    },
+    {
+      "id": "TEST-reader-navigator-unit",
+      "kind": "unit",
+      "title": "Full navigator owns source, hierarchy/search, selected visibility and separate comparison",
+      "covers": [
+        "BR-1.13",
+        "BR-1.22",
+        "BR-1.29",
+        "C3",
+        "C8",
+        "Edge-10"
+      ],
+      "file": "frontend/src/components/TicketViewer/TicketDocumentPicker.test.tsx",
+      "sourceRef": "docs/CRs/MDT-248/tests.md#uat-r20--verification-intent-not-executed"
+    },
+    {
+      "id": "TEST-reader-navigation-customization",
+      "kind": "e2e",
+      "title": "Pinned shortcuts and All documents across source owners, settings, geometry and input modes",
+      "covers": [
+        "BR-1.13",
+        "BR-1.14",
+        "BR-1.15",
+        "BR-1.22",
+        "BR-1.27",
+        "BR-1.28",
+        "BR-1.29",
+        "C1",
+        "C2",
+        "C3",
+        "C8",
+        "C9",
+        "Edge-8",
+        "Edge-9",
+        "Edge-10"
+      ],
+      "file": "tests/e2e/ticket/reader-document-navigation.spec.ts",
+      "sourceRef": "docs/CRs/MDT-248/tests.md#uat-r20--verification-intent-not-executed"
+    },
+    {
+      "id": "TEST-reader-pins-projection",
+      "kind": "integration",
+      "title": "Owner-gated UI projection returns pins; read-only clients never probe config or gain owner writes",
+      "covers": [
+        "BR-1.27",
+        "C9",
+        "Edge-9"
+      ],
+      "file": "server/tests/api/selector.test.ts",
       "sourceRef": "CR:MDT-248"
     }
   ],
@@ -2820,6 +3401,138 @@
         "TEST-side-doc-pane-unit"
       ],
       "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "TASK-25",
+      "title": "UAT r20 shared ordered shortcuts, label compression and source-scoped responsive navigator",
+      "ownsArtifactIds": [
+        "ART-reader-doc-navigation",
+        "ART-reader-shortcuts",
+        "ART-reader-shortcuts-tests",
+        "ART-reader-navigation-e2e",
+        "ART-reader-toolbar",
+        "ART-reader-toolbar-css",
+        "ART-ticket-viewer",
+        "ART-side-pane-component",
+        "ART-reader-toolbar-cases",
+        "ART-reader-toolbar-spec",
+        "ART-reader-navigation-mockups",
+        "ART-picker",
+        "ART-picker-row",
+        "ART-picker-rows",
+        "ART-picker-navigation",
+        "ART-side-pane-css",
+        "ART-reader-navigator-spec",
+        "ART-modal",
+        "ART-reader-ux",
+        "ART-reader-navigator-tests"
+      ],
+      "makesGreenIds": [
+        "reader_shortcuts_keep_order_on_overflow",
+        "reader_navigator_preserves_pane_scope",
+        "reader_single_document_has_no_switcher",
+        "reader_navigator_adapts_to_available_space",
+        "document_picker_search_and_keyboard",
+        "ticket_document_picker_opens_beside",
+        "reference_picker_opens_in_main",
+        "TEST-reader-shortcuts-unit",
+        "TEST-reader-navigator-unit",
+        "TEST-reader-navigation-customization"
+      ],
+      "skills": [
+        "mdt-frontend",
+        "mdt-tools",
+        "ux-designer-specifier"
+      ],
+      "sourceRef": "docs/CRs/MDT-248/tasks.md#current-remaining-work--uat-r20-approved-2026-11-09"
+    },
+    {
+      "id": "TASK-26",
+      "title": "UAT r20 production styleguide, configuration/UX documentation and regression closure",
+      "ownsArtifactIds": [
+        "ART-reader-navigator-spec",
+        "ART-reader-settings-spec",
+        "ART-reader-navigation-mockups",
+        "ART-reader-settings-mockups",
+        "ART-reader-settings-parent-spec",
+        "ART-reader-pins-exposure-spec",
+        "ART-reader-settings-parent-mockups",
+        "ART-reader-toolbar-cases",
+        "ART-reader-toolbar-spec",
+        "ART-viewer-spec",
+        "ART-viewer-interactions",
+        "ART-viewer-mockups",
+        "ART-spec-doc",
+        "ART-interactions-doc",
+        "ART-side-mockups",
+        "ART-reader-ux",
+        "ART-reader-navigation-e2e",
+        "ART-selectors"
+      ],
+      "makesGreenIds": [
+        "toolbar_styleguide_cases",
+        "TEST-reader-navigation-customization",
+        "TEST-reader-ux-contract",
+        "TEST-reader-toolbar"
+      ],
+      "skills": [
+        "mdt-frontend",
+        "mdt-tools",
+        "ux-designer-specifier"
+      ],
+      "sourceRef": "docs/CRs/MDT-248/tasks.md#current-remaining-work--uat-r20-approved-2026-11-09"
+    },
+    {
+      "id": "TASK-24",
+      "title": "UAT r20 user-wide pinned document contract and focused Settings editor",
+      "ownsArtifactIds": [
+        "ART-reader-pins-schema",
+        "ART-reader-pins-validation",
+        "ART-reader-pins-selector",
+        "ART-reader-pins-patch",
+        "ART-reader-pins-defaults",
+        "ART-reader-pins-storage",
+        "ART-reader-pins-projection",
+        "ART-reader-pins-store",
+        "ART-reader-pins-client",
+        "ART-reader-pins-contract-tests",
+        "ART-reader-pins-storage-tests",
+        "ART-reader-pins-projection-tests",
+        "ART-reader-pins-store-tests",
+        "ART-reader-pins-editor",
+        "ART-reader-settings-host",
+        "ART-reader-settings-entry",
+        "ART-reader-route-owner",
+        "ART-reader-settings-hook",
+        "ART-reader-pins-editor-tests",
+        "ART-reader-navigation-e2e",
+        "ART-reader-settings-spec",
+        "ART-reader-settings-mockups",
+        "ART-reader-settings-parent-spec",
+        "ART-reader-pins-settings-css",
+        "ART-reader-settings-parent-mockups",
+        "ART-reader-pins-exposure-spec",
+        "ART-reader-pins-loader",
+        "ART-reader-route-table"
+      ],
+      "makesGreenIds": [
+        "reader_pinned_documents_settings",
+        "reader_pinned_documents_save_failure",
+        "reader_pinned_settings_returns_to_reader",
+        "TEST-reader-pins-config",
+        "TEST-reader-pins-storage",
+        "TEST-reader-pins-projection",
+        "TEST-reader-pins-editor",
+        "TEST-reader-pins-store",
+        "TEST-reader-pins-settings",
+        "reader_pinned_documents_drag_reorder"
+      ],
+      "skills": [
+        "mdt-frontend",
+        "mdt-tools",
+        "ux-designer-specifier"
+      ],
+      "sourceRef": "docs/CRs/MDT-248/tasks.md#current-remaining-work--uat-r20-approved-2026-11-09"
     }
   ]
 }

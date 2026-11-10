@@ -348,3 +348,9 @@ Settings opens from the **hamburger menu** via ⚙ Settings item for owner/admin
 - Advanced mounts BuildIdentityInfo only when `canUseOwnerEndpoints` is true. Anonymous, locked and read-only sessions never mount it or issue its protected API request. Unmount on access downgrade discards the section state and prevents late responses from rendering.
 - The section displays this frontend artifact and backend identity separately, with accessible group and output labels. It uses the existing settings-group/label/desc classes. No editing, update checking or reload action is introduced.
 - Backend loading/failure remains local to the section; missing or invalid provenance is unknown. Existing public health/status do not expose operational identity.
+
+## Pinned ticket documents — approved MDT-248 UAT r20
+
+Pending implementation. Add a focused Ticket reader / Pinned ticket documents group inside the existing Appearance tab. [Reader document settings](reader-document-settings.spec.md) owns its ordered path/short-label editor, preview, validation, owner-wide scope and Save/Cancel/defaults behaviour; [mockups](reader-document-settings.mockups.md) illustrate it. Provide a contextual Configure pinned tabs entry from the reader navigator to this same group, not a second editor or raw Advanced JSON field. Non-owners see the effective read-only state and scope/permission explanation.
+
+This is a bounded new setting, not approval to redesign Settings navigation or the rest of its controls. Broad Settings hierarchy/visual improvements are Proposed MDT-278; declarative registry architecture is MDT-238. Existing preferences, access checks and save behaviour retain their owners.

@@ -1,6 +1,6 @@
 # Ticket Viewer — Interactions
 
-Canonical implemented main-reader navigation, details preference, fullscreen and promotion contract through MDT-248 UAT r19. Closure evidence: [MDT-248 UAT](../../CRs/MDT-248/uat.md).
+Main-reader contract: implemented baseline through MDT-248 UAT r19; approved r20 shortcut/navigator/settings changes are pending implementation. Closure evidence: [MDT-248 UAT](../../CRs/MDT-248/uat.md).
 
 Related: [composition](ticket-viewer.spec.md), [mockups](ticket-viewer.mockups.md), [reference lifecycle](ticket-side-doc.interactions.md), [UAT brief](../../CRs/MDT-248/uat.md).
 
@@ -15,21 +15,25 @@ Main history is per viewer-open lifetime, clears on viewer close, and is not per
 Same-project main navigation leaves reference untouched. Main project changes save/deactivate the old project's reference and select only the destination project's saved session or empty state. See reference interactions for restoration and stale-response rules.
 No Previous/Next in board order and no viewer-local global ticket search are introduced.
 
-## Picker intent
+## Document shortcut and navigator intent — UAT r20
 
 | Action | Destination / side effects |
 | --- | --- |
-| Open current document title/chevron | Searchable tree of that pane's owning ticket |
-| Select Main or a file name | That pane; capture and restore its navigation context |
-| Select a folder | Expand/collapse in tree, no new toolbar row |
-| Open {document} beside | Right reference; main file/selection/scroll unchanged |
-| Open the already current reference beside | Reveal/focus it; no duplicate history entry |
-| Filter names/relative paths | Keep useful ancestry and owner identity; no navigation until selection |
-| Clear search | Restore full tree without changing the reading document |
+| Select a visible document shortcut | Navigate that source pane through its existing history authority |
+| Open All documents | Shared navigator scoped to that pane's owning ticket; owner/pane heading is explicit |
+| Select a file name | That pane; preserve the opposite source/session |
+| Expand/collapse a folder | Change navigator presentation only; no toolbar row or navigation |
+| Activate Open {document} in right/left pane | Opposite pane, using ArrowRightToLine from main and ArrowLeftToLine from reference |
+| Open already-current source opposite | Retain existing deduplication/reveal rules |
+| Filter names, short labels or relative paths | Match actual sources and useful ancestors; no navigation until activation |
+| Clear search | Full tree and pinned choices; selected reading source unchanged |
+| Configure pinned tabs | Dismiss navigator, open focused Settings Appearance group, preserve reader state |
+| Cancel/Close/Escape in Settings | Discard unsaved pin draft, restore originating pane entry and reading state |
+| Save pins successfully | Commit effective user-wide list and update both pane rails; no visit or scroll reset |
 
-Main pane/Beside indicators compare full identity, not filename. Name and Open beside are separate controls, not nested buttons. Both are keyboard/touch reachable. Close the picker after successful destination activation and focus the destination toolbar. Escape closes it without changing selection and restores trigger focus.
-The reference picker remains scoped to its ticket even after main visits another ticket. Selecting its own name changes reference; Open beside from that picker also targets the existing reference, never a third pane.
-Repository documents have no ticket picker. Open in Documents remains the explicit workspace hand-off.
+The current source and All documents are mandatory in constrained multi-document navigation; optional trailing pins yield first. A late selected pin/unpinned source occupies one current slot and never creates a persistent open-tab set. Main-only ticket identity has a direct comparison action but no selector. Repository sources have no pinned ticket navigation.
+
+Selection and comparison are separate keyboard/touch controls. Markers compare full source identity. A reference navigator stays bound to its owner after main visits another ticket and never opens a third pane. See [navigator](reader-document-navigator.spec.md), [toolbar](reader-pane-toolbar.spec.md) and [settings](reader-document-settings.spec.md) for detailed states.
 
 ## Details preference
 

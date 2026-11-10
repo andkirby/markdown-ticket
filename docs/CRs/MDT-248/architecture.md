@@ -2,7 +2,7 @@
 
 ## Implemented architecture — closure review 2026-11-02
 
-The reader is implemented through UAT r19. [UX contract](ux-design.md), canonical trace and the current ownership below govern the shipped structure. Earlier round sections record design/implementation history; they do not assert remaining work. [UAT](uat.md) records verification scope.
+The baseline reader is implemented through UAT r19; the approved r20 target below is pending implementation. [UX contract](ux-design.md), canonical trace and the current ownership below govern the shipped structure. Earlier round sections record design/implementation history; they do not assert remaining work. [UAT](uat.md) records verification scope.
 
 ## Ownership
 
@@ -13,7 +13,7 @@ The reader is implemented through UAT r19. [UX contract](ux-design.md), canonica
 | TicketSidePane.tsx + sidePaneDocs.ts | Source-owned fetch/cache/error fallback, rendering and shared reference toolbar |
 | useTicketDocumentNavigation.ts | Canonical ticket file/path resolution and selected-document navigation |
 | useMainPaneHistory.ts | Per-viewer-open main visits, scroll snapshots, pending restore and Back/Forward model |
-| TicketDocumentPicker.tsx + ticketDocumentPickerRows.ts | Owner-scoped tree, search and expansion state; replaces TicketDocumentTabs |
+| TicketDocumentPicker.tsx + ticketDocumentPickerRows.ts | Owner-scoped tree, search and expansion state; r20 composes this with ordered shortcuts and All documents |
 | TicketDocumentPickerRow.tsx + ticketDocumentPickerNavigation.ts | One tree row with opposite-pane action; keyboard navigation without duplicating selection state |
 | ReaderPaneToolbar.tsx + CopyPathButton.tsx | Symmetric filename/owner/path, history, outline, copy, repository hand-off and close controls |
 | CompactTicketHeader.tsx + config/readerPreferences.ts | Main ticket identity, full badge styling and device-wide disclosure; no ticket chrome in repository mode |
@@ -32,7 +32,7 @@ Picker and outline helpers split rendering/keyboard concerns without creating ne
 A document location includes its owning project, canonical relative file path, ticket owner when applicable, document kind, and anchor. A view-history entry also retains reading position. Resolve paths using the source document's project, never the main ticket's current project by convenience.
 Cache, titles, scroll keys, fetches, hand-off, HTML sandbox context and missing-target checks share this identity.
 On project transition: capture/save the old project's session; select the target project's session (or empty); invalidate old callbacks/requests before rendering target state. A pending old request may populate only its source-owned cache, never the new project's UI or snapshot.
-A same-project ticket link changes main only. References from another ticket remain identified by their actual ticket. Cross-project main navigation switches the session partition; it does not reinterpret the old history.
+An ordinary same-project ticket link follows its source pane: main changes main; reference changes reference while preserving main URL/document/scroll. References from another ticket remain identified by their actual ticket. Cross-project main navigation switches the session partition; it does not reinterpret the old history.
 Legacy project+ticket records are dropped/ignored. The new project-keyed store caps reference history at 50 entries per project, evicting oldest; no migration or path-owner reinterpretation is allowed.
 
 ## Historical r12 failure mechanism — pre-fix source evidence
@@ -182,3 +182,31 @@ DocumentDelivery separates followTicket (ordinary same-project reference navigat
 ## Shared raw frontmatter rendering
 
 The main ticket reader previously passed fetched subdocument text directly to MarkdownContent, so a closing YAML delimiter could render metadata as a setext heading. It now memoizes `extractDocumentFrontmatter` over the displayed content and renders only its body as Markdown. Both main modes, TicketSidePane and MarkdownViewer reuse DocumentFrontmatter for the extracted block. Keep extraction and content caches separate: cache raw source, derive presentation without changing file metadata, and key the native details component by source project/path. The shared component owns escaped Prism YAML presentation, while existing Documents CSS owns its appearance. Root-ticket attribute parsing, file timestamps, sandboxed HTML, source identities and fetch/SSE behavior remain with their existing owners.
+
+## UAT r20 — approved target, pending implementation
+
+### One configuration authority and focused editor
+
+- Add user-scope `ui.reader.pinnedDocuments`: ordered `{path, label?}` entries. Default paths are `requirements.md`, `tasks.md`, `uat.md`; Main is built in separately. An explicit empty list means no optional pins. Unknown files in one ticket are valid global choices and are omitted there, without deleting the setting.
+- Extend `domain-contracts/src/app-config/schema.ts` / validation/defaults and `config-management/selectors.ts`, `patch-schemas.ts`, `defaults.ts` consistently. Validate through the existing boundary, using safe strings, ticket-relative supported file paths and unique canonical path identity. No absolute/parent/URL paths, root-ticket Main entries or control characters. Optional blank labels mean filename fallback.
+- Reuse `UserConfigStorageAdapter` and the existing owner-intent PATCH gate for one atomic list write, preserving unrelated fields. Extend the existing safe `GET /api/config/selector` UI projection as `readerOptions` for owner-capable viewers, following the current `ticketKeyOptions` pattern; non-owner sessions retain built-in defaults without probing config. No new endpoint or read-policy expansion.
+- A dedicated `PinnedDocumentsSettings` child in Settings > Appearance > Ticket reader owns draft rows, labels, Add/Remove, Up/Down, preview, staged Restore defaults, Save and Cancel. It reuses `useBackendConfig`/config API rather than becoming a raw JSON field in Advanced. Exclude this selector from the generic backend dump so the editor has one UI owner.
+- One frontend `readerPinnedDocuments` effective-value store loads the safe projection, retains defaults/last-good values on read failures and notifies both pane consumers after successful Save. No localStorage override, per-ticket pins or new polling. Other browsers load persisted values on their normal initial configuration read; no cross-browser live-push claim.
+- Configure pinned tabs dismisses its document navigator and opens the focused Appearance group through the existing ProjectRouteHandler/ProjectOverlays settings entry. Keep reader route, sources, histories and scroll alive. Settings Close/Cancel/Escape discards only unsaved draft state and returns focus to the originating pane's All documents control.
+
+### One pane-owned navigation model
+
+- Compose one shared `ReaderDocumentNavigation` from the pane's source-qualified document tree, effective settings and existing navigation callbacks. Do not make tabs an open-session store or a new route authority. `readerDocumentShortcuts` is a pure model for matching/order/current-slot and deterministic width priorities; existing ticket history remains authoritative.
+- Multi-document ticket sources show Main, matching ordered pins and the current file (one temporary slot when necessary), plus All documents. For a genuinely small collection that fits, remaining nonpinned files may be shown in source order after pins. Main/current are deduplicated by full source identity. A single Main source renders static identity and a current-document opposite-pane action, without a selector. Repository sources retain document-only chrome.
+- Reserve fixed history/outline/copy/close controls and All documents before optional tabs. Use configured short labels first, then bounded ellipsis at standard font size; drop complete optional tabs from the tail, preserving the leading prefix. The active file is the only mandatory exception and is shown in one current slot if outside that prefix. At the narrow floor Main may move into the navigator when it is not active. A count can yield before the All documents label/action. Do not mutate saved order, wrap or horizontally scroll the rail.
+- At narrow other-ticket widths, the distinct owner key can lead the secondary source-path line so fixed actions and the active file remain reachable. It stays separate, monospaced and source-correct. Measure available pane space, including density/zoom and icon slots; do not use total browser width as a substitute.
+- Evolve `TicketDocumentPicker` into the shared All documents navigator, retaining source-scoped tree/search helpers, policy, pane markers and opposite actions. Use the existing Modal/sheet conventions: desktop reader-centred dialog, full-height sheet when the available reader rectangle cannot support that layout. Only one navigator is open. Trigger identity includes pane and owner; owner changes dismiss/invalidate stale results.
+- Navigator dismissal/focus, selected-row visibility below search, keyboard movement, failures, focusable directional actions and optional Configure entry are one shared contract in `reader-document-navigator.spec.md`. The outline remains a separate source-heading tool and never gains document tabs.
+
+### Delivery and evidence boundary
+
+MDT-267's narrow-picker presentation is absorbed into this round's shared navigator, rather than a competing implementation. Preserve all already-delivered session/history/promotion/fragment/frontmatter/SmartLink behaviour. MDT-278 owns the broader Settings redesign; MDT-238 owns the registry. No runtime files have been changed for r20; the approved specs and canonical trace are implementation inputs.
+
+## Implementation preflight — 2026-11-10
+
+Live accessPolicy.ts and TicketKeyOptionsLoader confirm that /api/config, including /api/config/selector, is owner-only. Preserve this boundary: owner-capable readers load persisted pins; read-only sessions use defaults and never probe privileged config. The effective store resets when owner capability is lost. The earlier non-owner safe-projection assumption is superseded; no ACL change or new endpoint is permitted. Add a dedicated ReaderPinnedDocumentsLoader using the existing auth capability, and retain the existing owner write gate. User also approved drag-and-drop reorder handles, with Up/Down retained.

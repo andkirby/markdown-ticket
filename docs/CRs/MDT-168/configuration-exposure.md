@@ -90,3 +90,11 @@ These remain client-only unless a separate decision promotes them:
 | `updates.enabled` | global | editable | settings | Strict boolean; false. Anonymous official stable checks only. |
 
 The dedicated owner-only `/api/system/releases/settings` control uses the existing configuration application service. Metadata, ETag and retry budgets in CONFIG_DIR/updates are derived operational state, excluded from config inspection. This registration does not claim a rendered Settings checkbox.
+
+## Approved pending reader setting — MDT-248 UAT r20
+
+| Selector | Scope / exposure | Owner / storage |
+| --- | --- | --- |
+| `ui.reader.pinnedDocuments` | user / editable, owner-write only | Settings > Appearance > Ticket reader; `CONFIG_DIR/user.toml` |
+
+R20 implementation must register the ordered `{path, label?}` list, defaults and validation consistently and add `readerOptions` to the existing owner-gated UI read. Reuse atomic user storage and the existing config PATCH gate; preserve unrelated fields. No duplicate generic Advanced editor, per-browser override or server-global copy. This row is an approved target, not a claim that the current runtime already accepts the selector. Broader registry work remains MDT-238.

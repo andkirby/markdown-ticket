@@ -2,7 +2,7 @@
 
 Independent reference document beside the main ticket/document, with source-owned navigation and project-isolated reading history.
 
-**Design status:** implemented through MDT-248 UAT r19; closure review 2026-11-02. Verification scope is recorded in [MDT-248 UAT](../../CRs/MDT-248/uat.md).
+**Design status:** baseline implemented through MDT-248 UAT r19; approved r20 shortcut/navigator/settings changes are pending implementation. Verification scope is recorded in [MDT-248 UAT](../../CRs/MDT-248/uat.md).
 
 Related: [interactions](ticket-side-doc.interactions.md), [mockups](ticket-side-doc.mockups.md), [host reader](ticket-viewer.spec.md), [UAT brief](../../CRs/MDT-248/uat.md).
 
@@ -25,7 +25,7 @@ Reading area
 └── Reference
     ├── Pinned toolbar
     │   ├── Back / Forward (right-click history jump menus)
-    │   ├── Ticket document title/selector OR repository title
+    │   ├── Source-owned document shortcuts/All documents OR static single/repository identity
     │   │   └── Smaller source identity/path
     │   └── Copy path, Open in Documents when applicable, Close right pane
     └── Independent document scroll region
@@ -39,7 +39,7 @@ Reading area
 - History controls are in the toolbar. Remove the floating history chip so it cannot cover prose or tables.
 - Title is prominent; source label is secondary. Same-ticket references use the shared header owner; different-ticket references show their owning key separately. Both retain the actual source path below the document label.
 - Repository references show their source project/path; include project name when needed for disambiguation. Full path remains available through tooltip/accessibility and Copy path.
-- Ticket title/chevron opens that reference owner's document tree. It is independent of the left ticket. Repository documents have no ticket-picker chevron.
+- Multi-document ticket references use their own ordered shortcuts and All documents navigator, independent of the left ticket. Main-only sources have no selector and retain explicit current-file comparison. Repository documents have no ticket navigation. See the shared toolbar overflow and navigator contracts.
 - Copy path copies the actual displayed project-relative source, with existing copied-check/toast feedback. Open in Documents resolves that same source project/file.
 - Source identity is always project-qualified internally. Identical relative paths in different projects cannot share content, cache, titles or scroll.
 - Reference can show ticket-owned markdown/HTML subdocuments or repository documents. It has no second ticket metadata header; the shared header belongs to main.
@@ -83,7 +83,7 @@ The separator is a 1px visible rule. Its 9px pointer/focus resize target overlap
 | --- | --- |
 | >=689px | Main + 9px divider + reference; each column >=340px; both toolbars pinned |
 | <689px | Main / Reference switch above body; one full-width pane with its own history/source/copy/close; Use reference as main available when Reference selected |
-| <640px | Collision-aware picker popover; long labels truncate with full accessible source; no horizontal tab strip. Sheet exploration: MDT-267 |
+| Constrained reader rectangle | Approved r20 full-height document navigator; bounded labels and trailing-pin overflow preserve current/All documents and fixed actions. Pending implementation; use available reader space, not a browser-width-only threshold. |
 
 Below the measured split floor hide the divider; keep the inactive pane mounted with retained geometry/scroll but hidden from pointer, focus and accessibility. Opening reference selects it; main navigation selects Main; resizing preserves the last interacted pane. Main and Reference controls remain explicit; viewer Close always stays in the shared header. Switching is independent of hiding/discarding the reference session.
 Resize switches presentation live without changing source identity, histories or scroll. Shared header/action placement and small-screen title treatment belong to the host.
@@ -124,7 +124,7 @@ Pinned toolbar/project identity and promotion require revised composition; there
 
 ## UAT r13 — opening another ticket reference
 
-Use the separate Open {ticket key} beside action adjacent to a same-project ticket link, or its context menu. From main it opens the actual Main/linked document on the right without changing main; from reference it opens left while retaining the right source/session/scroll. The inline and context-menu glyphs mirror toward their destination. The compact chip floats without reserving text width, insetting over the link at clipped line ends. The right title/chevron browses the referenced ticket's documents; Main returns to its actual root file. This entry is available in document prose and ticket relationship links within the reader. Normal same-project ticket clicks follow in their source pane; reference follows within reference and its history without changing main URL/document/scroll. Explicit Open beside alone transfers to the opposite pane. The document dropdown is not a global ticket search; other-project links retain existing navigation.
+Use the separate Open {ticket key} beside action adjacent to a same-project ticket link, or its context menu. From main it opens the actual Main/linked document on the right without changing main; from reference it opens left while retaining the right source/session/scroll. The inline and context-menu glyphs mirror toward their destination. The compact chip floats without reserving text width, insetting over the link at clipped line ends. For a multi-document owner, right-side All documents browses that ticket's files and Main returns to its actual root. A Main-only owner has static identity and direct comparison instead of a selector. This entry is available in document prose and ticket relationship links within the reader. Normal same-project ticket clicks follow in their source pane; reference follows within reference and its history without changing main URL/document/scroll. Explicit Open beside alone transfers to the opposite pane. The document dropdown is not a global ticket search; other-project links retain existing navigation.
 
 Ticket Main and internal references remain readable with a separate .tickets configuration; repository document path restrictions remain in effect. Main references display the ticket's real title rather than a filename-derived slug.
 
@@ -139,3 +139,7 @@ Ticket Main and internal references remain readable with a separate .tickets con
 ## Raw frontmatter parity
 
 Reference, main ticket subdocuments and promoted repository reading share `DocumentFrontmatter` with Documents view. The block starts collapsed for a new source and expands independently per pane; preserve raw escaped YAML, line breaks and highlighting. Render only the extracted Markdown body as prose/heading navigation. See [the frontmatter display contract](documents-view-file-updates.spec.md#frontmatter-display).
+
+## UAT r20 navigation boundary
+
+[Shared toolbar](reader-pane-toolbar.spec.md) owns saved pin order, short-label/ellipsis and trailing-tab removal; [navigator](reader-document-navigator.spec.md) owns search/tree/source context; [pin settings](reader-document-settings.spec.md) owns the global editor. Right-side ordinary selection stays right; its ArrowLeftToLine opens left and retains reference/history. At narrow widths the other-ticket key may lead the path line, keeping source ownership legible. Settings save/resizing cannot navigate either pane or reset its scroll. The compact Main/Reference switch and 689px body floor remain unchanged. MDT-267's alternate picker work is folded into this shared responsive contract.

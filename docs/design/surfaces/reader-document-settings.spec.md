@@ -1,0 +1,66 @@
+# Pinned ticket document settings
+
+Approved MDT-248 UAT r20 target, 2026-11-09; pending implementation and user acceptance. A focused editor inside the existing Settings Appearance tab. Broad Settings redesign belongs to MDT-278.
+
+Related: [mockups](reader-document-settings.mockups.md), [toolbar](reader-pane-toolbar.spec.md), [navigator](reader-document-navigator.spec.md), [Settings shell](settings.spec.md).
+
+## Owns / does not own
+
+Owns ordered pin editing, optional short labels, preview, defaults, validation/save/cancel feedback and contextual entry/return. Does not own the Settings shell redesign, configuration registry architecture, document discovery/read policy, reader histories or per-browser presentation settings.
+
+## Composition
+
+```text
+Settings > Appearance > Ticket reader
+└── Pinned ticket documents
+    ├── Scope: Across all projects; owner-managed
+    ├── Ordered rows
+    │   ├── Ticket-relative document path
+    │   ├── Optional short label
+    │   └── Drag handle / Move up / Move down / Remove
+    ├── Add document
+    ├── Main is always available; absent files are skipped
+    ├── Preview using the staged order/labels
+    └── Restore defaults / Cancel / Save
+```
+
+## Values and scope
+
+- The single setting is `ui.reader.pinnedDocuments`, user scope in `CONFIG_DIR/user.toml`, using the existing owner-only configuration write boundary. The same ordered choices apply across projects and both panes; each pane matches its own ticket's canonical relative file paths. This is not a per-ticket pin list or browser override.
+- Main is built in, not an editable entry. Defaults: `requirements.md`, `tasks.md`, `uat.md`. A deliberately empty list is valid and means no optional pins. It does not hide Main/current/All documents on multi-document sources.
+- Each row has a required supported ticket-relative file path and an optional one-line short label. Blank label uses the filename/namespace label. Preserve case-sensitive path identity; normalize safe relative syntax consistently before duplicate checks. Reject root Main entries, empty/absolute/traversal/URL paths and control characters through the shared contract.
+- Do not require a configured file to exist in the current ticket. Well-formed paths from another project/ticket remain valid global choices. Missing entries produce no placeholder tab. Distinct paths may share a short label; full paths disambiguate their preview/navigator/accessibility identity.
+- Owner-capable sessions load saved pins through the existing gated UI read. Non-owner readers retain built-in defaults without probing this owner-only route; they cannot mutate pins. Show the setting read-only with an owner-managed explanation when Settings is available to such a caller. No new permission prompt or access capability is introduced.
+
+## Editing and feedback
+
+| State/action | Behaviour |
+| --- | --- |
+| Load | Show loading state, then saved order and preview; do not stage defaults as a write |
+| Add | Add an editable path/label row; suggestions may use the current ticket but free valid paths remain possible |
+| Move up/down | Move exactly one slot; disabled at bounds; drag-and-drop handles also reorder rows, with keyboard buttons retained |
+| Remove | Remove the row from the draft only |
+| Short label | Change shortcut presentation only; keep canonical path/full name accessible |
+| Preview | Render the staged order/labels; do not apply the draft to reader navigation |
+| Restore defaults | Stage the documented default rows; Save is still required |
+| Save | Validate all rows and atomically write the complete list; disable duplicate submission while pending |
+| Saved | Apply the returned effective value to both pane consumers, show success, retain selected sources/history/scroll |
+| Validation/save error | Keep draft and last-good reader configuration; show field/general error and permit correction/retry |
+| Cancel/Close/Escape | Discard the unsaved pin draft without saving; preserve unrelated settings semantics |
+| Config absent/invalid/unavailable | Reader falls back safely; editor explains load failure and does not silently write defaults |
+
+Use labels and existing semantic form/ghost action/focus tokens. Do not make this an array-as-text or JSON field in Advanced. The dedicated section is its only editor; the generic backend list must not render a duplicate. A settings registry rebuild is not required.
+
+## Entry, return and responsive behaviour
+
+- Normal entry is Settings > Appearance > Ticket reader. `Configure pinned tabs` from All documents opens the same section and focuses its heading/first editable control; it is not a second editor.
+- Dismiss the navigator before showing Settings. Preserve reader route, pane sources, histories and reading positions without an extra trapped navigator underneath. Closing Settings returns focus to the source pane's All documents trigger, or its surviving toolbar when the source changed.
+- Keep the existing Settings shell and other preferences unchanged. At narrow widths stack row fields and retain labelled Up/Down/Remove controls; no horizontal form scrolling or drag-only interaction. Use a bounded settings body so Save/Cancel remain reachable on short viewports.
+- Saving can shrink labels/update the rail live but must not select a file, push history, reset scroll or retarget a different ticket. A source change while editing does not reinterpret globally configured paths.
+
+## Source / verification anchors
+
+- SettingsModal and useBackendConfig/configApiClient: existing settings and owner-write seams.
+- domain-contracts app-config/config-management and UserConfigStorageAdapter: one validation/default/persistence authority.
+- `frontend/src/components/SettingsModal/PinnedDocumentsSettings.tsx` and `frontend/src/config/readerPinnedDocuments.ts`: planned focused editor/effective store, not existing runtime claims.
+- Planned config/editor unit tests and `tests/e2e/ticket/reader-document-navigation.spec.ts`; MDT-248 TASK-24 and current UAT brief define GREEN gates.

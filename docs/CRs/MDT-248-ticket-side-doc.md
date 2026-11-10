@@ -1,13 +1,13 @@
 ---
 code: MDT-248
-status: Implemented
+status: In Progress
 dateCreated: 2026-09-22T21:44:37.935Z
 type: Feature Enhancement
 priority: Medium
 phaseEpic: MDT-231
-relatedTickets: MDT-267,MDT-268
+relatedTickets: MDT-267,MDT-268,MDT-278
 implementationDate: 2026-11-02
-implementationNotes: Completed reader through UAT r19; closure browser 110 passed/1 existing skip without retries, history stress 10/10, frontend units 1346 passed, build/TS/lint/trace green. Follow-ups MDT-267/MDT-268.
+implementationNotes: Completed reader through UAT r19; closure browser 110 passed/1 existing skip without retries, history stress 10/10, frontend units 1346 passed, build/TS/lint/trace green. Approved UAT r20 on 2026-11-09 adds ordered pinned documents, focused Settings editor, short labels and responsive navigator; implementation and runtime/user acceptance pending. MDT-267 responsive scope is absorbed by r20; MDT-268 wide tables and MDT-278 Settings redesign remain separate.
 ---
 
 # Open documents beside ticket in side reading pane
@@ -20,7 +20,12 @@ implementationNotes: Completed reader through UAT r19; closure browser 110 passe
 
 Following references should preserve the current reading context. MDT-248 provides a ticket/document reader with an optional reference pane, independent navigation and source-owned presentation. This description reflects the delivered scope through UAT r19; Section 8 preserves earlier decisions as history.
 
-### Delivered scope
+### Current approved refinement — UAT r20
+
+- Approved 2026-11-09 and pending implementation: ordered pinned document shortcuts, focused global Settings editor, optional short labels, trailing-tab overflow and a larger responsive All documents navigator. See [current UAT brief](MDT-248/uat.md).
+- The delivered baseline below describes r19 closure; it does not claim the r20 target already works. Broad Settings redesign is MDT-278.
+
+### Delivered baseline scope
 
 - Open repository documents beside a ticket. Explicit Open beside actions also compare ticket Main files, nested ticket documents and eligible repository documents in either direction.
 - Replace the overcrowded tab strip with a searchable, owner-scoped document tree. Selecting a file stays in its pane; its directional action opens it in the other pane.
@@ -32,7 +37,7 @@ Following references should preserve the current reading context. MDT-248 provid
 
 ## 2. Constraints and boundaries
 
-Reuse existing document/ticket read policy, path resolution, link classification, Markdown/sandbox rendering, themes, density, modal focus and SSE updates. A source is qualified by its project and actual file; stale requests cannot retarget it to the active ticket or another project. No backend API, polling or new UI dependency is introduced.
+Reuse existing document/ticket read policy, path resolution, link classification, Markdown/sandbox rendering, themes, density, modal focus and SSE updates. A source is qualified by its project and actual file; stale requests cannot retarget it to the active ticket or another project. The delivered baseline introduced no backend API, polling or new UI dependency. Approved r20 extends the existing user-configuration contract/PATCH allowlist and safe UI projection; it adds no endpoint or polling.
 
 Ordinary same-project ticket clicks follow their source pane: main stays main and reference stays reference, with independent history. Ordinary repository following retains its existing pane delivery. Explicit comparison actions preserve the source pane. Missing targets remain inert or fail visibly without stale identity. Escape hides reference first and closes the reader only when reference is hidden; hiding preserves state, while reference Close discards it.
 
@@ -318,3 +323,12 @@ R13 execution evidence: frontend entry/dropdown fixes implemented. 31 browser re
 ### Closure review — 2026-11-02
 
 Delivered requirements through UAT r19 were reviewed against source, owner specs and fresh verification. Main-history timing/lifetime regressions were repaired; the affected browser set passed 110 checks with one existing skip and no retries, repeated history journeys passed 10/10, and the full frontend suite passed 1,346 checks. Exact gates and limits are in [uat.md](MDT-248/uat.md). Current docs replace stale tabs/overlay/sheet claims; proposed mobile-picker and wide-table work is tracked separately as MDT-267/MDT-268. Review PNGs were discarded. User instruction: move and commit once done; no push.
+
+### UAT Session 2026-11-09 — r20 pinned document navigation
+
+- Approved the hybrid document-navigation concept after reviewing normal, full-navigator and narrow/single-file image samples. User added a settings UI for customization and short labels, with complete trailing optional tabs hidden first to preserve the leading choices.
+- Same-ticket MDT-248 owns ordered global pinned paths/optional labels, focused Settings editor, readable ellipsis/overflow, full owner-scoped navigator and Main-only simplification. Broad Settings redesign is a separate Proposed MDT-278; do not block this editor on MDT-238's registry.
+- Refined BR-1.13, BR-1.15, BR-1.22 and C3. Added BR-1.27–BR-1.29, C9, Edge-9 and Edge-10. No existing requirement identity was removed.
+- Updated requirements, BDD, architecture, tests/tasks and canonical surface contracts/mockups; `uat.md` is replaced with the current r20 execution brief. Prior command results remain historical and do not prove r20 readiness.
+- TASK-24 owns config/editor; TASK-25 owns shared shortcut/navigator behaviour; TASK-26 owns production styleguide/docs/regression closure. One editing owner per slice with separate GREEN gates. MDT-267's responsive picker presentation is absorbed; close/reconcile that follow-up when the replacement is delivered.
+- Canonical trace is synchronized in stage order and validated separately. No strict lock was requested. Implementation, runtime verification and final user acceptance remain pending; no server restart or push.

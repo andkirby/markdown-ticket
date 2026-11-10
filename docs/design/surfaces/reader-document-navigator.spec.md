@@ -1,0 +1,60 @@
+# Reader document navigator
+
+Approved MDT-248 UAT r20 target, 2026-11-09; pending implementation. Replaces the small title-triggered document dropdown with a full collection navigator. [Mockups](reader-document-navigation.mockups.md), [toolbar](reader-pane-toolbar.spec.md), [pin settings](reader-document-settings.spec.md).
+
+## Owns / does not own
+
+Owns the All documents dialog/sheet, source/pane orientation, pinned choices, hierarchy/search, selection/comparison controls, selected-row visibility and dismissal/focus. Does not own global ticket search, heading outlines, new panes, source routes/read policy, reading histories or the Settings shell.
+
+## Composition and presentation
+
+```text
+All documents [file count when space permits]
+└── Shared navigator: one active instance
+    ├── Documents · owning ticket key · Left/Right pane · Close
+    ├── Find a document
+    ├── Pinned shortcuts in saved order
+    ├── Full hierarchy / filtered matches
+    │   └── Name / optional disambiguating path / pane marker / directional action
+    └── Configure pinned tabs (owner only)
+```
+
+- Open from the labelled All documents control of a multi-document ticket pane. The current name is not a second hidden trigger. One-file tickets have no navigator; their static toolbar retains direct current-file comparison. Repository sources have no ticket navigator.
+- Desktop target: reader-centred dialog about 560–640px wide, bounded by the available reader rectangle and standard edge spacing. Search/header/footer stay pinned; only the list scrolls. At constrained sizes use a full-height sheet in the available reader rectangle, with its own visible Close and search. Never substitute the old small dropdown merely because the originating pane is narrow.
+- Presentation depends on the available reader rectangle, not just browser width. Initial review targets for switching are insufficient space for a 560px-wide, roughly 480px-tall useful dialog; validate final geometry on actual narrow and short readers rather than treating these targets as shipped breakpoints. Fullscreen and the existing compact pane switch preserve navigation state.
+- Reuse the base Modal/sheet focus/body-lock conventions and one overlay owner. The background reader is inert while this navigator is open. Escape consumes only this active layer, without hiding reference or closing the reader. No extra permanent toolbar band or file sidebar.
+
+## Source identity and labels
+
+- Heading identifies the owning ticket and source pane even if main and reference share the same ticket. The open navigator is bound to that source generation; a conflicting source/project transition closes it and invalidates old results.
+- Use the full existing document tree/read policy. Main remains a real root destination; semantic filenames use labels such as Requirements and Requirements / Trace rather than unqualified main children. Folder-only activation expands/collapses; a document-bearing family has separately understandable disclosure and file activation.
+- The Pinned section resolves the same canonical sources as the hierarchy; it is not another file collection. Optional saved short labels can appear here; names, aliases and relative paths are searchable. Missing files have no placeholder.
+- Show extra paths only where ancestry or equal labels need disambiguation. Do not repeat the identical ticket-folder prefix for every simple row. Full canonical relative path remains available to accessibility/tooltips and Copy in the owning toolbar.
+- Selected/other-pane markers compare complete project/file/owner identity. User-entered short labels never affect equality, history, routes, copy or fetches.
+
+## Interaction states
+
+| Action/state | Result |
+| --- | --- |
+| Open/reopen | Search starts clear; preserve useful owner-local expansion; reveal current file and actual ancestors with the entire selected row below pinned search |
+| Select a name | Navigate only the originating pane through its existing callback; close and focus its committed toolbar |
+| Activate right/left arrow | Open opposite using ArrowRightToLine from main and ArrowLeftToLine from reference; retain source/session and existing history deduplication |
+| Search | Filter names/aliases/paths and actual ancestors without inventing unrelated parents; selection does not change until activation |
+| No matches | No matching documents plus Clear search; no dead-end or silent navigation |
+| Clear | Restore pinned choices/tree and fully visible selected context |
+| Escape/Close | Dismiss, preserve reading state and restore the originating trigger |
+| Outside dismissal | Reuse modal dismissal rules; never close the reader behind the navigator |
+| Configure pinned tabs | Owner-only contextual entry to the same Settings Appearance editor; dismiss navigator and preserve reader state |
+| Tree loading/refresh | Keep current source/last-known navigation usable; do not infer a confirmed single-document owner from a pending tree read |
+| File removed/live refresh | Reconcile by source identity; retain existing Main fallback or source error policy, never retarget a different owner |
+
+The row selection and opposite-pane action are separate focusable controls, never nested buttons. Both have explicit source/destination names. The directional glyph is visible at rest, with distinct nested hover/press/focus, and remains reachable on touch. Standard minimum hit targets and UI font size remain; selection is conveyed beyond colour.
+
+Keyboard focus starts in search. Retain the established tree movement/expand/collapse contract, Enter selection, separate Tab access to comparison actions, one visible focus treatment and predictable Escape return. A selected row scrolled under search is a failure even if it exists in the DOM.
+
+## Source / verification anchors
+
+- TicketDocumentPicker, its row/tree/navigation helpers: evolve the existing source-scoped navigator rather than introducing another navigation state machine.
+- ReaderPaneToolbar plus planned ReaderDocumentNavigation/readerDocumentShortcuts: entry/shortcut composition and pane-qualified callbacks.
+- Existing main/reference delivery/history authorities; no global search or route owner is duplicated.
+- Planned reader-document-navigation browser/model tests, existing picker/toolbar/history tests and production styleguide; MDT-248 TASK-25–TASK-26 gates.

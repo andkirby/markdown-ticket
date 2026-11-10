@@ -4,7 +4,7 @@
 
 Current results: affected Chromium 110 passed/1 existing skip without retries; repeated history journeys 10/10; full frontend units 1,346/1,346; final focused SmartLink/picker/history units 21/21; changed-file TypeScript, production/styleguide build, scoped ESLint/semantic/knip and canonical all-stage trace checks passed. See [uat.md](uat.md) for commands, scope, inherited warnings/skip/complexity debt and final placement-helper browser confirmation. Historical evidence below retains its original dates and does not imply current gaps. Mobile picker sheet and wide-table enhancements are separate MDT-267/MDT-268 follow-ups.
 
-## Current verification intent — UAT r19 (prior reader regressions retained)
+## Historical verification intent — UAT r19 (prior reader regressions retained)
 
 Canonical coverage: [tests.trace.md](tests.trace.md). Target UX: [ux-design.md](ux-design.md). The plan below defines coverage; current pass/fail evidence is recorded in the closure section and [uat.md](uat.md).
 
@@ -120,3 +120,14 @@ Ordinary same-project reference ticket Main/subdocument activation now invokes i
 ## Main/subdocument frontmatter regression
 
 The new browser case starts from raw leading YAML with status/date/ticket fields. The main reader must show a collapsed raw disclosure and only document-body headings in prose/outline. Open the same source beside, expand independently, promote ticket/repository references and switch to a plain document. Existing MarkdownViewer/TicketSidePane units check raw escaping/highlighting and absent/non-leading/unterminated cases. Final evidence: 45 browser checks and 53 focused units passed, with build/TypeScript/lint/semantic and canonical trace gates green. See uat.md for exact scope.
+
+## UAT r20 — verification intent, not executed
+
+- Configuration contract: defaults versus explicit empty pins, canonical path uniqueness and invalid paths/labels, atomic whole-list save, unrelated-field preservation, owner gate and owner-gated `readerOptions` reads and no read-only config probes. Extend domain config schema/selector/patch/default tests and `server/tests/services/config/adapters/StorageAdapters.test.ts` / `server/tests/api/selector.test.ts` plus the existing configuration route tests.
+- Settings editor: add/remove/Up/Down, optional labels, defaults preview, Save/Cancel/Close/Escape, permission/read-only states, failed save/retry and same-reader return. Keep other Settings controls and their storage behaviour unchanged.
+- Pure shortcut model: owner-qualified file matching, source-order small collections, omitted absent pins, long/duplicate label disambiguation, zero optional pins, late selected pin/unpinned current slot and leading-prefix overflow. Cover label shortening before removal, no font-size reduction and stable output around width thresholds.
+- Browser proof in `tests/e2e/ticket/reader-document-navigation.spec.ts`: settings-to-reader round trip and persisted order/labels across project/reopen; normal and denied/invalid save; single/same-ticket/different-ticket/repository sources; 340px pane width, short/narrow readers, density/zoom, divider/fullscreen/compact transitions and long labels. Assert no rail wrapping/horizontal overflow, fixed action visibility, only trailing optional pins removed, current/All documents access and owner identity.
+- Navigator proof: entry from an actually visible All documents control; readable collection, full hierarchy and namespace labels, no repeated ticket prefix on every simple row, selected row entirely below sticky search, matching real ancestors, no matches/Clear, keyboard/touch opposite actions and one-layer Escape/focus. Existing global search is not copied into this surface.
+- Regression: both visit histories and source scroll survive settings changes and geometry; active-source removal/fetch errors, stale project callbacks, promotion, root files outside documentPaths, fragment isolation, raw frontmatter, details and icon-only outline remain protected.
+- Production styleguide uses actual new navigation/editor components for default/empty/long-label/overflow/one-document/config-error, both themes and density states, and narrow/short/fullscreen/split compositions. Generated PNGs are illustrative and remain ignored, not implementation truth.
+- Run new focused RED reproductions during implementation; then relevant browser suites, focused config/editor/model units, affected server/domain checks, build/shared build, changed-file TS, scoped lint/semantic/CSS checks and canonical trace validation. This documentation round reports only spec validation, never runtime/browser/UAT acceptance.

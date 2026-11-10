@@ -1,5 +1,7 @@
 # Ticket Viewer — Mockups
 
+**R20 navigation supersedes the historical drawings below.** Current shortcut, full-navigator, narrow-owner and single-document states are in [reader document navigation](reader-document-navigation.mockups.md). These older drawings preserve header/lifecycle discussions; their title/chevron picker controls must not be implemented for r20.
+
 Canonical review states for the [viewer spec](ticket-viewer.spec.md) and [interactions](ticket-viewer.interactions.md). **Implemented reader hierarchy through MDT-248 UAT r19; schematic diagrams, not runtime screenshots.**
 The shared shell belongs here; split/reference states belong to [side-pane mockups](ticket-side-doc.mockups.md).
 

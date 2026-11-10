@@ -1,12 +1,12 @@
 # Reader pane toolbar
 
-Canonical MDT-248 UAT r14 standard for both sides of the reader. Runtime owner: `ReaderPaneToolbar.tsx` and `reader-pane-toolbar.css`. The shared ticket identity header remains owned by [ticket viewer](ticket-viewer.spec.md).
+Canonical standard for both reader sides. Baseline r14–r19 is implemented; approved UAT r20 navigation/settings changes are pending. Runtime owner: `ReaderPaneToolbar.tsx` and `reader-pane-toolbar.css`. The shared ticket identity header remains owned by [ticket viewer](ticket-viewer.spec.md).
 
 ## Anatomy
 
 ```text
-[Back] [Forward]  [other-ticket key] Document name ▾   [Copy] [Documents*] [Close*]
-                 project-relative/source/path.md
+[Back] [Forward] [Main] [ordered pins] [current*] [All documents*] [Outline] [Copy] [Documents*] [Close*]
+                [other-ticket key when narrow] project-relative/source/path.md
 ```
 
 One grid in both panes: history, flexible document identity, trailing fixed actions. Source path is the secondary line below the document name; it never competes with action alignment. The pinned band is at least 52px, with 32px action hit targets. Both source rows use the same typography, spacing, ellipsis and ghost controls. Full paths remain accessible through tooltip and copy. Truncation cannot widen the reader or hide the trailing close.
@@ -18,14 +18,14 @@ One grid in both panes: history, flexible document identity, trailing fixed acti
 | Another ticket's document | Main or humanized filename/namespace | Distinct owning ticket key before selector | Absent |
 | Repository document | Parsed title, filename fallback | Source path below title | Present |
 
-Ticket document labels derive from canonical file paths, never Markdown H1 or external Jira keys. A right document from the same ticket does not repeat the ticket key. Another ticket's key is a separate mono marker, outside the picker label. No duplicate ticket metadata header belongs to reference.
+Ticket document identities derive from canonical paths, never Markdown H1 or external Jira keys. A configured optional short label may name a pinned shortcut; full filename/namespace and path remain accessible, and identity never depends on that label. A right document from the same ticket does not repeat the ticket key. Another ticket's key is a separate mono marker, outside the picker label. No duplicate ticket metadata header belongs to reference.
 
 ## Interaction states
 
 - Every Copy control is visible at rest, using the same 32px ghost hit target on either side. Hover fills the hit target with `--state-hover-bg`, press uses `--state-press-bg`, keyboard focus uses one inset outline. Existing copied check/toast behavior is retained.
 - History, optional Documents and close actions are ghost controls. Close uses the shared `ModalCloseButton`, stays last and aligns to the pane's right edge.
 - Main pane close is available only while reference is visible and promotes reference. Reference close discards its session. Viewer close is a separate host control.
-- A title/chevron is the only document-picker trigger. No extra Documents trigger or overflow ellipsis. Repository title has no ticket picker.
+- All documents is the multi-document ticket navigator trigger. Do not retain a second title/chevron picker or generic overflow ellipsis. Main-only tickets and repository sources have static identity; a Main-only ticket retains a direct current-document opposite-pane action.
 - Each picker row has a file-selection control and a separately focusable opposite-pane action. Main uses `ArrowRightToLine`, labelled Open {source} in right pane; reference uses `ArrowLeftToLine`, labelled Open {source} in left pane. Selection changes only its own pane. Opposite activation changes the destination, retaining the source pane and its session. Sending a reference left navigates main and preserves Back history; it is not promotion/discard.
 - Hovering the nested transfer control in a hovered nonselected row must have a visibly distinct fill (`--state-nested-hover-bg`). Selected tint covers the row including its action. Glyphs remain visible, and keyboard/touch do not depend on hover.
 - The narrow reference Return to main control remains history-leading; labels yield before source/actions become inaccessible. Both themes and narrow layouts share these components.
@@ -60,3 +60,13 @@ Place the shared ReaderDocumentOutline control first in the actions group, befor
 ## Ticket follow intent
 
 Normal same-project ticket links follow within their source pane, including Main and nested ticket files. Reference updates its own document/owner/picker/history and leaves main URL/scroll intact. The separate Open beside button/context-menu action opens the opposite pane. Normal reference following and comparison use distinct delivery intents backed by the same source-safe ticket resolver.
+
+## UAT r20 — pinned shortcuts and overflow priority
+
+- One shared pane navigation composition, using that pane's owning ticket and the global ordered `ui.reader.pinnedDocuments` list. Main is built in when there are alternatives. Match canonical ticket-relative paths; omit absent pins without placeholders. If the whole small collection fits, remaining files may follow in source order. Do not create per-ticket pin state or closable open tabs.
+- Reserve history, icon-only outline when available, visible Copy, optional hand-off/Close and the labelled All documents action before optional shortcuts. Document count may yield before the All documents label. The active document remains visible in one current slot; a late configured pin outside the prefix is the sole exception to tail removal. Keep Main leading when it fits; at minimum width it may yield if another file is active.
+- Use configured short labels or filename labels at the standard UI font size. Bound long labels and ellipsize before removing tabs; never squeeze them into unreadable slivers. A readable initial layout target is roughly 6–12ch for an optional label, with actual button/icon/padding geometry measured. Remove complete tabs from the tail until the leading prefix fits; do not skip an earlier wide pin to expose a later small one. Restore in order as width returns. No wrapping, horizontal rail scrolling or font-size reduction.
+- Recompute from actual available pane width on resize, divider movement, density/zoom, source and successful setting changes. A reference owner can differ from main. When necessary move its distinct owner key to the beginning of the secondary source-path line to retain current/All documents and fixed controls at the 340px split floor.
+- Both panes use the same [navigator](reader-document-navigator.spec.md), [pinned editor](reader-document-settings.spec.md), selected/hover/focus tokens and opposite-pane directions. Labels/paths retain full tooltips/accessibility. A configured short label applies only to shortcut/pinned presentation; canonical file labels and source identity stay available.
+- Single Main has no tabs/All documents/count/chevron but keeps a ghost current-file ArrowRightToLine/ArrowLeftToLine action. Repository mode has no ticket pin controls. Histories, copy/outline, promotion, body scrolling and source-safe errors retain their current owners.
+- Current mockup owner: [reader document navigation](reader-document-navigation.mockups.md). Extend the actual-component styleguide cases for settings, empty pins, ordered overflow, long labels, single file, both owners, both themes, density/zoom and short/narrow geometry. Earlier title-trigger drawings are historical, not r20 targets.

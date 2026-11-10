@@ -1,6 +1,6 @@
 # UX Design: MDT-248
 
-**Implemented scope:** through UAT r19; closure review 2026-11-02. Canonical surface contracts and live production styleguide describe the delivered reader. Current verification is in [uat.md](uat.md); earlier round sections preserve the decisions that led here.
+**Implemented baseline:** through UAT r19; **approved target:** r20 pinned navigation/settings, pending implementation. Canonical surface contracts and live production styleguide describe the delivered reader. Current verification is in [uat.md](uat.md); earlier round sections preserve the decisions that led here.
 
 ## Canonical ownership
 
@@ -35,7 +35,7 @@ All 14 embedded Wireloom states in the canonical mockup files validate and rende
 ## Reuse and extension
 
 Reuse TicketCode, badge data attributes/order, existing theme interaction tokens, ModalCloseButton/32px chrome, copy feedback, prose/HTML sandbox, divider and Trace shell.
-The new composition, title-triggered document picker, main history, disclosure and promotion require reader changes because the old ticket-only host and horizontal tabs cannot express the agreed workflow. No new palette is proposed.
+The baseline composition introduced main history, disclosure, promotion and a title-triggered picker. R20 replaces that navigation mechanism with a bounded shortcut rail and full navigator while preserving those authorities. No new palette is proposed.
 frontend/src/MODALS.md records the reader-specific pinned single/split/fullscreen composition and stable internal scroll owners.
 
 ## Locked implementation decisions
@@ -50,7 +50,7 @@ Use the sibling Open {ticket key} beside action or context-menu action on a same
 
 ## UAT r14 toolbar correction
 
-The [shared toolbar contract](../../design/surfaces/reader-pane-toolbar.spec.md) and production case matrix in styleguide.html#reader-toolbar-cases supersede toolbar illustrations. Both sides share filename/owner/path identity, ghost copy/close and directional transfer actions. Paths belong below labels; only other-ticket sources need a separate key; only repository files get Documents hand-off. No separate Documents dropdown trigger or overflow menu is added.
+The [shared toolbar contract](../../design/surfaces/reader-pane-toolbar.spec.md) and production case matrix in styleguide.html#reader-toolbar-cases supersede toolbar illustrations. Both sides share filename/owner/path identity, ghost copy/close and directional transfer actions. Paths belong below labels; only other-ticket sources need a separate key; only repository files get Documents hand-off. That r14 rule is historical: r20 introduces the labelled All documents entry and replaces the title-trigger-only picker; no generic overflow menu is added.
 
 ## Inline comparison — current UAT r18
 
@@ -62,8 +62,16 @@ Use the shared [document metadata](../../design/surfaces/document-metadata.spec.
 
 ## UAT r17 — compact comparison and bounded reader
 
-Supersedes older <1100px reference overlay/hidden-global-close descriptions. Measure reader body: at >=689px show two >=340px columns plus 9px divider; below it use the production Main / Reference switch with a separate Use reference as main action. Switching preserves both documents/history/scroll and does not hide/discard the session. Global Close remains visible. The full framed card, including long title/details/switch/toolbars, fits within 100dvh minus gap-md per edge; fullscreen uses 100dvh. Main uses one internal scroller in all modes. The r19 icon-only outline below supersedes the interim main-only ToC. The delivered picker is a collision-aware popover; a mobile sheet is tracked in MDT-267.
+Supersedes older <1100px reference overlay/hidden-global-close descriptions. Measure reader body: at >=689px show two >=340px columns plus 9px divider; below it use the production Main / Reference switch with a separate Use reference as main action. Switching preserves both documents/history/scroll and does not hide/discard the session. Global Close remains visible. The full framed card, including long title/details/switch/toolbars, fits within 100dvh minus gap-md per edge; fullscreen uses 100dvh. Main uses one internal scroller in all modes. The r19 icon-only outline below supersedes the interim main-only ToC. The delivered baseline picker is a collision-aware popover; r20 now incorporates the constrained navigator presentation previously tracked in MDT-267.
 
-## Current r19 outline and repository comparison
+## Retained r19 outline and repository comparison
 
 Use the approved toolbar Contents concept with the user's final icon-only adjustment. [Reader document outline](../../design/surfaces/reader-document-outline.spec.md) owns per-source headings/search/Top/current section and conditional popup behaviour. Both pane headers have the same control and no persistent floating ToC; the earlier r17 contained-main-only design is superseded. [Shared toolbar](../../design/surfaces/reader-pane-toolbar.spec.md) owns action order. Both ticket and eligible repository SmartLinks have labelled opposite-side actions; ReferenceLink is the shared presentation and TicketReferenceLink its compatibility export. Normal following remains in its current pane.
+
+## UAT r20 — approved pinned navigation and focused settings
+
+Approved 2026-11-09, pending implementation. Replace the title-trigger-only picker with ordered shortcuts plus All documents; add a user-wide editor for paths, optional short labels and order. Standard-size labels ellipsize before complete trailing optional tabs yield; preserve the leading configured prefix, current source and All documents without wrapping/horizontal scrolling. One-file tickets have static identity plus direct comparison; repository sources have no ticket pin controls.
+
+Canonical owners: [toolbar](../../design/surfaces/reader-pane-toolbar.spec.md), [navigator](../../design/surfaces/reader-document-navigator.spec.md), [settings](../../design/surfaces/reader-document-settings.spec.md), [navigation mockups](../../design/surfaces/reader-document-navigation.mockups.md) and [settings mockups](../../design/surfaces/reader-document-settings.mockups.md). Earlier title-dropdown drawings and PNGs are superseded. This row remains one existing toolbar band; icon-only outline/copy and source/history/promotion semantics remain.
+
+MDT-267's mobile picker presentation is incorporated into the same responsive navigator. MDT-278 owns the separate broad Settings redesign, and MDT-238 owns registry architecture. Neither is a delivery prerequisite for the focused pin editor.

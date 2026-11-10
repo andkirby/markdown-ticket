@@ -2,7 +2,7 @@
 
 A ticket/document reader for following references, comparing documents and returning to previous reading locations.
 
-**Design status:** implemented through MDT-248 UAT r19; closure review 2026-11-02. Current verification is recorded in [MDT-248 UAT](../../CRs/MDT-248/uat.md). Later refinements in this document supersede historical drawings.
+**Design status:** baseline implemented through MDT-248 UAT r19; UAT r20 pinned-document navigation/settings approved 2026-11-09 and pending implementation. Current verification is recorded in [MDT-248 UAT](../../CRs/MDT-248/uat.md). Later refinements in this document supersede historical drawings.
 
 Related artifacts:
 - [Main reader interactions](ticket-viewer.interactions.md)
@@ -35,8 +35,8 @@ Modal reader
 ├── Optional expanded badge row
 └── Reading area
     ├── Main pane
-    │   ├── Pinned toolbar: Back, Forward, document selector/title, Copy path, hand-off, Close left pane
-    │   ├── Searchable ticket-document picker (collision-aware popover, when open)
+    │   ├── Pinned toolbar: Back, Forward, ordered shortcuts/All documents OR static document identity, Copy path, hand-off, Close left pane
+    │   ├── Source-scoped document navigator (reader-centred dialog / constrained sheet, when open)
     │   ├── Document scroll region with timestamp/content/loading/error
     │   └── Reveal pill (reference hidden)
     ├── Divider (split only)
@@ -66,16 +66,16 @@ TraceGraphShell (existing isolated full-viewport tool)
 
 ## Main toolbar and document discovery
 
-- Toolbar target height 52px, aligned with the reference toolbar when split. Order: Back, Forward, selected document title/chevron, flexible space, Copy path, repository hand-off when applicable, Close left pane when split.
-- Main history lasts only for the current viewer-open lifetime and clears on close; only reference sessions persist across viewer close. Back/Forward mean visited locations in this pane, not adjacent board tickets. Show disabled bounds with explanatory tooltips; retain existing right-click jump-menu behavior for reference history.
-- Selected ticket-document title is the picker trigger, replacing both horizontal tabs and a separate Documents button. Even a ticket with only Main retains history/copy; its picker includes Main.
-- Picker is a searchable, scrollable tree scoped to that pane's document-owning ticket. Include Main, preserve nested folders and distinguish full paths.
-- Folder activation expands/collapses in the picker; it does not add another toolbar row.
-- Selecting a document name navigates that pane. A separate directional action opens it in the opposite pane: ArrowRightToLine from main opens right without changing main; ArrowLeftToLine from reference opens left while retaining reference. Always reachable on focus/touch; selected rows retain the action; pointer hover may reveal it for other rows.
-- Show Main pane/Beside markers only for matching full source identity. Search uses names and relative paths while retaining useful ancestry; no matches shows No matching documents with Clear search.
-- Opening beside replaces the single reference, adds reference history, and deduplicates consecutive same-document opens. A picker on the reference remains scoped to its owner after main changes; there is no third pane.
-- Repository documents have no ticket-picker chevron. Keep Open in Documents as the explicit full-workspace hand-off.
-- Copy path exists for both panes and uses the actual displayed file's resolved project-relative path, including the main ticket file. Preserve the copied-check/toast feedback; never reconstruct a filename from a key.
+Approved UAT r20 target, pending implementation. This supersedes the former title-trigger-only/always-show-Main-picker contract.
+
+- Keep the existing two-line pinned toolbar band: history, pane-owned document shortcuts/All documents, fixed icon-only outline, Copy, repository hand-off when applicable and pane Close. No extra permanent navigation row. [Shared toolbar](reader-pane-toolbar.spec.md) owns width/overflow priorities.
+- A multi-document ticket exposes Main, matching configured pinned paths and the current source, plus All documents and its count when space permits. These are shortcuts, not closable/open-session tabs. Missing files are omitted; a current unpinned file occupies one temporary slot.
+- Labels use an optional saved short label or the existing humanised filename/namespace. Ellipsize within readable bounds before hiding complete trailing optional tabs. Preserve configured leading order; current and All documents remain reachable. Full labels/source paths remain accessible without reducing standard font size.
+- All documents opens the shared [document navigator](reader-document-navigator.spec.md), scoped to that pane's owning ticket, with pinned choices, full tree, search, useful ancestry, visible selected row and separate opposite-pane actions. Opening from reference never re-scopes to main's ticket. Global ticket search stays outside this navigator.
+- A ticket containing only Main has static identity and an explicit current-document opposite-pane action; omit tabs/chevron/count/navigator. Repository documents have their title/path/copy/hand-off and no ticket-document navigation.
+- Back/Forward remain visit history, not tab order or adjacent board tickets. Main history is per viewer-open; reference sessions persist independently. Selection changes only its pane; explicit comparison changes the opposite pane without a third pane or history rewrite.
+- Copy uses the actual displayed file's resolved project-relative path, including Main; preserve copied-check/toast feedback.
+- Owner-controlled [pinned-document settings](reader-document-settings.spec.md) live in Settings > Appearance > Ticket reader. The contextual Configure pinned tabs entry opens that focused editor while preserving the reader. Broad Settings redesign is MDT-278, not a prerequisite.
 
 ## Framed, split and fullscreen layouts
 
@@ -127,7 +127,7 @@ Close left pane is distinct from global Close viewer and reference Close. Toolti
 | State | Trigger | Visible result |
 | --- | --- | --- |
 | Single ticket | Ticket opens | Shared ticket header, toolbar, content; saved details state |
-| Picker open | Document title activated | Search/tree and explicit Open beside actions |
+| Navigator open | All documents activated | Owner/pane header, pinned choices, search/tree and explicit opposite-pane actions |
 | Split | Open beside/reference link | Two aligned toolbars and independent bodies |
 | Reference hidden | Escape | Single main with source-naming reveal pill |
 | Details expanded | Disclosure activated | Badge flow below title; reader position retained |
@@ -142,28 +142,9 @@ Current reader, navigation and regression evidence is recorded in [MDT-248 UAT](
 
 ## Entry points and discovery
 
-Returning-user walkthrough (design reasoning, not browser evidence): the selected document title/chevron occupies the former pinned-tab location; opening it exposes the full tree and search. A selected row's persistent split action exposes comparison. The details glyph group and chevron, with neutral hover feedback and a Show ticket details tooltip, expose the action that restores badges when the device preference begins collapsed. Both pane histories remain visible while scrolling. Clear source labels prevent a surviving reference being mistaken for the new main ticket.
+Returning-user design walkthrough, not runtime evidence: Main and configured pinned names reoccupy the former tab area in stable saved order, restoring one-click switching. All documents is a labelled persistent entry for multi-document tickets, not a hidden title gesture. Tail pins hidden by width remain in its Pinned section. A current source outside the visible prefix has its own current slot. One-file tickets show no false alternative. Settings is reachable from both its normal Appearance section and Configure pinned tabs in the navigator; closing it restores the originating pane without losing reading context.
 
-## Responsive and accessibility
-
-- At >=689px of measured reader-body width, show both panes (340px minimum each plus 9px divider). Below that, show explicit Main / Reference switches and one full-width pane; Use reference as main remains available. Both documents, histories and scroll positions survive resizing and switching. Viewer Close stays reachable.
-- Narrow screens retain the collision-aware picker popover. Title truncates, icon controls keep full accessible names and visible focus. The expanded badge flow may wrap; it never becomes a hidden horizontal menu. A sheet presentation is a separate [MDT-267 follow-up](../../CRs/MDT-267-adapt-the-ticket-document-picker-for-narrow-screen.md).
-- One active overlay consumes Escape at a time; details are changed through the disclosure, not Escape.
-- Reuse ModalCloseButton styles with distinct names Close viewer, Close left pane and Close right pane. Only global Close remains when a single document is shown.
-- Preserve keyboard tree navigation, named pane/history controls, focus restoration to picker triggers, and source announcements on navigation/promotion.
-- Main content, timestamps, ToC and live SSE handling keep their existing owners; no polling or duplicate parser is introduced.
-
-## Semantic style anchors
-
-| Element | Existing anchor | Contract |
-| --- | --- | --- |
-| Header/title | .modal__headline; --foreground | Main identity, not repeated in left toolbar |
-| Disclosure | --state-hover-bg; --state-press-bg; --state-active-fg; --ring | Ghost control; accent foreground/up-chevron when expanded; visible keyboard focus |
-| Key/priority | TicketCode/PriorityIcon template | Stable priority-before-key |
-| Badges | .badge[data-*] | Existing meanings, order and grouping |
-| Reader chrome | .modal__close; existing 32px/20px controls | Shared styling, distinct scope labels |
-| Pane content | .prose--ticket / .prose--document | Existing rendering/density parity |
-| Paths/separators | --muted-foreground; --border | Secondary source identity and simple divisions |
+Discoverability acceptance starts from the visible toolbar/settings entry and includes completion/return at default, persisted, empty-pin, narrow and short states. Scripted use of a known hidden control alone is insufficient. R20 runtime/user evidence is still pending.
 
 ## Source / verification anchors
 
@@ -178,7 +159,7 @@ Returning-user walkthrough (design reasoning, not browser evidence): the selecte
 
 ## UAT r13 — document-dropdown review
 
-Keep the selected document title as the only picker trigger. Use tree semantics, keyboard arrows for movement/folder expansion, Enter for file selection and a separately focusable Open beside action. Searching expands matching ancestry without altering saved expansion and matches real file paths as well as names. Display full relative paths for repeated names. Escape restores trigger focus without hiding the reference/reader; outside pointer activation dismisses while allowing the target action. Mark current selection Main pane or Beside according to the pane, and mark the other document only when its full source identity matches. Ticket-reference Open beside is defined in ticket-side-doc.interactions.md; no global search is added here.
+R20 supersedes this r13 entry mechanism: All documents is the single full-collection trigger; visible shortcuts provide direct selection. Use tree semantics, keyboard arrows for movement/folder expansion, Enter for file selection and a separately focusable Open beside action. Searching expands matching ancestry without altering saved expansion and matches real file paths, configured short labels and names. Display full relative paths for repeated names. Escape restores trigger focus without hiding the reference/reader; outside pointer activation dismisses while allowing the target action. Mark current selection Main pane or Beside according to the pane, and mark the other document only when its full source identity matches. Ticket-reference Open beside is defined in ticket-side-doc.interactions.md; no global search is added here.
 
 Picker presentation: use a visible standard --sz-icon split glyph inside each Open beside control; a single shared focus outline on search (no stacked forms-plugin ring); compact mixed-case, unbordered pane labels; selection tint spans the whole row with its accent check. Folder chevrons point right when collapsed and down when expanded, including during search.
 

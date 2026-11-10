@@ -1,101 +1,45 @@
 # UAT Refinement Brief
 
-## Closure verification — 2026-11-02
-
-The delivered reader scope through UAT r19 is complete. The user authorized moving/committing MDT-248 once closure verification passed. This is automated verification plus the prior recorded design reviews, not a new manual-user acceptance claim.
-
-- Affected Chromium suite: **110 passed, 1 existing skip**, 12 changed browser specs, 3.3m. Command: `bun run test:e2e -- <12 changed spec files> --project chromium --workers=1 --retries=0`. The retained skip is the pre-existing MDT-094 path-traversal test in subdoc-navigation.spec.ts; this round makes no claim to fix it.
-- Final placement-helper browser confirmation: **3/3 passed without retries**, covering zero-flow geometry, discoverability and reference-to-main navigation (`--grep 'ticket_reference_chip_preserves_flow|ticket_reference_action_is_discoverable|reference_ticket_link_opens_in_main'`).
-- Main-history stress: **10/10 passed without retries**. Repeated main_history_restores_ticket_document and reference_ticket_link_opens_in_main five times each. Includes exact prior source URL/scroll and viewer close/reopen reset.
-- Full frontend units: **1,346 passed, 0 failed**, 2,891 assertions, 129 files (`bun run fe:test`). After the final placement-helper extraction and test formatting, focused SmartLink/picker/main-history checks passed **21/21**, 55 assertions.
-- Changed-file TypeScript: **2 projects, 72 files passed**. Production and live-styleguide builds passed. Scoped frontend ESLint has zero warnings; semantic-class, whitespace and knip file checks passed. Knip retains its existing unused-ignore configuration hint; builds retain dependency annotation/large-chunk warnings.
-- Canonical requirements, BDD, architecture, tests and tasks validate with **zero issues** and were rendered. New picker/outline keyboard helpers, case model/pane and main-history tests are linked to their obligations/tasks. No new frontend module enters the metrics red zone; SmartLink/index, TicketViewer/index and TicketSidePane were already red at HEAD and remain inherited complexity debt.
-
-The initial broad browser run needed two history retries. Closure corrected route-versus-painted-content visits, duplicate-render scroll overwrites, stale restore callbacks and viewer-open reset. The final 110-check run and repeated history run used no retries. Main visits follow committed URLs; restoration waits for matching ticket content.
-
-The docs now describe the shipped compact pane switch, collision-aware picker popover, bilateral reference actions, source metadata, shared toolbar, icon-only per-pane outline, device details toggle and dedicated repository reader route. Historical task/UAT sections remain dated records. The alternate mobile picker sheet is Proposed MDT-267; dedicated wide-table navigation/inspection is Proposed MDT-268. Neither blocks the delivered requirements. Ignored local MDT-248 review PNGs were deleted; canonical specs/embedded mockups/live styleguide remain the durable record.
-
-Validation was scoped to the frontend and affected browser journeys. No backend/MCP/cloud or full monorepo suite was run. Development servers were not restarted. Commit is authorized; pushing remains outside this closure.
-
 ## Objective
 
-Round 19 — 2026-11-01. Apply the approved document-outline concept with icon-only Contents in both reader toolbars, and ensure ticket/repository SmartLinks offer opposite-pane actions from either side. Same MDT-248; prior evidence/history remains in tests.md and CR Section 8.
+Round 20 — 2026-11-09. Apply the user-approved hybrid document navigation with a focused pinned-tabs settings editor, readable short labels and trailing-tab overflow. This is same-ticket MDT-248 refinement. Prior r19 closure and subsequent fixes remain historical evidence in tests.md and CR Section 8; they do not verify r20. Implementation and runtime/user acceptance are pending.
 
 ## Approved Changes
 
-- Remove the reader's persistent floating ToC. Each main/reference toolbar has the same 32px ListTree icon before Copy, a Contents tooltip and source-specific accessible name. No visible Contents label, extra row or toolbar height.
-- Open a transient searchable On this page outline with actual rendered heading IDs/levels, Top and current section. Select closes it and scrolls only that pane; URL/visit history and other source position stay unchanged. Escape/outside/focus follow the existing Popover contract.
-- Observe source/live heading changes, retain duplicate-slug identity, hide empty/sandboxed outlines and keep compact/fullscreen access. Menus start closed; legacy ticket ToC expansion does not open them. The Documents workspace retains its separate ToC.
-- Share the labelled comparison presentation through ReferenceLink; TicketReferenceLink remains a compatibility export. Eligible same-project repository links, as well as ticket references, point/open right from main and left from reference. Ordinary document following stays in its current pane; outside/other-project/missing policy remains.
-- Preserve source/session/scroll and exact main Back to a previous ticket subdocument. No new dependency, backend API, polling, portal framework or read-policy bypass.
+- Restore one-click document shortcuts: Main plus globally configured ordered paths, optional short labels and one temporary current-file slot. Hide absent files without placeholders.
+- Add Settings > Appearance > Ticket reader > Pinned ticket documents. Add/Remove/drag handles/Up/Down, optional short labels, preview, staged Restore defaults, Save and Cancel. Use one owner-wide user.toml setting across projects, not per-ticket pin storage. Default requirements.md/tasks.md/uat.md; empty optional pins is valid.
+- Keep standard font size. Use short labels or bounded ellipsis, then hide complete trailing optional tabs while preserving leading configured order. Current and All documents stay reachable; no extra toolbar band, wrap or horizontal rail scrolling. Narrow other-ticket identity may move onto the path line.
+- Replace the small title dropdown with a reader-centred All documents navigator and full-height sheet at constrained sizes, reusing owner-scoped hierarchy/search, recognisable names, pane markers and separately focusable opposite-pane actions. No global ticket search or third pane.
+- A Main-only ticket gets static identity and a direct current-file opposite-pane action without tabs/selector. Repository documents retain document mode without ticket navigation.
+- Settings-wide redesign is separate MDT-278; no registry rewrite/dependency on MDT-238. MDT-267's responsive picker work is absorbed into this navigator rather than implemented independently.
 
 ## Changed Requirement IDs
 
-BR-1.23 refined; BR-1.24/BR-1.25 added. Existing BR-1.14/BR-1.21/C2/C3/C4/C6/C8/Edge-8 support history, ticket comparison, rendering, accessibility and source/policy isolation.
+Refine in place BR-1.13, BR-1.15, BR-1.22 and C3. Add BR-1.27, BR-1.28, BR-1.29, C9, Edge-9 and Edge-10. Preserve all prior requirement IDs and source/history/promotion/read-policy constraints. No strict requirement lock was requested.
 
 ## Affected Downstream Trace
 
-New reader_outline_is_pane_scoped and repository_smart_link_opens_in_main scenarios. OBL-reader-document-outline, OBL-repository-opposite-pane, TEST-reader-document-outline and TEST-repository-comparison-unit connect new outline/action artifacts with existing reader, source, toolbar, styleguide and E2E/unit owners. Existing responsive/reference obligations are updated for the new composition. TASK-20 is the current slice.
+Add settings, save-failure/return, ordered-overflow, scoped navigator, single-file and constrained-space scenarios. New configuration/editor/store/shortcut/navigator obligations and test plans connect TASK-24–TASK-26 to concrete runtime/test/doc owners. Existing toolbar/picker scenarios and obligations are refined for All documents without changing ordinary source-pane versus opposite-pane semantics.
 
 ## Execution Slices
 
-### TASK-20 — shared icon-only outline and opposite-pane SmartLinks
+1. TASK-24: user config contract and persistence through existing config seams; dedicated Settings editor/effective store/context return. Direct owners: domain app-config/config-management, UserConfigStorageAdapter, system router, PinnedDocumentsSettings/SettingsModal, readerPinnedDocuments/useBackendConfig and route overlay entry. GREEN: pin-settings/save-failure/return scenarios and config/storage/editor/settings test plans.
+2. TASK-25: shared shortcuts, label compression/tail removal, responsive full navigator and single-file/repository composition. Direct owners: ReaderDocumentNavigation/readerDocumentShortcuts, ReaderPaneToolbar, TicketDocumentPicker/helpers, main/reference composition and reader CSS. GREEN: overflow/source-scope/simplification/constrained-space scenarios and shortcut/navigator/customization test plans.
+3. TASK-26: actual-component styleguide, canonical/config inventory reconciliation and affected regression closure. Direct owners: readerToolbars/case model, reader-document-navigation browser tests/selectors and canonical reader/settings/config docs. GREEN: toolbar_styleguide_cases, full customization/UX gates and retained source/history/outline/promotion/frontmatter checks.
 
-One editing owner. Own ReaderDocumentOutline/useDocumentOutline/CSS, shared ReaderPaneToolbar slot, main/reference composition and scroll-padding, production styleguide, ReferenceLink/ticket compatibility/SmartLink delivery, timing-safe scroll and cross-mode history restore, plus owner specs/selectors/tests. Direct GREEN: reader_outline_is_pane_scoped, repository_smart_link_opens_in_main, TEST-reader-document-outline, TEST-repository-comparison-unit. Supporting: full reader/subdocument navigation, focused units, build/TS/scoped lint/semantic/whitespace and all canonical stages.
+One editing owner per slice. Execute dependencies sequentially. tasks.md lists direct artifacts and each GREEN gate; canonical task bundles provide the closure packet.
 
 ## Validation
 
-Verified on 2026-11-01:
+Specification validation completed: requirements, BDD, architecture, tests and tasks each report zero canonical issues; all stage projections were rendered. Seven new Wireloom states parsed and rendered successfully (structural validation only). Scoped whitespace validation passed.
 
-- Combined Chromium reader/subdocument-navigation: 56 passed, 1 existing skip (1.2m). All 39 reader journeys passed; 17 subdocument-navigation checks passed and its existing path-traversal test stayed skipped. Command: `bun run test:e2e -- tests/e2e/ticket/side-doc-pane.spec.ts tests/e2e/ticket/subdoc-navigation.spec.ts --project chromium --workers=1 --retries=1`; no retries were used in the final run.
-- Focused browser proof: 4/4 passed (16.3s), including duplicate IDs, live file-watcher headings, source-isolated scroll/current section, final-row visibility, keyboard/Escape, compact/no-heading controls, bilateral repository links, Back and production styleguide/chip geometry.
-- Focused units: 103 passed, 0 failed (284 assertions, 11 files), including new SmartLink normal-following, both directions, other-project/outside and missing-target cases.
-- Production/styleguide build, explicit frontend TypeScript, scoped zero-warning ESLint, semantic-class contract and whitespace checks passed. Canonical requirements/BDD/architecture/tests/tasks validate with zero issues and were rendered; no strict lock.
-- Production screenshots inspected: both bottom table rows are unobstructed at rest, both headers show only the Contents glyph, and the compact reference popup shows its own section/current marker without changing the other pane. PNGs remain ignored/disposable; copies are in thread storage.
-
-Timing/pixel/history corrections were tested: close/focus/click snapshots settle before source scrolling starts, rem-based spacing is read as resolved pixels, and cross-mode main history restores the complete subdocument URL rather than its ticket root.
-
-This records the r19 focused run before closure. The 2026-11-02 closure section supersedes its ticket status and commit hold; it does not claim a manual user test pass.
+This round updates specifications and canonical trace only. No runtime code, development-server restart, browser acceptance or implementation test pass is claimed. Validate/render requirements → BDD → architecture → tests → tasks, then all stages. During implementation reproduce the new expectations RED, close each slice's targeted GREEN gate, then run appropriate affected regressions/build/TS/lint/CSS checks. Record native results, retries/skips and manual acceptance separately.
 
 ## Watchlist
 
-- Source selection uses actual rendered IDs within the owning scroll root; global IDs and a second Markdown parser are prohibited here.
-- Resolve scroll-padding/label-gap to pixels before arithmetic. Portal focus restoration and host click snapshots must settle before section smooth-scroll starts; cancel pending frames on unmount.
-- Main history follows committed source URLs independently of delayed ticket paint; cross-mode Back navigates to the complete ticket subdocument URL and restores after its content is ready.
-- Preserve unrelated dirty work and sanitized sample vocabulary. The delivered picker is a collision-aware popover. Mobile sheet exploration is MDT-267; dedicated wide-table navigation/inspection is MDT-268. They are separate Proposed follow-ups.
-
-## Post-closure divider junction correction — 2026-11-02
-
-User review found that the production split reserved the full 9px resize target as a blank gutter, disconnecting the toolbar rules at the central divider. The resize target now overlaps the pane edges while only the centered 1px rule occupies flow. Keep the conservative 689px compact threshold, source state and resize behavior. The production junction matches the connected-line reference without restoring the obsolete visible Contents label.
-
-Verified: production/styleguide build and CSS parse/whitespace passed; targeted Chromium divider and compact-switch journeys passed 2/2 without retries (11.0s). Geometry assertions pin aligned toolbar bottoms, a 1px visual separation and the centered 9px resize hit area. The existing journey also checks drag clamping, double-click reset, keyboard nudges and persisted split restoration.
-
-## Post-closure reference heading isolation — 2026-11-02
-
-User report: activating a heading in reference added a fragment to the main ticket URL and could scroll a matching heading in main. The new reference_heading_anchors_stay_in_own_pane reproduction failed before the fix with the main URL ending in #common-section. Native heading permalinks bypassed pane delivery and resolved duplicate IDs globally.
-
-Reference now delegates unmodified fragment activation to its own scroll root through useReferenceFragmentNavigation. Resolve actual local IDs, preserve duplicate suffixes, respect scroll padding and apply after capture/focus snapshots. Missing local targets never fall back to main. Main URL, main reading position and visit histories remain unchanged. Main/outside permalink and explicit modified/new-tab/download handling are preserved. No development server restart. Shared-scrollbar styling is recorded in a separate commit.
-
-Verification: the new targeted reproduction passed, then Chromium reader + SmartLink-anchor regressions passed **41/41 without retries** (1.2m). Includes pointer/Enter, duplicate headings, ordinary fragments and a heading found only in main. Focused pane/SmartLink/Markdown processor units passed **67/67**, 168 assertions. Production/styleguide build, changed-file TypeScript (2 projects, 7 files), zero-warning scoped lint, semantic/whitespace checks and new-hook metrics passed. Canonical stages validate with zero issues; requirement BR-1.24, scenario/test-plan, helper artifact/obligation and TASK-21 were synchronized and rendered. User authorized committing this correction after verification; no push.
-
-## Post-closure source-pane ticket following — 2026-11-02
-
-User correction: a normal same-project ticket click in reference must follow reference; only Open beside opens the opposite pane. The old BR-1.7/BR-1.12 and code routed normal ticket activation from either pane to main. Refined those contracts plus BR-1.21, preserving repository delivery, source/read policy, cross-project/outside-reader and modified-browser activation.
-
-DocumentDelivery now has separate followTicket and explicit openTicket intents. Reference following reuses its authoritative ticket resolver and existing reference history; explicit comparison retains the main destination. Cover ticket Main and nested DOCUMENT-classified ticket routes. Live styleguide examples follow their own source pane. Owner specs, BDD, architecture/tests/tasks and canonical trace are synced through TASK-22.
-
-Verification: two new unit cases reproduced the missing normal-follow calls before the fix. Final pane/SmartLink/resolver units passed 51/51 (127 assertions); main and Ctrl/Cmd activation remain native. Chromium reader/subdocument/document-reference suite passed 60 checks with one existing path-traversal skip, no retries (1.5m). Browser proof includes normal root/nested reference following, unchanged main URL/identity, reference Back/Forward and explicit left-directed button/context-menu comparison. Production/styleguide build, changed-file TypeScript (2 projects, 7 files), zero-warning scoped ESLint, semantic and whitespace checks passed. No server restart or push; unrelated MDT-206 changes were preserved. User authorized committing this correction after verification.
-
-## Post-closure raw frontmatter correction — 2026-11-03
-
-User screenshot showed a valid leading YAML block rendered as oversized prose/headings in a main ticket subdocument. The source was valid; main subdocument rendering bypassed the extractor already used by reference and Documents view. The new ticket_subdocument_frontmatter_stays_out_of_prose case first failed because main had no Frontmatter disclosure.
-
-Main now splits frontmatter before Markdown rendering. Shared DocumentFrontmatter replaces duplicated disclosure markup in Documents/reference and is also composed in both main modes, preserving raw YAML highlighting/escaping and the existing CSS. Source-keyed details begin collapsed for a new file. Metadata stays out of prose, heading outlines and structured ticket/date values; source files and raw caches are unchanged. No backend, watcher, polling, dependency or server restart. Unrelated MDT-179/MDT-269 work was preserved.
-
-Verification: Chromium reader + Documents Markdown rendering/live-update suites passed **45/45 without retries** (1.4m). The new case includes independent disclosures, body/outline separation, switching to a plain source, ticket promotion and repository promotion. Focused TicketViewer/TicketSidePane/MarkdownViewer/content-loader units passed **53/53**, 153 assertions. Existing tests cover raw HTML escaping, syntax highlighting and non-leading/unterminated input. Production/styleguide build, changed-file TypeScript (2 projects, 6 files), zero-warning scoped ESLint, semantic/whitespace and new-component metrics passed. Canonical requirement BR-1.26, scenario, artifacts/obligation, tests and TASK-23 validate with zero issues and were rendered. Browser screenshot inspected: collapsed Frontmatter replaces the YAML/setext block; body headings retain their normal hierarchy. Review PNG stays ignored/disposable. User authorized committing this correction after verification; no push.
-
-## Post-closure frontmatter frame correction — 2026-11-03
-
-Expanded Frontmatter inherited the normal prose code-block frame, producing nested rounded borders. The disclosure now owns the outer frame and header separator; its YAML block is transparent, borderless and square-cornered. Regular prose code blocks retain their styling. The surface spec records the same rule.
-
-Verification: light/dark computed-style assertions and screenshots confirm one frame. The complete frontmatter Chromium journey passed 1/1 without retries (5.3s), using a temporary runner config with direct Vite to avoid the styleguide watcher's startup page reload; backend, ephemeral ports and fixtures remain unchanged. Production/styleguide build, CSS parse, changed-file TypeScript and whitespace checks passed. No development server restart or push.
+- Preserve unrelated work, source-qualified histories/read policy, single scroll owners, copy/fragment/frontmatter/outline and existing modal close scopes.
+- One saved config authority; successful Save updates current-browser pane consumers without navigation. Other browsers load the persisted config normally; no new live cross-browser push claim.
+- Explicit empty pins must not reset to defaults. Missing current-ticket files are not invalid global configuration. Root Main is built in, not a user-configured filename or accumulated open tab.
+- Do not reduce fonts or silently invent abbreviations. Hidden tabs are a configured leading-prefix overflow, with one visible current-file exception. Keep owner identity legible at the 340px pane floor.
+- Restore focus/reading context when Settings closes; no nested navigator/dialog stack and no implicit save on Close/Escape. Generic Advanced must not render a duplicate editor.
+- Temporary image mockups are explanatory only; canonical surface contracts and actual-component styleguide govern implementation. Broad Settings redesign stays with MDT-278.

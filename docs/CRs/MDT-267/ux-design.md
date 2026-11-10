@@ -1,5 +1,7 @@
 # Narrow picker exploration
 
+**Superseded direction, 2026-11-09:** MDT-248 UAT r20 now owns the responsive document navigator at all widths. Do not build this older sheet independently; use the approved [navigator contract](../../design/surfaces/reader-document-navigator.spec.md) and MDT-248 execution brief. Implementation/closure is pending.
+
 Inherited from MDT-248 design review. This bottom-sheet concept is **not shipped**; MDT-267 must evaluate it against the current collision-aware popover and confirm its responsive contract before implementation.
 
 ## Narrow screen — ticket picker sheet

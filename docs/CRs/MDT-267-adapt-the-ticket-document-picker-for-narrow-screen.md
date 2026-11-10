@@ -28,3 +28,9 @@ Evaluate and implement a narrow-screen picker presentation with adequate touch t
 ## 4. Context
 
 Follow-up from MDT-248 closure. Current functionality is documented in docs/design/surfaces/ticket-viewer.spec.md and ticket-side-doc.spec.md. The sheet shown in older mockups is a design exploration, not a shipped claim.
+
+## 5. Scope reconciliation — 2026-11-09
+
+- The user-approved MDT-248 UAT r20 reworks document navigation at every width, including a constrained full-height navigator. Its narrow presentation absorbs this follow-up's capability.
+- Do not implement the older picker-sheet sketch as a competing navigation model. Use MDT-248's current navigator/toolbar/settings contracts and TASK-24–TASK-26 gates.
+- Keep this follow-up's historical Proposed state until the replacement is delivered and its closure can be verified; no completion is claimed by this design/spec round.

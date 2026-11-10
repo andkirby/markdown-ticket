@@ -151,3 +151,62 @@ reference_ticket_following_stays_in_reference covers ordinary Main/nested ticket
 ## Raw frontmatter remains outside prose
 
 ticket_subdocument_frontmatter_stays_out_of_prose reproduces the main-pane missing disclosure, then checks source-local raw YAML, independent expansion, exclusion from prose/outline, ticket and repository promotion, and disappearance on a plain source. Existing Documents-view unit coverage retains escaping/highlighting and non-leading/unterminated behavior.
+
+## UAT r20 — pinned navigation and its focused settings editor
+
+Approved acceptance targets; no runtime pass is claimed. Earlier title-dropdown steps are superseded by All documents and the shortcut rail.
+
+### reader_pinned_documents_settings
+
+- Covers: BR-1.27
+- Given An owner opens Settings > Appearance > Ticket reader with the default pins.
+- When They add review.md, enter a short label, reorder entries and Save, then reopen another project/browser.
+- Then The saved order/labels apply to each ticket's existing files; both open panes update without document/history/scroll changes; Main remains built in.
+
+### reader_pinned_documents_save_failure
+
+- Covers: BR-1.27
+- Given Saved pins are active and Settings has a staged edit.
+- When The owner enters duplicate/traversal paths or a Save is denied/fails, then retries or cancels.
+- Then Field/error feedback preserves the draft and last-good reader configuration; successful retry commits atomically; Cancel/Close/Escape discards the draft; a non-owner cannot PATCH.
+
+### reader_shortcuts_keep_order_on_overflow
+
+- Covers: BR-1.28
+- Given A pane has ordered pins and long labels, with a late pin or unpinned file selected.
+- When The divider/window, density or zoom reduces available toolbar width and later widens it.
+- Then Labels use saved short labels or ellipsis at standard font size; complete trailing optional tabs disappear first, leading pins keep order, current and All documents remain reachable, and no source/history/scroll changes occur.
+
+### reader_navigator_preserves_pane_scope
+
+- Covers: BR-1.13, BR-1.22, BR-1.14
+- Given Main and reference show same-ticket, different-ticket or repository sources.
+- When All documents is opened in a ticket pane, searched, and a file or separate opposite-pane action is activated.
+- Then The owner/pane heading and paths identify the source; name selection stays local, the arrow opens opposite, no third pane is created and independent Back/Forward restore their own source/scroll.
+
+### reader_single_document_has_no_switcher
+
+- Covers: BR-1.29, BR-1.22
+- Given A ticket has only Main, or a repository reference is promoted.
+- When The reader opens or the source changes live between one and several ticket documents.
+- Then Only multi-document ticket sources expose shortcuts/All documents; single Main retains static identity and explicit current-document comparison; repository mode has no ticket navigation; histories/copy/outline remain useful.
+
+### reader_navigator_adapts_to_available_space
+
+- Covers: BR-1.13, BR-1.28
+- Given A selected file is deep in a bulky hierarchy and reader space is narrow or short.
+- When All documents is opened, searched with the keyboard, cleared, selected or dismissed with Escape.
+- Then The responsive navigator uses available space, keeps search/selected row/actions visible, exposes hidden pins, restores focus correctly and never closes the reference/viewer behind it.
+
+### reader_pinned_settings_returns_to_reader
+
+- Covers: BR-1.27, BR-1.14
+- Given Both panes have reading positions and the owner opens Configure pinned tabs from one navigator.
+- When They edit and save or cancel, then close Settings.
+- Then Settings opens the focused Appearance section without a nested navigator stack; saved values update both panes, cancellation does not; closing restores the originating pane entry and both source/scroll/history states.
+
+### reader_pinned_documents_drag_reorder
+
+- Given three staged pin rows.
+- When the owner drags the last before the first, uses Up/Down and saves.
+- Then preview and persisted order match; edited values stay with their rows, and keyboard reorder remains available.

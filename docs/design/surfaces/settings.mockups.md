@@ -397,3 +397,7 @@ window "Settings — Mobile Sharing":
 | Checkbox label | `--foreground` | `text-sm` | Never disabled when unchecked |
 | Clear cache button | `--border` | `variant="outline"` | |
 | Setting divider | `--border` | dashed or `space-y-6` gap | Between groups |
+
+## MDT-248 r20 focused addition
+
+The approved pinned ticket document editor is illustrated in [reader document settings mockups](reader-document-settings.mockups.md). It is an Appearance section addition within the existing shell. The full Settings redesign remains MDT-278; legacy Settings frames above do not imply approval to change it in MDT-248.
