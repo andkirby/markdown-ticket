@@ -2,7 +2,7 @@
 
 A ticket/document reader for following references, comparing documents and returning to previous reading locations.
 
-**Design status:** baseline implemented through MDT-248 UAT r19; UAT r20 pinned-document navigation/settings approved 2026-11-09 and pending implementation. Current verification is recorded in [MDT-248 UAT](../../CRs/MDT-248/uat.md). Later refinements in this document supersede historical drawings.
+**Design status:** baseline implemented through MDT-248 UAT r19; UAT r20 pinned-document navigation/settings approved 2026-11-09 and implemented; final verification/user acceptance tracked in UAT. Current verification is recorded in [MDT-248 UAT](../../CRs/MDT-248/uat.md). Later refinements in this document supersede historical drawings.
 
 Related artifacts:
 - [Main reader interactions](ticket-viewer.interactions.md)
@@ -66,7 +66,7 @@ TraceGraphShell (existing isolated full-viewport tool)
 
 ## Main toolbar and document discovery
 
-Approved UAT r20 target, pending implementation. This supersedes the former title-trigger-only/always-show-Main-picker contract.
+Approved UAT r20 target, implemented; final verification/user acceptance tracked in UAT. This supersedes the former title-trigger-only/always-show-Main-picker contract.
 
 - Keep the existing two-line pinned toolbar band: history, pane-owned document shortcuts/All documents, fixed icon-only outline, Copy, repository hand-off when applicable and pane Close. No extra permanent navigation row. [Shared toolbar](reader-pane-toolbar.spec.md) owns width/overflow priorities.
 - A multi-document ticket exposes Main, matching configured pinned paths and the current source, plus All documents and its count when space permits. These are shortcuts, not closable/open-session tabs. Missing files are omitted; a current unpinned file occupies one temporary slot.
@@ -144,7 +144,7 @@ Current reader, navigation and regression evidence is recorded in [MDT-248 UAT](
 
 Returning-user design walkthrough, not runtime evidence: Main and configured pinned names reoccupy the former tab area in stable saved order, restoring one-click switching. All documents is a labelled persistent entry for multi-document tickets, not a hidden title gesture. Tail pins hidden by width remain in its Pinned section. A current source outside the visible prefix has its own current slot. One-file tickets show no false alternative. Settings is reachable from both its normal Appearance section and Configure pinned tabs in the navigator; closing it restores the originating pane without losing reading context.
 
-Discoverability acceptance starts from the visible toolbar/settings entry and includes completion/return at default, persisted, empty-pin, narrow and short states. Scripted use of a known hidden control alone is insufficient. R20 runtime/user evidence is still pending.
+Discoverability acceptance starts from the visible toolbar/settings entry and includes completion/return at default, persisted, empty-pin, narrow and short states. Scripted use of a known hidden control alone is insufficient. R20 runtime evidence and remaining human acceptance are recorded in the current UAT brief.
 
 ## Source / verification anchors
 

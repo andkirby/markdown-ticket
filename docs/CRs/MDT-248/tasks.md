@@ -2,21 +2,23 @@
 
 ## Current remaining work — UAT r20, approved 2026-11-09
 
-The shipped baseline and historical tasks below remain evidence for r19 and subsequent corrections. R20 is not implemented or accepted. Execute only TASK-24–TASK-26 for this round; earlier task ownership is supporting context. One editing owner per slice; dependent shared files are changed sequentially.
+The shipped baseline and historical tasks below remain evidence for r19 and subsequent corrections. TASK-24–TASK-26 are implemented and automatically verified; independent completion review passes with no issues. Human acceptance is pending. Earlier task ownership is supporting context. One editing owner per slice; dependent shared files are changed sequentially.
 
 ### TASK-24 — global pin configuration and focused Settings editor
 
 - Own the user config schema/defaults/allowlist/PATCH/read projection, shared effective-value store, dedicated ordered editor and contextual Settings entry. Add paths and optional short labels, Up/Down/Remove, preview, staged defaults, atomic Save and Cancel with failed-save recovery. Reuse current settings shell; exclude duplicate generic-selector rendering.
-- Direct artifacts: domain-contracts app-config/config-management; UserConfigStorageAdapter; server/modules/system/router.ts; frontend SettingsModal/PinnedDocumentsSettings, config/readerPinnedDocuments, useBackendConfig and route overlay entry; corresponding config/storage/editor/store/browser tests.
+- Direct artifacts: domain-contracts app-config/config-management; UserConfigStorageAdapter; server/modules/system/router.ts; frontend SettingsModal/PinnedDocumentsSettings, config/readerPinnedDocuments, useBackendConfig and route overlay entry; corresponding config/storage/editor/store/browser tests. PinnedDocumentsEditor is the reusable view; its styleguide adapter never fetches/saves owner config. Integration includes BackendConfigSection exclusion, owner-gated Settings reads, routes/hooks/useReaderSettingsEntry, and exact optional domain SubDocument fields.
 - GREEN: reader_pinned_documents_settings, reader_pinned_documents_save_failure, reader_pinned_settings_returns_to_reader; TEST-reader-pins-config, TEST-reader-pins-storage, TEST-reader-pins-projection, TEST-reader-pins-store, TEST-reader-pins-editor, TEST-reader-pins-settings.
+- [x] Config/editor/storage/return verification passed; see uat.md.
 - Gate: owner enforcement, read-only rendering, absent/invalid/empty defaults, persisted config round trip and reader context preserved. No dependency on MDT-278 or MDT-238.
 
 ### TASK-25 — pane-owned shortcuts, label compression and full navigator
 
 - After TASK-24 contract/store is stable, compose shared navigation in both toolbars from existing source trees and callbacks. Implement short labels, readable ellipsis, leading-prefix/tail removal, mandatory current/All documents, one temporary current slot, single-file simplification and repository absence. No new session/history state.
 - Evolve the existing tree into a roomy source/pane-scoped navigator with desktop/full-height-sheet presentation, visible selected row and explicit bilateral comparison. Preserve focus/keyboard/outside/Escape rules; maintain the static single-file current-document comparison action.
-- Direct artifacts: TicketViewer/ReaderDocumentNavigation.tsx, readerDocumentShortcuts.ts, ReaderPaneToolbar, TicketDocumentPicker and row/navigation helpers, both host pane compositions/CSS, plus focused model/navigator/browser tests.
+- Direct artifacts: TicketViewer/ReaderDocumentNavigation.tsx, readerDocumentShortcuts.ts, ReaderPaneToolbar, TicketDocumentPicker and row/navigation helpers, both host pane compositions/CSS, plus focused model/navigator/browser tests. Supporting owners are readerNavigatorContext, useReaderNavigatorLayout, useReaderShortcutLayout, useReferenceTicketDocuments and useTicketDocumentPickerTree; shared Modal owns body-lock leases.
 - GREEN: reader_shortcuts_keep_order_on_overflow, reader_navigator_preserves_pane_scope, reader_single_document_has_no_switcher, reader_navigator_adapts_to_available_space, existing picker/toolbar/history scenarios; TEST-reader-shortcuts-unit, TEST-reader-navigator-unit, TEST-reader-navigation-customization.
+- [x] Shortcut, source-scope, single-file and constrained-space browser/model gates passed; see uat.md.
 - Gate: 340px panes, long/short/custom labels, multiple densities/zoom and short viewports without clipping, wrapping, horizontal rail scrolling or history/scroll loss. Owner key may move to path line; fixed actions stay visible.
 
 ### TASK-26 — production styleguide, docs and regression closure
@@ -24,13 +26,30 @@ The shipped baseline and historical tasks below remain evidence for r19 and subs
 - After both prior GREEN gates, update actual-component styleguide cases, canonical surface specs/mockups and configuration exposure/inspection inventory. Reconcile MDT-267 as absorbed once the replacement is delivered; keep MDT-278 separate. Remove obsolete title-trigger-only examples from current production guidance.
 - Direct artifacts: frontend/src/styleguide/readerToolbars.tsx and shared case panes/model; tests/e2e/ticket/reader-document-navigation.spec.ts and selectors; canonical reader/navigation/settings surface docs and configuration exposure/inspection inventory.
 - GREEN: toolbar_styleguide_cases plus TEST-reader-navigation-customization, TEST-reader-ux-contract and existing source/history/outline/metadata/frontmatter/promotion regressions. Verify appropriate frontend/server/domain builds, units, browser journeys, changed-file TS, scoped lint/CSS/semantic checks and all canonical stages.
+- [x] Production case matrix, user config guide/exposure inventory and retained reader regressions verified. Final read-only completion review and human acceptance remain separate.
 - Preserve images as disposable review artifacts outside Git. Record actual command results and remaining human-acceptance gaps in the current brief. Do not infer r20 completion from the older r19 results.
+
+### TASK-26 source-isolation correction from browser evidence
+
+- Retained project-history replay passes its visual assertions but emits wrong project/key reads during A/B/A transitions. Extend the existing browser journey with an explicit zero-mixed-request assertion; do not hide or relax the original history expectations.
+- Modify `TicketViewer/index.tsx` to qualify incoming metadata against the route ticket key before the full-detail owner consumes it. Modify `useTicketRealtime.ts` to qualify the rendered snapshot and cached-content merge by project plus ticket source. Preserve the existing request-version guards and deletion semantics. Keep the independent reference body mounted during same-project main loading; key it across project changes. Strengthen the promotion fixture to establish a real 120px reading position before checking restoration. Modify ticket-viewer.css and ticket-side-pane.css so native scroll anchoring does not override saved offsets on width reflow. Establish keyboard focus before the 160px fixture position; retain the exact post-activation assertion.
+- Create `useTicketRealtime.test.ts` for render-time ownership and equal-key cross-project cached-content isolation. This corrects existing C3/BR-1.19 behavior; it adds no navigation authority or route semantics.
+- Completion review PV-1: remove the early loading guard's reference unmount. Gate the unqualified main body instead. A delayed same-project ticket request must retain the exact reference scroll DOM node, expanded Frontmatter and keyboard focus, both while pending and after resolution. This is C2 regression closure within the same owner.
+- GREEN: `TEST-reader-main-source-snapshot`, `project_switch_restores_own_reference_history`; rerun the unchanged source/history/promotion browser set and frontend gates.
+
+### R20 final verification commands
+
+- `bun run build:all` then `bun run fe:test` (do not overlap a cleaning build with tests that import built packages).
+- `bun run --cwd domain-contracts jest --runInBand --testPathPattern='reader-pins|app-config|config-management'`.
+- `bun run --cwd server jest --runInBand --testPathPattern='selector.test|StorageAdapters.test|config-api.test'`; run owner policy in its own process with `--testPathPattern=config-owner-only`. Preserve the unexpected mixed-invocation 501 as a diagnostic; isolated requests retain the same credentials/assertions. The selector fixture explicitly closes HTTP connections across its ephemeral listeners.
+- Standard E2E wrapper over reader-document-navigation.spec.ts and side-doc-pane.spec.ts, zero retries/skips; include the production editor case. Use per-run isolated ports/config. CSS magnification is distinct from OS/browser zoom.
+- Changed-file TS, each package's scoped lint config, touched CSS parsing, whitespace and all canonical trace stages. Deterministic evidence must bind the final sources and trace snapshot; historical captures cannot substitute for a passing current gate.
 
 ## Historical execution closure — UAT r19 and 2026-11-02 review
 
 TASK-1–TASK-20 are implemented. Current verification and its limits are recorded in [uat.md](uat.md). Historical task sections below retain round ownership and GREEN gates; they are not outstanding work. The closure adds pending-navigation/history lifetime regressions and extracts picker/outline keyboard helpers and production styleguide case rendering/data, plus clipping-surface measurement helpers, to keep new modules outside the metrics red zone. Canonical TASK-20 owns these closure corrections and TEST-main-history-unit.
 
-The shipped picker remains a collision-aware popover. Its mobile sheet exploration moved to MDT-267; dedicated wide-table inspection/navigation moved to MDT-268. Both are Proposed follow-ups, not blockers for this ticket.
+Historical r19 used a collision-aware popover. R20 replaces it with the shared reader-centred navigator/sheet and absorbs MDT-267. Dedicated wide-table inspection remains MDT-268.
 
 | Task | Scope | Direct GREEN gate |
 | --- | --- | --- |

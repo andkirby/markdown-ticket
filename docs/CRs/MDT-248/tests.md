@@ -24,7 +24,7 @@ Canonical coverage: [tests.trace.md](tests.trace.md). Target UX: [ux-design.md](
 - Main Back/Forward restores visited tickets/subdocs/scroll independently within one viewer-open lifetime. Close/reopen clears main Back/Forward; reference history still restores hidden. Reference Back/Forward and jump menus remain independent.
 - Same-ticket, different-ticket and repository provenance remains correct after main navigation and promotion. Copy actual main/subdoc paths on both sides.
 - Details toggle: click/Enter/Space; tooltip on focus; no hover dropdown; expanded state survives tickets/projects/reopen and unavailable storage degrades safely. Repository mode does not reset the preference.
-- Fullscreen/Restore preserves both document locations, histories, scroll and split preference. Header/toolbars remain pinned; compact pane switching and the collision-aware picker popover preserve all state. A picker sheet is a separate MDT-267 follow-up.
+- Fullscreen/Restore preserves both document locations, histories, scroll and split preference. Header/toolbars remain pinned; compact pane switching and the reader-centred navigator/sheet preserve all state (MDT-267 absorbed in r20).
 
 ### Promotion and dedicated reader route
 
@@ -121,7 +121,7 @@ Ordinary same-project reference ticket Main/subdocument activation now invokes i
 
 The new browser case starts from raw leading YAML with status/date/ticket fields. The main reader must show a collapsed raw disclosure and only document-body headings in prose/outline. Open the same source beside, expand independently, promote ticket/repository references and switch to a plain document. Existing MarkdownViewer/TicketSidePane units check raw escaping/highlighting and absent/non-leading/unterminated cases. Final evidence: 45 browser checks and 53 focused units passed, with build/TypeScript/lint/semantic and canonical trace gates green. See uat.md for exact scope.
 
-## UAT r20 — verification intent, not executed
+## UAT r20 — verification contract
 
 - Configuration contract: defaults versus explicit empty pins, canonical path uniqueness and invalid paths/labels, atomic whole-list save, unrelated-field preservation, owner gate and owner-gated `readerOptions` reads and no read-only config probes. Extend domain config schema/selector/patch/default tests and `server/tests/services/config/adapters/StorageAdapters.test.ts` / `server/tests/api/selector.test.ts` plus the existing configuration route tests.
 - Settings editor: add/remove/Up/Down, optional labels, defaults preview, Save/Cancel/Close/Escape, permission/read-only states, failed save/retry and same-reader return. Keep other Settings controls and their storage behaviour unchanged.
@@ -130,4 +130,9 @@ The new browser case starts from raw leading YAML with status/date/ticket fields
 - Navigator proof: entry from an actually visible All documents control; readable collection, full hierarchy and namespace labels, no repeated ticket prefix on every simple row, selected row entirely below sticky search, matching real ancestors, no matches/Clear, keyboard/touch opposite actions and one-layer Escape/focus. Existing global search is not copied into this surface.
 - Regression: both visit histories and source scroll survive settings changes and geometry; active-source removal/fetch errors, stale project callbacks, promotion, root files outside documentPaths, fragment isolation, raw frontmatter, details and icon-only outline remain protected.
 - Production styleguide uses actual new navigation/editor components for default/empty/long-label/overflow/one-document/config-error, both themes and density states, and narrow/short/fullscreen/split compositions. Generated PNGs are illustrative and remain ignored, not implementation truth.
-- Run new focused RED reproductions during implementation; then relevant browser suites, focused config/editor/model units, affected server/domain checks, build/shared build, changed-file TS, scoped lint/semantic/CSS checks and canonical trace validation. This documentation round reports only spec validation, never runtime/browser/UAT acceptance.
+- Run new focused RED reproductions during implementation; then relevant browser suites, focused config/editor/model units, affected server/domain checks, build/shared build, changed-file TS, scoped lint/semantic/CSS checks and canonical trace validation. Current executed results and remaining human acceptance are recorded in uat.md.
+
+
+R20 source-isolation closure: `useTicketRealtime.test.ts` protects render-time owner identity and equal-key cached-content isolation. The existing A/B/A browser history journey additionally asserts that no HTTP request combines one project's route with another project's ticket key. Visual final-state checks alone missed the transient requests; retain both assertions.
+
+R20 reference lifetime closure: delay the next main ticket's metadata response while focus remains in an expanded reference Frontmatter disclosure. Assert that the original reference scroll node stays connected, the disclosure remains open and focus stays on its summary during the pending request. After the response, assert the new main title and retained reference state. Use a controlled response gate rather than a timing delay. This reproduced the loading-guard unmount before its correction (PV-1).

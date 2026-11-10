@@ -1,6 +1,6 @@
 # UX Design: MDT-248
 
-**Implemented baseline:** through UAT r19; **approved target:** r20 pinned navigation/settings, pending implementation. Canonical surface contracts and live production styleguide describe the delivered reader. Current verification is in [uat.md](uat.md); earlier round sections preserve the decisions that led here.
+**Implemented baseline:** through UAT r19; **approved target:** r20 pinned navigation/settings, implemented; current verification and human acceptance tracked in UAT. Canonical surface contracts and live production styleguide describe the delivered reader. Current verification is in [uat.md](uat.md); earlier round sections preserve the decisions that led here.
 
 ## Canonical ownership
 
@@ -70,7 +70,7 @@ Use the approved toolbar Contents concept with the user's final icon-only adjust
 
 ## UAT r20 — approved pinned navigation and focused settings
 
-Approved 2026-11-09, pending implementation. Replace the title-trigger-only picker with ordered shortcuts plus All documents; add a user-wide editor for paths, optional short labels and order. Standard-size labels ellipsize before complete trailing optional tabs yield; preserve the leading configured prefix, current source and All documents without wrapping/horizontal scrolling. One-file tickets have static identity plus direct comparison; repository sources have no ticket pin controls.
+Approved 2026-11-09, implemented; current verification and human acceptance tracked in UAT. Replace the title-trigger-only picker with ordered shortcuts plus All documents; add a user-wide editor for paths, optional short labels and order. Standard-size labels ellipsize before complete trailing optional tabs yield; preserve the leading configured prefix, current source and All documents without wrapping/horizontal scrolling. One-file tickets have static identity plus direct comparison; repository sources have no ticket pin controls.
 
 Canonical owners: [toolbar](../../design/surfaces/reader-pane-toolbar.spec.md), [navigator](../../design/surfaces/reader-document-navigator.spec.md), [settings](../../design/surfaces/reader-document-settings.spec.md), [navigation mockups](../../design/surfaces/reader-document-navigation.mockups.md) and [settings mockups](../../design/surfaces/reader-document-settings.mockups.md). Earlier title-dropdown drawings and PNGs are superseded. This row remains one existing toolbar band; icon-only outline/copy and source/history/promotion semantics remain.
 

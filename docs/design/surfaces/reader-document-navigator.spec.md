@@ -1,6 +1,6 @@
 # Reader document navigator
 
-Approved MDT-248 UAT r20 target, 2026-11-09; pending implementation. Replaces the small title-triggered document dropdown with a full collection navigator. [Mockups](reader-document-navigation.mockups.md), [toolbar](reader-pane-toolbar.spec.md), [pin settings](reader-document-settings.spec.md).
+Approved MDT-248 UAT r20 target, 2026-11-09; implemented; final verification/user acceptance tracked in UAT. Replaces the small title-triggered document dropdown with a full collection navigator. [Mockups](reader-document-navigation.mockups.md), [toolbar](reader-pane-toolbar.spec.md), [pin settings](reader-document-settings.spec.md).
 
 ## Owns / does not own
 
@@ -57,4 +57,4 @@ Keyboard focus starts in search. Retain the established tree movement/expand/col
 - TicketDocumentPicker, its row/tree/navigation helpers: evolve the existing source-scoped navigator rather than introducing another navigation state machine.
 - ReaderPaneToolbar plus planned ReaderDocumentNavigation/readerDocumentShortcuts: entry/shortcut composition and pane-qualified callbacks.
 - Existing main/reference delivery/history authorities; no global search or route owner is duplicated.
-- Planned reader-document-navigation browser/model tests, existing picker/toolbar/history tests and production styleguide; MDT-248 TASK-25–TASK-26 gates.
+- reader-document-navigation browser/model tests, existing picker/toolbar/history tests and production styleguide; MDT-248 TASK-25–TASK-26 gates.

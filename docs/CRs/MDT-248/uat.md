@@ -2,7 +2,7 @@
 
 ## Objective
 
-Round 20 — 2026-11-09. Apply the user-approved hybrid document navigation with a focused pinned-tabs settings editor, readable short labels and trailing-tab overflow. This is same-ticket MDT-248 refinement. Prior r19 closure and subsequent fixes remain historical evidence in tests.md and CR Section 8; they do not verify r20. Implementation and runtime/user acceptance are pending.
+Round 20 — 2026-11-09. Apply the user-approved hybrid document navigation with a focused pinned-tabs settings editor, readable short labels and trailing-tab overflow. This is same-ticket MDT-248 refinement. Prior r19 closure and subsequent fixes remain historical evidence in tests.md and CR Section 8; they do not verify r20. Runtime changes and automated proof are recorded below; human acceptance is pending.
 
 ## Approved Changes
 
@@ -33,7 +33,38 @@ One editing owner per slice. Execute dependencies sequentially. tasks.md lists d
 
 Specification validation completed: requirements, BDD, architecture, tests and tasks each report zero canonical issues; all stage projections were rendered. Seven new Wireloom states parsed and rendered successfully (structural validation only). Scoped whitespace validation passed.
 
-This round updates specifications and canonical trace only. No runtime code, development-server restart, browser acceptance or implementation test pass is claimed. Validate/render requirements → BDD → architecture → tests → tasks, then all stages. During implementation reproduce the new expectations RED, close each slice's targeted GREEN gate, then run appropriate affected regressions/build/TS/lint/CSS checks. Record native results, retries/skips and manual acceptance separately.
+R20 runtime verification — 2026-11-10:
+
+| Check | Observed result |
+| --- | --- |
+| New reader navigation journeys + existing side-pane regressions | Final consolidated gate: 50 passed, zero retries/skips; the reference-lifetime regression also passed 3 isolated repeats. |
+| Full frontend unit suite (`bun run fe:test`) | 1,388 passed, zero failures |
+| Domain config/app tests (`jest --runInBand --testPathPattern=reader-pins\|app-config\|config-management`) | 67 passed / 6 suites |
+| Server selector/storage/config API tests | 38 passed / 3 suites |
+| Owner-only config policy | 4 passed / 1 suite; no ACL widening |
+| `bun run build:all` | Passed: domain/shared/server/MCP/CLI/cloud/frontend and bundled styleguide |
+| `bun run validate:ts` | Passed across all 4 changed projects; no skipped project |
+| Scoped ESLint | Frontend 40, server 4 and domain 6 files passed, zero warnings |
+| Metrics | No new frontend module in the red zone; existing large reader/Settings hosts remain existing debt |
+| Canonical trace | All five stages validate with zero issues and are rendered |
+
+The browser command used the standard `bun run test:e2e --` wrapper with `tests/e2e/ticket/reader-document-navigation.spec.ts tests/e2e/ticket/side-doc-pane.spec.ts --retries=0`. Its per-run configuration retained the wrapper's isolated backend and ran Vite directly so styleguide build activity could not reload an active reader. Framed/fullscreen, split/compact, owner identity, source-local navigation, copy, outline, promotion, frontmatter and history regressions all remain asserted. Magnification proof uses CSS zoom at 80%/125%; it is not a claim of OS-level zoom coverage.
+
+Early runs exposed and corrected native pin drag cancellation by the board's HTML5 backend, unequal toolbar heights, a pending-tree transient that closed the navigator, and geometric animation during sheet resize. One overlapping build/test run was invalidated by deleted/rebuilt package outputs; the reported unit and browser results come from stable reruns. The first consolidated evidence run later reported 48 passes and one 60-second timeout in the existing repository-main ticket-reference journey. Three isolated repeats with tracing passed (3/3, no retries); the repository-reference timeout did not reproduce. Retain that timeout in the evidence history and require a fresh clean consolidated run before completion review. A subsequent project-history run revealed stale mixed-project requests, despite five isolated visual replays passing. The strengthened request-level assertion reproduced the defect RED. A follow-up promotion trace exposed the reference remounting during the newly-qualified main pending state. Keeping it mounted within the same project and keyed across project changes passes three project-history plus three promotion replays. The promotion fixture now waits for its body and proves the assigned 120px position actually holds before closing main; the restored-scroll assertion is unchanged. Route-qualified metadata plus a project/ticket-qualified main snapshot now pass two source-isolation units and three browser repeats with zero mixed requests. A combined four-suite server invocation also once returned an unexpected 501 for a selector request. The verification contract now runs the selector/storage/config group (38 tests) and owner-only policy (4 tests) in separate Jest processes; both passed independently with all original assertions. The selector fixture now requests Connection: close so its short-lived Supertest listeners do not reuse pooled sockets after port reassignment. All original status/payload assertions remain; 20 consecutive 38-test replays pass. The exact lower-level transport cause is unconfirmed and the failed evidence is retained. Existing assertions were moved from the old title trigger to the current source identity, and each regression test resets pin configuration to avoid cross-test label contamination. No meaningful history/read-policy assertions were removed.
+
+One source-fix evidence capture was invalidated by concurrent unrelated MDT-278 document creation; the replacement baseline preserves that work. The final visual check caught the shared folder-arrow size rule being removed with obsolete popover CSS. A new styleguide geometry assertion reproduced the oversized icon (902px rather than 16px); restoring the shared rule and the standard row target passes all eight new reader journeys, and the rendered navigator was inspected.
+
+The exact keyboard reading-position assertion also reproduced a 160px → 204px native scroll-anchoring change during split reflow. With focus established before the offset, disabling anchoring in both scroll owners passes 3/3 keyboard replays with the original exact 160px assertion. No reading-position assertion was weakened.
+
+The source fix also has an immutable two-test RED capture and three GREEN browser replays with zero mixed-source requests.
+
+Independent completion review identified PV-1: the viewer's earlier loading guard still removed the reference subtree before its source-preservation logic could run. A controlled delayed-main-response test reproduced the disconnected reference DOM node RED. The guard now permits the qualified reference session and gates the unqualified main body. The same test passes, including the original DOM identity, expanded Frontmatter and focus assertions; three further isolated repeats pass. The immutable RED and focused GREEN captures are retained alongside the final content-bound proof. The fresh independent review passes all 13 checked requirements with no remaining issues. Human acceptance is separate.
+
+Final deterministic run: `.git/mdt/evidence/MDT-248/runs/20261110T194239.475570Z-45fb1945.json`, verdict `pass`; all 18 commands exited zero. Reviewed envelope: `.git/mdt/evidence/MDT-248/envelopes/20261110-r20-pv1-abd62477.json`. These immutable local artifacts bind the reviewed pre-commit implementation snapshot; the final documentation-only closure records their results. Git hooks passed and committed runtime content matches that snapshot.
+
+The first domain, navigator and styleguide expectations have immutable RED captures under `.git/mdt/evidence/MDT-248/before/`. Original per-slice plans remain historical; final closure uses a fresh content-bound verification plan after supporting-owner/trace reconciliation. The TASK-26 draft required refresh because its test baseline changed between capture and sealing; no replacement RED result is invented. Deterministic final proof and read-only completion review are separate gates, not user acceptance.
+
+Human acceptance remains pending. Keep the ticket In Progress until the user accepts the resulting reader. MDT-267 is absorbed by this replacement; MDT-268 table work and MDT-278 Settings redesign remain separate. Unrelated board-filter/design/idea/STYLING work is preserved. No live development server was restarted or remote push performed.
 
 ## Watchlist
 

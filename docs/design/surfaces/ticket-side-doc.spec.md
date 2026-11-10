@@ -2,7 +2,7 @@
 
 Independent reference document beside the main ticket/document, with source-owned navigation and project-isolated reading history.
 
-**Design status:** baseline implemented through MDT-248 UAT r19; approved r20 shortcut/navigator/settings changes are pending implementation. Verification scope is recorded in [MDT-248 UAT](../../CRs/MDT-248/uat.md).
+**Design status:** baseline implemented through MDT-248 UAT r19; approved r20 shortcut/navigator/settings changes are implemented; final verification/user acceptance tracked in UAT. Verification scope is recorded in [MDT-248 UAT](../../CRs/MDT-248/uat.md).
 
 Related: [interactions](ticket-side-doc.interactions.md), [mockups](ticket-side-doc.mockups.md), [host reader](ticket-viewer.spec.md), [UAT brief](../../CRs/MDT-248/uat.md).
 
@@ -83,7 +83,7 @@ The separator is a 1px visible rule. Its 9px pointer/focus resize target overlap
 | --- | --- |
 | >=689px | Main + 9px divider + reference; each column >=340px; both toolbars pinned |
 | <689px | Main / Reference switch above body; one full-width pane with its own history/source/copy/close; Use reference as main available when Reference selected |
-| Constrained reader rectangle | Approved r20 full-height document navigator; bounded labels and trailing-pin overflow preserve current/All documents and fixed actions. Pending implementation; use available reader space, not a browser-width-only threshold. |
+| Constrained reader rectangle | Approved r20 full-height document navigator; bounded labels and trailing-pin overflow preserve current/All documents and fixed actions. Implemented; use available reader space, not a browser-width-only threshold. |
 
 Below the measured split floor hide the divider; keep the inactive pane mounted with retained geometry/scroll but hidden from pointer, focus and accessibility. Opening reference selects it; main navigation selects Main; resizing preserves the last interacted pane. Main and Reference controls remain explicit; viewer Close always stays in the shared header. Switching is independent of hiding/discarding the reference session.
 Resize switches presentation live without changing source identity, histories or scroll. Shared header/action placement and small-screen title treatment belong to the host.

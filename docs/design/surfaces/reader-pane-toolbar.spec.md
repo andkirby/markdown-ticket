@@ -1,6 +1,6 @@
 # Reader pane toolbar
 
-Canonical standard for both reader sides. Baseline r14–r19 is implemented; approved UAT r20 navigation/settings changes are pending. Runtime owner: `ReaderPaneToolbar.tsx` and `reader-pane-toolbar.css`. The shared ticket identity header remains owned by [ticket viewer](ticket-viewer.spec.md).
+Canonical standard for both reader sides. Baseline r14–r19 is implemented; UAT r20 navigation/settings changes are implemented and under verification. Runtime owner: `ReaderPaneToolbar.tsx` and `reader-pane-toolbar.css`. The shared ticket identity header remains owned by [ticket viewer](ticket-viewer.spec.md).
 
 ## Anatomy
 
@@ -33,7 +33,7 @@ Ticket document identities derive from canonical paths, never Markdown H1 or ext
 
 ## Executable styleguide cases
 
-[styleguide.html](../../../frontend/src/styleguide.html#reader-toolbar-cases) mounts the actual toolbar, CopyPathButton and TicketDocumentPicker. Fixtures cover single, same-ticket, other-ticket, repository, long namespaces and 320px widths. They allow local selection, opposite transfer, history, copy and close/promotion. Fixture code supplies documents; it must not duplicate production control CSS or fetch user project data.
+[styleguide.html](../../../frontend/src/styleguide.html#reader-toolbar-cases) mounts the actual toolbar, CopyPathButton, ReaderDocumentNavigation and TicketDocumentPicker. Fixtures cover Main-only, single pane, same-ticket, other-ticket, repository, long namespaces and 340px widths. Runtime-only presets exercise default, empty and long-label configurations without owner API reads/writes. They allow local selection, opposite transfer, history, copy and close/promotion. Fixture code supplies documents; it must not duplicate production control CSS or fetch user project data.
 
 The older styleguide reader compositions remain structural examples. This live case matrix governs toolbar anatomy and states. Browser regression targets: pane_toolbar_identity_and_actions, reference_picker_opens_in_main, toolbar_styleguide_cases, plus existing copy/history/promotion and configured-path checks. Human review is separate from automated verification.
 

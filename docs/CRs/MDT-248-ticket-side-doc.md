@@ -7,7 +7,7 @@ priority: Medium
 phaseEpic: MDT-231
 relatedTickets: MDT-267,MDT-268,MDT-278
 implementationDate: 2026-11-02
-implementationNotes: Completed reader through UAT r19; closure browser 110 passed/1 existing skip without retries, history stress 10/10, frontend units 1346 passed, build/TS/lint/trace green. Approved UAT r20 on 2026-11-09 adds ordered pinned documents, focused Settings editor, short labels and responsive navigator; implementation and runtime/user acceptance pending. MDT-267 responsive scope is absorbed by r20; MDT-268 wide tables and MDT-278 Settings redesign remain separate.
+implementationNotes: R20 implementation and automated verification complete: ordered global pins, focused Appearance editor, shared shortcuts and responsive navigator, Main-only simplification. Route/project-qualified main snapshots and preserved reference lifetime protect source, focus and reading state. Full reader gate 50/50; frontend units 1388; config tests 67+38+4; build, changed TS, scoped lint and canonical trace pass. Independent completion review passes 13/13 requirements with no issues. Human acceptance pending; keep In Progress. MDT-267 absorbed; MDT-268/MDT-278 remain separate.
 ---
 
 # Open documents beside ticket in side reading pane
@@ -22,8 +22,8 @@ Following references should preserve the current reading context. MDT-248 provid
 
 ### Current approved refinement — UAT r20
 
-- Approved 2026-11-09 and pending implementation: ordered pinned document shortcuts, focused global Settings editor, optional short labels, trailing-tab overflow and a larger responsive All documents navigator. See [current UAT brief](MDT-248/uat.md).
-- The delivered baseline below describes r19 closure; it does not claim the r20 target already works. Broad Settings redesign is MDT-278.
+- Approved 2026-11-09; implemented and automatically verified 2026-11-10: ordered pinned document shortcuts, focused global Settings editor, optional short labels, trailing-tab overflow and a larger responsive All documents navigator. Human acceptance is pending. See [current UAT brief](MDT-248/uat.md).
+- The delivered baseline below describes r19 closure; the r20 implementation review records its verified extension. Broad Settings redesign is MDT-278.
 
 ### Delivered baseline scope
 
@@ -332,3 +332,8 @@ Delivered requirements through UAT r19 were reviewed against source, owner specs
 - Updated requirements, BDD, architecture, tests/tasks and canonical surface contracts/mockups; `uat.md` is replaced with the current r20 execution brief. Prior command results remain historical and do not prove r20 readiness.
 - TASK-24 owns config/editor; TASK-25 owns shared shortcut/navigator behaviour; TASK-26 owns production styleguide/docs/regression closure. One editing owner per slice with separate GREEN gates. MDT-267's responsive picker presentation is absorbed; close/reconcile that follow-up when the replacement is delivered.
 - Canonical trace is synchronized in stage order and validated separately. No strict lock was requested. Implementation, runtime verification and final user acceptance remain pending; no server restart or push.
+
+
+### Implementation review 2026-11-10 — r20
+
+Ordered owner-wide document pins, the focused Appearance editor, shared shortcut navigation and the responsive All documents navigator are present in both reader panes. Main-only and repository sources keep their own chrome. The styleguide uses production navigation and editor components. Current automated proof, retained diagnostic failures and the pending human acceptance boundary are recorded in [uat.md](MDT-248/uat.md). The 2026-11-09 pending-implementation note above is historical. MDT-267 is absorbed; MDT-268 and MDT-278 remain separate.

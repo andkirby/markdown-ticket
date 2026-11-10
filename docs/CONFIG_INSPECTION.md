@@ -106,7 +106,7 @@ two questions before registering anything:
 | Who decides | What it changes | Layer | Permission surface | Repo examples |
 |---|---|---|---|---|
 | Each visitor | Own-session presentation | `browser-only` (localStorage) | none — client-only | theme, card density, default view, event-history panel |
-| Workspace owner | Rendering every viewer shares | `user` (`user.toml`), `editable` | Settings (owner) | `ui.ticketKey.*`, `ui.projectSelector.*` |
+| Workspace owner | Rendering every viewer shares | `user` (`user.toml`), `editable` | Settings (owner) | `ui.ticketKey.*`, `ui.projectSelector.*`, `ui.reader.pinnedDocuments` |
 | Server operator | Server/integration behavior | `global` (`config.toml`), `editable`/`guarded` | Settings, or advanced for `guarded` | `links.*`, `discovery.*`, `system.*` |
 | Project owner | Project identity/layout | `project` (`.mdt-config.toml`) | project edit; `guarded`/`fileOnly` for internals | `ticketsPath`, `code`, counters |
 

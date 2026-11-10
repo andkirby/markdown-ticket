@@ -80,6 +80,28 @@ Notes:
 - Personal selector preferences belong here, not in `.mdt-config.toml` or global `config.toml`
 - Invalid or missing state falls back safely without breaking the UI
 
+## Ticket reader pinned documents
+
+Settings → Appearance → Ticket reader edits one owner-wide ordered list across projects. The whole list is saved atomically through the owner-only `ui.reader.pinnedDocuments` selector.
+
+```toml
+[ui.reader]
+pinnedDocuments = [
+  { path = "requirements.md", label = "Requirements" },
+  { path = "tasks.md" },
+  { path = "uat.md" }
+]
+```
+
+- Paths are relative to a ticket's document folder, including nested namespaces. Supported files are Markdown or HTML. Absolute paths, traversal, query/fragment syntax and duplicate normalized paths are rejected.
+- A short label is optional and affects presentation only. The canonical filename/path still controls navigation, history and copying.
+- Main is built in. Missing or invalid configuration uses requirements.md, tasks.md and uat.md; an explicit `pinnedDocuments = []` keeps no optional pins. Missing files in a particular ticket are simply omitted there.
+- Drag handles and Up/Down change the draft order. Restore defaults is staged. Save applies the complete valid list; Cancel/Close discard unsaved edits. A failed save keeps the draft for retry.
+- Successful Save updates both current-browser panes without moving their sources, routes, histories or reading positions. Other browsers load the durable value on their normal configuration read. No new cross-browser live channel is introduced.
+- `/api/config/selector` exposes `readerOptions` only to an owner-capable session. Read-only viewers use defaults without probing config routes.
+
+See [reader navigation](design/surfaces/reader-document-navigator.spec.md) and [editor contract](design/surfaces/reader-document-settings.spec.md).
+
 ## Related Documentation
 
 - [preference-storage-architecture.md](./architecture/preference-storage-architecture.md)

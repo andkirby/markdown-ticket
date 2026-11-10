@@ -1633,6 +1633,145 @@
         "ART-reader-route-table"
       ],
       "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "OBL-reader-focused-settings-entry",
+      "title": "Focused pin settings has one editor, one route-owned entry and source-preserving return",
+      "derivedFrom": [
+        "BR-1.27",
+        "BR-1.14",
+        "C2",
+        "C3",
+        "C9"
+      ],
+      "artifactIds": [
+        "ART-reader-pins-generic-section",
+        "ART-reader-settings-focus",
+        "ART-reader-settings-host",
+        "ART-reader-settings-entry"
+      ],
+      "sourceRef": "docs/CRs/MDT-248/architecture.md#uat-r20--approved-target-pending-implementation"
+    },
+    {
+      "id": "OBL-reader-contract-integration",
+      "title": "Pin configuration integrates with existing document kinds, settings and owner-only APIs",
+      "derivedFrom": [
+        "BR-1.27",
+        "C9",
+        "Edge-9"
+      ],
+      "artifactIds": [
+        "ART-reader-pins-document-kind",
+        "ART-reader-pins-config-api-tests",
+        "ART-reader-settings-focus-tests",
+        "ART-reader-settings-host-tests"
+      ],
+      "sourceRef": "docs/CRs/MDT-248/architecture.md#uat-r20--approved-target-pending-implementation"
+    },
+    {
+      "id": "OBL-reader-navigator-support",
+      "title": "One active source-bound navigator, measured pane geometry and reference tree",
+      "derivedFrom": [
+        "BR-1.28",
+        "BR-1.29",
+        "C1",
+        "C2",
+        "C3",
+        "C8"
+      ],
+      "artifactIds": [
+        "ART-reader-navigator-state",
+        "ART-reader-navigator-layout",
+        "ART-reader-reference-tree",
+        "ART-reader-navigation-measure",
+        "ART-reference-paths"
+      ],
+      "sourceRef": "docs/CRs/MDT-248/architecture.md#uat-r20--approved-target-pending-implementation"
+    },
+    {
+      "id": "OBL-reader-navigator-tree",
+      "title": "Keep owner-local hierarchy expansion and selected ancestors in a focused tree model",
+      "derivedFrom": [
+        "BR-1.29",
+        "C3"
+      ],
+      "artifactIds": [
+        "ART-reader-navigator-tree"
+      ],
+      "sourceRef": "architecture.md#r20-runtime-owners"
+    },
+    {
+      "id": "OBL-reader-pins-editor-view",
+      "title": "OBL-reader-pins-editor-view",
+      "derivedFrom": [
+        "BR-1.27",
+        "C9"
+      ],
+      "artifactIds": [
+        "ART-reader-pins-editor-view",
+        "ART-reader-pins-editor-case",
+        "ART-reader-pins-user-guide"
+      ],
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "OBL-reader-navigator-race-protection",
+      "title": "OBL-reader-navigator-race-protection",
+      "derivedFrom": [
+        "BR-1.29",
+        "C3"
+      ],
+      "artifactIds": [
+        "ART-reader-reference-tree-tests",
+        "ART-reader-modal-lease-tests"
+      ],
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "OBL-reader-r20-case-closure",
+      "title": "Use production case panes/model and a consistent config inspection inventory",
+      "derivedFrom": [
+        "BR-1.27",
+        "BR-1.28",
+        "C3",
+        "C9"
+      ],
+      "artifactIds": [
+        "ART-reader-case-model",
+        "ART-reader-case-pane",
+        "ART-reader-cases-css",
+        "ART-reader-pins-inspection"
+      ],
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "OBL-reader-main-source-snapshot",
+      "title": "Expose and merge main ticket state only for the current project and route ticket source",
+      "derivedFrom": [
+        "BR-1.19",
+        "C3",
+        "C8"
+      ],
+      "artifactIds": [
+        "ART-reader-main-source-snapshot",
+        "ART-reader-main-source-snapshot-tests",
+        "ART-ticket-viewer"
+      ],
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "OBL-reader-offset-authority",
+      "title": "Keep stored scroll offsets authoritative during pane reflow",
+      "derivedFrom": [
+        "C2",
+        "C8"
+      ],
+      "artifactIds": [
+        "ART-ticket-viewer-css",
+        "ART-side-pane-css",
+        "ART-e2e-spec"
+      ],
+      "sourceRef": "CR:MDT-248"
     }
   ],
   "artifacts": [
@@ -2271,6 +2410,126 @@
       "path": "frontend/src/components/ReaderPinnedDocumentsLoader.tsx",
       "kind": "runtime",
       "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "ART-reader-pins-generic-section",
+      "path": "frontend/src/components/SettingsModal/BackendConfigSection.tsx",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-248/architecture.md#uat-r20--approved-target-pending-implementation"
+    },
+    {
+      "id": "ART-reader-settings-focus",
+      "path": "frontend/src/components/routes/hooks/useReaderSettingsEntry.ts",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-248/architecture.md#uat-r20--approved-target-pending-implementation"
+    },
+    {
+      "id": "ART-reader-pins-document-kind",
+      "path": "domain-contracts/src/ticket/subdocument.ts",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-248/architecture.md#uat-r20--approved-target-pending-implementation"
+    },
+    {
+      "id": "ART-reader-pins-config-api-tests",
+      "path": "server/tests/api/config-api.test.ts",
+      "kind": "test",
+      "sourceRef": "docs/CRs/MDT-248/architecture.md#uat-r20--approved-target-pending-implementation"
+    },
+    {
+      "id": "ART-reader-settings-focus-tests",
+      "path": "frontend/src/components/routes/hooks/useReaderSettingsEntry.test.ts",
+      "kind": "test",
+      "sourceRef": "docs/CRs/MDT-248/architecture.md#uat-r20--approved-target-pending-implementation"
+    },
+    {
+      "id": "ART-reader-settings-host-tests",
+      "path": "frontend/src/components/SettingsModal.test.tsx",
+      "kind": "test",
+      "sourceRef": "docs/CRs/MDT-248/architecture.md#uat-r20--approved-target-pending-implementation"
+    },
+    {
+      "id": "ART-reader-navigator-state",
+      "path": "frontend/src/components/TicketViewer/readerNavigatorContext.ts",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-248/architecture.md#uat-r20--approved-target-pending-implementation"
+    },
+    {
+      "id": "ART-reader-navigator-layout",
+      "path": "frontend/src/components/TicketViewer/useReaderNavigatorLayout.ts",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-248/architecture.md#uat-r20--approved-target-pending-implementation"
+    },
+    {
+      "id": "ART-reader-reference-tree",
+      "path": "frontend/src/components/TicketViewer/useReferenceTicketDocuments.ts",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-248/architecture.md#uat-r20--approved-target-pending-implementation"
+    },
+    {
+      "id": "ART-reader-navigation-measure",
+      "path": "frontend/src/components/TicketViewer/useReaderShortcutLayout.ts",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-248/architecture.md#uat-r20--approved-target-pending-implementation"
+    },
+    {
+      "id": "ART-reader-navigator-tree",
+      "path": "frontend/src/components/TicketViewer/useTicketDocumentPickerTree.ts",
+      "kind": "runtime",
+      "sourceRef": "architecture.md#r20-runtime-owners"
+    },
+    {
+      "id": "ART-reader-pins-editor-view",
+      "path": "frontend/src/components/SettingsModal/PinnedDocumentsEditor.tsx",
+      "kind": "runtime",
+      "sourceRef": "architecture.md#r20-supporting-owners-and-integration-boundaries"
+    },
+    {
+      "id": "ART-reader-pins-editor-case",
+      "path": "frontend/src/styleguide/ReaderPinsEditorCase.tsx",
+      "kind": "runtime",
+      "sourceRef": "architecture.md#r20-supporting-owners-and-integration-boundaries"
+    },
+    {
+      "id": "ART-reader-reference-tree-tests",
+      "path": "frontend/src/components/TicketViewer/useReferenceTicketDocuments.test.ts",
+      "kind": "test",
+      "sourceRef": "architecture.md#r20-supporting-owners-and-integration-boundaries"
+    },
+    {
+      "id": "ART-reader-modal-lease-tests",
+      "path": "frontend/src/components/ui/Modal.test.tsx",
+      "kind": "test",
+      "sourceRef": "architecture.md#r20-supporting-owners-and-integration-boundaries"
+    },
+    {
+      "id": "ART-reader-pins-user-guide",
+      "path": "docs/CONFIG_USER_SPECIFICATION.md",
+      "kind": "doc",
+      "sourceRef": "architecture.md#r20-supporting-owners-and-integration-boundaries"
+    },
+    {
+      "id": "ART-reader-cases-css",
+      "path": "frontend/src/styleguide/reader-toolbars.css",
+      "kind": "runtime",
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "ART-reader-pins-inspection",
+      "path": "docs/CONFIG_INSPECTION.md",
+      "kind": "doc",
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "ART-reader-main-source-snapshot",
+      "path": "frontend/src/components/TicketViewer/useTicketRealtime.ts",
+      "kind": "runtime",
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "ART-reader-main-source-snapshot-tests",
+      "path": "frontend/src/components/TicketViewer/useTicketRealtime.test.ts",
+      "kind": "test",
+      "sourceRef": "CR:MDT-248"
     }
   ],
   "testPlans": [
@@ -2818,6 +3077,18 @@
         "Edge-9"
       ],
       "file": "server/tests/api/selector.test.ts",
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "TEST-reader-main-source-snapshot",
+      "kind": "unit",
+      "title": "No stale ticket render or cross-project cached-content merge",
+      "covers": [
+        "BR-1.19",
+        "C3",
+        "C8"
+      ],
+      "file": "frontend/src/components/TicketViewer/useTicketRealtime.test.ts",
       "sourceRef": "CR:MDT-248"
     }
   ],
@@ -3403,6 +3674,66 @@
       "sourceRef": "CR:MDT-248"
     },
     {
+      "id": "TASK-24",
+      "title": "UAT r20 user-wide pinned document contract and focused Settings editor",
+      "ownsArtifactIds": [
+        "ART-reader-pins-schema",
+        "ART-reader-pins-validation",
+        "ART-reader-pins-selector",
+        "ART-reader-pins-patch",
+        "ART-reader-pins-defaults",
+        "ART-reader-pins-storage",
+        "ART-reader-pins-projection",
+        "ART-reader-pins-store",
+        "ART-reader-pins-client",
+        "ART-reader-pins-contract-tests",
+        "ART-reader-pins-storage-tests",
+        "ART-reader-pins-projection-tests",
+        "ART-reader-pins-store-tests",
+        "ART-reader-pins-editor",
+        "ART-reader-settings-host",
+        "ART-reader-settings-entry",
+        "ART-reader-route-owner",
+        "ART-reader-settings-hook",
+        "ART-reader-pins-editor-tests",
+        "ART-reader-navigation-e2e",
+        "ART-reader-settings-spec",
+        "ART-reader-settings-mockups",
+        "ART-reader-settings-parent-spec",
+        "ART-reader-pins-settings-css",
+        "ART-reader-settings-parent-mockups",
+        "ART-reader-pins-exposure-spec",
+        "ART-reader-pins-loader",
+        "ART-reader-route-table",
+        "ART-reader-pins-generic-section",
+        "ART-reader-settings-focus",
+        "ART-reader-pins-document-kind",
+        "ART-reader-pins-config-api-tests",
+        "ART-reader-settings-focus-tests",
+        "ART-reader-settings-host-tests",
+        "ART-reader-pins-editor-view",
+        "ART-reader-pins-user-guide"
+      ],
+      "makesGreenIds": [
+        "reader_pinned_documents_settings",
+        "reader_pinned_documents_save_failure",
+        "reader_pinned_settings_returns_to_reader",
+        "TEST-reader-pins-config",
+        "TEST-reader-pins-storage",
+        "TEST-reader-pins-projection",
+        "TEST-reader-pins-editor",
+        "TEST-reader-pins-store",
+        "TEST-reader-pins-settings",
+        "reader_pinned_documents_drag_reorder"
+      ],
+      "skills": [
+        "mdt-frontend",
+        "mdt-tools",
+        "ux-designer-specifier"
+      ],
+      "sourceRef": "docs/CRs/MDT-248/tasks.md#current-remaining-work--uat-r20-approved-2026-11-09"
+    },
+    {
       "id": "TASK-25",
       "title": "UAT r20 shared ordered shortcuts, label compression and source-scoped responsive navigator",
       "ownsArtifactIds": [
@@ -3425,7 +3756,15 @@
         "ART-reader-navigator-spec",
         "ART-modal",
         "ART-reader-ux",
-        "ART-reader-navigator-tests"
+        "ART-reader-navigator-tests",
+        "ART-reader-navigator-state",
+        "ART-reader-navigator-layout",
+        "ART-reader-reference-tree",
+        "ART-reader-navigation-measure",
+        "ART-reference-paths",
+        "ART-reader-navigator-tree",
+        "ART-reader-reference-tree-tests",
+        "ART-reader-modal-lease-tests"
       ],
       "makesGreenIds": [
         "reader_shortcuts_keep_order_on_overflow",
@@ -3467,65 +3806,28 @@
         "ART-side-mockups",
         "ART-reader-ux",
         "ART-reader-navigation-e2e",
-        "ART-selectors"
+        "ART-selectors",
+        "ART-reader-pins-editor-case",
+        "ART-reader-pins-editor-view",
+        "ART-reader-pins-user-guide",
+        "ART-reader-case-model",
+        "ART-reader-case-pane",
+        "ART-reader-cases-css",
+        "ART-reader-pins-inspection",
+        "ART-reader-main-source-snapshot",
+        "ART-reader-main-source-snapshot-tests",
+        "ART-ticket-viewer-css",
+        "ART-e2e-spec",
+        "ART-ticket-viewer"
       ],
       "makesGreenIds": [
         "toolbar_styleguide_cases",
         "TEST-reader-navigation-customization",
         "TEST-reader-ux-contract",
-        "TEST-reader-toolbar"
-      ],
-      "skills": [
-        "mdt-frontend",
-        "mdt-tools",
-        "ux-designer-specifier"
-      ],
-      "sourceRef": "docs/CRs/MDT-248/tasks.md#current-remaining-work--uat-r20-approved-2026-11-09"
-    },
-    {
-      "id": "TASK-24",
-      "title": "UAT r20 user-wide pinned document contract and focused Settings editor",
-      "ownsArtifactIds": [
-        "ART-reader-pins-schema",
-        "ART-reader-pins-validation",
-        "ART-reader-pins-selector",
-        "ART-reader-pins-patch",
-        "ART-reader-pins-defaults",
-        "ART-reader-pins-storage",
-        "ART-reader-pins-projection",
-        "ART-reader-pins-store",
-        "ART-reader-pins-client",
-        "ART-reader-pins-contract-tests",
-        "ART-reader-pins-storage-tests",
-        "ART-reader-pins-projection-tests",
-        "ART-reader-pins-store-tests",
-        "ART-reader-pins-editor",
-        "ART-reader-settings-host",
-        "ART-reader-settings-entry",
-        "ART-reader-route-owner",
-        "ART-reader-settings-hook",
-        "ART-reader-pins-editor-tests",
-        "ART-reader-navigation-e2e",
-        "ART-reader-settings-spec",
-        "ART-reader-settings-mockups",
-        "ART-reader-settings-parent-spec",
-        "ART-reader-pins-settings-css",
-        "ART-reader-settings-parent-mockups",
-        "ART-reader-pins-exposure-spec",
-        "ART-reader-pins-loader",
-        "ART-reader-route-table"
-      ],
-      "makesGreenIds": [
-        "reader_pinned_documents_settings",
-        "reader_pinned_documents_save_failure",
-        "reader_pinned_settings_returns_to_reader",
-        "TEST-reader-pins-config",
-        "TEST-reader-pins-storage",
-        "TEST-reader-pins-projection",
-        "TEST-reader-pins-editor",
-        "TEST-reader-pins-store",
-        "TEST-reader-pins-settings",
-        "reader_pinned_documents_drag_reorder"
+        "TEST-reader-toolbar",
+        "TEST-reader-main-source-snapshot",
+        "project_switch_restores_own_reference_history",
+        "ticket_reference_opens_beside"
       ],
       "skills": [
         "mdt-frontend",

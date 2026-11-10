@@ -2,7 +2,7 @@
 
 ## Implemented architecture — closure review 2026-11-02
 
-The baseline reader is implemented through UAT r19; the approved r20 target below is pending implementation. [UX contract](ux-design.md), canonical trace and the current ownership below govern the shipped structure. Earlier round sections record design/implementation history; they do not assert remaining work. [UAT](uat.md) records verification scope.
+The baseline reader is implemented through UAT r19; the r20 implementation below is under final verification. [UX contract](ux-design.md), canonical trace and the current ownership below govern the shipped structure. Earlier round sections record design/implementation history; they do not assert remaining work. [UAT](uat.md) records verification scope.
 
 ## Ownership
 
@@ -183,7 +183,7 @@ DocumentDelivery separates followTicket (ordinary same-project reference navigat
 
 The main ticket reader previously passed fetched subdocument text directly to MarkdownContent, so a closing YAML delimiter could render metadata as a setext heading. It now memoizes `extractDocumentFrontmatter` over the displayed content and renders only its body as Markdown. Both main modes, TicketSidePane and MarkdownViewer reuse DocumentFrontmatter for the extracted block. Keep extraction and content caches separate: cache raw source, derive presentation without changing file metadata, and key the native details component by source project/path. The shared component owns escaped Prism YAML presentation, while existing Documents CSS owns its appearance. Root-ticket attribute parsing, file timestamps, sandboxed HTML, source identities and fetch/SSE behavior remain with their existing owners.
 
-## UAT r20 — approved target, pending implementation
+## UAT r20 — runtime owners
 
 ### One configuration authority and focused editor
 
@@ -205,8 +205,28 @@ The main ticket reader previously passed fetched subdocument text directly to Ma
 
 ### Delivery and evidence boundary
 
-MDT-267's narrow-picker presentation is absorbed into this round's shared navigator, rather than a competing implementation. Preserve all already-delivered session/history/promotion/fragment/frontmatter/SmartLink behaviour. MDT-278 owns the broader Settings redesign; MDT-238 owns the registry. No runtime files have been changed for r20; the approved specs and canonical trace are implementation inputs.
+MDT-267's narrow-picker presentation is absorbed into this round's shared navigator, rather than a competing implementation. Preserve all already-delivered session/history/promotion/fragment/frontmatter/SmartLink behaviour. MDT-278 owns the broader Settings redesign; MDT-238 owns the registry. Runtime implementation follows these contracts; current proof and acceptance limits are recorded in uat.md.
 
 ## Implementation preflight — 2026-11-10
 
 Live accessPolicy.ts and TicketKeyOptionsLoader confirm that /api/config, including /api/config/selector, is owner-only. Preserve this boundary: owner-capable readers load persisted pins; read-only sessions use defaults and never probe privileged config. The effective store resets when owner capability is lost. The earlier non-owner safe-projection assumption is superseded; no ACL change or new endpoint is permitted. Add a dedicated ReaderPinnedDocumentsLoader using the existing auth capability, and retain the existing owner write gate. User also approved drag-and-drop reorder handles, with Up/Down retained.
+
+
+### R20 supporting owners and integration boundaries
+
+- `useReaderSettingsEntry` lives in `components/routes/hooks/`; it owns the focused Appearance entry and source-control focus return. ProjectOverlays forwards props only.
+- `ReaderPinnedDocumentsLoader` gates the initial effective-value read by owner capability. The store invalidates stale reads and late save delivery after capability loss. Settings owns draft edits and publishes only a successful atomic response.
+- `useReaderShortcutLayout` measures the actual slot and production typography; `readerDocumentShortcuts` owns ordered-prefix fitting. Measurement nodes are contained outside layout overflow.
+- `readerNavigatorContext` arbitrates one source pane; `useReaderNavigatorLayout` measures the reader/viewport intersection; `useTicketDocumentPickerTree` owns hierarchy disclosure and current ancestors. Navigator body-lock leases coexist with the parent reader and Settings.
+- `useReferenceTicketDocuments` qualifies pending reads by project/owner/request generation, deduplicates in-flight reads and preserves a last-good tree on refresh failure. Pending main/reference trees never imply a Main-only ticket.
+- Path validation reuses the domain subdocument classifier. Its optional interface fields explicitly include undefined to match the existing Zod output under exactOptionalPropertyTypes; no read-policy expansion.
+- Native pin reorder includes both a private MIME type and a text/plain representation so the board's existing HTML5 drag backend accepts the native transaction. Only the private type enables pin-row drop handling.
+
+
+### Main snapshot source isolation
+
+Project-change traces showed transient requests combining the next project with the previous ticket key. Route metadata is qualified against the current ticket key before `useTicketRealtime` receives it. That hook owns a project/ticket-qualified snapshot, exposes only the current source in render, and merges cached body/subdocuments only within that same source. Existing request generation guards remain authoritative for async delivery. A deletion is a qualified null snapshot, not a reason to resurrect metadata. This correction preserves C3 and the current route/history authorities.
+
+The reference body remains mounted during a same-project main-ticket transition, even while qualified main metadata is pending. The viewer's loading guard must allow that qualified reference session through; only the unqualified main document body is gated. It is keyed by the route project and waits for that project's qualified source on a project transition. This keeps its independent DOM, focus, disclosure state, cache, scroll container and reading position alive without painting another project's content.
+
+The main and reference scroll owners disable native overflow anchoring. Width reflow must not add browser-generated offset changes on top of the reader's C2 scroll model. Keyboard fixtures establish focus before the reading offset; subsequent Open beside activation must retain that exact offset.

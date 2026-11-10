@@ -1,6 +1,6 @@
 # Pinned ticket document settings
 
-Approved MDT-248 UAT r20 target, 2026-11-09; pending implementation and user acceptance. A focused editor inside the existing Settings Appearance tab. Broad Settings redesign belongs to MDT-278.
+Approved MDT-248 UAT r20 target, 2026-11-09; implemented; browser verification and user acceptance are tracked in the current UAT brief. A focused editor inside the existing Settings Appearance tab. Broad Settings redesign belongs to MDT-278.
 
 Related: [mockups](reader-document-settings.mockups.md), [toolbar](reader-pane-toolbar.spec.md), [navigator](reader-document-navigator.spec.md), [Settings shell](settings.spec.md).
 
@@ -62,5 +62,5 @@ Use labels and existing semantic form/ghost action/focus tokens. Do not make thi
 
 - SettingsModal and useBackendConfig/configApiClient: existing settings and owner-write seams.
 - domain-contracts app-config/config-management and UserConfigStorageAdapter: one validation/default/persistence authority.
-- `frontend/src/components/SettingsModal/PinnedDocumentsSettings.tsx` and `frontend/src/config/readerPinnedDocuments.ts`: planned focused editor/effective store, not existing runtime claims.
-- Planned config/editor unit tests and `tests/e2e/ticket/reader-document-navigation.spec.ts`; MDT-248 TASK-24 and current UAT brief define GREEN gates.
+- `frontend/src/components/SettingsModal/PinnedDocumentsSettings.tsx` and `frontend/src/config/readerPinnedDocuments.ts`: focused editor/effective store; PinnedDocumentsEditor is the shared production view used by the styleguide.
+- Config/editor unit tests and `tests/e2e/ticket/reader-document-navigation.spec.ts`; MDT-248 TASK-24 and current UAT brief define GREEN gates.
