@@ -48,7 +48,8 @@ export function BackendConfigSection({ enabled }: { enabled: boolean }) {
   // common editable ones (links, discovery.autoDiscover, user prefs).
   const editable = selectors.filter(
     s =>
-      s.exposure === 'editable' && (s.scope === 'global' || s.scope === 'user'),
+      s.exposure === 'editable' && (s.scope === 'global' || s.scope === 'user')
+      && s.selector !== 'ui.reader.pinnedDocuments',
   )
 
   if (loading && editable.length === 0) {

@@ -141,6 +141,10 @@ async function switchProjectViaSearch(
 }
 
 test.describe('MDT-248: ticket side reading pane', () => {
+  test.beforeEach(async ({ page }) => {
+    const response = await page.request.patch('/api/config', { headers: { 'X-MDT-Owner-Intent': '1' }, data: { selector: 'ui.reader.pinnedDocuments', value: [{ path: 'requirements.md' }, { path: 'tasks.md' }, { path: 'uat.md' }] } })
+    expect(response.status()).toBe(200)
+  })
   test('@MDT-248 doc_link_opens_pane_beside_ticket (BR-1.1)', async ({ page, e2eContext }) => {
     const scenario = await buildScenario(e2eContext.projectFactory, 'simple')
     const ticketCode = scenario.crCodes[0]
@@ -168,7 +172,7 @@ test.describe('MDT-248: ticket side reading pane', () => {
     await expect(page.locator(sidePaneSelectors.title)).toHaveText('Guide')
     await expect(page.locator(sidePaneSelectors.path)).toContainText('side-doc-guide.md')
     // Ticket column: still the architecture subdoc, still selected
-    await expect(detailPanel.locator(mainPaneSelectors.pickerTrigger)).toContainText('Architecture')
+    await expect(detailPanel.locator('[data-testid=\"main-doc-shortcuts\"] [aria-current=\"page\"]')).toContainText('Architecture')
     await expect(detailPanel).toBeVisible()
 
     // C2: the pre-split scroll offset transferred into the content scroller.
@@ -203,7 +207,7 @@ test.describe('MDT-248: ticket side reading pane', () => {
     await expect(page.locator(sidePaneSelectors.title)).toHaveText('Deep dive')
 
     // Ticket column unchanged: same subdoc, modal still open
-    await expect(detailPanel.locator(mainPaneSelectors.pickerTrigger)).toContainText('Architecture')
+    await expect(detailPanel.locator('[data-testid=\"main-doc-shortcuts\"] [aria-current=\"page\"]')).toContainText('Architecture')
     await expect(detailPanel).toBeVisible()
   })
 
@@ -657,6 +661,11 @@ test.describe('MDT-248: ticket side reading pane', () => {
   })
 
   test('@MDT-248 project_switch_restores_own_reference_history (BR-1.7, BR-1.19, UAT r12)', async ({ page, e2eContext }) => {
+    const mixedSourceReads: string[] = []
+    page.on('request', (request) => {
+      const match = new URL(request.url()).pathname.match(/\/api\/projects\/([^/]+)\/crs\/([A-Z]+-\d+)/)
+      if (match && match[1].toUpperCase() !== match[2].split('-')[0]) mixedSourceReads.push(match[0])
+    })
     // Two projects with an identically named repo document but distinct content.
     // The switch driver is the global ticket search from the board (the
     // sanctioned search entry); the hook-level live-switch semantics (viewer
@@ -726,6 +735,7 @@ test.describe('MDT-248: ticket side reading pane', () => {
     await pill.click()
     await expect(page.locator(sidePaneSelectors.title)).toHaveText('Shared Guide A')
     await expect(page.locator(sidePaneSelectors.forward)).toBeEnabled()
+    expect(mixedSourceReads).toEqual([])
   })
 
   test('@MDT-248 legacy_history_is_ignored_and_capped (BR-1.19, UAT r12)', async ({ page, e2eContext }) => {
@@ -819,7 +829,7 @@ test.describe('MDT-248: ticket side reading pane', () => {
 
     // Open the picker from the main toolbar trigger (title + chevron)
     const trigger = detailPanel.locator(mainPaneSelectors.pickerTrigger)
-    await expect(trigger).toContainText('Architecture')
+    await expect(detailPanel.locator('[data-testid="main-doc-navigation"] [aria-current="page"]')).toContainText('Architecture')
     await trigger.click()
     const search = detailPanel.page().locator(mainPaneSelectors.pickerSearch)
     await expect(search).toBeVisible()
@@ -850,7 +860,7 @@ test.describe('MDT-248: ticket side reading pane', () => {
     await search.fill('review')
     await detailPanel.page().locator(`${mainPaneSelectors.pickerBeside}[data-doc-name="review"]`).click()
     await expect(page.locator(sidePaneSelectors.title)).toHaveText('Review')
-    await expect(trigger).toContainText('Architecture')
+    await expect(detailPanel.locator('[data-testid="main-doc-navigation"] [aria-current="page"]')).toContainText('Architecture')
     await expect(detailPanel).toBeVisible()
 
     // Beside tag now marks the displayed reference; pane Back returns to Guide
@@ -922,18 +932,18 @@ test.describe('MDT-248: ticket side reading pane', () => {
     await detailPanel.locator(mainPaneSelectors.pickerTrigger).click()
     await detailPanel.page().locator(mainPaneSelectors.pickerSearch).fill('architecture')
     await detailPanel.page().locator(`${mainPaneSelectors.pickerRow}[data-doc-path="architecture"] button.ticket-doc-picker__file`).first().click()
-    await expect(detailPanel.locator(mainPaneSelectors.pickerTrigger)).toContainText('Architecture')
+    await expect(detailPanel.locator('[data-testid=\"main-doc-shortcuts\"] [aria-current=\"page\"]')).toContainText('Architecture')
 
     // Back: B/architecture -> B/Main -> A/requirements (scroll restored)
     await page.locator(mainPaneSelectors.back).click()
-    await expect(detailPanel.locator(mainPaneSelectors.pickerTrigger)).toContainText('Main')
+    await expect(detailPanel.locator('[data-testid=\"main-doc-shortcuts\"] [aria-current=\"page\"]')).toContainText('Main')
     await page.locator(mainPaneSelectors.back).click()
-    await expect(detailPanel.locator(mainPaneSelectors.pickerTrigger)).toContainText('Requirements', { timeout: 15000 })
+    await expect(detailPanel.locator('[data-testid=\"main-doc-shortcuts\"] [aria-current=\"page\"]')).toContainText('Requirements', { timeout: 15000 })
     await expect.poll(() => scroller.evaluate(el => el.scrollTop)).toBeGreaterThan(200)
 
     // Forward replays B/Main; the reference pane stayed untouched throughout
     await page.locator(mainPaneSelectors.forward).click()
-    await expect(detailPanel.locator(mainPaneSelectors.pickerTrigger)).toContainText('Main')
+    await expect(detailPanel.locator('[data-testid=\"main-doc-shortcuts\"] [aria-current=\"page\"]')).toContainText('Main')
     await expect(page.locator(sidePaneSelectors.title)).toHaveText('Architecture')
 
     // Main history belongs to this viewer-open; reference sessions persist.
@@ -1155,7 +1165,9 @@ test.describe('MDT-248: ticket side reading pane', () => {
     await expect(page).toHaveURL(new RegExp(`/ticket/${codeA}`))
     await expect(page.locator(sidePaneSelectors.title)).toHaveText('Architecture')
     // scroll AFTER the hop: the link click's scroll-into-view would undo it
-    await page.locator(sidePaneSelectors.scroll).evaluate(el => { el.scrollTop = 120 })
+    const referenceScroller = page.locator(sidePaneSelectors.scroll)
+    await expect(referenceScroller).toContainText('Paragraph 20.')
+    await expect.poll(() => referenceScroller.evaluate(el => { el.scrollTop = 120; return el.scrollTop })).toBe(120)
 
     // Close left pane: B/architecture is promoted into the main area
     await detailPanel.locator(mainPaneSelectors.toolbar).locator('[data-testid="main-pane-close"]').click()
@@ -1174,7 +1186,7 @@ test.describe('MDT-248: ticket side reading pane', () => {
     // Main Back returns to the previous main location (A)
     await page.locator(mainPaneSelectors.back).click()
     await expect(page).toHaveURL(new RegExp(`/ticket/${codeA}`))
-    await expect(detailPanel.locator(mainPaneSelectors.pickerTrigger)).toContainText('Main')
+    await expect(detailPanel.locator('[data-testid=\"main-doc-shortcuts\"] [aria-current=\"page\"]')).toContainText('Main')
   })
 
   test('@MDT-248 close_main_promotes_repository_document (BR-1.17, UAT r12)', async ({ page, e2eContext }) => {
@@ -1262,10 +1274,13 @@ test.describe('MDT-248: ticket side reading pane', () => {
     await openTicketDocument(detail, 'architecture')
     const mainUrl = page.url()
     const main = detail.locator(subdocSelectors.content)
-    await main.evaluate(el => { el.scrollTop = 160 })
-    const scroll = await main.evaluate(el => el.scrollTop)
     const openB = page.locator(`${mainPaneSelectors.ticketReferenceBeside}[data-ticket-key="${b}"]`).first()
+    // Establish keyboard focus first: focusing an offscreen reference may scroll
+    // it into view. The reading offset at activation is the preserved value.
     await openB.focus()
+    await expect(main).toContainText('Paragraph 30.')
+    await expect.poll(() => main.evaluate(el => { el.scrollTop = 160; return el.scrollTop })).toBe(160)
+    const scroll = await main.evaluate(el => el.scrollTop)
     await page.keyboard.press('Enter')
     const pane = page.locator(sidePaneSelectors.pane)
     await expect(pane).toBeVisible()
@@ -1332,7 +1347,7 @@ test.describe('MDT-248: ticket side reading pane', () => {
     await expect(trigger).toBeFocused()
     await expect(detail).toBeVisible()
     await trigger.click()
-    await detail.locator('[data-testid="ticket-title"]').click()
+    await page.mouse.click(2, 2)
     await expect(page.locator(mainPaneSelectors.pickerPanel)).toHaveCount(0)
     await expect(detail).toBeVisible()
   })
@@ -1429,7 +1444,7 @@ test.describe('MDT-248: ticket side reading pane', () => {
     const startingUrl = page.url()
     const mainToolbar = detail.locator(mainPaneSelectors.toolbar)
     await expect(mainToolbar.locator(mainPaneSelectors.path)).toHaveText(`${TICKETS_PATH}/${a}/requirements.md`)
-    await expect(mainToolbar.locator(mainPaneSelectors.pickerTrigger)).toHaveText('Requirements')
+    await expect(mainToolbar.locator('[aria-current="page"]')).toHaveText('Requirements')
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
     const mainCopy = mainToolbar.getByRole('button', { name: /^Copy path to clipboard:/ })
     await expect(mainCopy).toHaveCSS('opacity', '1')
@@ -1480,7 +1495,7 @@ test.describe('MDT-248: ticket side reading pane', () => {
     await expect(sendLeft.locator('svg')).toHaveClass(/lucide-arrow-left-to-line/)
     await sendLeft.click()
     await expect(page).toHaveURL(new RegExp(`/ticket/${b}/architecture\\.md$`))
-    await expect(mainToolbar.locator(mainPaneSelectors.pickerTrigger)).toHaveText('Architecture')
+    await expect(mainToolbar.locator('[aria-current="page"]')).toHaveText('Architecture')
     await expect(refToolbar.locator(sidePaneSelectors.title)).toHaveText('Main')
     await expect(refToolbar.locator(sidePaneSelectors.path)).toContainText(b)
     await expect(refToolbar.locator('.reader-pane-toolbar__owner')).toHaveCount(0)
@@ -1493,7 +1508,7 @@ test.describe('MDT-248: ticket side reading pane', () => {
   test('@MDT-248 toolbar_styleguide_cases use production components (UAT r14)', async ({ page }, testInfo) => {
     await page.goto('/src/styleguide.html#reader-toolbar-cases')
     const matrix = page.locator('[data-reader-toolbar-cases]')
-    await expect(matrix.locator('[data-toolbar-case]')).toHaveCount(6)
+    await expect(matrix.locator('[data-toolbar-case]')).toHaveCount(7)
     const single = matrix.locator('[data-toolbar-case="single"]')
     await expect(single.locator('.reader-pane-toolbar')).toHaveCount(1)
     await expect(single.getByRole('button', { name: /^Copy path to clipboard:/ })).toBeVisible()
@@ -1511,10 +1526,10 @@ test.describe('MDT-248: ticket side reading pane', () => {
     await matrix.screenshot({ path: testInfo.outputPath('toolbar-cases-dark.png') })
     const main = same.locator('[data-case-pane="main"]')
     await main.locator('.ticket-doc-picker__trigger').click()
-    await page.getByRole('treeitem', { name: /architecture/ }).click()
-    await expect(main.locator('.ticket-doc-picker__label')).toHaveText('Architecture')
+    await page.locator('[data-doc-path="architecture"] button.ticket-doc-picker__file').click()
+    await expect(main.locator('[aria-current="page"]')).toHaveText('Architecture')
     await main.getByRole('button', { name: 'Back', exact: true }).click()
-    await expect(main.locator('.ticket-doc-picker__label')).toHaveText('Implementation')
+    await expect(main.locator('[aria-current="page"]')).toHaveText('Implementation')
   })
 
   test('@MDT-248 reference_ticket_following_stays_in_reference; reference_ticket_link_opens_in_main with mirrored context menu (UAT r15)', async ({ page, e2eContext }) => {
@@ -1795,7 +1810,7 @@ test.describe('MDT-248: ticket side reading pane', () => {
     await page.locator(sidePaneSelectors.useAsMain).click()
     await expect(page).toHaveURL(new RegExp(`/ticket/${b}/requirements\\.md$`))
     await expect(detail.locator('[data-testid="ticket-title"]')).toContainText(b)
-    await expect(detail.locator(mainPaneSelectors.pickerTrigger)).toHaveText('Requirements')
+    await expect(detail.locator('[data-testid="main-doc-navigation"] [aria-current="page"]')).toHaveText('Requirements')
     await expect(detail.locator(subdocSelectors.loading)).toHaveCount(0)
     await expect(pane).toBeHidden()
     await expect(switches).toHaveCount(0)

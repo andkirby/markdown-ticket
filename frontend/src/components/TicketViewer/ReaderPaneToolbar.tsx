@@ -48,12 +48,14 @@ export function ReaderPaneToolbar({
   return (
     <div className="reader-pane-toolbar" data-pane={pane} data-testid={testId} ref={toolbarRef} tabIndex={-1}>
       <div className="reader-pane-toolbar__history">{navigation}</div>
-      <div className="reader-pane-toolbar__identity">
+      <div className="reader-pane-toolbar__identity" data-has-owner={Boolean(ownerKey) || undefined}>
+        {ownerKey && <span className="reader-pane-toolbar__owner ticket-key" title={ownerTitle || ownerKey}>{ownerKey}</span>}
         <div className="reader-pane-toolbar__document">
-          {ownerKey && <span className="reader-pane-toolbar__owner ticket-key" title={ownerTitle || ownerKey}>{ownerKey}</span>}
           {documentControl}
         </div>
-        <span className="reader-pane-toolbar__path" data-testid={pathTestId} title={sourcePath}>{sourcePath}</span>
+        <div className="reader-pane-toolbar__source">
+          <span className="reader-pane-toolbar__path" data-testid={pathTestId} title={sourcePath}>{sourcePath}</span>
+        </div>
       </div>
       <div className="reader-pane-toolbar__actions">
         {contentsControl}

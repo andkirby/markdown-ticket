@@ -29,6 +29,7 @@ import { cn } from '../../lib/utils'
 import { buildDocumentPath, buildReaderPath, buildTicketPath, buildTicketSubDocPath, isTraceGraphHash, TRACE_GRAPH_HASH_FRAGMENT } from '../../routes'
 import { useEventBus } from '../../services/eventBus'
 import { extractDocumentFrontmatter } from '../../utils/documentFrontmatter'
+import { normalizeTicketKey } from '../../utils/routing'
 import { apiPathToUrlPath, extractSubDocPath, filePathToApiPath, urlPathToApiPath } from '../../utils/subdocPathValidation'
 import { isEpicTicket } from '../../utils/ticketLevels'
 import { processContentForDisplay } from '../../utils/titleExtraction'
@@ -39,13 +40,14 @@ import { Modal, ModalBody, ModalCloseButton } from '../ui/Modal'
 import { CompactTicketHeader } from './CompactTicketHeader'
 import { EpicBoardAction } from './EpicBoardAction'
 import { PaneErrorBoundary } from './PaneErrorBoundary'
+import { ReaderDocumentNavigation } from './ReaderDocumentNavigation'
 import { ReaderDocumentOutline } from './ReaderDocumentOutline'
+import { ReaderNavigatorContext, useReaderNavigatorController } from './readerNavigatorContext'
 import { ReaderPaneSwitch } from './ReaderPaneSwitch'
 import { ReaderPaneToolbar } from './ReaderPaneToolbar'
 import { defaultFetchContent, humanizePaneTitle, parseDocument } from './sidePaneDocs'
 import { SPLIT_COLUMN_MIN_WIDTH, SPLIT_DIVIDER_WIDTH } from './splitLayout'
 import { ROOT_DOCUMENT_PATH, splitPathSegments } from './subdocumentPath'
-import TicketDocumentPicker from './TicketDocumentPicker'
 import { flattenPickerRows } from './ticketDocumentPickerRows'
 import { projectRelativeTicketFile, ticketDocumentLabel, ticketOwnerFromPath } from './ticketReferencePaths'
 import { SidePanePill, SplitDivider, TicketSidePane } from './TicketSidePane'
@@ -69,6 +71,8 @@ interface TicketViewerProps {
   ticketError?: string | null
   /** Decoded ?doc= parameter while the route is the dedicated reader route. */
   readerDocPath?: string | null
+  settingsOpen?: boolean
+  onConfigureReaderPins?: (returnTarget: HTMLElement | null) => void
 }
 
 function humanizeTitleSegment(value: string): string {
@@ -117,11 +121,18 @@ function deriveTicketContextLabel(
   return (subdocument && humanizeTitleSegment(subdocument.name)) ?? (fallbackLabel || null)
 }
 
-const TicketViewer: React.FC<TicketViewerProps> = ({ ticket, isOpen, onClose, ticketsPath, ticketError, readerDocPath, projectId }) => {
+const TicketViewer: React.FC<TicketViewerProps> = ({ ticket, isOpen, onClose, ticketsPath, ticketError, readerDocPath, projectId, settingsOpen = false, onConfigureReaderPins }) => {
   const { projectCode, ticketKey: routeTicketKey } = useParams<{ projectCode: string, ticketKey: string }>()
   const location = useLocation()
   const navigate = useNavigate()
-  const { currentTicket, refreshTicket } = useTicketRealtime(ticket, isOpen, projectCode, projectId)
+  const sourceTicket = routeTicketKey && ticket?.code !== normalizeTicketKey(routeTicketKey) ? null : ticket
+  const { currentTicket, refreshTicket } = useTicketRealtime(sourceTicket, isOpen, projectCode, projectId)
+  // A main-ticket transition must not rebuild the independent reference body.
+  // A project transition still waits for its own qualified main source.
+  const referenceProjectRef = useRef(projectCode)
+  if (currentTicket || readerDocPath)
+    referenceProjectRef.current = projectCode
+  const referenceSourceReady = Boolean(currentTicket || readerDocPath || (projectCode && referenceProjectRef.current === projectCode))
   const [markdownDensity, setMarkdownDensity] = useState(getMarkdownDensity)
   // MDT-174 hot-fix: Trace Graph open state is URL-synced via the reserved
   // `#trace` hash so the URL is a deep link into the graph view.
@@ -176,6 +187,21 @@ const TicketViewer: React.FC<TicketViewerProps> = ({ ticket, isOpen, onClose, ti
   } = sidePane
   const splitBodyRef = useRef<HTMLDivElement | null>(null)
   const [readerBody, setReaderBody] = useState<HTMLDivElement | null>(null)
+  const navigator = useReaderNavigatorController()
+  const setActiveNavigator = navigator.setActivePane
+  useEffect(() => {
+    const reader = readerBody?.closest<HTMLElement>('.ticket-detail-modal')
+    if (!reader)
+      return
+    reader.inert = Boolean(navigator.activePane) || settingsOpen
+    return () => {
+      reader.inert = false
+    }
+  }, [readerBody, navigator.activePane, settingsOpen])
+  useEffect(() => {
+    if ((!isOpen && !docModeActive) || settingsOpen || isTraceGraphOpen)
+      setActiveNavigator(null)
+  }, [isOpen, docModeActive, settingsOpen, isTraceGraphOpen, setActiveNavigator])
   const attachReaderBody = useCallback((body: HTMLDivElement | null) => {
     splitBodyRef.current = body
     setReaderBody(body)
@@ -316,7 +342,7 @@ const TicketViewer: React.FC<TicketViewerProps> = ({ ticket, isOpen, onClose, ti
   // open history menu consumes its own Escape first (stopped at the menu
   // content, so this handler never sees that press).
   useEffect(() => {
-    if (!paneVisible)
+    if (!paneVisible || navigator.activePane || settingsOpen || isTraceGraphOpen)
       return
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape')
@@ -324,7 +350,7 @@ const TicketViewer: React.FC<TicketViewerProps> = ({ ticket, isOpen, onClose, ti
     }
     document.addEventListener('keydown', onKeyDown)
     return () => document.removeEventListener('keydown', onKeyDown)
-  }, [paneVisible, hideSidePane])
+  }, [paneVisible, hideSidePane, navigator.activePane, settingsOpen, isTraceGraphOpen])
 
   // UAT r7 — closing the modal tucks the pane (same semantics as Esc): the
   // session and its per-ticket snapshot survive, and the ticket always
@@ -892,7 +918,7 @@ const TicketViewer: React.FC<TicketViewerProps> = ({ ticket, isOpen, onClose, ti
 
   usePageTitle(isOpen ? ticketPageTitle : null, PageTitlePriority.TICKET)
 
-  if (!currentTicket && !ticketError && !docModeActive)
+  if (!currentTicket && !ticketError && !docModeActive && !(hasSidePaneSession && referenceSourceReady))
     return null
 
   const modalOpen = isOpen || docModeActive
@@ -945,7 +971,7 @@ const TicketViewer: React.FC<TicketViewerProps> = ({ ticket, isOpen, onClose, ti
   } as CSSProperties
 
   return (
-    <>
+    <ReaderNavigatorContext.Provider value={navigator}>
       <Modal
         isOpen={modalOpen}
         onClose={handleViewerClose}
@@ -954,8 +980,8 @@ const TicketViewer: React.FC<TicketViewerProps> = ({ ticket, isOpen, onClose, ti
         overlayClassName={cn('ticket-detail-overlay', paneVisible && 'ticket-detail-overlay--split', fullscreen && 'modal--viewport')}
         style={modalSplitStyle}
         onClickCapture={captureReaderScroll}
-        closeOnEscape={!isTraceGraphOpen && !paneVisible}
-        closeOnOverlayClick={!isTraceGraphOpen}
+        closeOnEscape={!isTraceGraphOpen && !paneVisible && !navigator.activePane && !settingsOpen}
+        closeOnOverlayClick={!isTraceGraphOpen && !navigator.activePane && !settingsOpen}
         data-testid="ticket-detail"
       >
 
@@ -1057,7 +1083,11 @@ const TicketViewer: React.FC<TicketViewerProps> = ({ ticket, isOpen, onClose, ti
                       documentControl={docModeActive
                         ? <span className="reader-pane-toolbar__label" title={docContent?.title}>{docContent?.title ?? humanizePaneTitle(readerDocPath ?? '')}</span>
                         : (
-                            <TicketDocumentPicker
+                            <ReaderDocumentNavigation
+                              ownerKey={currentTicket?.code ?? ''}
+                              treeKnown={currentTicket?.subdocuments !== undefined && (liveSubdocs.length > 0 || subdocuments.length === 0)}
+                              sourceKey={`${projectCode}:${currentTicket?.code}`}
+                              onConfigure={onConfigureReaderPins}
                               label={mainDocLabel}
                               rows={pickerRows}
                               selectedPath={mainPickerPath}
@@ -1111,7 +1141,7 @@ const TicketViewer: React.FC<TicketViewerProps> = ({ ticket, isOpen, onClose, ti
                                 {subdocError}
                               </div>
                             )}
-                            {!subdocError && isOpen && projectCode && (
+                            {!subdocError && isOpen && projectCode && currentTicket && (
                               <>
                                 {(pendingPath || subdocLoading) && (
                                   <div data-testid="subdoc-loading" className="subdoc-loading">
@@ -1169,10 +1199,11 @@ const TicketViewer: React.FC<TicketViewerProps> = ({ ticket, isOpen, onClose, ti
                 onReset={resetSplitPercent}
               />
             )}
-            {hasSidePaneSession && (currentTicket || docModeActive) && (
+            {hasSidePaneSession && referenceSourceReady && (
               <DocumentDeliveryContext.Provider value={referenceDelivery}>
                 <PaneErrorBoundary>
                   <TicketSidePane
+                    key={projectCode}
                     projectId={projectCode ?? ''}
                     onActivate={activateReference}
                     ticketsPath={ticketsPath}
@@ -1192,11 +1223,12 @@ const TicketViewer: React.FC<TicketViewerProps> = ({ ticket, isOpen, onClose, ti
                     onTitleKnown={handlePaneTitleKnown}
                     onLiveScroll={recordSidePaneLiveScroll}
                     getScrolls={getSidePaneScrolls}
+                    onConfigureReaderPins={onConfigureReaderPins}
                   />
                 </PaneErrorBoundary>
               </DocumentDeliveryContext.Provider>
             )}
-            {hasSidePaneSession && !paneVisible && (currentTicket || docModeActive) && (
+            {hasSidePaneSession && !paneVisible && referenceSourceReady && (
               <SidePanePill title={sidePaneTitle || 'Document'} onReveal={revealSidePane} />
             )}
             <div className="ticket-side-pane__announcer" aria-live="polite">
@@ -1214,7 +1246,7 @@ const TicketViewer: React.FC<TicketViewerProps> = ({ ticket, isOpen, onClose, ti
           onClose={closeTraceGraph}
         />
       )}
-    </>
+    </ReaderNavigatorContext.Provider>
   )
 }
 

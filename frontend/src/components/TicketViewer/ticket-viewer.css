@@ -244,7 +244,7 @@
 .ticket-detail-overlay .modal-content { margin-block: 0; overflow: hidden; }
 .modal__body.ticket-viewer-body { display: flex; flex: 1; min-block-size: 0; overflow: hidden; }
 .ticket-viewer-content { position: relative; display: flex; flex: 1; min-block-size: 0; flex-direction: column; overflow: hidden; }
-.ticket-viewer-content > .subdoc-content { scroll-padding-block-start: var(--gap-md); flex: 1; min-block-size: 0; overflow-y: auto; overscroll-behavior: contain; }
+.ticket-viewer-content > .subdoc-content { scroll-padding-block-start: var(--gap-md); flex: 1; min-block-size: 0; overflow-y: auto; overscroll-behavior: contain; overflow-anchor: none; }
 .ticket-viewer-body--split > .ticket-viewer-content {
   flex: 0 0 clamp(var(--reader-column-min), var(--ticket-col-width, clamp(420px, 46%, 640px)), calc(100% - var(--reader-column-min) - var(--reader-divider-width)));
   min-inline-size: var(--reader-column-min);

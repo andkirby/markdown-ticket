@@ -16,6 +16,7 @@ export interface PickerRow {
   filePath?: string
   /** Legacy slash/dot URL spelling accepted by the navigation owner. */
   alternatePath?: string
+  searchAlias?: string | undefined
 }
 
 /** Flatten a SubDocument tree into picker rows (virtual → dot, physical → slash). */
@@ -41,6 +42,7 @@ export function flattenPickerRows(docs: SubDocument[], prefix = '', isVirtualPre
 export function rowMatches(row: PickerRow, needle: string): boolean {
   return row.name.toLowerCase().includes(needle) || row.path.toLowerCase().includes(needle)
     || Boolean(row.filePath?.toLowerCase().includes(needle))
+    || Boolean(row.searchAlias?.toLowerCase().includes(needle))
 }
 
 /** Filter rows by needle, keeping ancestors of every surviving row. */

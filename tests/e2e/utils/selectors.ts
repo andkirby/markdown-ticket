@@ -691,6 +691,21 @@ export const mainPaneSelectors = {
 /** Shared file metadata, scoped to its document surface. */
 export const documentMetadataSelectors = { block: '[data-testid="document-metadata"]' } as const
 
+/** MDT-248 r20 — shared pinned navigation and focused owner editor. */
+export const readerNavigationSelectors = {
+  referenceFrontmatter: '[data-testid="ticket-side-pane"] .document-frontmatter',
+  settings: '[data-testid="reader-pins-settings"]',
+  settingRow: '[data-testid="reader-pin-row"]',
+  settingsClose: '[data-testid="settings-close"]',
+  mainShortcuts: '[data-testid="main-doc-shortcuts"]',
+  referenceShortcuts: '[data-testid="ref-doc-shortcuts"]',
+  mainConfigure: '[data-testid="main-doc-configure-pins"]',
+  referenceConfigure: '[data-testid="ref-doc-configure-pins"]',
+  mainCurrentBeside: '[data-testid="main-doc-current-beside"]',
+  referenceCurrentBeside: '[data-testid="ref-doc-current-beside"]',
+  navigator: '.reader-doc-navigator[role="dialog"]',
+} as const
+
 /** Document-scoped heading navigation in either reader toolbar. */
 export const readerOutlineSelectors = {
   trigger: '[data-testid="reader-outline-trigger"]',

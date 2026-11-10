@@ -1,0 +1,66 @@
+import type { TicketDocumentPickerProps } from './TicketDocumentPicker'
+import { ArrowLeftToLine, ArrowRightToLine } from 'lucide-react'
+import { useMemo, useRef } from 'react'
+import { useReaderPinnedDocuments } from '../../config/readerPinnedDocuments'
+import { readerDocumentShortcuts, selectedReaderShortcut } from './readerDocumentShortcuts'
+import TicketDocumentPicker from './TicketDocumentPicker'
+import { MAIN_ROW } from './ticketDocumentPickerRows'
+import { useReaderShortcutLayout } from './useReaderShortcutLayout'
+
+interface ReaderDocumentNavigationProps extends TicketDocumentPickerProps {
+  ownerKey: string
+  treeKnown?: boolean
+}
+
+/** @testid main-doc-shortcuts / ref-doc-shortcuts — source-owned shortcut rail. */
+export function ReaderDocumentNavigation({ ownerKey, treeKnown = true, ...props }: ReaderDocumentNavigationProps) {
+  const { rows, selectedPath, pane = 'main', testIdPrefix, labelTestId, onSelect, onOpenOpposite } = props
+  const pins = useReaderPinnedDocuments()
+  const shortcuts = useMemo(() => readerDocumentShortcuts(rows, pins, ownerKey), [rows, pins, ownerKey])
+  const current = selectedReaderShortcut(shortcuts, selectedPath)
+  const rootRef = useRef<HTMLDivElement>(null)
+  const measureRef = useRef<HTMLDivElement>(null)
+  const layout = useReaderShortcutLayout(shortcuts, selectedPath, rootRef, measureRef)
+  const Transfer = pane === 'main' ? ArrowRightToLine : ArrowLeftToLine
+  const destination = pane === 'main' ? 'right' : 'left'
+  if (treeKnown && shortcuts.length === 1) {
+    return (
+      <div className="reader-document-navigation reader-document-navigation--single" data-testid={`${testIdPrefix}-navigation`}>
+        <span className="reader-pane-toolbar__label" aria-current="page" data-testid={labelTestId}>Main</span>
+        {onOpenOpposite && <button type="button" className="reader-pane-toolbar__button" data-testid={`${testIdPrefix}-current-beside`} title={`Open Main in ${destination} pane`} aria-label={`Open ${ownerKey} Main in ${destination} pane`} onClick={() => onOpenOpposite(MAIN_ROW)}><Transfer aria-hidden="true" /></button>}
+      </div>
+    )
+  }
+  return (
+    <div className="reader-document-navigation" ref={rootRef} data-testid={`${testIdPrefix}-navigation`}>
+      {treeKnown
+        ? (
+            <div className="reader-document-navigation__rail" role="group" aria-label="Ticket document shortcuts" data-compact={layout.compact || undefined} data-testid={`${testIdPrefix}-shortcuts`}>
+              {layout.visible.map(item => (
+                <button
+                  key={item.row.path}
+                  type="button"
+                  className="reader-document-navigation__tab"
+                  data-shortcut-path={item.row.path}
+                  aria-current={item === current ? 'page' : undefined}
+                  title={`${item.fullLabel} · ${item.relativePath}`}
+                  aria-label={`Open ${item.fullLabel} (${item.relativePath}) in ${pane === 'main' ? 'left' : 'right'} pane`}
+                  onClick={() => onSelect(item.row)}
+                >
+                  <span className="reader-document-navigation__tab-label" data-testid={item === current ? labelTestId : undefined}>{item.label}</span>
+                </button>
+              ))}
+            </div>
+          )
+        : <span className="reader-pane-toolbar__label reader-document-navigation__pending" data-testid={labelTestId}>{props.label}</span>}
+      <TicketDocumentPicker {...props} sourceLabel={ownerKey} treeKnown={treeKnown} pinShortcuts={shortcuts.filter(item => item.pinned)} />
+      <div ref={measureRef} className="reader-document-navigation__measure" aria-hidden="true">
+        {shortcuts.flatMap(item => ['expanded', 'compact'].map(mode => (
+          <span key={`${item.row.path}:${mode}`} className="reader-document-navigation__tab" data-measure-path={item.row.path} data-mode={mode} data-compact={mode === 'compact' || undefined}>
+            <span className="reader-document-navigation__tab-label">{item.label}</span>
+          </span>
+        )))}
+      </div>
+    </div>
+  )
+}

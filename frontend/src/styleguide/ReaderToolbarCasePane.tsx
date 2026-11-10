@@ -4,9 +4,9 @@ import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { useCallback, useRef } from 'react'
 import { DocumentMetadata } from '../components/shared/DocumentMetadata'
 import { TicketReferenceLink } from '../components/SmartLink/TicketReferenceLink'
+import { ReaderDocumentNavigation } from '../components/TicketViewer/ReaderDocumentNavigation'
 import { ReaderDocumentOutline } from '../components/TicketViewer/ReaderDocumentOutline'
 import { ReaderPaneToolbar } from '../components/TicketViewer/ReaderPaneToolbar'
-import TicketDocumentPicker from '../components/TicketViewer/TicketDocumentPicker'
 import { projectRelativeTicketFile, ticketDocumentLabel } from '../components/TicketViewer/ticketReferencePaths'
 import { buildTicketPath } from '../routes'
 import { root, rows, ticketMain } from './readerToolbarCaseModel'
@@ -27,7 +27,7 @@ export function ReaderToolbarCasePane({ pane, session, sampleId, mainOwner, canC
   const bodyRef = useRef<HTMLDivElement>(null)
   const scrollContainer = useCallback(() => bodyRef.current, [])
   const doc = session.entries[session.index]
-  const pickerRows = doc.owner ? rows(doc.owner) : []
+  const pickerRows = doc.owner && doc.owner !== 'ABC-001' ? rows(doc.owner) : []
   const selectedPath = doc.label === 'Main' ? 'main' : pickerRows.find(row => row.filePath && projectRelativeTicketFile(row.filePath, root) === doc.path)?.path ?? null
   const rowDocument = (row: PickerRow) => row.path === 'main' ? ticketMain(doc.owner!) : { ...doc, path: projectRelativeTicketFile(row.filePath!, root)!, label: ticketDocumentLabel(projectRelativeTicketFile(row.filePath!, root)!, root) }
   const prefix = `${sampleId}-${pane}`
@@ -50,7 +50,7 @@ export function ReaderToolbarCasePane({ pane, session, sampleId, mainOwner, canC
           </>
         )}
         documentControl={doc.owner
-          ? <TicketDocumentPicker label={doc.label} rows={pickerRows} selectedPath={selectedPath} currentTagPath={selectedPath} pane={pane} onSelect={row => onSelect(pane, rowDocument(row))} onOpenOpposite={row => onSelect(pane === 'main' ? 'reference' : 'main', rowDocument(row))} testIdPrefix={prefix} />
+          ? <ReaderDocumentNavigation ownerKey={doc.owner} sourceKey={doc.owner} label={doc.label} rows={pickerRows} selectedPath={selectedPath} currentTagPath={selectedPath} pane={pane} onSelect={row => onSelect(pane, rowDocument(row))} onOpenOpposite={row => onSelect(pane === 'main' ? 'reference' : 'main', rowDocument(row))} testIdPrefix={prefix} />
           : <span className="reader-pane-toolbar__label" title={doc.label}>{doc.label}</span>}
       />
       <div className="reader-toolbar-cases__document" ref={bodyRef}>

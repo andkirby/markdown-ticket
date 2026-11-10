@@ -5,7 +5,8 @@ import { useEventBus } from '../../services/eventBus'
 
 /** Full detail reads are scoped to one open reader identity and request order. */
 export function useTicketRealtime(ticket: Ticket | null, isOpen: boolean, projectCode?: string, projectId = projectCode) {
-  const [currentTicket, setCurrentTicket] = useState<Ticket | null>(ticket)
+  const source = `${projectCode ?? ''}:${ticket?.code ?? ''}`
+  const [snapshot, setSnapshot] = useState<{ source: string, ticket: Ticket | null }>({ source, ticket })
   const identityRef = useRef({ projectCode, code: ticket?.code, isOpen, request: 0 })
   if (identityRef.current.projectCode !== projectCode || identityRef.current.code !== ticket?.code || identityRef.current.isOpen !== isOpen) {
     identityRef.current = { projectCode, code: ticket?.code, isOpen, request: 0 }
@@ -24,7 +25,7 @@ export function useTicketRealtime(ticket: Ticket | null, isOpen: boolean, projec
       if (identityRef.current !== current || current.request !== request)
         return null
       // Replace canonical fields so absent/cleared values cannot survive a merge.
-      setCurrentTicket(full ? { ...full, kind: header?.kind, readOnly: header?.readOnly, stale: header?.stale } : null)
+      setSnapshot({ source: `${current.projectCode}:${current.code}`, ticket: full ? { ...full, kind: header?.kind, readOnly: header?.readOnly, stale: header?.stale } : null })
       return full
     }
     catch (error) {
@@ -34,15 +35,15 @@ export function useTicketRealtime(ticket: Ticket | null, isOpen: boolean, projec
   }, [])
 
   useEffect(() => {
-    setCurrentTicket(prev => ticket && prev?.code === ticket.code
-      ? { ...ticket, content: ticket.content || prev.content, subdocuments: ticket.subdocuments ?? prev.subdocuments }
-      : ticket)
+    setSnapshot(previous => ({ source, ticket: ticket && previous.source === source && previous.ticket?.code === ticket.code
+      ? { ...ticket, content: ticket.content || previous.ticket.content, subdocuments: ticket.subdocuments ?? previous.ticket.subdocuments }
+      : ticket }))
     if (ticket && !ticket.content)
       void refreshTicket()
     return () => {
       identityRef.current.request++
     }
-  }, [ticket, projectCode, isOpen, refreshTicket])
+  }, [ticket, source, projectCode, isOpen, refreshTicket])
 
   const matches = useCallback((eventProject: string, code: string) => {
     const current = identityRef.current
@@ -57,12 +58,13 @@ export function useTicketRealtime(ticket: Ticket | null, isOpen: boolean, projec
   useEventBus('ticket:deleted', useCallback((event) => {
     if (matches(event.payload.projectId, event.payload.ticketCode)) {
       identityRef.current.request++
-      setCurrentTicket(null)
+      const current = identityRef.current
+      setSnapshot({ source: `${current.projectCode}:${current.code}`, ticket: null })
     }
   }, [matches]))
   useEventBus('sse:reconnected', useCallback(() => {
     void refreshTicket()
   }, [refreshTicket]))
 
-  return { currentTicket, refreshTicket }
+  return { currentTicket: snapshot.source === source ? snapshot.ticket : ticket, refreshTicket }
 }

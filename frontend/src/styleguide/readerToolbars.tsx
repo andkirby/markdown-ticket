@@ -1,6 +1,9 @@
 import type { DocumentCase, Session, ToolbarCase } from './readerToolbarCaseModel'
+import { READER_PINNED_DOCUMENTS_DEFAULTS } from '@mdt/domain-contracts'
 import { useState } from 'react'
 import { ReaderPaneSwitch } from '../components/TicketViewer/ReaderPaneSwitch'
+import { setReaderPinnedDocuments } from '../config/readerPinnedDocuments'
+import { ReaderPinsEditorCase } from './ReaderPinsEditorCase'
 import { cases } from './readerToolbarCaseModel'
 import { ReaderToolbarCasePane } from './ReaderToolbarCasePane'
 
@@ -36,7 +39,7 @@ function ReaderToolbarCase({ sample }: { sample: ToolbarCase }) {
   return (
     <article className="reader-toolbar-cases__case" data-toolbar-case={sample.id}>
       <h3>{sample.title}</h3>
-      <div className={sample.narrow ? 'reader-toolbar-cases__pair reader-toolbar-cases__pair--narrow' : 'reader-toolbar-cases__pair'} data-active-pane={sessions.reference ? activePane : 'main'}>
+      <div className={sample.narrow ? 'reader-toolbar-cases__pair reader-toolbar-cases__pair--narrow' : 'reader-toolbar-cases__pair'} data-reader-surface data-active-pane={sessions.reference ? activePane : 'main'}>
         {sample.narrow && sessions.reference && (
           <ReaderPaneSwitch
             activePane={activePane}
@@ -59,5 +62,16 @@ function ReaderToolbarCase({ sample }: { sample: ToolbarCase }) {
   )
 }
 export function ReaderToolbarCases() {
-  return <div className="reader-toolbar-cases">{cases.map(sample => <ReaderToolbarCase key={sample.id} sample={sample} />)}</div>
+  return (
+    <div className="reader-toolbar-cases">
+      <div className="reader-toolbar-cases__presets" role="group" aria-label="Preview pinned document configurations">
+        <button type="button" className="settings-action-btn" onClick={() => setReaderPinnedDocuments(READER_PINNED_DOCUMENTS_DEFAULTS)}>Default pins</button>
+        <button type="button" className="settings-action-btn" onClick={() => setReaderPinnedDocuments([])}>No optional pins</button>
+        <button type="button" className="settings-action-btn" onClick={() => setReaderPinnedDocuments([{ path: 'requirements.md', label: 'Acceptance requirements' }, { path: 'tasks.md', label: 'Implementation tasks' }, { path: 'uat.md', label: 'User acceptance' }])}>Long labels</button>
+      </div>
+      <p className="reader-toolbar-cases__status">Preview only; these controls change this page's shared store without reading or saving owner configuration. The production editor lives in Settings → Appearance → Ticket reader.</p>
+      <ReaderPinsEditorCase />
+      {cases.map(sample => <ReaderToolbarCase key={sample.id} sample={sample} />)}
+    </div>
+  )
 }

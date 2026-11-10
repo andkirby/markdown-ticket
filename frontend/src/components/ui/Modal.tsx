@@ -16,6 +16,9 @@ const MODAL_SIZE_CLASS = {
 
 type ModalSize = keyof typeof MODAL_SIZE_CLASS
 
+const bodyLocks = new Set<symbol>()
+let unlockedBodyOverflow = ''
+
 interface ModalProps extends React.HTMLAttributes<HTMLDivElement> {
   isOpen: boolean
   onClose: () => void
@@ -42,6 +45,21 @@ const Modal = React.forwardRef<HTMLDivElement, ModalProps>(
     const modalRef = useRef<HTMLDivElement>(null)
 
     useEffect(() => {
+      if (!isOpen)
+        return
+      const lock = Symbol('modal')
+      if (bodyLocks.size === 0)
+        unlockedBodyOverflow = document.body.style.overflow
+      bodyLocks.add(lock)
+      document.body.style.overflow = 'hidden'
+      return () => {
+        bodyLocks.delete(lock)
+        if (bodyLocks.size === 0)
+          document.body.style.overflow = unlockedBodyOverflow
+      }
+    }, [isOpen])
+
+    useEffect(() => {
       const handleEscape = (event: KeyboardEvent) => {
         if (closeOnEscape && event.key === 'Escape') {
           onClose()
@@ -50,12 +68,10 @@ const Modal = React.forwardRef<HTMLDivElement, ModalProps>(
 
       if (isOpen) {
         document.addEventListener('keydown', handleEscape)
-        document.body.style.overflow = 'hidden'
       }
 
       return () => {
         document.removeEventListener('keydown', handleEscape)
-        document.body.style.overflow = ''
       }
     }, [isOpen, closeOnEscape, onClose])
 

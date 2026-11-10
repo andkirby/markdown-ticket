@@ -1,4 +1,3 @@
-import type { SubDocument } from '@mdt/domain-contracts'
 import type { PaneDoc } from './sidePaneDocs'
 import * as React from 'react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -6,20 +5,20 @@ import { DocumentFrontmatter } from '@/components/shared/DocumentFrontmatter'
 import { DocumentMetadata } from '@/components/shared/DocumentMetadata'
 import { getMarkdownDensity, getMarkdownDensityClass, MARKDOWN_DENSITY_CHANGE_EVENT } from '@/config/settingsPreferences'
 import { useToast } from '@/hooks/useToast'
-import { dataLayer } from '@/services/dataLayer'
 import { useDocumentFileTimestamps } from '../../hooks/useDocumentFileTimestamps'
 import HtmlSandboxViewer from '../DocumentsView/HtmlSandboxViewer'
 import MarkdownContent from '../MarkdownContent'
 import { useDocumentDelivery } from '../SmartLink/documentDelivery'
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '../ui/context-menu'
+import { ReaderDocumentNavigation } from './ReaderDocumentNavigation'
 import { ReaderDocumentOutline } from './ReaderDocumentOutline'
 import { ReaderPaneToolbar } from './ReaderPaneToolbar'
 import { fetchReferenceDocument, humanizePaneTitle, parseDocument } from './sidePaneDocs'
 import { clampTicketColumnWidth } from './splitLayout'
-import TicketDocumentPicker from './TicketDocumentPicker'
 import { flattenPickerRows } from './ticketDocumentPickerRows'
 import { projectRelativeTicketFile, ticketDocumentLabel, ticketOwnerFromPath } from './ticketReferencePaths'
 import { useReferenceFragmentNavigation } from './useReferenceFragmentNavigation'
+import { useReferenceTicketDocuments } from './useReferenceTicketDocuments'
 
 /**
  * @testid ticket-side-pane — the pane (aside) while visible
@@ -68,6 +67,7 @@ interface TicketSidePaneProps {
   onLiveScroll?: (path: string, top: number) => void
   /** Live scroll map — restore reads the latest positions (C2) */
   getScrolls?: () => Record<string, number>
+  onConfigureReaderPins?: (returnTarget: HTMLElement | null) => void
 }
 
 interface HistoryNavButtonProps {
@@ -166,6 +166,7 @@ export const TicketSidePane: React.FC<TicketSidePaneProps> = ({
   onTitleKnown,
   onLiveScroll,
   getScrolls,
+  onConfigureReaderPins,
 }) => {
   const [doc, setDoc] = useState<PaneDoc | null>(null)
   const [loading, setLoading] = useState(false)
@@ -174,7 +175,6 @@ export const TicketSidePane: React.FC<TicketSidePaneProps> = ({
   // Reference picker (TASK-12a): scoped to the CURRENT document's owning
   // ticket — never the main ticket. Repository documents have no owner and
   // get no picker chevron (their world is reached via hand-off).
-  const [ownerTicket, setOwnerTicket] = useState<{ code: string, filePath?: string, subdocuments?: SubDocument[] } | null>(null)
   // Picker selection rides the SAME delivery seam as document links (one
   // open-document authority; pushes reference history exactly like a click).
   const delivery = useDocumentDelivery()
@@ -210,14 +210,8 @@ export const TicketSidePane: React.FC<TicketSidePaneProps> = ({
     return ticketCode ? { ticketCode } : null
   }, [ticketsPath, currentPath])
 
-  const ownerRequestRef = useRef(0)
-  useEffect(() => {
-    ownerRequestRef.current += 1
-    setOwnerTicket(null)
-    return () => {
-      ownerRequestRef.current += 1
-    }
-  }, [projectId, refOwner?.ticketCode])
+  const ownerTree = useReferenceTicketDocuments(projectId, refOwner?.ticketCode ?? null, visible)
+  const ownerTicket = ownerTree.ticket
 
   const refRows = useMemo(() => flattenPickerRows(ownerTicket?.code === refOwner?.ticketCode ? ownerTicket?.subdocuments ?? [] : []), [ownerTicket, refOwner?.ticketCode])
   const refSelectedPath = useMemo(() => {
@@ -229,23 +223,6 @@ export const TicketSidePane: React.FC<TicketSidePaneProps> = ({
     }
     return refRows.find(row => row.filePath && `${ticketsPath}/${row.filePath}` === currentPath)?.path ?? null
   }, [ticketsPath, ownerTicket, currentPath, refRows])
-
-  const handleRefPickerOpen = useCallback(() => {
-    if (!refOwner || ownerTicket?.code === refOwner.ticketCode) {
-      return
-    }
-    const version = ++ownerRequestRef.current
-    dataLayer.fetchTicket(projectId, refOwner.ticketCode)
-      .then((ticket) => {
-        if (version !== ownerRequestRef.current)
-          return
-        setOwnerTicket(ticket ? { code: ticket.code, filePath: ticket.filePath, subdocuments: ticket.subdocuments } : null)
-      })
-      .catch(() => {
-        if (version === ownerRequestRef.current)
-          setOwnerTicket(null)
-      })
-  }, [refOwner, ownerTicket, projectId])
 
   const handleRefPick = useCallback((row: { path: string, filePath?: string }) => {
     if (!ticketsPath || !refOwner) {
@@ -404,7 +381,14 @@ export const TicketSidePane: React.FC<TicketSidePaneProps> = ({
         )}
         documentControl={refOwner
           ? (
-              <TicketDocumentPicker
+              <ReaderDocumentNavigation
+                ownerKey={refOwner.ticketCode}
+                sourceKey={`${projectId}:${refOwner.ticketCode}`}
+                treeKnown={Boolean(ownerTicket)}
+                loading={ownerTree.loading}
+                loadError={ownerTree.error}
+                onRetry={() => ownerTree.refresh(true)}
+                onConfigure={onConfigureReaderPins}
                 label={title}
                 labelTestId="ticket-side-pane-title"
                 rows={refRows}
@@ -425,7 +409,7 @@ export const TicketSidePane: React.FC<TicketSidePaneProps> = ({
                   if (target)
                     delivery?.openMainDocument?.(target)
                 }}
-                onOpen={handleRefPickerOpen}
+                onOpen={() => ownerTree.refresh(true)}
                 testIdPrefix="ref-doc"
               />
             )

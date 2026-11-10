@@ -87,6 +87,7 @@
     scroll-padding-block-start: var(--gap-md);
     @apply min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-5;
     overscroll-behavior: contain;
+    overflow-anchor: none;
   }
 
   .ticket-side-pane__loading {
@@ -187,27 +188,11 @@
   outline-offset: 1px;
 }
 
-.ticket-doc-picker__label {
-  @apply truncate;
-}
-
-.ticket-doc-picker__source {
-  @apply shrink-0 text-xs text-muted-foreground;
-}
-
 .ticket-doc-picker__chevron {
-  @apply h-4 w-4 shrink-0 text-muted-foreground;
-}
-
-.ticket-doc-picker__panel {
-  z-index: 60;
-  inline-size: min(calc(var(--sz-control) * 10), calc(100vw - var(--gap-lg)));
-  max-block-size: min(calc(var(--sz-control) * 10), var(--radix-popover-content-available-height));
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  border: 1px solid oklch(var(--border));
-  border-radius: var(--radius-input);
-  background: var(--bg-elevated);
+  inline-size: var(--sz-icon);
+  block-size: var(--sz-icon);
+  flex: none;
+  color: var(--text-muted);
 }
 
 .ticket-doc-picker__search-wrap {
@@ -249,6 +234,7 @@
 .ticket-doc-picker__folder,
 .ticket-doc-picker__file {
   @apply flex min-w-0 flex-1 items-center gap-1 px-2 py-1 text-left text-sm;
+  min-block-size: var(--sz-control);
   color: oklch(var(--foreground));
 }
 

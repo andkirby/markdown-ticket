@@ -38,6 +38,7 @@ import { SecondaryHeader } from '../SecondaryHeader'
 import { ViewModeSwitcher } from '../ViewModeSwitcher'
 import { useAuthGate } from './hooks/useAuthGate'
 import { useProjectRouteValidation } from './hooks/useProjectRouteValidation'
+import { useReaderSettingsEntry } from './hooks/useReaderSettingsEntry'
 import { useTicketModalRoute } from './hooks/useTicketModalRoute'
 import { useViewModeRouting } from './hooks/useViewModeRouting'
 import { ProjectOverlays } from './ProjectOverlays'
@@ -131,6 +132,7 @@ export function ProjectRouteHandler() {
   const [showEditProjectModal, setShowEditProjectModal] = useState(false)
   const [showQuickSearch, setShowQuickSearch] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
+  const readerSettings = useReaderSettingsEntry(showSettings, setShowSettings)
 
   // Global keyboard shortcuts
   useGlobalKeyboard({
@@ -465,6 +467,9 @@ export function ProjectRouteHandler() {
         onOwnerUnlock={handleOwnerUnlock}
         canManageSharing={canManageSharing}
         showSettings={showSettings}
+        settingsInitialSection={readerSettings.settingsSection}
+        onSettingsClose={readerSettings.closeSettings}
+        onConfigureReaderPins={canUseOwnerEndpoints ? readerSettings.openReaderSettings : undefined}
         setShowSettings={setShowSettings}
         canUseOwnerEndpoints={canUseOwnerEndpoints}
         showQuickSearch={showQuickSearch}

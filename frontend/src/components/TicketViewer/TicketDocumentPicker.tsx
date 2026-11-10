@@ -1,227 +1,215 @@
+import type { ReaderShortcut } from './readerDocumentShortcuts'
 import type { PickerRow } from './ticketDocumentPickerRows'
-import * as Popover from '@radix-ui/react-popover'
-import { useCallback, useMemo, useRef, useState } from 'react'
-import { navigateDocumentPicker } from './ticketDocumentPickerNavigation'
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Modal, ModalCloseButton } from '../ui/Modal'
+import { useReaderNavigator } from './readerNavigatorContext'
+import { navigateDocumentPicker, trapDocumentPickerTab } from './ticketDocumentPickerNavigation'
 import { TicketDocumentPickerRow } from './TicketDocumentPickerRow'
-import { filterPickerRows, MAIN_ROW } from './ticketDocumentPickerRows'
+import { MAIN_ROW } from './ticketDocumentPickerRows'
+import { useReaderNavigatorLayout } from './useReaderNavigatorLayout'
+import { useTicketDocumentPickerTree } from './useTicketDocumentPickerTree'
 
-/**
- * MDT-248 UAT r12 (TASK-12a) — searchable ticket-document tree picker.
- *
- * Replaces the folder-depth tab rows: one picker anchored to the pane's
- * document title. A name selects that document IN THAT PANE; both pickers
- * expose an explicit directional action to open the source in the opposite
- * pane (BR-1.13/BR-1.22). Folder activation expands/collapses — no toolbar rows. Search
- * filters names and relative paths, keeps folder ancestry, and offers a
- * clear action on no match. Escape dismisses the picker first and returns
- * focus to the trigger (C3 layering).
- */
-
-interface TicketDocumentPickerProps {
-  /** Current document title shown in the trigger */
+export interface TicketDocumentPickerProps {
   label: string
-  /** Optional source key shown smaller next to the label (reference owner) */
   sourceLabel?: string
+  sourceKey?: string
   rows: PickerRow[]
   selectedPath: string | null
-  /** Row path displayed in THIS pane (gets the "Main pane"/"Beside" tag) */
   currentTagPath?: string | null
-  /** Row path displayed in the OTHER pane (gets the opposite tag) */
   otherTagPath?: string | null
   onSelect: (row: PickerRow) => void
-  /** Open this source in the opposite pane, retaining the current document. */
   onOpenOpposite?: (row: PickerRow) => void
-  /** Lazily fired when the panel opens (e.g. fetch the owner's subdocuments) */
   onOpen?: () => void
-  /** Test id applied to the trigger's label span (pane title contract) */
   labelTestId?: string
-  /** Test id prefix: 'main-doc' | 'ref-doc' */
   testIdPrefix: string
   pane?: 'main' | 'reference'
+  loading?: boolean
+  loadError?: string | null
+  onRetry?: () => void
+  treeKnown?: boolean
+  pinShortcuts?: ReaderShortcut[]
+  onConfigure?: (returnTarget: HTMLElement | null) => void
 }
-export function TicketDocumentPicker({
-  label,
-  sourceLabel,
-  rows,
-  selectedPath,
-  currentTagPath,
-  otherTagPath,
-  onSelect,
-  onOpenOpposite,
-  onOpen,
-  labelTestId,
-  testIdPrefix,
-  pane = 'main',
-}: TicketDocumentPickerProps) {
-  const [open, setOpen] = useState(false)
+
+/**
+ * One source-bound collection dialog; toolbar owns current identity.
+ * @testid main-doc-picker-trigger / ref-doc-picker-trigger — All documents.
+ * @testid main-doc-picker-panel / ref-doc-picker-panel — dialog content.
+ */
+export function TicketDocumentPicker({ sourceLabel, sourceKey, rows, selectedPath, currentTagPath, otherTagPath, onSelect, onOpenOpposite, onOpen, testIdPrefix, pane = 'main', loading = false, loadError, onRetry, treeKnown = true, pinShortcuts = [], onConfigure }: TicketDocumentPickerProps) {
+  const { open, setOpen } = useReaderNavigator(pane)
   const [needle, setNeedle] = useState('')
   const triggerRef = useRef<HTMLButtonElement>(null)
   const searchRef = useRef<HTMLInputElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
-
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const qualifiedSource = sourceKey ?? sourceLabel
+  const previousSourceRef = useRef(qualifiedSource)
+  const openRef = useRef(open)
+  openRef.current = open
+  const titleId = useId()
+  const layout = useReaderNavigatorLayout(open, triggerRef)
   const allRows = useMemo(() => [MAIN_ROW, ...rows], [rows])
-  const visibleRows = useMemo(() => filterPickerRows(allRows, needle), [allRows, needle])
-
-  // Auto-expand folders on the path to the current selection.
-  const expandedForSelection = useMemo(() => {
-    const expanded = new Set<string>()
-    const index = allRows.findIndex(row => row.path === selectedPath)
-    let depth = allRows[index]?.depth ?? 0
-    for (let i = index - 1; i >= 0 && depth > 0; i--) {
-      if (allRows[i].kind === 'folder' && allRows[i].depth < depth) {
-        expanded.add(allRows[i].path)
-        depth = allRows[i].depth
-      }
-    }
-    return expanded
-  }, [selectedPath, allRows])
-
-  const [expandedOverrides, setExpandedOverrides] = useState<Map<string, boolean>>(() => new Map())
-  const isExpanded = useCallback((row: PickerRow) => {
-    return expandedOverrides.get(row.path) ?? expandedForSelection.has(row.path)
-  }, [expandedOverrides, expandedForSelection])
-
-  const toggleFolder = useCallback((path: string) => {
-    setExpandedOverrides((prev) => {
-      const next = new Map(prev)
-      const current = next.get(path) ?? expandedForSelection.has(path)
-      next.set(path, !current)
-      return next
-    })
-  }, [expandedForSelection])
-
-  // Collapsed folders hide their whole subtree (BR-1.13 expand/collapse).
-  const displayRows = useMemo(() => {
-    if (needle.trim())
-      return visibleRows
-    const out: PickerRow[] = []
-    let collapseBelowDepth: number | null = null
-    for (const row of visibleRows) {
-      if (collapseBelowDepth !== null) {
-        if (row.depth > collapseBelowDepth) {
-          continue
-        }
-        collapseBelowDepth = null
-      }
-      out.push(row)
-      if (row.kind === 'folder' && !isExpanded(row)) {
-        collapseBelowDepth = row.depth
-      }
-    }
-    return out
-  }, [visibleRows, isExpanded, needle])
-
+  const aliasedRows = useMemo(() => {
+    const aliases = new Map(pinShortcuts.map(item => [item.row.path, item.label]))
+    return allRows.map(row => ({ ...row, searchAlias: aliases.get(row.path) }))
+  }, [allRows, pinShortcuts])
+  const { visibleRows, displayRows, isExpanded, toggleFolder, revealSelection, reset } = useTicketDocumentPickerTree(aliasedRows, selectedPath, needle)
   const close = useCallback(() => {
     setOpen(false)
     setNeedle('')
-    triggerRef.current?.focus()
-  }, [])
+    requestAnimationFrame(() => triggerRef.current?.focus())
+  }, [setOpen])
+  useEffect(() => {
+    if (previousSourceRef.current !== qualifiedSource) {
+      previousSourceRef.current = qualifiedSource
+      if (open)
+        setOpen(false)
+      setNeedle('')
+      reset()
+    }
+  }, [qualifiedSource, open, setOpen, reset])
+  useEffect(() => () => {
+    if (openRef.current)
+      setOpen(false)
+  }, [setOpen])
+  useLayoutEffect(() => {
+    if (open)
+      searchRef.current?.focus()
+  }, [open])
+  // Only this list moves: scrollIntoView could also move the background reader.
+  useLayoutEffect(() => {
+    if (!open)
+      return
+    const scroll = scrollRef.current
+    const selected = scroll?.querySelector<HTMLElement>('[data-selected="true"]')
+    if (!scroll || !selected)
+      return
+    const listBox = scroll.getBoundingClientRect()
+    const rowBox = selected.getBoundingClientRect()
+    if (rowBox.top < listBox.top)
+      scroll.scrollTop -= listBox.top - rowBox.top
+    else if (rowBox.bottom > listBox.bottom)
+      scroll.scrollTop += rowBox.bottom - listBox.bottom
+  }, [open, displayRows])
 
-  const tag = (row: PickerRow): 'current' | 'other' | null => {
-    if (row.path === (currentTagPath ?? selectedPath)) {
+  function tag(row: PickerRow): 'current' | 'other' | null {
+    if (row.path === (currentTagPath ?? selectedPath))
       return 'current'
-    }
-    if (otherTagPath && (row.path === otherTagPath || (row.path === MAIN_ROW.path && otherTagPath === MAIN_ROW.path))) {
-      return 'other'
-    }
-    return null
+    return otherTagPath === row.path ? 'other' : null
+  }
+
+  function select(row: PickerRow) {
+    onSelect(row)
+    close()
+  }
+
+  function compare(row: PickerRow) {
+    onOpenOpposite?.(row)
+    close()
+  }
+
+  function configure() {
+    setOpen(false)
+    onConfigure?.(triggerRef.current)
+  }
+
+  function clearSearch() {
+    setNeedle('')
+    revealSelection()
   }
 
   return (
-    <Popover.Root
-      open={open}
-      onOpenChange={(next) => {
-        if (next)
+    <div className="ticket-doc-picker" data-testid={`${testIdPrefix}-picker`}>
+      <button
+        type="button"
+        ref={triggerRef}
+        className="ticket-doc-picker__trigger"
+        data-testid={`${testIdPrefix}-picker-trigger`}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-label={`All documents for ${sourceLabel ?? 'this ticket'} in ${pane === 'main' ? 'left' : 'right'} pane`}
+        onClick={() => {
           onOpen?.()
-        else setNeedle('')
-        setOpen(next)
-      }}
-    >
-      <div className="ticket-doc-picker" data-testid={`${testIdPrefix}-picker`}>
-        <Popover.Trigger asChild>
-          <button
-            type="button"
-            ref={triggerRef}
-            className="ticket-doc-picker__trigger"
-            data-testid={`${testIdPrefix}-picker-trigger`}
-            aria-haspopup="tree"
-            aria-expanded={open}
-            title="Switch document"
-          >
-            <span className="ticket-doc-picker__label" data-testid={labelTestId}>{label}</span>
-            {sourceLabel && <span className="ticket-doc-picker__source">{sourceLabel}</span>}
-            <svg className="ticket-doc-picker__chevron" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
-              <path strokeLinecap="round" strokeLinejoin="round" d={open ? 'M18 15l-6-6-6 6' : 'M6 9l6 6 6-6'} />
-            </svg>
-          </button>
-        </Popover.Trigger>
-        <Popover.Portal>
-          <Popover.Content
-            ref={panelRef}
-            className="ticket-doc-picker__panel"
-            data-testid={`${testIdPrefix}-picker-panel`}
-            align="start"
-            sideOffset={4}
-            collisionPadding={8}
-            onKeyDown={event => navigateDocumentPicker(event, { panel: panelRef.current, open, needle, close })}
-            onEscapeKeyDown={(event) => {
-              event.stopPropagation()
-              close()
-            }}
-            onOpenAutoFocus={(event) => {
-              event.preventDefault()
-              searchRef.current?.focus()
-            }}
-          >
-            <div className="ticket-doc-picker__search-wrap">
-              <input
-                ref={searchRef}
-                type="text"
-                className="ticket-doc-picker__search"
-                data-testid={`${testIdPrefix}-picker-search`}
-                placeholder="Find a document…"
-                aria-label="Find a ticket document"
-                value={needle}
-                onChange={event => setNeedle(event.target.value)}
-              />
-            </div>
-            {visibleRows.length === 0
-              ? (
-                  <div className="ticket-doc-picker__empty" data-testid={`${testIdPrefix}-picker-empty`}>
-                    <span>No matching documents</span>
-                    <button type="button" className="ticket-doc-picker__clear" onClick={() => setNeedle('')}>Clear search</button>
-                  </div>
-                )
-              : (
-                  <ul className="ticket-doc-picker__list" role="tree" aria-label="Ticket documents">
-                    {displayRows.map(row => (
-                      <TicketDocumentPickerRow
-                        key={row.path}
-                        row={row}
-                        selected={row.path === selectedPath}
-                        expanded={Boolean(needle.trim()) || isExpanded(row)}
-                        tag={tag(row)}
-                        pane={pane}
-                        testIdPrefix={testIdPrefix}
-                        onToggle={() => toggleFolder(row.path)}
-                        onSelect={() => {
-                          onSelect(row)
-                          close()
-                        }}
-                        onOpenOpposite={onOpenOpposite
-                          ? () => {
-                              onOpenOpposite(row)
-                              close()
-                            }
-                          : undefined}
-                      />
-                    ))}
-                  </ul>
-                )}
-          </Popover.Content>
-        </Popover.Portal>
-      </div>
-    </Popover.Root>
+          setNeedle('')
+          revealSelection()
+          setOpen(true)
+        }}
+      >
+        All documents
+        {treeKnown && <span className="ticket-doc-picker__count" aria-hidden="true">{allRows.filter(row => row.kind === 'file').length}</span>}
+      </button>
+      <Modal isOpen={open} onClose={close} closeOnEscape={false} size="lg" className="reader-doc-navigator" overlayClassName="reader-doc-navigator-overlay" style={layout.style} data-sheet={layout.sheet || undefined} role="dialog" aria-modal="true" aria-labelledby={titleId}>
+        <div
+          ref={panelRef}
+          className="reader-doc-navigator__content"
+          data-testid={`${testIdPrefix}-picker-panel`}
+          onKeyDown={(event) => {
+            if (trapDocumentPickerTab(event, panelRef.current))
+              return
+            navigateDocumentPicker(event, { panel: panelRef.current, open, needle, close })
+          }}
+        >
+          <header className="reader-doc-navigator__header">
+            <h2 id={titleId}>
+              Documents ·
+              {' '}
+              <span className="ticket-key">{sourceLabel ?? 'Ticket'}</span>
+              {' · '}
+              {pane === 'main' ? 'Left pane' : 'Right pane'}
+            </h2>
+            <ModalCloseButton onClose={close} aria-label="Close documents" data-testid={`${testIdPrefix}-picker-close`} />
+          </header>
+          <div className="ticket-doc-picker__search-wrap">
+            <input ref={searchRef} type="text" className="ticket-doc-picker__search" data-testid={`${testIdPrefix}-picker-search`} placeholder="Find a document…" aria-label="Find a ticket document" value={needle} onChange={event => setNeedle(event.target.value)} />
+          </div>
+          <div className="reader-doc-navigator__scroll" ref={scrollRef}>
+            {loading && <p className="reader-doc-navigator__status" role="status">Loading documents…</p>}
+            {loadError && (
+              <div className="reader-doc-navigator__status" role="alert">
+                {loadError}
+                {onRetry && <button type="button" className="ticket-doc-picker__clear" onClick={onRetry}>Retry</button>}
+              </div>
+            )}
+            {treeKnown && !needle.trim() && pinShortcuts.length > 0 && (
+              <section className="reader-doc-navigator__pinned" aria-label="Pinned documents">
+                <h3>Pinned</h3>
+                <div>{pinShortcuts.map(item => <button type="button" key={item.row.path} className="reader-document-navigation__tab" title={`${item.fullLabel} · ${item.relativePath}`} onClick={() => select(item.row)}>{item.label}</button>)}</div>
+              </section>
+            )}
+            {treeKnown && visibleRows.length === 0 && (
+              <div className="ticket-doc-picker__empty" data-testid={`${testIdPrefix}-picker-empty`}>
+                <span>No matching documents</span>
+                <button type="button" className="ticket-doc-picker__clear" onClick={clearSearch}>Clear search</button>
+              </div>
+            )}
+            {treeKnown && (
+              <ul className="ticket-doc-picker__list" role="tree" aria-label="Ticket documents">
+                {displayRows.map(row => (
+                  <TicketDocumentPickerRow
+                    key={row.path}
+                    row={row}
+                    ownerKey={sourceLabel}
+                    selected={row.path === selectedPath}
+                    expanded={Boolean(needle.trim()) || isExpanded(row)}
+                    tag={tag(row)}
+                    pane={pane}
+                    testIdPrefix={testIdPrefix}
+                    onToggle={() => toggleFolder(row.path)}
+                    onSelect={() => select(row)}
+                    onOpenOpposite={onOpenOpposite ? () => compare(row) : undefined}
+                  />
+                ))}
+              </ul>
+            )}
+          </div>
+          <footer className="reader-doc-navigator__footer">
+            <span>{treeKnown ? `${allRows.filter(row => row.kind === 'file').length} documents` : 'Ticket documents'}</span>
+            {onConfigure && <button type="button" className="ticket-doc-picker__clear" data-testid={`${testIdPrefix}-configure-pins`} onClick={configure}>Configure pinned tabs</button>}
+          </footer>
+        </div>
+      </Modal>
+    </div>
   )
 }
 

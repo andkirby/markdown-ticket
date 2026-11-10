@@ -3,6 +3,14 @@
    styles/components/tabs.css — do not redeclare tab styles here. */
 
 @layer components {
+  .modal-content.settings-modal {
+    display: flex;
+    flex-direction: column;
+    max-block-size: calc(90dvh - var(--gap-md));
+    margin-block: 0;
+    overflow: hidden;
+  }
+  .settings-modal .settings-modal-body { min-block-size: 0; overflow-y: auto; }
   /* Settings surface variant layered on .tab__list */
   .settings-tab-list {
     background-color: var(--bg-subtle);
@@ -61,6 +69,37 @@
     &[data-state="open"] {
       @apply rotate-180;
     }
+  }
+
+  .reader-pins { margin-block-start: var(--gap-lg); }
+  .reader-pins:focus-visible { outline: 2px solid oklch(var(--ring)); outline-offset: var(--gap-xs); }
+  .reader-pins__editor { display: grid; gap: var(--gap-md); min-inline-size: 0; }
+  .reader-pins__list { display: grid; gap: var(--gap-sm); list-style: none; padding: 0; margin: 0; }
+  .reader-pins__row { display: flex; align-items: center; gap: var(--gap-xs); padding: var(--gap-sm); border: 1px solid oklch(var(--border)); border-radius: var(--radius-input); min-inline-size: 0; }
+  .reader-pins__row[data-drop-target] { outline: 2px solid oklch(var(--primary)); outline-offset: 2px; }
+  .reader-pins__fields { display: flex; flex-wrap: wrap; gap: var(--gap-sm); min-inline-size: 0; flex: 1; }
+  .reader-pins__field { display: grid; gap: var(--gap-xs); min-inline-size: 0; flex: 1 1 12ch; font-size: var(--fs-ui-sm); color: var(--text-muted); }
+  .reader-pins__input { inline-size: 100%; min-inline-size: 0; padding: var(--gap-sm); border: 1px solid oklch(var(--border)); border-radius: var(--radius-input); background: var(--bg-subtle); color: oklch(var(--foreground)); font-size: var(--fs-ui); }
+  .reader-pins__row-actions, .reader-pins__actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--gap-xs); }
+  .reader-pins__icon { display: inline-flex; align-items: center; justify-content: center; inline-size: var(--sz-control); block-size: var(--sz-control); flex-shrink: 0; border-radius: var(--radius-input); color: var(--text-muted); }
+  .reader-pins__icon svg { inline-size: var(--sz-icon); block-size: var(--sz-icon); }
+  .reader-pins__icon:disabled { opacity: 0.4; cursor: default; }
+  .reader-pins__drag { cursor: grab; }
+  .reader-pins__drag:active { cursor: grabbing; }
+  .reader-pins__icon:active:not(:disabled) { background: var(--bg-muted); }
+  .reader-pins__input:focus-visible, .reader-pins__icon:focus-visible { outline: 2px solid oklch(var(--ring)); outline-offset: 2px; }
+  .reader-pins__preview { display: flex; flex-wrap: wrap; gap: var(--gap-sm); font-size: var(--fs-ui); color: var(--text-muted); }
+  .reader-pins__preview > span { padding: var(--gap-xs) var(--gap-sm); background: var(--bg-subtle); border-radius: var(--radius-input); overflow-wrap: anywhere; }
+  .reader-pins__error { color: oklch(var(--destructive)); font-size: var(--fs-ui); }
+  .reader-pins__save { margin-inline-start: auto; }
+  .reader-pins .settings-action-btn:focus-visible { outline: 2px solid oklch(var(--ring)); outline-offset: 2px; }
+  .reader-pins .settings-action-btn:active:not(:disabled) { background: var(--bg-muted); }
+  .reader-pins__actions { position: sticky; inset-block-end: 0; padding-block: var(--gap-sm); background: var(--bg-elevated); }
+  .reader-pins .reader-pins__save { background: oklch(var(--primary)); color: oklch(var(--primary-foreground)); border-color: oklch(var(--primary)); }
+  @media (hover: hover) and (pointer: fine) {
+    .reader-pins__icon:hover:not(:disabled) { background: var(--bg-muted); color: oklch(var(--foreground)); }
+    .reader-pins .settings-action-btn:hover:not(:disabled) { color: oklch(var(--foreground)); }
+    .reader-pins .reader-pins__save:hover:not(:disabled) { background: oklch(var(--primary)); color: oklch(var(--primary-foreground)); }
   }
 }
 

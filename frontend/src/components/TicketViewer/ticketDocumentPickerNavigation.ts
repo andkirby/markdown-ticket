@@ -7,6 +7,20 @@ interface PickerNavigationContext {
   close: () => void
 }
 
+/** Tab reaches separate comparison actions but remains in the active layer. */
+export function trapDocumentPickerTab(event: KeyboardEvent, panel: HTMLDivElement | null): boolean {
+  if (event.key !== 'Tab')
+    return false
+  const controls = Array.from(panel?.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled)') ?? [])
+  const next = event.shiftKey ? controls[controls.length - 1] : controls[0]
+  const edge = event.shiftKey ? controls[0] : controls[controls.length - 1]
+  if (document.activeElement === edge) {
+    event.preventDefault()
+    next?.focus()
+  }
+  return true
+}
+
 export function navigateDocumentPicker(event: KeyboardEvent, { panel, open, needle, close }: PickerNavigationContext) {
   if (event.key === 'Escape') {
     event.stopPropagation()

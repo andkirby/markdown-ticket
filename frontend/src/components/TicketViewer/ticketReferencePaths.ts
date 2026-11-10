@@ -34,8 +34,13 @@ export function ticketDocumentLabel(path: string, ticketsPath: string): string {
   const relative = path.slice(ticketsPath.length + 1)
   if (!relative.startsWith(`${owner}/`))
     return 'Main'
+  return ticketRelativeDocumentLabel(relative.slice(owner.length + 1))
+}
+
+/** Filename/namespace presentation shared by navigation and its Settings preview. */
+export function ticketRelativeDocumentLabel(relative: string): string {
   const acronyms: Record<string, string> = { bdd: 'BDD', uat: 'UAT', poc: 'PoC' }
-  return relative.slice(owner.length + 1).replace(/\.(md|html?)$/i, '').split(/[/.]/).map(part =>
+  return relative.replace(/\.(md|html?)$/i, '').split(/[/.]/).map(part =>
     acronyms[part.toLowerCase()] ?? part.replace(/[-_]+/g, ' ').replace(/\b\w/g, letter => letter.toUpperCase()),
   ).join(' / ')
 }

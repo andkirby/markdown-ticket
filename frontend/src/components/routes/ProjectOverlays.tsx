@@ -44,6 +44,9 @@ export interface ProjectOverlaysProps {
   // Settings modal
   canManageSharing: boolean
   showSettings: boolean
+  settingsInitialSection?: 'reader' | undefined
+  onSettingsClose?: () => void
+  onConfigureReaderPins?: (returnTarget: HTMLElement | null) => void
   setShowSettings: Dispatch<SetStateAction<boolean>>
   canUseOwnerEndpoints: boolean
   // Quick search
@@ -86,6 +89,9 @@ export function ProjectOverlays({
   onOwnerUnlock,
   canManageSharing,
   showSettings,
+  settingsInitialSection,
+  onSettingsClose,
+  onConfigureReaderPins,
   setShowSettings,
   canUseOwnerEndpoints,
   showQuickSearch,
@@ -104,6 +110,8 @@ export function ProjectOverlays({
         isOpen={!!selectedTicket || !!ticketError}
         readerDocPath={readerDoc}
         ticketError={ticketError}
+        settingsOpen={showSettings}
+        onConfigureReaderPins={onConfigureReaderPins}
         onClose={onTicketClose}
         ticketsPath={getTicketsPath(projectConfig)}
       />
@@ -173,7 +181,8 @@ export function ProjectOverlays({
       {canManageSharing && (
         <SettingsModal
           isOpen={showSettings}
-          onClose={() => setShowSettings(false)}
+          onClose={onSettingsClose ?? (() => setShowSettings(false))}
+          initialSection={settingsInitialSection}
           selectedProject={selectedProject}
           projects={projects}
           onProjectSharingUpdated={refreshProjects}

@@ -32,6 +32,7 @@ import {
 import { SELECTOR_STATE_SYNC_EVENT } from './ProjectSelector/useSelectorData'
 import { BackendConfigSection } from './SettingsModal/BackendConfigSection'
 import { BuildIdentityInfo } from './SettingsModal/BuildIdentityInfo'
+import { PinnedDocumentsSettings } from './SettingsModal/PinnedDocumentsSettings'
 import { ProjectAccents } from './SettingsModal/ProjectAccents'
 import { ReadAccessTokens } from './SettingsModal/ReadAccessTokens'
 import { Modal, ModalBody, ModalHeader } from './ui/Modal'
@@ -51,6 +52,7 @@ interface SettingsModalProps {
   onProjectSharingUpdated?: () => Promise<void> | void
   /** Owner/admin capability; gates backend-owned config section (MDT-168). */
   canUseOwnerEndpoints?: boolean
+  initialSection?: 'reader' | undefined
 }
 
 type SettingsTab = 'appearance' | 'board' | 'sharing' | 'advanced'
@@ -109,9 +111,14 @@ export function SettingsModal({
   projects = [],
   onProjectSharingUpdated,
   canUseOwnerEndpoints = false,
+  initialSection,
 }: SettingsModalProps) {
   const { themeMode, setTheme } = useTheme()
   const [activeTab, setActiveTab] = useState<SettingsTab>('appearance')
+  useEffect(() => {
+    if (isOpen && initialSection === 'reader')
+      setActiveTab('appearance')
+  }, [isOpen, initialSection])
 
   // Appearance
   const [defaultView, setDefaultView] = useState<DefaultView>(getDefaultView)
@@ -147,7 +154,7 @@ export function SettingsModal({
 
   // Load selector state on mount
   useEffect(() => {
-    if (!isOpen) {
+    if (!isOpen || !canUseOwnerEndpoints) {
       return
     }
     let cancelled = false
@@ -178,7 +185,7 @@ export function SettingsModal({
     return () => {
       cancelled = true
     }
-  }, [isOpen])
+  }, [isOpen, canUseOwnerEndpoints])
 
   // Reset staging when modal reopens
   useEffect(() => {
@@ -402,7 +409,18 @@ export function SettingsModal({
   }, [])
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} data-testid="settings-modal">
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      className="settings-modal"
+      data-testid="settings-modal"
+      onKeyDownCapture={(event) => {
+        if (event.key === 'Escape') {
+          event.stopPropagation()
+          onClose()
+        }
+      }}
+    >
       <ModalHeader
         title="Settings"
         onClose={onClose}
@@ -575,6 +593,7 @@ export function SettingsModal({
                 }
               />
             </div>
+            <PinnedDocumentsSettings enabled={canUseOwnerEndpoints} autoFocus={initialSection === 'reader'} onCancel={initialSection === 'reader' ? onClose : undefined} />
           </Tabs.Content>
 
           <Tabs.Content value="board" className="tab__content">

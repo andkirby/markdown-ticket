@@ -14,6 +14,18 @@ function q(container: HTMLElement, selector: string): Element | null {
 }
 
 describe('TicketDocumentPicker folder expansion', () => {
+  it('opens All documents as a source-and-pane-labelled collection dialog', async () => {
+    render(<TicketDocumentPicker label="Main" sourceLabel="ABC-003" rows={rows} selectedPath="main" pane="reference" onSelect={() => {}} testIdPrefix="ref-doc" />)
+    const trigger = screen.getByTestId('ref-doc-picker-trigger')
+    expect(trigger).toHaveTextContent('All documents')
+    expect(trigger).toHaveAttribute('aria-haspopup', 'dialog')
+    await act(async () => {
+      fireEvent.click(trigger)
+    })
+    expect(screen.getByRole('dialog')).toHaveAccessibleName(/ABC-003.*Right pane/)
+    expect(screen.getByRole('button', { name: 'Close documents' })).toBeInTheDocument()
+  })
+
   it('collapsed folder hides children; expanding reveals them', async () => {
     const { container } = render(
       <TicketDocumentPicker

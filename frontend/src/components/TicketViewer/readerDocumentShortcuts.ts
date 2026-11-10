@@ -1,0 +1,74 @@
+import type { ReaderPinnedDocument } from '@mdt/domain-contracts'
+import type { PickerRow } from './ticketDocumentPickerRows'
+import { MAIN_ROW } from './ticketDocumentPickerRows'
+import { ticketRelativeDocumentLabel } from './ticketReferencePaths'
+
+export interface ReaderShortcut {
+  row: PickerRow
+  label: string
+  fullLabel: string
+  relativePath: string
+  pinned: boolean
+}
+
+export interface ShortcutWidths { expanded: number, compact: number }
+
+/** File identity, not a label or URL alias, matches a user-wide pin to this owner. */
+export function readerTicketRelativePath(row: PickerRow, ownerKey: string): string {
+  if (!row.filePath)
+    return row.path
+  const prefix = `${ownerKey}/`
+  return row.filePath.startsWith(prefix) ? row.filePath.slice(prefix.length) : row.filePath
+}
+
+export function readerDocumentShortcuts(rows: PickerRow[], pins: readonly ReaderPinnedDocument[], ownerKey: string): ReaderShortcut[] {
+  const files = rows.filter(row => row.kind === 'file')
+  const byPath = new Map(files.map(row => [readerTicketRelativePath(row, ownerKey), row]))
+  const used = new Set<string>()
+  const result: ReaderShortcut[] = [{ row: MAIN_ROW, label: 'Main', fullLabel: 'Main', relativePath: 'main', pinned: false }]
+  function append(row: PickerRow, label?: string, pinned = false) {
+    const path = readerTicketRelativePath(row, ownerKey)
+    if (used.has(path))
+      return
+    used.add(path)
+    const fullLabel = ticketRelativeDocumentLabel(path)
+    result.push({ row, label: label || fullLabel, fullLabel, relativePath: path, pinned })
+  }
+  for (const pin of pins) {
+    const row = byPath.get(pin.path)
+    if (row)
+      append(row, pin.label, true)
+  }
+  files.forEach(row => append(row))
+  return result
+}
+
+export function selectedReaderShortcut(shortcuts: ReaderShortcut[], selectedPath: string | null): ReaderShortcut {
+  return shortcuts.find(item => item.row.path === selectedPath || item.row.alternatePath === selectedPath) ?? shortcuts[0]
+}
+
+/** Compress labels, then remove only the configured tail; current is the sole exception. */
+export function fitReaderShortcuts(shortcuts: ReaderShortcut[], selectedPath: string | null, available: number, widths: ReadonlyMap<string, ShortcutWidths>, gap: number) {
+  const current = selectedReaderShortcut(shortcuts, selectedPath)
+  const main = shortcuts[0]
+  const pins = shortcuts.filter(item => item.pinned)
+  const withCurrent = (items: ReaderShortcut[]) => items.includes(current) ? items : [...items, current]
+  const measure = (items: ReaderShortcut[], compact: boolean) => items.reduce((sum, item) => sum + (widths.get(item.row.path)?.[compact ? 'compact' : 'expanded'] ?? 80), 0) + Math.max(0, items.length - 1) * gap
+  for (const compact of [false, true]) {
+    if (measure(shortcuts, compact) <= available)
+      return { visible: shortcuts, compact }
+    const pinned = withCurrent([main, ...pins])
+    if (measure(pinned, compact) <= available)
+      return { visible: pinned, compact }
+  }
+  let prefix = [main]
+  if (current !== main && measure(withCurrent(prefix), true) > available)
+    prefix = []
+  for (const pin of pins) {
+    const next = [...prefix, pin]
+    if (measure(withCurrent(next), true) > available)
+      break
+    prefix = next
+  }
+  return { visible: withCurrent(prefix), compact: true }
+}

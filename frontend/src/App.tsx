@@ -2,6 +2,7 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { AuthSessionProvider } from './auth/AuthSessionProvider'
 import { DirectTicketAccess } from './components/DirectTicketAccess'
 import { DocumentTreeProvider } from './components/DocumentsView/DocumentTreeProvider'
+import { ReaderPinnedDocumentsLoader } from './components/ReaderPinnedDocumentsLoader'
 import { RedirectToCurrentProject } from './components/RedirectToCurrentProject'
 import { RouteErrorModal } from './components/RouteErrorModal'
 import { InviteRouteHandler } from './components/routes/InviteRouteHandler'
@@ -29,6 +30,7 @@ function App() {
     <AuthSessionProvider>
       <DocumentTreeProvider>
         <TicketKeyOptionsLoader />
+        <ReaderPinnedDocumentsLoader />
         <BrowserRouter>
           <Routes>
             <Route path="/" element={<RedirectToCurrentProject />} />

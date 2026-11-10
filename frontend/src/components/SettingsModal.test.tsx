@@ -112,18 +112,15 @@ describe('SettingsModal', () => {
     expect(localStorage.getItem('mdt-settings-default-view')).toBe('epics')
   })
 
-  it('persists board preferences without backend requests', async () => {
+  it('persists board preferences without backend requests', () => {
     const fetchMock = mock(() => Promise.resolve(new Response('{}')))
     globalThis.fetch = fetchMock as unknown as typeof fetch
 
     render(<SettingsModal isOpen={true} onClose={onClose} />)
     selectTab('settings-tab-board')
 
-    // The modal loads accent/selector state once on open (added in MDT-181);
-    // let that mount-time request settle, then assert board-pref changes stay
-    // localStorage-only and trigger no further backend calls.
-    await waitFor(() => expect(fetchMock).toHaveBeenCalled())
-    fetchMock.mockClear()
+    // Read-only/default sessions must never probe owner-only config endpoints.
+    expect(fetchMock).not.toHaveBeenCalled()
 
     // MDT-237 UAT: link config is owner/file-level - no browser toggle exists.
     expect(screen.queryByTestId('settings-auto-linking')).not.toBeInTheDocument()
