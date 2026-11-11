@@ -97,8 +97,11 @@ Repository reference promotion pushes this URL within the current viewer-open. M
 ## Dependency rules
 
 Hooks import config/utils/pure modules — never the shell, never each other.
-The dependency graph is a strict tree (hooks ← shell). Currently convention +
-review; a `no-restricted-imports` ESLint rule is the intended enforcement.
+The dependency graph is a strict tree (hooks ← shell). `eslint.config.ts`
+enforces this with `no-restricted-imports` for production route hooks, including
+relative and aliased imports of sibling hooks, `App`, `ProjectRouteHandler` and
+`ProjectOverlays`. Colocated tests may import the hooks they exercise. The
+existing restriction on relative shared-package imports still applies.
 
 ## Metric gate
 
