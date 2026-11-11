@@ -58,3 +58,6 @@ Keyboard focus starts in search. Retain the established tree movement/expand/col
 - ReaderPaneToolbar plus planned ReaderDocumentNavigation/readerDocumentShortcuts: entry/shortcut composition and pane-qualified callbacks.
 - Existing main/reference delivery/history authorities; no global search or route owner is duplicated.
 - reader-document-navigation browser/model tests, existing picker/toolbar/history tests and production styleguide; MDT-248 TASK-25–TASK-26 gates.
+
+
+R21 idempotence: activating the current file in the rail or navigator is a no-op. It does not reset scroll/history/URL or enter another pending state. During an original load, repeated activation preserves that load and lets its existing completion clear pending. Apply equally to main and reference.

@@ -132,3 +132,10 @@ Approved target, pending implementation and user acceptance. BR-1.13, BR-1.15, B
 
 - BR-1.27 includes drag-and-drop handles plus keyboard Up/Down.
 - BR-1.27/C9 preserve the actual owner-only config read boundary: saved pins load only in owner-capable sessions; read-only sessions keep built-in defaults and make no privileged config requests. This corrects the draft safe non-owner projection assumption.
+
+
+## UAT r21 — reader acceptance corrections
+
+Refine BR-1.27 and BR-1.28 in place. Pin dragging shows the whole row under the pointer, dims its tentative source position and previews sibling placement before drop. Drop stages the new order; Escape/outside cancellation restores the prior draft without a write. Up/Down remains available. Replace visible field labels with Document path / Short label (optional) placeholders while retaining accessible names. Use one grouped list boundary, standard bordered inputs and shared focus/hover tokens rather than nested row boxes.
+
+Activating the already selected canonical file is idempotent in either pane, including during the original pending load. It must not create another pending state, request, URL/history entry or reading-position reset. C2/C3/C8 and the existing content-load authority still apply.

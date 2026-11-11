@@ -178,6 +178,10 @@ export function useTicketDocumentNavigation(
   }, [subdocuments, ticketCode, projectCode, location])
 
   const selectPath = useCallback((path: string) => {
+    // An active shortcut is not a reload. The content effect runs on source
+    // changes, so another pending flag here would never receive completion.
+    if (path === state.selectedPath)
+      return
     // Set pending path to indicate preload is in progress
     setPendingPath(path)
 
@@ -193,7 +197,7 @@ export function useTicketDocumentNavigation(
     const base = buildTicketSubDocPath(projectCode, ticketCode, urlPath)
     const target = isTraceGraphHash(location.hash) ? base + TRACE_GRAPH_HASH_FRAGMENT : base
     navigate(target, { replace: true })
-  }, [subdocuments, projectCode, ticketCode, navigate, location.hash])
+  }, [state.selectedPath, subdocuments, projectCode, ticketCode, navigate, location.hash])
 
   const confirmPathSwitch = useCallback(() => {
     setPendingPath(null)

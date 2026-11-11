@@ -39,6 +39,7 @@ Settings > Appearance > Ticket reader
 | Load | Show loading state, then saved order and preview; do not stage defaults as a write |
 | Add | Add an editable path/label row; suggestions may use the current ticket but free valid paths remain possible |
 | Move up/down | Move exactly one slot; disabled at bounds; drag-and-drop handles also reorder rows, with keyboard buttons retained |
+| Drag and hold | Use the whole row as the native drag image; dim the tentative insertion slot and preview sibling order before release. Drop stages the order; cancelled drag restores the prior draft without saving. |
 | Remove | Remove the row from the draft only |
 | Short label | Change shortcut presentation only; keep canonical path/full name accessible |
 | Preview | Render the staged order/labels; do not apply the draft to reader navigation |
@@ -49,7 +50,7 @@ Settings > Appearance > Ticket reader
 | Cancel/Close/Escape | Discard the unsaved pin draft without saving; preserve unrelated settings semantics |
 | Config absent/invalid/unavailable | Reader falls back safely; editor explains load failure and does not silently write defaults |
 
-Use labels and existing semantic form/ghost action/focus tokens. Do not make this an array-as-text or JSON field in Advanced. The dedicated section is its only editor; the generic backend list must not render a duplicate. A settings registry rebuild is not required.
+Use compact placeholder-led fields (Document path / Short label (optional)), retaining stable accessible names after values are filled. Group the list in one bordered area with row separators; remove nested row boxes. Keep standard border-defined inputs and existing semantic form/ghost action/focus tokens. Do not make this an array-as-text or JSON field in Advanced. The dedicated section is its only editor; the generic backend list must not render a duplicate. A settings registry rebuild is not required.
 
 ## Entry, return and responsive behaviour
 

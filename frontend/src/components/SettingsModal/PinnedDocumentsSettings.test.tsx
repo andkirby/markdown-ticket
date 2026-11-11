@@ -38,6 +38,33 @@ async function openEditor() {
 }
 
 describe('pinned document editor', () => {
+  it('uses compact placeholders without losing accessible names', async () => {
+    await openEditor()
+    expect(screen.getAllByPlaceholderText('Document path')).toHaveLength(3)
+    expect(screen.getAllByPlaceholderText('Short label (optional)')).toHaveLength(3)
+    expect(screen.queryByText('Document path')).toBeNull()
+    expect(screen.getByLabelText('Document 1 path')).toHaveValue('requirements.md')
+  })
+
+  it('previews full-row dragging before release and restores the draft on cancellation', async () => {
+    await openEditor()
+    const values = new Map<string, string>()
+    const dataTransfer = { types: ['application/x-mdt-reader-pin'], effectAllowed: '', setData: (type: string, value: string) => values.set(type, value), getData: (type: string) => values.get(type) ?? '', setDragImage: mock(() => {}) }
+    const originalRow = screen.getAllByTestId('reader-pin-row')[0]
+    const handle = screen.getByRole('button', { name: 'Drag document 1 to reorder' })
+    fireEvent.dragStart(handle, { dataTransfer })
+    expect(dataTransfer.setDragImage.mock.calls[0]?.[0] === originalRow).toBe(true)
+    fireEvent.dragOver(screen.getAllByTestId('reader-pin-row')[2], { dataTransfer })
+    expect(screen.getByLabelText('Document 3 path')).toHaveValue('requirements.md')
+    expect(originalRow).toHaveAttribute('data-dragging', 'true')
+    expect(screen.getByRole('button', { name: 'Save pins' })).toBeDisabled()
+    expect(getReaderPinnedDocuments()).toEqual(initial)
+    expect(patches).toEqual([])
+    fireEvent.dragEnd(handle, { dataTransfer })
+    expect(screen.getByLabelText('Document 1 path')).toHaveValue('requirements.md')
+    expect(originalRow).not.toHaveAttribute('data-dragging')
+    expect(screen.getByRole('button', { name: 'Save pins' })).toBeDisabled()
+  })
   it('stages order and labels, then atomically saves the whole list', async () => {
     await openEditor()
     fireEvent.click(screen.getByRole('button', { name: 'Move document 1 down' }))
@@ -86,7 +113,7 @@ describe('pinned document editor', () => {
   it('reorders through a drag handle with the same staged result as Move buttons', async () => {
     await openEditor()
     const values = new Map<string, string>()
-    const dataTransfer = { types: ['application/x-mdt-reader-pin'], effectAllowed: '', setData: (type: string, value: string) => values.set(type, value), getData: (type: string) => values.get(type) ?? '' }
+    const dataTransfer = { types: ['application/x-mdt-reader-pin'], effectAllowed: '', setData: (type: string, value: string) => values.set(type, value), getData: (type: string) => values.get(type) ?? '', setDragImage: mock(() => {}) }
     fireEvent.dragStart(screen.getByRole('button', { name: 'Drag document 1 to reorder' }), { dataTransfer })
     fireEvent.dragOver(screen.getAllByTestId('reader-pin-row')[2], { dataTransfer })
     fireEvent.drop(screen.getAllByTestId('reader-pin-row')[2], { dataTransfer })

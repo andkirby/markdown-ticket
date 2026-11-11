@@ -1,5 +1,19 @@
 # Tasks: MDT-248
 
+## TASK-27 — UAT r21 acceptance corrections
+
+Current work is the three reported acceptance issues; TASK-24–TASK-26 below are completed r20 history.
+
+- Creates: SettingsModal/usePinnedDocumentDrag.ts; TicketViewer/useTicketDocumentSelection.test.tsx.
+- Modifies: PinnedDocumentsEditor.tsx; settings.css; PinnedDocumentsSettings.test.tsx; useTicketDocumentNavigation.ts; reader-document-navigation.spec.ts; current reader settings/navigator contracts and ticket workflow/trace docs.
+- Implement same-path idempotence in the existing selected-path owner, preserving the original pending load and completion callback.
+- Implement full-row native drag image, dimmed tentative insertion position and live sibling reorder before drop. Local preview commits only on drop; cancellation restores prior draft. Keep Up/Down and source values. Compact fields use placeholders, accessible names, standard inputs and one grouped list frame.
+- GREEN: reader_current_shortcut_is_idempotent, reader_pinned_documents_drag_reorder, TEST-reader-current-selection, TEST-reader-pins-editor, TEST-reader-navigation-customization.
+- Verify focused RED→GREEN reproductions, full affected reader browser set, frontend units, frontend/styleguide build, changed TS, scoped lint/CSS/semantic checks and all-stage trace. No backend/config persistence or separate MDT-278 edits.
+- [ ] Both behavioral regressions and compact production/styleguide presentation verified.
+
+## Completed r20 execution
+
 ## Current remaining work — UAT r20, approved 2026-11-09
 
 The shipped baseline and historical tasks below remain evidence for r19 and subsequent corrections. TASK-24–TASK-26 are implemented and automatically verified; independent completion review passes with no issues. Human acceptance is pending. Earlier task ownership is supporting context. One editing owner per slice; dependent shared files are changed sequentially.

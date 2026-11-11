@@ -230,3 +230,12 @@ Project-change traces showed transient requests combining the next project with 
 The reference body remains mounted during a same-project main-ticket transition, even while qualified main metadata is pending. The viewer's loading guard must allow that qualified reference session through; only the unqualified main document body is gated. It is keyed by the route project and waits for that project's qualified source on a project transition. This keeps its independent DOM, focus, disclosure state, cache, scroll container and reading position alive without painting another project's content.
 
 The main and reference scroll owners disable native overflow anchoring. Width reflow must not add browser-generated offset changes on top of the reader's C2 scroll model. Keyboard fixtures establish focus before the reading offset; subsequent Open beside activation must retain that exact offset.
+
+
+## UAT r21 — acceptance corrections
+
+`useTicketDocumentNavigation.selectPath` remains the sole main selected-path authority. A same-canonical-path call returns before setting pending state or navigating. Repeating a click during the original load must leave that load pending until the existing content completion callback clears it; do not add a timer or a second fetch authority.
+
+`usePinnedDocumentDrag` owns a local native drag transaction and tentative order; `PinnedDocumentsEditor` renders it. Use the row as the native drag image and the board's opacity-only source convention. Crossing a sibling midpoint changes the tentative order. Only drop calls the existing staged move callback; drag-end cancellation discards the preview. Keep the private MIME plus text/plain compatibility with the board HTML5 backend and do not add another drag provider. The production styleguide automatically consumes this same view.
+
+The compact editor keeps standard border-defined inputs, accessible names and focus tokens. One list frame/separators replaces nested row boxes; visible labels move to placeholders. No Settings-shell redesign or saved-config authority changes.

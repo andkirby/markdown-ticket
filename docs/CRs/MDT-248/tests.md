@@ -136,3 +136,14 @@ The new browser case starts from raw leading YAML with status/date/ticket fields
 R20 source-isolation closure: `useTicketRealtime.test.ts` protects render-time owner identity and equal-key cached-content isolation. The existing A/B/A browser history journey additionally asserts that no HTTP request combines one project's route with another project's ticket key. Visual final-state checks alone missed the transient requests; retain both assertions.
 
 R20 reference lifetime closure: delay the next main ticket's metadata response while focus remains in an expanded reference Frontmatter disclosure. Assert that the original reference scroll node stays connected, the disclosure remains open and focus stays on its summary during the pending request. After the response, assert the new main title and retained reference state. Use a controlled response gate rather than a timing delay. This reproduced the loading-guard unmount before its correction (PV-1).
+
+
+## UAT r21 — acceptance corrections
+
+- New navigation-owner units: selecting the loaded current path leaves pending null and the URL identity unchanged; repeating a pending selection preserves the original completion lifecycle.
+- Pin editor units: whole-row drag image, preview order before drop, no saved/draft write before release, cancellation restores order, normal drop and keyboard moves retain values. Placeholders replace visible labels without removing accessible field names.
+- Browser: hold an actual pointer drag before mouse-up, assert tentative order and dimmed source, then drop/save. Cancel another drag without changing the draft. Verify both production Settings and the production-component styleguide in light/dark and narrow layouts.
+- Browser: reselect active main/reference shortcuts and current navigator row after scrolling; no pending cover, source/history/URL/scroll changes or duplicate fetch. Pending reactivation is covered at the navigation-owner unit boundary. Retain all r20 reader regressions.
+- R20 historical proof: 50 reader browser checks, 1,388 frontend units, 67 domain + 38 server config + 4 owner-policy tests passed. All builds, changed TS, scoped lint, trace and independent review passed. Immutable local run 20261110T194239.475570Z-45fb1945 and envelope 20261110-r20-pv1-abd62477 retain the pre-r21 evidence; this does not verify r21.
+
+R21 partial execution: 15 navigation and 10 editor units pass; build/styleguide, changed TS, scoped lint and trace pass. The active-file browser case passes. The corrected held-drag fixture is blocked by Chromium startup/page-load timeouts; no final acceptance or completion is claimed. See current uat.md.

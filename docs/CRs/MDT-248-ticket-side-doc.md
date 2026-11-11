@@ -7,7 +7,7 @@ priority: Medium
 phaseEpic: MDT-231
 relatedTickets: MDT-267,MDT-268,MDT-278
 implementationDate: 2026-11-02
-implementationNotes: R20 implementation and automated verification complete: ordered global pins, focused Appearance editor, shared shortcuts and responsive navigator, Main-only simplification. Route/project-qualified main snapshots and preserved reference lifetime protect source, focus and reading state. Full reader gate 50/50; frontend units 1388; config tests 67+38+4; build, changed TS, scoped lint and canonical trace pass. Independent completion review passes 13/13 requirements with no issues. Human acceptance pending; keep In Progress. MDT-267 absorbed; MDT-268/MDT-278 remain separate.
+implementationNotes: R21 acceptance corrections in progress. Current-file activation is idempotent and the pin editor has a whole-row drag image, local pre-drop order preview and compact placeholder fields with standard input styling. Navigation units 15 passed; pin-editor units 10 passed; changed TypeScript, frontend and styleguide build, scoped lint, metrics and trace pass. Active-file browser regression passes in both panes. Corrected native held-drag browser verification is blocked by startup and page-load timeouts including a 180-second attempt. Committed on user request while TASK-27 and native visual acceptance remain pending. R20 evidence is historical and human acceptance is pending.
 ---
 
 # Open documents beside ticket in side reading pane
@@ -20,9 +20,9 @@ implementationNotes: R20 implementation and automated verification complete: ord
 
 Following references should preserve the current reading context. MDT-248 provides a ticket/document reader with an optional reference pane, independent navigation and source-owned presentation. This description reflects the delivered scope through UAT r19; Section 8 preserves earlier decisions as history.
 
-### Current approved refinement — UAT r20
+### Current approved refinement — UAT r21
 
-- Approved 2026-11-09; implemented and automatically verified 2026-11-10: ordered pinned document shortcuts, focused global Settings editor, optional short labels, trailing-tab overflow and a larger responsive All documents navigator. Human acceptance is pending. See [current UAT brief](MDT-248/uat.md).
+- R20 pins/navigator implementation is delivered. R21 corrects held-drag feedback, repeated current-file activation and oversized path/label rows. Focused units and static/build checks pass; native drag browser verification and human acceptance are pending. See [current UAT brief](MDT-248/uat.md).
 - The delivered baseline below describes r19 closure; the r20 implementation review records its verified extension. Broad Settings redesign is MDT-278.
 
 ### Delivered baseline scope
@@ -337,3 +337,8 @@ Delivered requirements through UAT r19 were reviewed against source, owner specs
 ### Implementation review 2026-11-10 — r20
 
 Ordered owner-wide document pins, the focused Appearance editor, shared shortcut navigation and the responsive All documents navigator are present in both reader panes. Main-only and repository sources keep their own chrome. The styleguide uses production navigation and editor components. Current automated proof, retained diagnostic failures and the pending human acceptance boundary are recorded in [uat.md](MDT-248/uat.md). The 2026-11-09 pending-implementation note above is historical. MDT-267 is absorbed; MDT-268 and MDT-278 remain separate.
+
+
+### UAT Session 2026-11-10 — r21 acceptance corrections
+
+User reports missing held-drag feedback, a stuck dimmed loading state after reactivating a selected subdocument, and oversized path/label editor rows. Refine BR-1.27/BR-1.28 in place: full-row cancellable insertion preview; idempotent current-file activation; compact placeholder-led fields with accessible names and standard input affordance. Update requirements, BDD, architecture, tests, TASK-27, current uat.md and affected reader surface contracts; synchronize all canonical stages. No strict lock, new ticket, permission change or broad Settings redesign. R20 verification remains historical; r21 runtime proof and acceptance are pending.

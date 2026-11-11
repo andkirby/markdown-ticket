@@ -340,13 +340,6 @@
       "routePolicy": "bdd"
     },
     {
-      "id": "BR-1.28",
-      "kind": "behavior",
-      "text": "WHEN a ticket pane renders document shortcuts, resolve configured paths against its own ticket and retain configured order, omitting absent files without placeholders. Keep Main first when space permits; keep the selected document and All documents reachable. Use an optional configured short label or ellipsize bounded labels without reducing standard font size; then remove complete trailing optional tabs until the leading prefix fits. A selected document outside that prefix gets one temporary current slot, not a growing open-tab list. Hidden tabs remain in the navigator. Resizing, zoom, density and saved-setting changes recompute from available pane width without wrapping, horizontal navigation scrolling, reordered preferences or navigation side effects.",
-      "sourceRef": "docs/CRs/MDT-248/requirements.md#uat-r20--approved-pinned-document-navigation-2026-11-09",
-      "routePolicy": "bdd"
-    },
-    {
       "id": "BR-1.29",
       "kind": "behavior",
       "text": "WHEN a ticket has only its Main document, show static source identity without document tabs, selector chevron, document count or All documents navigator; retain useful history, copy, outline and explicit comparison access. WHEN reading a repository document, retain document-only presentation with no invented ticket or pinned ticket-document controls. Multi-document main/reference panes use the same navigation model, including after promotion.",
@@ -375,18 +368,25 @@
       "routePolicy": "tests"
     },
     {
-      "id": "BR-1.27",
-      "kind": "behavior",
-      "text": "WHEN an owner opens Settings > Appearance > Ticket reader, allow adding/removing/reordering by drag-and-drop handles as well as keyboard-accessible Move up/down controls ticket-relative pinned document paths and optional short labels, previewing the ordered shortcuts, staging Restore defaults and saving or cancelling the list. Persist the whole validated list atomically to user-scope ui.reader.pinnedDocuments across projects and browsers; default to requirements.md, tasks.md, uat.md, with Main built in separately. Save success updates both open pane toolbars without source/history/scroll changes. Invalid input or failed/denied saves retain the draft and last saved reader configuration; Cancel/Close/Escape discards unsaved changes. Non-owner sessions retain built-in defaults and never probe owner-only configuration endpoints; owner-capable sessions load saved settings through the existing gated UI projection.",
-      "sourceRef": "docs/CRs/MDT-248/requirements.md#implementation-preflight--2026-11-10",
-      "routePolicy": "bdd"
-    },
-    {
       "id": "C9",
       "kind": "constraint",
       "text": "Pinned document configuration has one authority: user-scope ui.reader.pinnedDocuments in CONFIG_DIR/user.toml, owner-editable through the existing configuration PATCH allowlist and readable by owner-capable sessions through the existing owner-gated user-UI projection; non-owner sessions use built-in defaults without probing it. Reuse contract validation/defaults and atomic user storage; preserve unrelated fields. No per-ticket pins, browser override, global config.toml duplication, new endpoint, registry rewrite, permission expansion or general Settings redesign is introduced.",
       "sourceRef": "docs/CRs/MDT-248/requirements.md#implementation-preflight--2026-11-10",
       "routePolicy": "tests"
+    },
+    {
+      "id": "BR-1.27",
+      "kind": "behavior",
+      "text": "WHEN an owner opens Settings > Appearance > Ticket reader, allow adding/removing/reordering by drag-and-drop handles as well as keyboard-accessible Move up/down controls ticket-relative pinned document paths and optional short labels, previewing the ordered shortcuts, staging Restore defaults and saving or cancelling the list. Persist the whole validated list atomically to user-scope ui.reader.pinnedDocuments across projects and browsers; default to requirements.md, tasks.md, uat.md, with Main built in separately. Save success updates both open pane toolbars without source/history/scroll changes. Invalid input or failed/denied saves retain the draft and last saved reader configuration; Cancel/Close/Escape discards unsaved changes. Non-owner sessions retain built-in defaults and never probe owner-only configuration endpoints; owner-capable sessions load saved settings through the existing gated UI projection. While dragging, show the entire row as the drag preview and its tentative insertion position before drop; cancellation restores the prior draft order without saving. Use compact placeholder-led path/optional-label fields with persistent accessible names, grouped row chrome and standard input/focus tokens.",
+      "sourceRef": "docs/CRs/MDT-248/requirements.md#uat-r21--reader-acceptance-corrections",
+      "routePolicy": "bdd"
+    },
+    {
+      "id": "BR-1.28",
+      "kind": "behavior",
+      "text": "WHEN a ticket pane renders document shortcuts, resolve configured paths against its own ticket and retain configured order, omitting absent files without placeholders. Keep Main first when space permits; keep the selected document and All documents reachable. Use an optional configured short label or ellipsize bounded labels without reducing standard font size; then remove complete trailing optional tabs until the leading prefix fits. A selected document outside that prefix gets one temporary current slot, not a growing open-tab list. Hidden tabs remain in the navigator. Resizing, zoom, density and saved-setting changes recompute from available pane width without wrapping, horizontal navigation scrolling, reordered preferences or navigation side effects. Activating the already selected file is idempotent, including while its original fetch is pending: do not create a second pending state, fetch, URL/history transition or reading-position reset.",
+      "sourceRef": "docs/CRs/MDT-248/requirements.md#uat-r21--reader-acceptance-corrections",
+      "routePolicy": "bdd"
     }
   ],
   "scenarios": [
@@ -914,14 +914,25 @@
     },
     {
       "id": "reader_pinned_documents_drag_reorder",
-      "title": "Drag pinned document handles and retain keyboard reorder",
+      "title": "Preview pinned-row drag before drop and retain keyboard reorder",
       "covers": [
         "BR-1.27"
       ],
       "given": "The owner has three ordered draft pin rows in Settings.",
-      "when": "They drag the third row before the first, then move a row with Move up/down and Save.",
-      "then": "Preview and persisted settings have the resulting order, row edits stay attached to their source, and both pointer drag and keyboard controls remain usable.",
-      "sourceRef": "CR:MDT-248"
+      "when": "They drag a row across siblings and hold before dropping, cancel one drag, then drop another and use Move up/down and Save.",
+      "then": "A full-row drag preview and tentative insertion order are visible before release; the source is dimmed, cancellation restores the prior draft, and only drop stages the new order. Preview, edits and saved values retain row identity; Up/Down remains available.",
+      "sourceRef": "docs/CRs/MDT-248/bdd.md#uat-r21--acceptance-corrections"
+    },
+    {
+      "id": "reader_current_shortcut_is_idempotent",
+      "title": "Reselecting the active document never leaves the reader loading",
+      "covers": [
+        "BR-1.28"
+      ],
+      "given": "A ticket document is selected in either pane, either loaded or awaiting its original response.",
+      "when": "The current shortcut or current navigator row is activated repeatedly by pointer or keyboard.",
+      "then": "The original load completes normally; a loaded document stays readable without pending cover, duplicate fetch, URL/history transition or scroll reset, and the other pane stays unchanged.",
+      "sourceRef": "docs/CRs/MDT-248/bdd.md#uat-r21--acceptance-corrections"
     }
   ],
   "obligations": [
@@ -1772,6 +1783,26 @@
         "ART-e2e-spec"
       ],
       "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "OBL-reader-r21-acceptance",
+      "title": "Compact accessible pin editor, cancellable live drag preview and idempotent current-file selection",
+      "derivedFrom": [
+        "BR-1.27",
+        "BR-1.28",
+        "C2",
+        "C3",
+        "C8"
+      ],
+      "artifactIds": [
+        "ART-reader-pin-drag-preview",
+        "ART-reader-pins-editor-view",
+        "ART-reader-pins-settings-css",
+        "ART-main-navigation",
+        "ART-reader-document-navigation-owner-tests",
+        "ART-reader-navigation-e2e"
+      ],
+      "sourceRef": "docs/CRs/MDT-248/architecture.md#uat-r21--acceptance-corrections"
     }
   ],
   "artifacts": [
@@ -2530,6 +2561,18 @@
       "path": "frontend/src/components/TicketViewer/useTicketRealtime.test.ts",
       "kind": "test",
       "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "ART-reader-pin-drag-preview",
+      "path": "frontend/src/components/SettingsModal/usePinnedDocumentDrag.ts",
+      "kind": "runtime",
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "ART-reader-document-navigation-owner-tests",
+      "path": "frontend/src/components/TicketViewer/useTicketDocumentSelection.test.tsx",
+      "kind": "test",
+      "sourceRef": "CR:MDT-248"
     }
   ],
   "testPlans": [
@@ -3089,6 +3132,18 @@
         "C8"
       ],
       "file": "frontend/src/components/TicketViewer/useTicketRealtime.test.ts",
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "TEST-reader-current-selection",
+      "kind": "unit",
+      "title": "Current path selection is idempotent before and after load",
+      "covers": [
+        "BR-1.28",
+        "C2",
+        "C8"
+      ],
+      "file": "frontend/src/components/TicketViewer/useTicketDocumentSelection.test.tsx",
       "sourceRef": "CR:MDT-248"
     }
   ],
@@ -3835,6 +3890,31 @@
         "ux-designer-specifier"
       ],
       "sourceRef": "docs/CRs/MDT-248/tasks.md#current-remaining-work--uat-r20-approved-2026-11-09"
+    },
+    {
+      "id": "TASK-27",
+      "title": "UAT r21 current-file loading and compact live pin drag feedback",
+      "ownsArtifactIds": [
+        "ART-reader-pin-drag-preview",
+        "ART-reader-pins-editor-view",
+        "ART-reader-pins-settings-css",
+        "ART-reader-pins-editor-tests",
+        "ART-main-navigation",
+        "ART-reader-document-navigation-owner-tests",
+        "ART-reader-navigation-e2e",
+        "ART-reader-settings-spec"
+      ],
+      "makesGreenIds": [
+        "reader_current_shortcut_is_idempotent",
+        "reader_pinned_documents_drag_reorder",
+        "TEST-reader-current-selection",
+        "TEST-reader-pins-editor",
+        "TEST-reader-navigation-customization"
+      ],
+      "skills": [
+        "mdt-frontend"
+      ],
+      "sourceRef": "docs/CRs/MDT-248/tasks.md#task-27--uat-r21-acceptance-corrections"
     }
   ]
 }

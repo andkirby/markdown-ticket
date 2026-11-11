@@ -74,12 +74,14 @@
   .reader-pins { margin-block-start: var(--gap-lg); }
   .reader-pins:focus-visible { outline: 2px solid oklch(var(--ring)); outline-offset: var(--gap-xs); }
   .reader-pins__editor { display: grid; gap: var(--gap-md); min-inline-size: 0; }
-  .reader-pins__list { display: grid; gap: var(--gap-sm); list-style: none; padding: 0; margin: 0; }
-  .reader-pins__row { display: flex; align-items: center; gap: var(--gap-xs); padding: var(--gap-sm); border: 1px solid oklch(var(--border)); border-radius: var(--radius-input); min-inline-size: 0; }
-  .reader-pins__row[data-drop-target] { outline: 2px solid oklch(var(--primary)); outline-offset: 2px; }
+  .reader-pins__list { display: grid; list-style: none; padding: 0; margin: 0; border: 1px solid oklch(var(--border)); border-radius: var(--radius-input); }
+  .reader-pins__list:empty { display: none; }
+  .reader-pins__row { display: flex; align-items: center; gap: var(--gap-xs); padding: var(--gap-sm); min-inline-size: 0; }
+  .reader-pins__row + .reader-pins__row { border-block-start: 1px solid oklch(var(--border)); }
+  .reader-pins__row[data-dragging] { opacity: 0.35; background: var(--state-active-bg); outline: 2px dashed var(--state-active-fg); outline-offset: calc(-1 * var(--gap-xs)); }
   .reader-pins__fields { display: flex; flex-wrap: wrap; gap: var(--gap-sm); min-inline-size: 0; flex: 1; }
-  .reader-pins__field { display: grid; gap: var(--gap-xs); min-inline-size: 0; flex: 1 1 12ch; font-size: var(--fs-ui-sm); color: var(--text-muted); }
-  .reader-pins__input { inline-size: 100%; min-inline-size: 0; padding: var(--gap-sm); border: 1px solid oklch(var(--border)); border-radius: var(--radius-input); background: var(--bg-subtle); color: oklch(var(--foreground)); font-size: var(--fs-ui); }
+  .reader-pins__input { flex: 1 1 12ch; inline-size: 100%; min-inline-size: 0; padding: var(--gap-sm); border: 1px solid oklch(var(--border)); border-radius: var(--radius-input); background: var(--bg-muted); color: oklch(var(--foreground)); font-size: var(--fs-ui); }
+  .reader-pins__input::placeholder { color: var(--text-subtle); }
   .reader-pins__row-actions, .reader-pins__actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--gap-xs); }
   .reader-pins__icon { display: inline-flex; align-items: center; justify-content: center; inline-size: var(--sz-control); block-size: var(--sz-control); flex-shrink: 0; border-radius: var(--radius-input); color: var(--text-muted); }
   .reader-pins__icon svg { inline-size: var(--sz-icon); block-size: var(--sz-icon); }

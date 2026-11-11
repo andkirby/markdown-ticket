@@ -210,3 +210,18 @@ Approved acceptance targets; no runtime pass is claimed. Earlier title-dropdown 
 - Given three staged pin rows.
 - When the owner drags the last before the first, uses Up/Down and saves.
 - Then preview and persisted order match; edited values stay with their rows, and keyboard reorder remains available.
+
+
+## UAT r21 — acceptance corrections
+
+### reader_current_shortcut_is_idempotent
+
+- Given a selected ticket subdocument, loaded or awaiting its original response.
+- When its active shortcut or current navigator row is activated repeatedly with pointer/keyboard.
+- Then the original response completes normally, with no stuck pending cover, duplicate request, URL/history change or scroll reset; the opposite pane is unchanged.
+
+### reader_pinned_documents_drag_reorder (refined)
+
+- Given three staged rows, including edited labels.
+- When a row is dragged across siblings and held before release.
+- Then the whole row follows the pointer and its dimmed insertion position is visible before drop. Drop stages the order without saving; cancelled drag restores the prior draft. Up/Down, edits and later Save preserve the same row identities.
