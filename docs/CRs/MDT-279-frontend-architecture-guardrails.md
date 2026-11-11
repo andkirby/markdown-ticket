@@ -97,11 +97,20 @@ relatedTickets: MDT-266,MDT-248,MDT-129
 ### Tooling Direction
 
 - Apply [Deptrac's concepts](https://deptrac.github.io/deptrac/concepts/): classify modules, explicitly permit dependency directions, and report violations; [Deptrac itself analyzes PHP](https://deptrac.github.io/deptrac/).
-- Preferred first option: extend the existing TypeScript module checker with frontend-aware resolution, classification and rules, using the current CI entry point.
-- Evaluate [dependency-cruiser](https://github.com/sverweij/dependency-cruiser) if a focused fixture spike shows that extending the existing checker costs more than adopting a maintained engine. Its [configuration](https://github.com/sverweij/dependency-cruiser/blob/main/doc/options-reference.md) supports TypeScript path resolution and explicit inclusion of type-only dependencies; its [rules](https://github.com/sverweij/dependency-cruiser/blob/main/doc/rules-reference.md) include runtime-cycle analysis.
+- First preparation step: run a bounded [dependency-cruiser](https://github.com/sverweij/dependency-cruiser) experiment before moving production boundaries. Generate the current frontend dependency graph and compare the trial with the existing TypeScript checker; frontend-aware extension remains an adoption option.
+- The trial must exercise the relevant [TypeScript resolution options](https://github.com/sverweij/dependency-cruiser/blob/main/doc/options-reference.md) and [dependency rules](https://github.com/sverweij/dependency-cruiser/blob/main/doc/rules-reference.md) against actual repository imports and controlled fixtures.
 - [eslint-plugin-boundaries](https://www.jsboundaries.dev/docs/quick-start/) is an alternative for element/public-interface policies in the existing lint workflow; justify overlap and resolver behavior before adding it.
 - Give each rule one canonical policy owner. Keep immediate editor feedback consistent with CI instead of maintaining divergent duplicate rulesets.
 - Static dependency checks do not establish correct state ownership, effect ordering, race handling or UX behavior; verify those separately.
+
+### Refactoring Experiment
+
+- Capture a reproducible pre-refactor frontend graph, explicit analysis scope and initial violation inventory; preserve the existing checker and CI gates during the trial.
+- Pilot three policies: route-hook dependency direction, pure-policy isolation from UI/I/O, and runtime-cycle prevention. Use fixtures to prove both allowed and forbidden edges.
+- Verify workspace-specific aliases, TSX, shared package resolution, re-exports, type-only relationships and literal dynamic imports; record unresolved or unsupported cases.
+- Compare coverage, false positives, diagnostic clarity, execution time and configuration maintenance against extending the existing checker. Record the trial version, commands and result.
+- Decide which engine owns production enforcement before wiring a permanent gate. Reuse the selected rules and before/after graph checks during each refactoring slice.
+- Completion is the graph, tested pilot policies and an evidence-based adopt/extend decision; the experiment does not require production migration to dependency-cruiser.
 
 ### Constraints
 
@@ -115,7 +124,7 @@ relatedTickets: MDT-266,MDT-248,MDT-129
 
 | Area | Question to resolve before dependent implementation | Constraint |
 | --- | --- | --- |
-| Enforcement engine | Does extending the current checker satisfy frontend alias, TSX, barrel, literal dynamic import and cycle fixtures with acceptable maintenance cost? | Prefer reuse; adopt dependency-cruiser only with a recorded comparison. |
+| Enforcement engine | Does the dependency-cruiser trial provide better coverage, diagnostics and maintenance cost than extending the current checker? | Run the bounded experiment first; record an adopt/extend decision before permanent enforcement. |
 | Boundary model | Which modules are composition, feature orchestration, presentation, pure policy and adapters; what are their public interfaces? | Document allowed edges and intentional exceptions before enforcement. |
 | Feature slicing | What is the smallest safe responsibility to separate in each priority place? | Start with Board; preserve tested contracts and coordinate active feature work. |
 | Baseline | Which existing frontend graph violations need reviewed temporary exceptions? | Exact entries with ownership and removal conditions; no broad allowlist. |
@@ -143,6 +152,7 @@ relatedTickets: MDT-266,MDT-248,MDT-129
 - [ ] AC-8: Existing exceptions have owners, reasons and removal conditions; removing a violation also removes its exception, and adding an unapproved violation fails CI.
 - [ ] AC-9: Applicable unit, integration, type, lint and build checks pass for each slice; affected browser journeys have recorded baseline and post-change evidence.
 - [ ] AC-10: Durable owner documents describe implemented and verified ownership/dependencies; target designs remain ticket-local until verified.
+- [ ] AC-11: The dependency-cruiser experiment records a reproducible baseline graph, three tested pilot policies, resolution/coverage limits and a comparison with the existing checker; its adopt/extend decision precedes permanent enforcement.
 
 ### Preservation Cases
 
@@ -164,6 +174,7 @@ relatedTickets: MDT-266,MDT-248,MDT-129
 
 ### Implementation Verification
 
+- Before the first production refactor, execute the dependency-cruiser experiment and record the graph, fixture results and enforcement-engine decision; compare the selected dependency checks before and after each slice.
 - Run the graph checker and its positive/negative fixtures, including existing backend/package suites, after enforcement changes.
 - Run `bun run fe:test`, `bun run lint:frontend`, `bun run validate:ts` and `bun run build:all` for relevant slices; preserve existing assertions.
 - Run focused wrapper-managed E2E journeys for board drag/drop and switching, reader/document history, reconnect/deletion and selector preference behavior.
