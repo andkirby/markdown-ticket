@@ -1,6 +1,7 @@
 import type { Ticket } from '../types'
 import { act, renderHook } from '@testing-library/react'
 import { describe, expect, it } from 'bun:test'
+import { getFilterPreferences } from '../config/filterPreferences'
 import { UNASSIGNED_SENTINEL } from '../utils/ticketFilters'
 import { deriveFacetOptions, filterReducer, useBoardFilters } from './useBoardFilters'
 
@@ -90,6 +91,73 @@ describe('filterReducer', () => {
   })
 
   describe('reconcile (S10 — drop stale derived values)', () => {
+    it('returns the same state when every selection is still available', () => {
+      const state = { assignee: ['alice'], phaseEpic: ['MDT-100'], impactAreas: ['frontend'] }
+      const result = filterReducer(state, {
+        type: 'reconcile',
+        availableAssignees: ['alice'],
+        availablePhaseEpics: ['MDT-100'],
+        availableImpactAreas: ['frontend'],
+      })
+      expect(result).toBe(state)
+    })
+
+    it('preserves valid legacy scalar selections without changing their shape', () => {
+      const state = { assignee: 'alice', phaseEpic: 'MDT-100', impactAreas: 'frontend' }
+      const result = filterReducer(state, {
+        type: 'reconcile',
+        availableAssignees: ['alice'],
+        availablePhaseEpics: ['MDT-100'],
+        availableImpactAreas: ['frontend'],
+      })
+      expect(result).toBe(state)
+    })
+
+    it('removes empty derived selections while retaining static filters and query', () => {
+      const result = filterReducer(
+        { assignee: [], phaseEpic: [], impactAreas: [], status: ['Approved'], query: 'login', inWorktree: true },
+        { type: 'reconcile', availableAssignees: [], availablePhaseEpics: [], availableImpactAreas: [] },
+      )
+      expect(result).toEqual({ status: ['Approved'], query: 'login', inWorktree: true })
+    })
+
+    it('removes stale legacy scalar selections', () => {
+      const result = filterReducer(
+        { assignee: 'alice', phaseEpic: 'MDT-100', impactAreas: 'frontend' },
+        { type: 'reconcile', availableAssignees: [], availablePhaseEpics: [], availableImpactAreas: [] },
+      )
+      expect(result).toEqual({})
+    })
+
+    it('keeps the unassigned filter even when no ticket is currently unassigned', () => {
+      const state = { assignee: [UNASSIGNED_SENTINEL] }
+      const result = filterReducer(
+        state,
+        { type: 'reconcile', availableAssignees: ['alice'], availablePhaseEpics: [], availableImpactAreas: [] },
+      )
+      expect(result).toBe(state)
+    })
+
+    it('reconciles all derived facets together without mutating the previous state', () => {
+      const state = {
+        assignee: ['bob', 'alice'],
+        phaseEpic: ['MDT-200', 'MDT-100'],
+        impactAreas: ['backend', 'frontend', 'mobile'],
+      }
+      const result = filterReducer(state, {
+        type: 'reconcile',
+        availableAssignees: ['alice'],
+        availablePhaseEpics: ['MDT-100'],
+        availableImpactAreas: ['mobile', 'frontend'],
+      })
+      expect(result).toEqual({ assignee: ['alice'], phaseEpic: ['MDT-100'], impactAreas: ['frontend', 'mobile'] })
+      expect(state).toEqual({
+        assignee: ['bob', 'alice'],
+        phaseEpic: ['MDT-200', 'MDT-100'],
+        impactAreas: ['backend', 'frontend', 'mobile'],
+      })
+    })
+
     it('drops an assignee no longer in the ticket set', () => {
       const result = filterReducer(
         { assignee: ['bob@example.com', 'alice@example.com'] },
@@ -183,6 +251,26 @@ describe('deriveFacetOptions', () => {
 })
 
 describe('useBoardFilters (integration via renderHook)', () => {
+  it('reconciles and persists derived selections when tickets change', () => {
+    const tickets = [makeTicket({ code: 'MDT-001', assignee: 'alice', phaseEpic: 'MDT-100', impactAreas: ['frontend'] })]
+    const { result, rerender } = renderHook(
+      ({ tickets }) => useBoardFilters(tickets, {
+        assignee: ['alice'],
+        phaseEpic: ['MDT-100'],
+        impactAreas: ['frontend'],
+        status: ['Approved'],
+        query: 'login',
+      }),
+      { initialProps: { tickets } },
+    )
+
+    rerender({ tickets: [makeTicket({ code: 'MDT-002', status: 'Approved', title: 'Login form' })] })
+
+    expect(result.current.filters).toEqual({ status: ['Approved'], query: 'login' })
+    expect(result.current.filteredTickets.map(ticket => ticket.code)).toEqual(['MDT-002'])
+    expect(getFilterPreferences()).toEqual({ status: ['Approved'], query: 'login' })
+  })
+
   it('returns the initial filter state', () => {
     const { result } = renderHook(() => useBoardFiltersHook([], {}))
     expect(result.current.filters).toEqual({})

@@ -3,7 +3,7 @@ import type { Ticket } from '../types'
 import type { FacetKey } from '../utils/ticketFilters'
 import { useCallback, useEffect, useMemo, useReducer } from 'react'
 import { getFilterPreferences, setFilterPreferences } from '../config/filterPreferences'
-import { applyTicketFilters, UNASSIGNED_SENTINEL } from '../utils/ticketFilters'
+import { applyTicketFilters, FACET_KEYS, UNASSIGNED_SENTINEL } from '../utils/ticketFilters'
 
 /**
  * Reducer actions for {@link useBoardFilters}.
@@ -19,15 +19,41 @@ export type FilterAction
     | { type: 'replace', filters: TicketFilters }
     | { type: 'reconcile', availableAssignees: string[], availablePhaseEpics: string[], availableImpactAreas: string[] }
 
-/**
- * The multi-select string facets on `TicketFilters`. Used to toggle/clear
- * generically. Ordered to match {@link FacetKey}.
- */
-const STRING_FACETS: readonly FacetKey[] = ['status', 'priority', 'assignee', 'type', 'phaseEpic', 'impactAreas']
-
 function toggleValue(current: string | string[] | undefined, value: string): string[] {
   const values = current ? (Array.isArray(current) ? current : [current]) : []
   return values.includes(value) ? values.filter(v => v !== value) : [...values, value]
+}
+
+function reconcileDerivedFacets(state: TicketFilters, action: Extract<FilterAction, { type: 'reconcile' }>): TicketFilters {
+  // Static facets come from enums, so only ticket-derived options can go stale.
+  // Unassigned remains selectable even when every current ticket is assigned.
+  const availableOptions = {
+    assignee: [UNASSIGNED_SENTINEL, ...action.availableAssignees],
+    phaseEpic: action.availablePhaseEpics,
+    impactAreas: action.availableImpactAreas,
+  }
+  let next = state
+
+  for (const facet of ['assignee', 'phaseEpic', 'impactAreas'] as const) {
+    const current = state[facet]
+    if (!current)
+      continue
+
+    const selected = Array.isArray(current) ? current : [current]
+    const kept = selected.filter(value => availableOptions[facet].includes(value))
+    if (kept.length > 0 && kept.length === selected.length)
+      continue
+
+    // Preserve no-op identity so the reconciliation effect cannot render-loop.
+    if (next === state)
+      next = { ...state }
+    if (kept.length === 0)
+      delete next[facet]
+    else
+      next[facet] = kept
+  }
+
+  return next
 }
 
 /**
@@ -36,7 +62,7 @@ function toggleValue(current: string | string[] | undefined, value: string): str
 export function filterReducer(state: TicketFilters, action: FilterAction): TicketFilters {
   switch (action.type) {
     case 'toggle': {
-      if (!STRING_FACETS.includes(action.facet))
+      if (!FACET_KEYS.includes(action.facet))
         return state
       return { ...state, [action.facet]: toggleValue(state[action.facet], action.value) }
     }
@@ -57,56 +83,8 @@ export function filterReducer(state: TicketFilters, action: FilterAction): Ticke
     case 'replace':
       return { ...action.filters }
 
-    case 'reconcile': {
-      // Drop selected derived values that no longer exist in the ticket set.
-      // Static facets (status/type/priority) are never reconciled — their menu
-      // comes from enums, not the ticket set (architecture "Static facets").
-      let changed = false
-      const next: TicketFilters = { ...state }
-
-      if (state.assignee) {
-        const sel = Array.isArray(state.assignee) ? state.assignee : [state.assignee]
-        const kept = sel.filter(v => v === UNASSIGNED_SENTINEL || action.availableAssignees.includes(v))
-        if (kept.length === 0) {
-          delete next.assignee
-          changed = true
-        }
-        else if (kept.length !== sel.length) {
-          next.assignee = kept
-          changed = true
-        }
-      }
-
-      if (state.phaseEpic) {
-        const sel = Array.isArray(state.phaseEpic) ? state.phaseEpic : [state.phaseEpic]
-        const kept = sel.filter(v => action.availablePhaseEpics.includes(v))
-        if (kept.length === 0) {
-          delete next.phaseEpic
-          changed = true
-        }
-        else if (kept.length !== sel.length) {
-          next.phaseEpic = kept
-          changed = true
-        }
-      }
-
-      if (state.impactAreas) {
-        const sel = Array.isArray(state.impactAreas) ? state.impactAreas : [state.impactAreas]
-        const kept = sel.filter(v => action.availableImpactAreas.includes(v))
-        if (kept.length === 0) {
-          delete next.impactAreas
-          changed = true
-        }
-        else if (kept.length !== sel.length) {
-          next.impactAreas = kept
-          changed = true
-        }
-      }
-
-      // Returning the same reference lets React bail out of the re-render,
-      // preventing a reconcile→dispatch→reconcile loop when nothing dropped.
-      return changed ? next : state
-    }
+    case 'reconcile':
+      return reconcileDerivedFacets(state, action)
 
     default:
       return state
