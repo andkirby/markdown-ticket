@@ -102,12 +102,14 @@ interface ProjectViewProps {
    */
   focusEpicKey?: string | null
   loading?: boolean
+  error?: Error | null
+  onRefresh?: () => Promise<void>
   sortPreferences?: SortPreferences
   /** MDT-249: list headers write through the same thread as the dropdown; no local sort state. */
   onSortPreferencesChange?: (preferences: SortPreferences) => void
   canWrite?: boolean
 }
-export default function ProjectView({ onTicketClick, selectedProject, tickets: propTickets, filteredTickets: propFilteredTickets, filters, mobileFilters, onRemoveMobileFilter, updateTicketOptimistic, viewMode: externalViewMode, boardLayoutMode, focusEpicKey, loading: propLoading, sortPreferences, onSortPreferencesChange, canWrite = true }: ProjectViewProps) {
+export default function ProjectView({ onTicketClick, selectedProject, tickets: propTickets, filteredTickets: propFilteredTickets, filters, mobileFilters, onRemoveMobileFilter, updateTicketOptimistic, viewMode: externalViewMode, boardLayoutMode, focusEpicKey, loading: propLoading, error, onRefresh, sortPreferences, onSortPreferencesChange, canWrite = true }: ProjectViewProps) {
   // Use external viewMode if provided, otherwise fall back to internal state
   const [internalViewMode] = useState<ViewMode>(() => {
     const saved = localStorage.getItem(VIEW_MODE_KEY)
@@ -241,9 +243,12 @@ export default function ProjectView({ onTicketClick, selectedProject, tickets: p
                 mobileFilters={mobileFilters}
                 onRemoveMobileFilter={onRemoveMobileFilter}
                 loading={loading}
+                error={error}
+                onRefresh={onRefresh}
                 boardLayoutMode={boardLayoutMode}
                 focusEpicKey={focusEpicKey}
                 sortPreferences={sortPreferences}
+                onSortPreferencesChange={onSortPreferencesChange}
                 canWrite={canWrite}
                 projectionFeed={projectionFeed}
               />

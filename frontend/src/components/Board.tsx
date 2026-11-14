@@ -8,7 +8,6 @@ import type { SortPreferences } from '../config/sorting'
 import type { ProjectionFeed } from '../hooks/useCloudProjections'
 import type { BoardTicket, ProjectedStubTicket, Status, Ticket } from '../types'
 import type { FacetKey } from '../utils/ticketFilters'
-import { CRStatus } from '@mdt/domain-contracts'
 import * as React from 'react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { getColumnForStatus, getVisibleColumns } from '../config'
@@ -18,7 +17,6 @@ import { getSortPreferences, setSortPreferences, SORT_ATTRIBUTES } from '../conf
 import { useBoardLayout } from '../hooks/useBoardLayout'
 import { useCloudProjections } from '../hooks/useCloudProjections'
 import { useProjectManager } from '../hooks/useProjectManager'
-import { useToast } from '../hooks/useToast'
 import { sortTickets } from '../utils/sorting'
 import { applyTicketFilters } from '../utils/ticketFilters'
 import { isEpicTicket } from '../utils/ticketLevels'
@@ -29,14 +27,12 @@ import { SortControls } from './SortControls'
 import { SwimlaneBoard } from './SwimlaneBoard'
 import { Alert, AlertDescription, AlertTitle } from './ui/alert'
 import { ScrollArea } from './ui/scroll-area'
+import { useBoardTicketMoves } from './useBoardTicketMoves'
 
-interface BoardProps {
+interface BoardViewProps {
   onTicketClick: (ticket: Ticket) => void
-  onTicketUpdate?: (ticketCode: string, updates: Partial<Ticket>) => Promise<Ticket>
   enableProjectSwitching?: boolean
   showHeader?: boolean
-  selectedProject?: Project | null
-  tickets?: Ticket[]
   filteredTickets?: Ticket[]
   /**
    * Active TicketFilters state (MDT-196 UAT r2). Board applies this to the
@@ -48,7 +44,6 @@ interface BoardProps {
   mobileFilters?: TicketFilters
   /** Remove a filter value from the mobile chip strip (MDT-196). */
   onRemoveMobileFilter?: (facet: FacetKey, value: string) => void
-  loading?: boolean
   boardLayoutMode?: BoardLayoutModeValue
   /**
    * MDT-246: epic key to focus on arrival (the `?epic=` token). Pass-through
@@ -56,6 +51,7 @@ interface BoardProps {
    */
   focusEpicKey?: string | null
   sortPreferences?: SortPreferences
+  onSortPreferencesChange?: (preferences: SortPreferences) => void
   canWrite?: boolean
   /**
    * MDT-200 U5: injected cloud projection feed. When present, the board merges
@@ -66,29 +62,43 @@ interface BoardProps {
   projectionFeed?: ProjectionFeed | null
 }
 
-const BoardContent: React.FC<BoardProps> = ({
+type UpdateTicket = (ticketCode: string, updates: Partial<Ticket>) => Promise<Ticket>
+
+type BoardProps = BoardViewProps & ({
+  selectedProject: Project | null
+  tickets: Ticket[]
+  loading?: boolean
+  onTicketUpdate: UpdateTicket
+  error?: Error | null
+  onRefresh?: () => Promise<void>
+} | {
+  selectedProject?: undefined
+})
+
+type ProjectManager = ReturnType<typeof useProjectManager>
+type BoardData = Pick<ProjectManager, 'selectedProject' | 'tickets' | 'loading' | 'updateTicket'>
+  & Partial<Pick<ProjectManager, 'projects' | 'setSelectedProject' | 'error' | 'createTicket' | 'refreshTickets' | 'clearError' | 'isBackendDown'>>
+
+const BoardContent: React.FC<BoardViewProps & { data: BoardData }> = ({
+  data,
   onTicketClick,
-  onTicketUpdate,
   enableProjectSwitching = true,
   showHeader = true,
-  selectedProject: propSelectedProject,
-  tickets: propTickets,
   filteredTickets: propFilteredTickets,
   filters,
   mobileFilters,
   onRemoveMobileFilter,
-  loading: propLoading,
   boardLayoutMode = BoardLayoutMode.FLAT,
   focusEpicKey,
   sortPreferences: propSortPreferences,
+  onSortPreferencesChange,
   canWrite = true,
   projectionFeed = null,
 }) => {
   // MDT-249 transitional: board slot (scoped storage) until per-view wiring lands.
   const [localSortPreferences, setLocalSortPreferences] = useState<SortPreferences>(
-    propSortPreferences || (() => getSortPreferences('board')),
+    () => getSortPreferences('board'),
   )
-  const { error: showError } = useToast()
 
   // MDT-196: mobileFilterOpen state moved to App.tsx (header owns all filter chrome).
 
@@ -109,57 +119,21 @@ const BoardContent: React.FC<BoardProps> = ({
     })
   }, [])
 
-  // Only use the hook when no selectedProject prop is provided (multi-project mode)
-  const hookData = useProjectManager({
-    autoSelectFirst: enableProjectSwitching && !propSelectedProject,
-    handleSSEEvents: true, // Enable SSE events to refresh project list when new projects are created
-  })
-
-  // IMPORTANT: Always use hook data for multi-project mode to ensure fresh state
-  // Prop data should only be used in single-project mode (when props are explicitly passed)
-  const selectedProject = propSelectedProject !== undefined ? propSelectedProject : hookData.selectedProject
-  const baseTickets = propTickets !== undefined ? propTickets : hookData.tickets
-  const loading = propLoading !== undefined ? propLoading : hookData.loading
-
-  // Local state for immediate UI updates during drag-and-drop
-  const [localTicketUpdates, setLocalTicketUpdates] = useState<Record<string, Partial<Ticket>>>({})
-
-  // Clear optimistic updates when server state matches
-  useEffect(() => {
-    const timeoutId = setTimeout(() => {
-      setLocalTicketUpdates((prev) => {
-        const updated = { ...prev }
-        let hasChanges = false
-
-        for (const [ticketCode, localUpdate] of Object.entries(prev)) {
-          const serverTicket = baseTickets.find(t => t.code === ticketCode)
-          if (serverTicket) {
-            // Check if server state matches our optimistic update
-            const isMatching = Object.entries(localUpdate).every(([key, value]) =>
-              serverTicket[key as keyof Ticket] === value,
-            )
-
-            if (isMatching) {
-              delete updated[ticketCode]
-              hasChanges = true
-            }
-          }
-        }
-
-        return hasChanges ? updated : prev
-      })
-    }, 0)
-
-    return () => clearTimeout(timeoutId)
-  }, [baseTickets])
-
-  // Merge base tickets with local updates for immediate UI feedback
-  const tickets = useMemo(() => {
-    return baseTickets.map(ticket => ({
-      ...ticket,
-      ...localTicketUpdates[ticket.code],
-    }))
-  }, [baseTickets, localTicketUpdates])
+  const {
+    selectedProject,
+    tickets: baseTickets,
+    loading,
+    updateTicket,
+    projects = [],
+    setSelectedProject,
+    error,
+    createTicket,
+    refreshTickets: refreshProjectTickets,
+    clearError,
+    isBackendDown,
+  } = data
+  const { tickets, handleDrop, getTicketPosition, clearTicketPosition }
+    = useBoardTicketMoves(baseTickets, updateTicket, canWrite)
 
   // MDT-196 UAT r2: cloud-projected stubs must respect the faceted filter.
   // Previously the merge received PRE-FILTERED locals and ran BELOW the filter,
@@ -181,156 +155,15 @@ const BoardContent: React.FC<BoardProps> = ({
     [boardTickets, filters, propFilteredTickets],
   )
 
-  // IMPORTANT: Always use hookData functions for state management operations
-  // This ensures drag-and-drop operations work correctly even when using prop data
-
-  // Use the local state or prop based on availability
-  const sortPreferences = localSortPreferences
-
-  // Update sortPreferences when prop changes
-  React.useEffect(() => {
+  const sortPreferences = propSortPreferences ?? localSortPreferences
+  const handleSortPreferencesChange = useCallback((preferences: SortPreferences) => {
     if (propSortPreferences) {
-      const timeoutId = setTimeout(() => {
-        setLocalSortPreferences(propSortPreferences)
-      }, 0)
-
-      return () => clearTimeout(timeoutId)
-    }
-  }, [propSortPreferences])
-
-  // Use hook data for project switching functionality
-  const projects = hookData.projects
-  const setSelectedProject = hookData.setSelectedProject
-  const error = hookData.error
-  const createTicket = hookData.createTicket
-  const refreshProjectTickets = hookData.refreshTickets
-  const _updateTicket = hookData.updateTicket
-  const updateTicketOptimistic = hookData.updateTicketOptimistic
-  const _storeTicketPosition = hookData.storeTicketPosition
-  const getTicketPosition = hookData.getTicketPosition
-  const clearTicketPosition = hookData.clearTicketPosition
-  const clearError = hookData.clearError
-  const isBackendDown = hookData.isBackendDown
-
-  // Save preferences when they change
-  const handleSortPreferencesChange = useCallback((newPreferences: SortPreferences) => {
-    setLocalSortPreferences(newPreferences)
-    setSortPreferences('board', newPreferences)
-  }, [])
-
-  const handleDrop = useCallback(async (status: Status, ticket: Ticket, currentColumnIndex?: number, currentTicketIndex?: number) => {
-    if (!canWrite) {
+      onSortPreferencesChange?.(preferences)
       return
     }
-
-    // Skip if ticket is already in the correct status
-    if (ticket.status === status) {
-      return
-    }
-
-    // Store original status for rollback on error (not currently used but kept for reference)
-    // const originalStatus = ticket.status;
-
-    // Extract filename for tracking (matches SSE event format)
-    const trackingKey = ticket.filePath
-      ? ticket.filePath.split('/').pop()?.replace('.md', '') || ticket.code
-      : ticket.code
-
-    // Update local state immediately for optimistic UI
-    setLocalTicketUpdates(prev => ({
-      ...prev,
-      [ticket.code]: { status },
-    }))
-
-    // Send update to backend with tracking key
-    const updateData: Partial<Ticket> = { status }
-    const updateFunction = onTicketUpdate || updateTicketOptimistic
-
-    try {
-      // Check if ticket is being moved from 'On Hold' or 'Rejected' back to a regular status
-      const isFromHoldStatus = ticket.status === CRStatus.ON_HOLD || ticket.status === CRStatus.REJECTED
-      const isToRegularStatus = status !== CRStatus.ON_HOLD && status !== CRStatus.REJECTED
-
-      if (isFromHoldStatus && isToRegularStatus) {
-        // Get the stored position for this ticket
-        const storedPosition = getTicketPosition(ticket.code)
-        if (storedPosition) {
-          console.warn(`Restoring ticket ${ticket.code} to position`, storedPosition)
-          // Pass the stored position to the update function
-          if (updateFunction === updateTicketOptimistic) {
-            await updateFunction(ticket.code, updateData, trackingKey, storedPosition.columnIndex, storedPosition.ticketIndex)
-            // Clear the stored position after successful restoration
-            clearTicketPosition(ticket.code)
-          }
-          else {
-            await updateFunction(ticket.code, updateData)
-          }
-        }
-        else {
-          // No stored position, use default behavior
-          if (updateFunction === updateTicketOptimistic) {
-            await updateFunction(ticket.code, updateData, trackingKey, currentColumnIndex, currentTicketIndex)
-          }
-          else {
-            await updateFunction(ticket.code, updateData)
-          }
-        }
-      }
-      else {
-        // Regular move or moving to hold status
-        // Pass tracking key for optimistic updates
-        if (updateFunction === updateTicketOptimistic) {
-          await updateFunction(ticket.code, updateData, trackingKey, currentColumnIndex, currentTicketIndex)
-        }
-        else {
-          await updateFunction(ticket.code, updateData)
-        }
-      }
-    }
-    catch (error) {
-      // Revert the optimistic update by removing from localTicketUpdates
-      setLocalTicketUpdates((prev) => {
-        const newState = { ...prev }
-        delete newState[ticket.code]
-        return newState
-      })
-
-      // Extract user-friendly error message from backend response
-      let errorMessage = 'Failed to update ticket'
-      let errorDescription = ''
-
-      if (error && typeof error === 'object' && 'response' in error) {
-        const errorWithResponse = error as {
-          response?: {
-            data?: {
-              error?: string
-              details?: string
-            }
-          }
-        }
-
-        if (errorWithResponse.response?.data) {
-          errorMessage = errorWithResponse.response.data.error || errorMessage
-          errorDescription = errorWithResponse.response.data.details || ''
-        }
-      }
-      else if (error instanceof Error) {
-        errorMessage = error.message
-      }
-
-      // Show error toast to user
-      showError(errorMessage, { description: errorDescription })
-
-      // Log full error for debugging with more context
-      console.error('🚫 Ticket Update Failed')
-      console.error('Ticket Code:', ticket.code)
-      console.error('Attempted Status Change:', `${ticket.status} → ${status}`)
-      console.error('Error Message:', errorMessage)
-      if (errorDescription)
-        console.error('Error Details:', errorDescription)
-      console.error('Full Error Object:', error)
-    }
-  }, [canWrite, onTicketUpdate, updateTicketOptimistic, getTicketPosition, clearTicketPosition, showError])
+    setLocalSortPreferences(preferences)
+    setSortPreferences('board', preferences)
+  }, [propSortPreferences, onSortPreferencesChange])
 
   const handleTicketCreate = useCallback(async () => {
     if (!canWrite) {
@@ -344,7 +177,7 @@ const BoardContent: React.FC<BoardProps> = ({
 
     try {
       // Ticket code will be auto-generated based on project configuration
-      await createTicket('New Change Request', 'Feature Enhancement')
+      await createTicket?.('New Change Request', 'Feature Enhancement')
     }
     catch (error) {
       console.error('Failed to create ticket:', error)
@@ -357,12 +190,13 @@ const BoardContent: React.FC<BoardProps> = ({
 
   const handleRefresh = useCallback(async () => {
     try {
-      await refreshProjectTickets()
+      clearError?.()
+      await refreshProjectTickets?.()
     }
     catch (error) {
       console.error('Failed to refresh tickets:', error)
     }
-  }, [refreshProjectTickets])
+  }, [clearError, refreshProjectTickets])
 
   // Group the filtered merged tickets (local + cloud stubs) by column.
   // MDT-196 UAT r2: `displayTickets` is the post-merge, post-filter set —
@@ -392,8 +226,8 @@ const BoardContent: React.FC<BoardProps> = ({
   Object.keys(ticketsByColumn).forEach((columnLabel) => {
     ticketsByColumn[columnLabel] = sortTickets(
       ticketsByColumn[columnLabel],
-      localSortPreferences.selectedAttribute,
-      localSortPreferences.selectedDirection,
+      sortPreferences.selectedAttribute,
+      sortPreferences.selectedDirection,
     )
   })
 
@@ -520,7 +354,7 @@ const BoardContent: React.FC<BoardProps> = ({
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2">
               <h1 className="text-lg font-bold text-foreground whitespace-nowrap">Change Request Board</h1>
-              {enableProjectSwitching && (
+              {enableProjectSwitching && setSelectedProject && (
                 <div className="flex items-center gap-2">
                   <label className="text-xs font-medium text-muted-foreground">Project:</label>
                   <ScrollArea className="max-w-[200px]">
@@ -530,7 +364,7 @@ const BoardContent: React.FC<BoardProps> = ({
                           key={project.id}
                           onClick={() => {
                             setSelectedProject(project)
-                            clearError()
+                            clearError?.()
                           }}
                           disabled={loading}
                           className={`h-9 px-2 py-1 rounded text-center transition-colors flex-shrink-0 ${
@@ -561,7 +395,7 @@ const BoardContent: React.FC<BoardProps> = ({
             >
               Refresh
             </button>
-            {canWrite && (
+            {canWrite && createTicket && (
               <>
                 <button
                   type="button"
@@ -591,8 +425,8 @@ const BoardContent: React.FC<BoardProps> = ({
               tickets={displayTickets}
               laneSourceTickets={boardTickets}
               columns={visibleColumns}
-              sortAttribute={localSortPreferences.selectedAttribute}
-              sortDirection={localSortPreferences.selectedDirection}
+              sortAttribute={sortPreferences.selectedAttribute}
+              sortDirection={sortPreferences.selectedDirection}
               canWrite={canWrite}
               focusEpicKey={focusEpicKey}
               onTicketEdit={handleTicketEdit}
@@ -622,8 +456,8 @@ const BoardContent: React.FC<BoardProps> = ({
                       isFirstColumn={actualColumnIndex === 0}
                       tickets={ticketsByColumn[column.label]}
                       allTickets={displayTickets.filter(ticket => !isEpicTicket(ticket))}
-                      sortAttribute={localSortPreferences.selectedAttribute}
-                      sortDirection={localSortPreferences.selectedDirection}
+                      sortAttribute={sortPreferences.selectedAttribute}
+                      sortDirection={sortPreferences.selectedDirection}
                       onDrop={async (status: Status, ticket: Ticket, currentColumnIndex?: number, currentTicketIndex?: number) => {
                         console.warn('Board: Column onDrop called with:', { status, ticketKey: ticket.code, currentColumnIndex, currentTicketIndex })
                         await handleDrop(status, ticket, currentColumnIndex, currentTicketIndex)
@@ -661,8 +495,35 @@ const BoardContent: React.FC<BoardProps> = ({
  * mounted as a sibling of the content area) shares the same DnD context as
  * the board's drag sources. Board no longer owns the provider.
  */
+function StandaloneBoard(props: BoardViewProps) {
+  const data = useProjectManager({ autoSelectFirst: props.enableProjectSwitching !== false, handleSSEEvents: true })
+  return (
+    <BoardContent
+      key={data.selectedProject?.id ?? 'no-project'}
+      {...props}
+      data={data}
+    />
+  )
+}
+
 const Board: React.FC<BoardProps> = (props) => {
-  return <BoardContent {...props} />
+  if (props.selectedProject === undefined)
+    return <StandaloneBoard {...props} />
+
+  return (
+    <BoardContent
+      key={props.selectedProject?.id ?? 'no-project'}
+      {...props}
+      data={{
+        selectedProject: props.selectedProject,
+        tickets: props.tickets,
+        loading: props.loading ?? false,
+        updateTicket: props.onTicketUpdate,
+        error: props.error,
+        refreshTickets: props.onRefresh,
+      }}
+    />
+  )
 }
 
 export default Board

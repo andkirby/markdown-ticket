@@ -84,6 +84,34 @@ Repository reference promotion pushes this URL within the current viewer-open. M
 
 `useMainPaneHistory` owns visits only for the viewer-open lifetime; `useSidePane` and the bounded project-keyed `sidePaneSessions` store own persistent reference sessions. Device-wide details disclosure belongs to browser reader preferences, independently of both histories. See [MDT-248 architecture](../CRs/MDT-248/architecture.md) for source isolation, promotion and restoration details.
 
+## Board data ownership (MDT-279)
+
+`ProjectRouteHandler` owns the project manager for the routed view.
+`ProjectView` passes its selected project, tickets, loading, error, refresh and
+awaited ticket mutation to controlled `Board`. An explicit `null` selection is
+controlled empty state. This path starts no Board-local project discovery,
+configuration/ticket fetch or event subscription lifecycle.
+
+Omitting `selectedProject` selects the standalone adapter in `Board.tsx`.
+That adapter alone calls `useProjectManager`, preserving standalone discovery,
+selection and reconnect reconciliation. Both modes render the same Board
+content; neither adds a DOM wrapper or DnD provider. The props union prevents
+partially supplied project data from falling back to a second manager.
+
+`useBoardTicketMoves` owns pending drag presentation and reuses
+`Column/useTicketPosition` for the interaction ledger. The caller's manager
+remains the ticket snapshot and write/reconciliation authority. Standalone
+also uses its manager's awaited `updateTicket`, allowing rejection to roll back
+pending presentation. Board content is keyed by selected project identity;
+switching projects discards its pending intent/positions, and an unmounted
+write completion cannot change the new project's presentation.
+
+Supplied sort preferences drive controls, column ordering, Column and
+SwimlaneBoard directly. Changes are sent upstream through `ProjectView` to the
+existing route sort owner. Only an unsupplied sort preference uses Board's local
+state and existing `board` storage slot; there is no prop synchronization timer.
+Collapse/mobile state remains local, with existing persistence keys intact.
+
 ## Invariants (do not break)
 
 1. `App.tsx` default-exports `App`; `main.tsx` is its only consumer.
@@ -92,7 +120,8 @@ Repository reference promotion pushes this URL within the current viewer-open. M
 4. localStorage single-writer rules (see decision table).
 5. `exchangeInviteCode` cache: reuse in-flight promise, evict on failure.
 6. Effect order 1–5 (above).
-7. No render-tree change from refactors: same components, same hierarchy.
+7. Preserve the rendered DOM/selectors and DnD/provider hierarchy. Board's
+   controlled/standalone adapters add no DOM or DnD wrappers.
 
 ## Dependency rules
 

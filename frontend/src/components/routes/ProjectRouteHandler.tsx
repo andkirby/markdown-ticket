@@ -57,8 +57,11 @@ export function ProjectRouteHandler() {
     setSelectedProject,
     tickets,
     refreshProjects,
+    refreshTickets,
     updateTicket,
     loading: projectsLoading,
+    error: projectDataError,
+    clearError: clearProjectDataError,
   } = useProjectManager({ autoSelectFirst: false, handleSSEEvents: true })
 
   // MDT-196: Board filter state lifted to App so the filter controls can render
@@ -418,6 +421,12 @@ export function ProjectRouteHandler() {
                     onTicketClick={handleTicketClick}
                     selectedProject={selectedProject}
                     tickets={tickets}
+                    loading={projectsLoading}
+                    error={projectDataError}
+                    onRefresh={async () => {
+                      clearProjectDataError()
+                      await refreshTickets()
+                    }}
                     updateTicketOptimistic={updateTicket}
                     filteredTickets={boardFilteredTickets}
                     filters={boardFilters}
