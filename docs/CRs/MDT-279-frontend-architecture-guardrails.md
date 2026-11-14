@@ -1,12 +1,14 @@
 ---
 code: MDT-279
 creationId: 79f6101f-bc3c-4f6b-b645-d80dde530a5f
-status: Proposed
+status: Implemented
 dateCreated: 2026-11-11T08:58:01.259Z
 type: Technical Debt
 priority: Medium
 component: frontend
 relatedTickets: MDT-266,MDT-248,MDT-129
+implementationDate: 2026-11-14
+implementationNotes: Board controlled and standalone ownership separated; direct controlled sorting; 1417 frontend tests and 37 browser tests pass; isolated dependency-cruiser trial recommends a separate frontend rollout.
 ---
 
 # Clarify Board ownership and evaluate dependency-cruiser
@@ -19,6 +21,7 @@ relatedTickets: MDT-266,MDT-248,MDT-129
 - This ticket delivers two bounded results: Board ownership cleanup and a dependency-cruiser experiment with a recorded decision.
 - The other four frontend hotspots remain a roadmap; their refactors and a permanent frontend-wide enforcement rollout are separate work.
 - Source baseline: `60bbe9ac`; ticket hardening follows the 2026-11-14 review at `a926582b`.
+- Implementation and acceptance evidence: [MDT-279 result](MDT-279/result.md); ownership plan: [plan](MDT-279/plan.md); tooling decision: [dependency-cruiser experiment](MDT-279/dependency-cruiser.md).
 
 ### Problem
 
@@ -112,26 +115,26 @@ relatedTickets: MDT-266,MDT-248,MDT-129
 | Sort compatibility | Identify every Board/Column/swimlane sort reader; all use the same effective value and the controlled path performs no preference writes on rerender. |
 | Evidence gaps | Add missing Board characterization cases before changing production ownership. Record pre-existing failures separately; do not weaken assertions or silently add correctness changes. |
 
-- This remains a Proposed ticket. Architecture preparation selects concrete helper names/interfaces within the execution boundary; this hardening change itself modifies documentation only.
+- Concrete ownership decisions are recorded in the implementation plan; verified behavior and checks are recorded in the result. The four roadmap follow-ups and permanent frontend enforcement remain separate work.
 
 ## 4. Acceptance Criteria
 
 ### Board Result
 
-- [ ] AC-1: A before/after Board ownership map identifies both usage modes, every existing caller, authoritative data, mutation/reconciliation, optimistic presentation, position tracking and sort persistence; no implementation decision for the other roadmap areas is required.
-- [ ] AC-2: Mounting controlled Board, including `selectedProject=null` and empty tickets, creates no Board-local project manager or additional project-data subscription/read lifecycle. Writable drops use the supplied mutation capability once; read-only/unchanged-status drops do not mutate.
-- [ ] AC-3: Standalone Board retains one project-data owner, selection/loading/error behavior and mutation/reconciliation flow; position tracking and optimistic presentation remain supported without an extra project manager.
-- [ ] AC-4: Controlled sort changes drive ticket order and all child sort consumers on rerender before timer flushing, without copying props to sort state or writing preferences. Standalone sort changes retain existing persistence/reload behavior.
+- [x] AC-1: A before/after Board ownership map identifies both usage modes, every existing caller, authoritative data, mutation/reconciliation, optimistic presentation, position tracking and sort persistence; no implementation decision for the other roadmap areas is required.
+- [x] AC-2: Mounting controlled Board, including `selectedProject=null` and empty tickets, creates no Board-local project manager or additional project-data subscription/read lifecycle. Writable drops use the supplied mutation capability once; read-only/unchanged-status drops do not mutate.
+- [x] AC-3: Standalone Board retains one project-data owner, selection/loading/error behavior and mutation/reconciliation flow; position tracking and optimistic presentation remain supported without an extra project manager.
+- [x] AC-4: Controlled sort changes drive ticket order and all child sort consumers on rerender before timer flushing, without copying props to sort state or writing preferences. Standalone sort changes retain existing persistence/reload behavior.
 
 ### Experiment and Regression Gates
 
-- [ ] AC-5: The isolated trial records frontend before/after graph results, or the exact command/blocker if acquisition fails, plus explicit scope/exclusions and a result or documented blocker for every fixed fixture case. Failed/blocked cases prevent an `adopt` recommendation, not completion of a justified negative/inconclusive experiment.
-- [ ] AC-6: Existing route-hook ESLint restrictions, backend/package checks and CI behavior remain intact; no permanent graph-engine rollout or duplicate production policy is introduced.
-- [ ] AC-7: Report file-level metrics for every changed original and extracted frontend artifact using the existing tool; new modules stay outside red. Explain any remaining Board red score against the concrete ownership improvement; a smaller original file alone is insufficient evidence.
-- [ ] AC-8: Existing permanent exception inventories do not expand. Trial violations and before/after changes are reported explicitly; broad ignores or regenerated baselines cannot hide a new Board dependency.
-- [ ] AC-9: Baseline and post-change Board characterization, relevant browser journeys, frontend tests, types, lint and builds are recorded; existing assertions are preserved and pre-existing failures are distinguished from regressions.
-- [ ] AC-10: The route architecture owner documents the verified controlled-Board integration and data authority after implementation. The experiment report records proposed future enforcement separately from current CI behavior.
-- [ ] AC-11: The report records effort within the four-hour budget and an `adopt`, `extend-current` or `inconclusive` recommendation applying the stated rubric. Board completion requires neither trial adoption nor changes in roadmap rows 2–5.
+- [x] AC-5: The isolated trial records frontend before/after graph results, or the exact command/blocker if acquisition fails, plus explicit scope/exclusions and a result or documented blocker for every fixed fixture case. Failed/blocked cases prevent an `adopt` recommendation, not completion of a justified negative/inconclusive experiment.
+- [x] AC-6: Existing route-hook ESLint restrictions, backend/package checks and CI behavior remain intact; no permanent graph-engine rollout or duplicate production policy is introduced.
+- [x] AC-7: Report file-level metrics for every changed original and extracted frontend artifact using the existing tool; new modules stay outside red. Explain any remaining Board red score against the concrete ownership improvement; a smaller original file alone is insufficient evidence.
+- [x] AC-8: Existing permanent exception inventories do not expand. Trial violations and before/after changes are reported explicitly; broad ignores or regenerated baselines cannot hide a new Board dependency.
+- [x] AC-9: Baseline and post-change Board characterization, relevant browser journeys, frontend tests, types, lint and builds are recorded; existing assertions are preserved and pre-existing failures are distinguished from regressions.
+- [x] AC-10: The route architecture owner documents the verified controlled-Board integration and data authority after implementation. The experiment report records proposed future enforcement separately from current CI behavior.
+- [x] AC-11: The report records effort within the four-hour budget and an `adopt`, `extend-current` or `inconclusive` recommendation applying the stated rubric. Board completion requires neither trial adoption nor changes in roadmap rows 2–5.
 
 ## 5. Verification
 
