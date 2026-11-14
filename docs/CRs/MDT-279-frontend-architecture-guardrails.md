@@ -9,180 +9,152 @@ component: frontend
 relatedTickets: MDT-266,MDT-248,MDT-129
 ---
 
-# Strengthen frontend ownership boundaries and prevent architecture regressions
+# Clarify Board ownership and evaluate dependency-cruiser
 
 ## 1. Description
 
 ### Requirements Scope
 
-- preservation — retain existing user behavior while clarifying frontend ownership and enforcing architectural constraints.
-- Preparation baseline: commit `60bbe9ac`, reviewed on 2026-11-11.
-- Delivery: incremental, separately reviewable slices; begin with enforcement coverage and Board ownership.
+- preservation — retain Board behavior while removing competing project-data owners and mirrored controlled sort state.
+- This ticket delivers two bounded results: Board ownership cleanup and a dependency-cruiser experiment with a recorded decision.
+- The other four frontend hotspots remain a roadmap; their refactors and a permanent frontend-wide enforcement rollout are separate work.
+- Source baseline: `60bbe9ac`; ticket hardening follows the 2026-11-14 review at `a926582b`.
 
 ### Problem
 
-- Frontend state and lifecycle ownership are unclear in several heavily used surfaces; a component can receive authoritative state and also instantiate an independent owner.
-- Existing dependency enforcement covers backend/shared packages and selected route-hook imports, leaving most frontend dependency relationships unchecked.
-- Large files mix unrelated responsibilities; moving code into another large hook would relocate the problem without improving its interface.
+- [Board.tsx](../../frontend/src/components/Board.tsx) calls `useProjectManager` at line 113 even when its caller supplies the selected project and tickets; [ProjectRouteHandler.tsx](../../frontend/src/components/routes/ProjectRouteHandler.tsx) already owns project state.
+- Board copies `sortPreferences` into local state and synchronizes them with a timer at lines 187–199; column rendering also reads that local copy.
+- [check-module-boundaries.ts](../../scripts/check-module-boundaries.ts) excludes frontend sources and defaults `@/*` to `server/*`. The graph-tool trial must establish frontend resolution and rule coverage before recommending adoption.
 
-### Principles to Apply
+### Principles
 
-| ID | Principle | Review question |
+| ID | Principle | Concrete application here |
 | --- | --- | --- |
-| P1 | One authoritative owner per state, write path and shared lifecycle; derive controlled values directly from props. | Who owns selection, tickets, sort order, persistence and subscriptions, and why does another copy exist? |
-| P2 | Explicit dependency direction and feature interfaces; pure policy does not depend on React, transport, storage or UI. | Which dependencies are permitted, including type imports, and which consumers may access private feature modules? |
-| P3 | Separate pure transformations, React lifecycle and I/O; extract around a concrete responsibility with a small interface. | Does the extraction reduce what callers must understand, or merely move branches and expose many setters? |
-| P4 | Keep lifecycle and resource contracts explicit. | What starts, cancels, refreshes and disposes a request/subscription, and what happens on project switch, lock, reconnect or unmount? |
-| P5 | Make architecture checks executable and introduce them incrementally. | Can a forbidden dependency fail CI, can ownership behavior be tested, and can existing exceptions only shrink without explicit review? |
+| P1 | One authoritative owner per data lifecycle. | Controlled Board consumes its caller's data and mutation capabilities; standalone Board has one manager owner. |
+| P2 | Separate authoritative data from interaction state. | Pending drag presentation, column collapse and position tracking do not justify another project-data manager. |
+| P3 | Derive controlled values directly. | Supplied sort preferences drive every Board/column/swimlane consumer without a copied state value or synchronization timer. |
+| P4 | Keep dependency direction explicit. | Trial route-hook, declared pure-policy and runtime-cycle rules against allowed and forbidden fixtures. |
+| P5 | Make the smallest proven change. | Preserve existing contracts, reuse existing hooks, compare real before/after evidence and stop the tool experiment at its budget. |
 
-- Keep feature-specific code close to its consumer; promote shared helpers when there are actual consumers.
-- Treat complexity metrics as evidence for investigation and regression detection; do not use line count or a lower score as proof of good design.
-- Preserve existing feature contracts before choosing new boundaries; dependency checks supplement behavior tests and architecture review.
+### Board Ownership Contract
 
-### Top Five Priority Places
-
-| Priority | Current owner / evidence | Concrete concern | Improvement to design and verify |
+| Concern | Controlled Board | Standalone Board | Required evidence |
 | --- | --- | --- | --- |
-| 1 | [Board.tsx](../../frontend/src/components/Board.tsx), especially lines 112–122 and 187–199; CoC 108 | Instantiates `useProjectManager` even when selected project/tickets come from props; mirrors controlled sort preferences through a timer effect. The route also owns project state. | Establish explicit controlled versus standalone ownership; one project/ticket lifecycle per usage and direct derivation of controlled sort values. Preserve drag/drop, reconciliation and standalone usage. |
-| 2 | [TicketViewer/index.tsx](../../frontend/src/components/TicketViewer/index.tsx), especially lines 124–253; CoC 388 | Combines ticket/repository-document sources, main/reference sessions, reader navigation, layout measurements and chrome state. Several focused hooks already exist. | Reuse those owners and separate remaining source/session, layout and rendering concerns by lifecycle; keep main/reference histories, promotion, source isolation and focus behavior intact. Coordinate with active MDT-248 refinements. |
-| 3 | [DocumentsView/DocumentsLayout.tsx](../../frontend/src/components/DocumentsView/DocumentsLayout.tsx), especially lines 88–134, 291–385 and 538–618; CoC 208 | Coordinates tree consumption, selected-file URL/history, SSE refresh/delete fallback, favorites writes, recents and layout preferences in one surface. | Give navigation/realtime, favorite-write coordination and presentation cohesive interfaces while retaining the existing shared document-tree owner. Preserve project isolation, favorites ordering, fallback selection and reconnect behavior. |
-| 4 | [ProjectSelector/useSelectorData.ts](../../frontend/src/components/ProjectSelector/useSelectorData.ts), especially lines 40–184 and 310–415; CoC 91 | Mixes backend loading, debounced persistence, browser preference overrides, migration/validation and sync events. | Separate pure decoding/migration and persistence adapters from React orchestration; retain browser-over-backend precedence, storage keys, debounce semantics and read-only capability behavior. |
-| 5 | [routes/ProjectRouteHandler.tsx](../../frontend/src/components/routes/ProjectRouteHandler.tsx), especially lines 90–136 and 169–176; [ProjectOverlays.tsx](../../frontend/src/components/routes/ProjectOverlays.tsx) interface at lines 19–59; shell CoC 43 | Route shell also wires pins and scoped sort persistence while passing many overlay fields; its documented follow-ups already identify this pressure. | Keep route composition thin, put each remaining concern behind a focused interface and review overlay ownership by lifecycle. Preserve documented route-hook effect order, view-preference writers and Settings visibility ownership. |
+| Selected project, ticket snapshots, loading and project-data errors | Supplied by the caller's existing project manager. | One standalone adapter owns one project manager lifecycle. | Controlled mounting does not instantiate a Board-local manager or add its project/config/ticket reads and SSE subscriptions. |
+| Ticket mutations and reconciliation | Use the caller's mutation capability and its existing reconciliation authority. | Use the same standalone manager's capabilities. | One writable drop invokes one mutation capability; read-only and unchanged-status drops invoke none; settlement remains project-qualified. |
+| Temporary optimistic presentation | Board-local pending intent may remain; it is not another authoritative ticket snapshot. | Same distinction. | Confirmation/failure clears or settles the overlay according to characterized behavior. |
+| Position ledger and rollback interaction state | Explicit Board interaction capability/state, separate from project discovery and ticket acquisition. | Same logical responsibility, wired to standalone capabilities as necessary. | Preserve existing working hold/rejected restoration and failure rollback scenarios; do not keep a project manager merely to obtain position helpers. |
+| Sort selection and persistence | Caller supplies the value and owns persistence; prop changes alone cause no Board write. | Board owns its local preference and existing config writes. | Every sort consumer reflects a controlled rerender before timers flush; standalone changes retain their reload behavior. |
+| Collapse, mobile column selection and drag affordances | Board-local UI state. | Board-local UI state. | No new global store or route ownership for these concerns. |
 
-- Priority reflects ownership risk and maintenance cost, rather than a descending complexity ranking.
-- Metrics measured with the repository `ts-metrics --all` command against these five paths at the preparation baseline; thresholds remain those in `.ts-metrics.rc`.
-- Existing in-flight Settings/design and MDT-248 changes require coordination; this ticket does not absorb their product decisions.
+- Current production caller: [ProjectView.tsx](../../frontend/src/components/ProjectView.tsx), lines 232–251, supplies project/tickets/loading/mutation props. An explicit `null` project and empty ticket array remain controlled empty state; they must not trigger standalone selection.
+- Inventory current callers before implementation and map each to one mode. Preserve existing calling conventions; do not introduce an ambiguous mixed-owner fallback.
+- Module names and wrapper mechanics belong to architecture preparation; the ownership and observable outcomes above are fixed for that design.
 
-### Affected Areas
+### Execution Boundary
 
-- `frontend/src/`: route composition, board, reader, documents workspace and project selector.
-- `scripts/`, `eslint.config.ts`, `package.json`, `.github/workflows/`: dependency analysis, fixtures and CI integration.
-- `docs/architecture/`: durable frontend ownership and dependency contracts.
+- Production focus: `frontend/src/components/Board.tsx` and focused Board helpers selected during architecture preparation.
+- Permit narrow capability/prop wiring in `ProjectView.tsx` and `routes/ProjectRouteHandler.tsx` where needed for the Board contract.
+- Reuse `useProjectManager`, `useTicketReconciliation`, `useTicketOperations` and position-tracking capabilities. Changing their general semantics is separate scope.
+- Preserve route-hook effect order, view-preference writers, `authFetch` capability rules, existing SSE ownership, storage keys/formats, selectors and keyboard behavior.
+- No reader, DocumentsLayout, selector, pin-wiring or overlay-lifecycle refactor; no visual redesign, state-library change, unrelated lint cleanup or permanent CI/graph-engine migration.
 
-### Scope
+### Five-Place Roadmap
 
-- In scope: ownership map for the five places; behavior-preserving refactor slices; frontend dependency coverage; tested rules and audited existing exceptions; documentation reconciliation.
-- Out of scope: visual redesign, new product behavior, a new state-management framework, persistence-format changes, backend modularization already owned by MDT-266, and unrelated lint/Knip cleanup.
+| Priority | Place | Concrete concern | Delivery boundary |
+| --- | --- | --- | --- |
+| 1 | [Board.tsx](../../frontend/src/components/Board.tsx) | Competing project-data ownership and mirrored sort props; baseline CoC 108. | This ticket. |
+| 2 | [TicketViewer/index.tsx](../../frontend/src/components/TicketViewer/index.tsx) | Source/session, reference history, layout and rendering orchestration; baseline CoC 388. | Follow-up with its own ownership outcome and preservation tests; coordinate MDT-248. |
+| 3 | [DocumentsLayout.tsx](../../frontend/src/components/DocumentsView/DocumentsLayout.tsx) | Selected-file navigation, realtime/delete fallback and favorites-write coordination; baseline CoC 208. | Follow-up with explicit navigation and write-lifecycle owners. |
+| 4 | [useSelectorData.ts](../../frontend/src/components/ProjectSelector/useSelectorData.ts) | Validation/migration, backend persistence and browser overrides; baseline CoC 91. | Follow-up preserving precedence and debounce contracts. |
+| 5 | [ProjectRouteHandler.tsx](../../frontend/src/components/routes/ProjectRouteHandler.tsx) / [ProjectOverlays.tsx](../../frontend/src/components/routes/ProjectOverlays.tsx) | Pin/sort wiring and overlay interface pressure; shell baseline CoC 43. | Follow-up for specific shell concerns; only Board capability wiring is permitted here. |
 
-## 2. Desired Outcome
+- Metrics are the recorded 2026-11-11 preparation baseline, not current readiness claims.
+- These roadmap rows are not completion criteria for MDT-279 and do not require creating or finishing other tickets before closure.
 
-### Success Conditions
+## 2. Dependency-Cruiser Experiment
 
-- Each priority surface has explicit state, persistence, request and subscription owners with a concise consumer interface.
-- Controlled Board usage consumes the route's authoritative project/ticket state; standalone usage retains an explicit owner.
-- Dependency violations are reported from real frontend source analysis during local checks and CI.
-- A proposed boundary change is checked against both the allowed dependency matrix and behavior/lifecycle invariants.
-- Each slice reduces a demonstrated maintenance problem; extracted files do not hide displaced complexity or duplicate ownership.
+### Scope and Budget
 
-### Prevention Strategy
+- Apply [Deptrac's dependency-policy model](https://deptrac.github.io/deptrac/concepts/) using a TypeScript-compatible engine.
+- Trial only [dependency-cruiser](https://github.com/sverweij/dependency-cruiser) against the existing checker; do not add a third tool evaluation.
+- Maximum effort: four engineering hours total, including setup, graph generation, fixture checks, comparison and the report. Record time spent and stop when the budget expires.
+- Capture the pre-refactor frontend graph and analysis exclusions; rerun the same command after the Board change and explain changed edges.
+- Keep trial dependencies/configuration isolated. Do not alter root dependency manifests/lockfiles, replace the backend checker or add a permanent CI gate in this ticket.
+- Compare the existing checker's exported fixture API and documented gaps; do not build a second complete frontend analyzer merely to make the comparison.
+- Store pinned version, reproducible commands/configuration, graph evidence, fixture results and the recommendation in `docs/CRs/MDT-279/dependency-cruiser.md`; keep any necessary repro fixtures/configuration under `docs/CRs/MDT-279/poc/`.
 
-| Mechanism | What it must prevent or expose |
+### Fixed Fixture Matrix
+
+| Case | Expected result required for an adoption recommendation |
 | --- | --- |
-| Dependency policy | Forbidden directions, private feature imports, runtime cycles and unresolved local/aliased imports in the declared analysis scope. |
-| Positive and negative architecture fixtures | A rule that looks configured but silently misses aliases, barrels, type imports or literal dynamic imports. |
-| State/lifecycle tests | Independent copies of controlled state, stale cross-project updates, duplicate lifecycle owners, cleanup failures and persistence drift. |
-| Complexity and exception review | New red modules, displacement into helpers and blanket exclusions that hide new violations. |
-| Ownership review | A boundary that passes import rules but still exposes excessive implementation details or mixes responsibilities. |
+| Frontend `@/` and TSX; shared package imports | Resolve to the correct frontend/workspace targets, not the server alias; explain build prerequisites and asset handling. |
+| Route shell → route hook; route hook → shell/sibling | Allow composition; reject forbidden direction through relative imports, aliases and re-export/barrel paths. |
+| Declared pure policy → domain types; pure policy → React/UI/I/O adapter | Allow the declared domain contract; reject forbidden framework/adapter coupling. Classify concrete modules, not every file in a folder called `utils`. |
+| Runtime cycles and type-only relationships | Reject runtime cycles; do not mislabel a type-only cycle as a runtime cycle. Type-only imports still obey ownership restrictions. |
+| Literal dynamic imports and unresolved local imports | Apply the configured dependency rules to literal imports; report unresolved local targets as actionable failures. Record computed-import limitations explicitly. |
+| Existing valid imports and known violations | Allowed fixtures pass without false positives; forbidden fixtures fail with rule/source/target diagnostics. Record existing graph violations rather than suppressing them broadly. |
 
-### Existing Guardrails to Extend
+### Adoption Rubric and Stop Rule
 
-- `scripts/check-module-boundaries.ts` already resolves imports, applies package/capability rules, detects runtime cycles and rejects stale exact exceptions.
-- Its `scanModuleSources()` at lines 250–251 scans domain-contracts/shared/server/CLI/MCP sources; it excludes `frontend/src`.
-- Its default `@/*` alias points to `server/*` and overrides configured aliases; frontend coverage must resolve `@/` from the appropriate workspace instead.
-- `bun run check:modules` currently passes: 312 sources, 1,180 resolved edges, zero violations and zero exact exceptions. This does not establish frontend graph coverage.
-- `.github/workflows/boundary-validation.yml` already runs module checks and fixtures.
-- `eslint.config.ts` already restricts route-hook sibling/shell imports, including type imports; preserve those guarantees while deciding which checker owns each rule.
-- `check:boundaries` validates decoder/request-boundary conventions; keep its distinct purpose clear.
+- Recommend `adopt` only when every fixture expectation passes, the real frontend run has no unexplained local-resolution gaps, and the comparison demonstrates a concrete coverage or maintenance advantage without duplicating permanent policy definitions.
+- Recommend `extend-current` when the trial adds no demonstrated advantage or the existing checker needs only a small frontend-scan/alias extension to satisfy the same cases.
+- Record `inconclusive` when setup, unresolved gaps or the effort limit prevent a justified choice; include attempted commands, failed/blocked cases and the smallest follow-up.
+- Any of these three evidence-backed outcomes completes the experiment. Adoption, additional evaluation and a frontend-wide CI rollout are not required for ticket closure.
+- The trial decision does not block Board cleanup: retain current ESLint/backend checks and use the Board behavior tests below. A dependency graph cannot establish correct state ownership or effect ordering.
 
-### Tooling Direction
+## 3. Design and Compatibility Decisions
 
-- Apply [Deptrac's concepts](https://deptrac.github.io/deptrac/concepts/): classify modules, explicitly permit dependency directions, and report violations; [Deptrac itself analyzes PHP](https://deptrac.github.io/deptrac/).
-- First preparation step: run a bounded [dependency-cruiser](https://github.com/sverweij/dependency-cruiser) experiment before moving production boundaries. Generate the current frontend dependency graph and compare the trial with the existing TypeScript checker; frontend-aware extension remains an adoption option.
-- The trial must exercise the relevant [TypeScript resolution options](https://github.com/sverweij/dependency-cruiser/blob/main/doc/options-reference.md) and [dependency rules](https://github.com/sverweij/dependency-cruiser/blob/main/doc/rules-reference.md) against actual repository imports and controlled fixtures.
-- [eslint-plugin-boundaries](https://www.jsboundaries.dev/docs/quick-start/) is an alternative for element/public-interface policies in the existing lint workflow; justify overlap and resolver behavior before adding it.
-- Give each rule one canonical policy owner. Keep immediate editor feedback consistent with CI instead of maintaining divergent duplicate rulesets.
-- Static dependency checks do not establish correct state ownership, effect ordering, race handling or UX behavior; verify those separately.
+| Decision | Required resolution before the relevant code move |
+| --- | --- |
+| Controlled/standalone mechanics | Show the caller map and mode boundary; controlled empty/null state never falls into standalone mode. Avoid conditionally calling hooks inside one component. |
+| Mutation, position and optimistic state | Name their owners and the capabilities Board consumes; preserve characterized working behavior without moving a second ticket snapshot into a new hook. |
+| Sort compatibility | Identify every Board/Column/swimlane sort reader; all use the same effective value and the controlled path performs no preference writes on rerender. |
+| Evidence gaps | Add missing Board characterization cases before changing production ownership. Record pre-existing failures separately; do not weaken assertions or silently add correctness changes. |
 
-### Refactoring Experiment
-
-- Capture a reproducible pre-refactor frontend graph, explicit analysis scope and initial violation inventory; preserve the existing checker and CI gates during the trial.
-- Pilot three policies: route-hook dependency direction, pure-policy isolation from UI/I/O, and runtime-cycle prevention. Use fixtures to prove both allowed and forbidden edges.
-- Verify workspace-specific aliases, TSX, shared package resolution, re-exports, type-only relationships and literal dynamic imports; record unresolved or unsupported cases.
-- Compare coverage, false positives, diagnostic clarity, execution time and configuration maintenance against extending the existing checker. Record the trial version, commands and result.
-- Decide which engine owns production enforcement before wiring a permanent gate. Reuse the selected rules and before/after graph checks during each refactoring slice.
-- Completion is the graph, tested pilot policies and an evidence-based adopt/extend decision; the experiment does not require production migration to dependency-cruiser.
-
-### Constraints
-
-- Preserve existing React/Bun architecture, route and selector contracts, `authFetch` capability boundaries, shared request ownership, lazy SSE behavior and canonical data authority.
-- Keep storage formats, keys, preference precedence, URL/back/close behavior, `data-testid` anchors and keyboard/focus contracts compatible.
-- Define frontend classifications from responsibilities; a folder named `hooks`, `utils` or `services` alone does not prove purity or ownership.
-- Distinguish runtime cycles from type-only graph relationships; prohibited ownership edges remain prohibited when imported only as types.
-- If existing frontend violations require an initial baseline, review each exact rule/from/to entry with an owner, reason and removal condition. Reject stale entries, new unapproved violations and broad folder suppressions; do not regenerate the baseline to make a change pass.
-
-## 3. Open Questions
-
-| Area | Question to resolve before dependent implementation | Constraint |
-| --- | --- | --- |
-| Enforcement engine | Does the dependency-cruiser trial provide better coverage, diagnostics and maintenance cost than extending the current checker? | Run the bounded experiment first; record an adopt/extend decision before permanent enforcement. |
-| Boundary model | Which modules are composition, feature orchestration, presentation, pure policy and adapters; what are their public interfaces? | Document allowed edges and intentional exceptions before enforcement. |
-| Feature slicing | What is the smallest safe responsibility to separate in each priority place? | Start with Board; preserve tested contracts and coordinate active feature work. |
-| Baseline | Which existing frontend graph violations need reviewed temporary exceptions? | Exact entries with ownership and removal conditions; no broad allowlist. |
-| Resolution coverage | How are workspace aliases, shared package exports, assets and computed imports represented? | Unresolved local imports must not disappear silently; report static-analysis limits. |
-
-### Decisions Deferred
-
-- Exact extracted module names and interfaces, the final graph engine, any required new dependency, and implementation task decomposition belong to architecture preparation.
-- No library installation or production refactor is authorized by this ticket's creation alone.
+- This remains a Proposed ticket. Architecture preparation selects concrete helper names/interfaces within the execution boundary; this hardening change itself modifies documentation only.
 
 ## 4. Acceptance Criteria
 
-### Functional and Architectural
+### Board Result
 
-- [ ] AC-1: A before/after ownership map covers all five priority places, including state, writes, subscriptions, request sharing, persistence and public interfaces; it is grounded in current owner documents and tests.
-- [ ] AC-2: Controlled Board usage has one authoritative project/ticket lifecycle and directly reflects supplied sort preferences; standalone operation, mutation settlement and project switching remain supported by behavior tests.
-- [ ] AC-3: Reader, DocumentsLayout, selector and route-shell slices implement the agreed responsibility boundaries while preserving their current source/history, realtime, preference, capability and navigation contracts.
-- [ ] AC-4: The production frontend participates in local and CI dependency analysis; fixtures prove allowed imports pass and forbidden directions/private imports fail across relative paths, `@/` aliases, re-exports, type imports and literal dynamic imports.
-- [ ] AC-5: Runtime cycles and unresolved local/aliased imports fail the declared gate unless covered by an audited existing exact exception; policy documents explain type-only relationships and static-analysis limits.
-- [ ] AC-6: Existing route-hook restrictions and backend/package checks remain active; each rule has one authoritative definition and consistent editor/CI behavior.
+- [ ] AC-1: A before/after Board ownership map identifies both usage modes, every existing caller, authoritative data, mutation/reconciliation, optimistic presentation, position tracking and sort persistence; no implementation decision for the other roadmap areas is required.
+- [ ] AC-2: Mounting controlled Board, including `selectedProject=null` and empty tickets, creates no Board-local project manager or additional project-data subscription/read lifecycle. Writable drops use the supplied mutation capability once; read-only/unchanged-status drops do not mutate.
+- [ ] AC-3: Standalone Board retains one project-data owner, selection/loading/error behavior and mutation/reconciliation flow; position tracking and optimistic presentation remain supported without an extra project manager.
+- [ ] AC-4: Controlled sort changes drive ticket order and all child sort consumers on rerender before timer flushing, without copying props to sort state or writing preferences. Standalone sort changes retain existing persistence/reload behavior.
 
-### Non-Functional
+### Experiment and Regression Gates
 
-- [ ] AC-7: Report before/after file and function complexity across every changed original and extracted artifact; new modules satisfy the existing metric gate and no unchanged debt baseline worsens.
-- [ ] AC-8: Existing exceptions have owners, reasons and removal conditions; removing a violation also removes its exception, and adding an unapproved violation fails CI.
-- [ ] AC-9: Applicable unit, integration, type, lint and build checks pass for each slice; affected browser journeys have recorded baseline and post-change evidence.
-- [ ] AC-10: Durable owner documents describe implemented and verified ownership/dependencies; target designs remain ticket-local until verified.
-- [ ] AC-11: The dependency-cruiser experiment records a reproducible baseline graph, three tested pilot policies, resolution/coverage limits and a comparison with the existing checker; its adopt/extend decision precedes permanent enforcement.
-
-### Preservation Cases
-
-- [ ] Project switches and delayed responses cannot update the previous project's state.
-- [ ] Lock/read-only transitions preserve existing capability and data-visibility rules.
-- [ ] Reader main/reference history, document promotion, reload/deep-link, close and focus restoration behavior remain compatible.
-- [ ] SSE reconnect, document deletion fallback, favorite-write ordering and resource cleanup retain their current contracts.
-- [ ] Selector validation/migrations, unavailable storage and browser/backend preference precedence retain existing outcomes.
+- [ ] AC-5: The isolated trial records frontend before/after graph results, or the exact command/blocker if acquisition fails, plus explicit scope/exclusions and a result or documented blocker for every fixed fixture case. Failed/blocked cases prevent an `adopt` recommendation, not completion of a justified negative/inconclusive experiment.
+- [ ] AC-6: Existing route-hook ESLint restrictions, backend/package checks and CI behavior remain intact; no permanent graph-engine rollout or duplicate production policy is introduced.
+- [ ] AC-7: Report file-level metrics for every changed original and extracted frontend artifact using the existing tool; new modules stay outside red. Explain any remaining Board red score against the concrete ownership improvement; a smaller original file alone is insufficient evidence.
+- [ ] AC-8: Existing permanent exception inventories do not expand. Trial violations and before/after changes are reported explicitly; broad ignores or regenerated baselines cannot hide a new Board dependency.
+- [ ] AC-9: Baseline and post-change Board characterization, relevant browser journeys, frontend tests, types, lint and builds are recorded; existing assertions are preserved and pre-existing failures are distinguished from regressions.
+- [ ] AC-10: The route architecture owner documents the verified controlled-Board integration and data authority after implementation. The experiment report records proposed future enforcement separately from current CI behavior.
+- [ ] AC-11: The report records effort within the four-hour budget and an `adopt`, `extend-current` or `inconclusive` recommendation applying the stated rubric. Board completion requires neither trial adoption nor changes in roadmap rows 2–5.
 
 ## 5. Verification
 
-### Preparation Evidence
+### Board Characterization Contract
 
-- Current source and owner contracts inspected at `60bbe9ac`; no runtime refactor performed during ticket preparation.
-- Focused metric probe: Board CoC 108; TicketViewer 388; DocumentsLayout 208; useSelectorData 91; ProjectRouteHandler 43.
-- `bun run check:modules`: exit 0 with the counts recorded above; frontend omission verified from source.
-- Prior same-session validation at the same baseline: `bun run fe:test` 1,399 pass / zero fail; frontend lint, changed-file type checks and `bun run build:all` pass. Browser/E2E behavior was not recorded.
-- Already completed improvements: `555e0c4c` consolidated filter reconciliation; `60bbe9ac` added route-hook import enforcement. Extend rather than duplicate them.
+| Scenario | Evidence to capture before and after |
+| --- | --- |
+| Controlled render, empty/null project and rerender | Board renders supplied state without invoking its own manager; no fallback selection. Account for ordinary React rerenders/Strict Mode rehearsal rather than asserting a global hook-call total. |
+| Controlled and standalone sorting | Controlled DOM ordering/child values update before timers flush and cause no preference write; standalone ordering survives reload. |
+| Successful, failed and unchanged-status drops; read-only access | Supplied callback invocation/denial, optimistic settlement and failure rollback preserve observed behavior. |
+| Hold/rejected position paths | Existing working position-store/get/clear and restore-order scenarios remain compatible in each usage mode. |
+| Project switch with pending write/response; reconnect; unmount | Data and settlement stay project-qualified; Board introduces no additional project-data owner and resources clean up correctly. |
 
-### Implementation Verification
+- Add focused coverage in `frontend/src/components/Board.ownership.test.tsx` or the equivalent colocated Board test module chosen by architecture.
+- Existing browser entry points: `tests/e2e/board/drag-drop.spec.ts`, `tests/e2e/board/board-filter.spec.ts`, `tests/e2e/board/swimlane-board.spec.ts` and `tests/e2e/navigation/view-mode-switcher.spec.ts`; add the missing ownership/project-switch cases at the appropriate test layer.
+- Run `bun run fe:test`, `bun run lint:frontend`, `bun run validate:ts` and `bun run build:all`; run affected E2E specs through `bun run test:e2e -- <specs>`.
+- Keep `bun run check:modules` and `bun run test:modules` green; preserve current route-hook lint fixtures/guarantees. No new frontend-wide CI promise is made by the isolated trial.
+- Review the complete changed/extracted file set, dependency edge delta and owner-document claims; the four roadmap follow-ups are excluded from this verification scope.
 
-- Before the first production refactor, execute the dependency-cruiser experiment and record the graph, fixture results and enforcement-engine decision; compare the selected dependency checks before and after each slice.
-- Run the graph checker and its positive/negative fixtures, including existing backend/package suites, after enforcement changes.
-- Run `bun run fe:test`, `bun run lint:frontend`, `bun run validate:ts` and `bun run build:all` for relevant slices; preserve existing assertions.
-- Run focused wrapper-managed E2E journeys for board drag/drop and switching, reader/document history, reconnect/deletion and selector preference behavior.
-- Run `ts-metrics` across every changed and newly extracted frontend module; record actual before/after ownership and complexity, not only a reduced original-file score.
-- Reconcile architecture documentation, import-policy fixtures and exception inventory against the final patch.
+### Recorded Evidence and Owners
 
-### Source Owners
-
-- [Frontend conventions](../../frontend/src/AGENTS.md) and [route architecture](../architecture/frontend-routes-architecture.md).
-- [Preference storage architecture](../architecture/preference-storage-architecture.md), [event-system ownership](../architecture/event-system/EVENT_SYSTEM.md) and [authentication/sharing architecture](../architecture/auth-and-sharing-architecture.md).
-- MDT-248 reader/source/session contracts; MDT-129 selector preference contracts; MDT-266 module checker and backend boundaries.
+- Historical source baseline `60bbe9ac`: Board CoC 108; frontend suite 1,399 pass / zero fail, frontend lint/type checks and full build passed during preparation; no recorded browser baseline. Refresh affected behavior evidence before production changes.
+- 2026-11-14 review at `a926582b`: module checker passed with 312 sources, 1,180 edges, zero violations/exceptions; frontend exclusion was confirmed from source. Ticket Markdown lint passed.
+- Completed work to retain: `555e0c4c` filter reconciliation and `60bbe9ac` route-hook import enforcement.
+- Normative owners: [frontend conventions](../../frontend/src/AGENTS.md), [route architecture](../architecture/frontend-routes-architecture.md), [event system](../architecture/event-system/EVENT_SYSTEM.md) and [authentication/sharing](../architecture/auth-and-sharing-architecture.md).
+- Existing Board data/interaction implementations: [useProjectManager](../../frontend/src/hooks/useProjectManager.ts), [useTicketReconciliation](../../frontend/src/hooks/useTicketReconciliation.ts), [useTicketOperations](../../frontend/src/hooks/useTicketOperations.ts) and [useTicketPosition](../../frontend/src/components/Column/useTicketPosition.ts).
