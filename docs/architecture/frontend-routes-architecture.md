@@ -126,11 +126,33 @@ Collapse/mobile state remains local, with existing persistence keys intact.
 ## Dependency rules
 
 Hooks import config/utils/pure modules — never the shell, never each other.
-The dependency graph is a strict tree (hooks ← shell). `eslint.config.ts`
-enforces this with `no-restricted-imports` for production route hooks, including
-relative and aliased imports of sibling hooks, `App`, `ProjectRouteHandler` and
-`ProjectOverlays`. Colocated tests may import the hooks they exercise. The
-existing restriction on relative shared-package imports still applies.
+The root `.dependency-cruiser.cjs` is the single permanent frontend graph-policy
+owner (MDT-282). Route hooks cannot reach sibling hooks, `App`,
+`ProjectRouteHandler` or `ProjectOverlays`, including through aliases, re-exports,
+barrels, type imports and literal dynamic imports. Shell-to-hook composition is
+allowed. The equivalent route-specific ESLint restrictions have been retired;
+ESLint's global restriction on relative shared-package imports remains.
+
+The same configuration declares `components/routes/viewModeDerivation.ts` and
+`utils/ticketLevels.ts` as pure policy: domain types are allowed; React/router,
+UI and I/O adapter coupling is rejected. Runtime cycles and unresolved imports
+fail the gate. Type-only cycles are not runtime cycles, but type imports still
+obey ownership rules. Pure-module declarations are explicit; the name `utils`
+does not classify an entire directory.
+
+Run `bun run check:frontend:modules` and `bun run test:frontend:modules` after
+`bun run build:domain-contracts` and `bun run build:shared`. The root aggregate
+check invokes the graph scan; the boundary workflow runs both scan and fixtures
+with those build prerequisites and the pinned Bun version. Backend/package
+and decoder checks retain their existing scripts and exception inventories.
+
+Analysis covers authored frontend sources, with dependencies in node_modules
+and compiled workspace output treated as leaves. Tests, declarations, test
+setup and generated styleguide bundles are excluded from production scanning;
+fixture tests exercise forbidden imports separately. Computed dynamic imports
+and external package internals require review/runtime evidence. Static graphs
+cannot establish controlled-state ownership or effect ordering; keep the Board
+and route lifecycle tests for those contracts.
 
 ## Metric gate
 

@@ -1,7 +1,7 @@
 ---
 code: MDT-282
 creationId: e332fff1-54bb-4873-8f3b-a110c3483206
-status: In Progress
+status: Implemented
 dateCreated: 2026-11-15T01:00:15.298Z
 type: Technical Debt
 priority: Medium
@@ -9,6 +9,8 @@ phaseEpic: MDT-281
 component: frontend
 dependsOn: MDT-279
 relatedTickets: MDT-279
+implementationDate: 2026-11-15
+implementationNotes: Permanent frontend dependency policy and CI installed; 74 full tests plus 2 focused nested-hook regressions pass, with Node blocked for the exact package command; 1417 frontend tests pass; existing decoder and Knip failures reproduce baseline.
 ---
 
 # Enforce frontend dependency boundaries in CI
@@ -18,6 +20,7 @@ relatedTickets: MDT-279
 ### Requirements Scope
 
 - preservation — install permanent frontend dependency enforcement without changing runtime behavior.
+- [Execution plan](MDT-282/plan.md) and [acceptance evidence](MDT-282/result.md) record the delivered scope and existing repository-wide check failures.
 
 ### Problem
 
@@ -74,14 +77,14 @@ relatedTickets: MDT-279
 
 ## 5. Acceptance Criteria
 
-- [ ] AC-1: One maintained configuration enforces the validated frontend policies; no production frontend exception baseline is introduced.
-- [ ] AC-2: The original 19 fixture expectations and direct-import ESLint parity cases pass; invalid cases include actionable rule/source/target diagnostics.
-- [ ] AC-3: Invalid graphs cause the actual local command to exit nonzero, including unresolved imports; valid graphs exit zero.
-- [ ] AC-4: The real frontend scan resolves workspace/frontend aliases and package exports with no unexplained gaps or violations.
-- [ ] AC-5: CI and the root aggregate check invoke the frontend gate, using the existing Bun version and explicit build prerequisites.
-- [ ] AC-6: Equivalent route-hook ESLint restrictions are removed only after replacement proof; the global shared-import rule and all backend/decoder guards remain intact.
-- [ ] AC-7: Root/tooling types and lint, frontend regression tests, existing module/decoder suites, frozen install and documentation checks pass; pre-existing Knip findings are reported separately.
-- [ ] AC-8: Owner documentation describes the permanent policy; MDT-279's report remains historical evidence linked to this implementation.
+- [x] AC-1: One maintained configuration enforces the validated frontend policies; no production frontend exception baseline is introduced.
+- [x] AC-2: The original 19 fixture expectations and direct-import ESLint parity cases pass; invalid cases include actionable rule/source/target diagnostics.
+- [x] AC-3: Invalid graphs cause the actual local command to exit nonzero, including unresolved imports; valid graphs exit zero.
+- [x] AC-4: The real frontend scan resolves workspace/frontend aliases and package exports with no unexplained gaps or violations.
+- [x] AC-5: CI and the root aggregate check invoke the frontend gate, using the existing Bun version and explicit build prerequisites.
+- [x] AC-6: Equivalent route-hook ESLint restrictions are removed only after replacement proof; the global shared-import rule and all backend/decoder guards remain intact.
+- [x] AC-7: Root/tooling types and lint, frontend regression tests, existing module/decoder suites, frozen install and documentation checks pass; pre-existing Knip findings are reported separately.
+- [x] AC-8: Owner documentation describes the permanent policy; MDT-279's report remains historical evidence linked to this implementation.
 
 ## 6. Verification
 

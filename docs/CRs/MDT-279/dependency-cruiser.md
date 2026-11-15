@@ -2,6 +2,8 @@
 
 Recommendation: **adopt for a scoped frontend enforcement follow-up**, retaining the existing backend/package checker. This ticket installs no permanent gate or repository dependency.
 
+Rollout: [MDT-282](../MDT-282-frontend-dependency-ci.md) promotes this experiment into permanent tooling. This report records the 2026-11-14 pre-rollout state; current enforcement is documented in the [route architecture](../../architecture/frontend-routes-architecture.md).
+
 ## Budget and environment
 
 - Executed 2026-11-14; 45 minutes conservatively charged, including intervening Board work and rounded up from elapsed setup-to-report time. Setup, graph acquisition, fixture corrections, comparison and this report fit the four-hour maximum.

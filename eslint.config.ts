@@ -49,30 +49,6 @@ export default antfu(
     },
   },
   {
-    files: ['frontend/src/components/routes/hooks/**/*.{ts,tsx}'],
-    ignores: ['**/*.{test,spec}.{ts,tsx}'],
-    rules: {
-      // Route hooks depend on config and utilities; the shell composes them.
-      // Keep the shared-import restriction when extending this rule locally.
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            relativeSharedImportRestriction,
-            {
-              group: ['./use*', '../hooks', '../hooks/**', '**/routes/hooks', '**/routes/hooks/**'],
-              message: 'Route hooks must not import one another. Compose them in ProjectRouteHandler and pass capabilities as parameters.',
-            },
-            {
-              regex: '(^|/)(App|ProjectRouteHandler|ProjectOverlays)(\\.[^/]+)?$',
-              message: 'Route hooks must not import the app shell or overlays. Keep the dependency direction from the shell to its hooks.',
-            },
-          ],
-        },
-      ],
-    },
-  },
-  {
     files: ['**/*.test.ts', '**/*.test.tsx', '**/*.spec.ts', '**/*.spec.tsx'],
     rules: {
       // Allow uppercase for Gherkin-style test patterns (GIVEN/WHEN/THEN)

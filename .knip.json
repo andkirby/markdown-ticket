@@ -3,6 +3,7 @@
   "workspaces": {
     ".": {
       "entry": [
+        ".dependency-cruiser.cjs",
         "frontend/src/**/*.tsx",
         "frontend/src/**/*.ts",
         "frontend/tailwind.config.js",

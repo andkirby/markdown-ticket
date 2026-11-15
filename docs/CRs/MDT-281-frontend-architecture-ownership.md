@@ -44,7 +44,7 @@ relatedTickets: MDT-233
 | Child | Responsibility | Current delivery |
 | --- | --- | --- |
 | [MDT-279](MDT-279-frontend-architecture-guardrails.md) | Board ownership and dependency-cruiser experiment | Implemented |
-| [MDT-282](MDT-282-frontend-dependency-ci.md) | Permanent frontend dependency policies and CI | In Progress; first delivery |
+| [MDT-282](MDT-282-frontend-dependency-ci.md) | Permanent frontend dependency policies and CI | Implemented; [evidence](MDT-282/result.md) |
 | [MDT-283](MDT-283-reader-session-ownership.md) | TicketViewer source/session coordination | Proposed; coordinate with active MDT-248 |
 | [MDT-284](MDT-284-document-navigation-ownership.md) | Document selection/fallback transitions | Proposed |
 | [MDT-285](MDT-285-selector-persistence-ownership.md) | Selector policy/persistence precedence | Proposed |
@@ -79,7 +79,7 @@ relatedTickets: MDT-233
 ## 4. Acceptance Criteria
 
 - [x] EPIC-1: MDT-279 and the five bounded follow-ups are linked as children with explicit scope and status.
-- [ ] EPIC-2: The permanent frontend dependency gate rejects the tested invalid imports without replacing backend checks or duplicating route policies.
+- [x] EPIC-2: The permanent frontend dependency gate rejects the tested invalid imports without replacing backend checks or duplicating route policies.
 - [ ] EPIC-3: TicketViewer source/session coordination has one documented owner, with stale-response/history preservation proof.
 - [ ] EPIC-4: Document selection has one transition owner covering direct navigation, deletion fallback and project changes.
 - [ ] EPIC-5: Selector persistence preserves backend/browser precedence, debounce and access-mode behavior through named owners.
