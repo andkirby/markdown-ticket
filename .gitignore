@@ -104,6 +104,8 @@ counter-api/
 !/.agents/skills/mdt-pipeline-e2e/**
 /.agents/skills/*/
 !/.agents/skills/mdt-pipeline-e2e/
+!/.agents/skills/mdt-refactor/
+!/.agents/skills/mdt-refactor/SKILL.md
 
 # debug files
 _*

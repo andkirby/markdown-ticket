@@ -59,6 +59,7 @@ machine only · `global` = user-level skill directory.
 |-------|-------|----------|
 | `code-review` | global | Verify-only review of diffs, commits, or another agent's work with PASS/FAIL evidence |
 | `torvalds-doctrine` | global | Adversarial review passes (data-structure-first, proof over hand-waving) |
+| [`mdt-refactor`](../.agents/skills/mdt-refactor/SKILL.md) | repo | Structural refactors across frontend/backend/shared — selects MDT owner documents and preservation checks alongside `controlled-refactor` |
 | `controlled-refactor` | global | Behavior-preserving refactors with scope, evidence, and authorization gates |
 | `zod-validation-utilities` | global | Primary guidance for new Zod v4 schema code (MDT-259) |
 | `zod` | global | Legacy Zod v3 guidance; use `zod-validation-utilities` for this repository |

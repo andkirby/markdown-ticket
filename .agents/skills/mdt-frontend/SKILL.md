@@ -7,6 +7,10 @@ description: Build and refactor MDT frontend components following project conven
 
 Project-specific conventions for writing frontend code in `frontend/src/`. Generic React/TypeScript knowledge is assumed — this skill only covers **MDT-specific rules that break builds or create inconsistency**.
 
+For structural refactors that change state ownership, hook boundaries or component
+responsibilities, also load [mdt-refactor](../mdt-refactor/SKILL.md) for architecture
+owners, preservation evidence and dependency checks.
+
 ## Mandatory reads
 
 Before touching CSS or a modal component, read these files:
@@ -73,9 +77,11 @@ A lefthook hook (`enforce-semantic-classes`, `CONTRACT_ONLY=1`) **blocks commits
 - **A file is "contracted"** if a `.css` with `@layer components` lives in the same directory or a same-named subdirectory.
 - **If you need a visual style, put it in the CSS** as a semantic class (`@apply` utilities inside `@layer components`), then reference only the class name in JSX.
 - **Before staging a contracted `.tsx`**, run:
+
   ```bash
   CONTRACT_ONLY=1 node .git/info/lefthook-remotes/agent-commit-hooks/scripts/enforce-semantic-classes.mjs <file>
   ```
+
   If it reports violations, migrate them to `@apply` semantic classes before committing. Never leave a file partially migrated — the hook requires zero.
 
 **CSS nesting:** native `&` nesting is allowed in `.css` files (max 2 levels deep — see ITCSS.md §Nesting). Keep `__element` selectors flat; nest only pseudo-states (`&:hover`, `&:focus-visible`, `&[data-x]`) and direct child combinators (`& > .child`). Never use `@nest`.
