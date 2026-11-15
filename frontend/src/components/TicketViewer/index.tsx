@@ -2,7 +2,6 @@ import type { SubDocument } from '@mdt/domain-contracts'
 import type { CSSProperties } from 'react'
 import type { TypedEvent } from '../../services/eventBus'
 import type { Ticket } from '../../types'
-import type { PaneDoc } from './sidePaneDocs'
 import type { PickerRow } from './ticketDocumentPickerRows'
 import { AlertTriangle, Maximize2, Minimize2, Network } from 'lucide-react'
 import * as React from 'react'
@@ -18,18 +17,12 @@ import {
   MARKDOWN_DENSITY_KEY,
 } from '../../config/settingsPreferences'
 import { clearStoredSplitPercent, getStoredSplitPercent, storeSplitPercent } from '../../config/sidePaneLayout'
-import {
-  clearProjectReferenceSession,
-  loadProjectReferenceSession,
-  saveProjectReferenceSession,
-} from '../../config/sidePaneSessions'
 import { useDocumentFileTimestamps } from '../../hooks/useDocumentFileTimestamps'
 import { formatTicketPageTitle, PageTitlePriority, usePageTitle } from '../../hooks/usePageTitle'
 import { cn } from '../../lib/utils'
 import { buildDocumentPath, buildReaderPath, buildTicketPath, buildTicketSubDocPath, isTraceGraphHash, TRACE_GRAPH_HASH_FRAGMENT } from '../../routes'
 import { useEventBus } from '../../services/eventBus'
 import { extractDocumentFrontmatter } from '../../utils/documentFrontmatter'
-import { normalizeTicketKey } from '../../utils/routing'
 import { apiPathToUrlPath, extractSubDocPath, filePathToApiPath, urlPathToApiPath } from '../../utils/subdocPathValidation'
 import { isEpicTicket } from '../../utils/ticketLevels'
 import { processContentForDisplay } from '../../utils/titleExtraction'
@@ -45,20 +38,19 @@ import { ReaderDocumentOutline } from './ReaderDocumentOutline'
 import { ReaderNavigatorContext, useReaderNavigatorController } from './readerNavigatorContext'
 import { ReaderPaneSwitch } from './ReaderPaneSwitch'
 import { ReaderPaneToolbar } from './ReaderPaneToolbar'
-import { defaultFetchContent, humanizePaneTitle, parseDocument } from './sidePaneDocs'
+import { humanizePaneTitle } from './sidePaneDocs'
 import { SPLIT_COLUMN_MIN_WIDTH, SPLIT_DIVIDER_WIDTH } from './splitLayout'
 import { ROOT_DOCUMENT_PATH, splitPathSegments } from './subdocumentPath'
 import { flattenPickerRows } from './ticketDocumentPickerRows'
 import { projectRelativeTicketFile, ticketDocumentLabel, ticketOwnerFromPath } from './ticketReferencePaths'
 import { SidePanePill, SplitDivider, TicketSidePane } from './TicketSidePane'
 import { TraceGraphShell } from './TraceGraphShell'
-import { docLocationOf, mainLocationOf, useMainPaneHistory } from './useMainPaneHistory'
+import { docLocationOf, mainLocationOf } from './useMainPaneHistory'
 import { useReaderPaneLayout } from './useReaderPaneLayout'
-import { useSidePane } from './useSidePane'
+import { useReaderSourceSession } from './useReaderSourceSession'
 import { useTicketDocumentContent } from './useTicketDocumentContent'
 import { useTicketDocumentNavigation } from './useTicketDocumentNavigation'
 import { useTicketDocumentRealtime } from './useTicketDocumentRealtime'
-import { useTicketRealtime } from './useTicketRealtime'
 import { useTicketReferenceDelivery } from './useTicketReferenceDelivery'
 import { useTraceStoreAvailability } from './useTraceStoreAvailability'
 
@@ -125,14 +117,18 @@ const TicketViewer: React.FC<TicketViewerProps> = ({ ticket, isOpen, onClose, ti
   const { projectCode, ticketKey: routeTicketKey } = useParams<{ projectCode: string, ticketKey: string }>()
   const location = useLocation()
   const navigate = useNavigate()
-  const sourceTicket = routeTicketKey && ticket?.code !== normalizeTicketKey(routeTicketKey) ? null : ticket
-  const { currentTicket, refreshTicket } = useTicketRealtime(sourceTicket, isOpen, projectCode, projectId)
-  // A main-ticket transition must not rebuild the independent reference body.
-  // A project transition still waits for its own qualified main source.
-  const referenceProjectRef = useRef(projectCode)
-  if (currentTicket || readerDocPath)
-    referenceProjectRef.current = projectCode
-  const referenceSourceReady = Boolean(currentTicket || readerDocPath || (projectCode && referenceProjectRef.current === projectCode))
+  const {
+    currentTicket,
+    refreshTicket,
+    referenceSourceReady,
+    docModeActive,
+    docContent,
+    docLoading,
+    sessionProjectId,
+    sidePane,
+    readerActive,
+    mainHistory,
+  } = useReaderSourceSession({ ticket, isOpen, projectCode, projectId, routeTicketKey, readerDocPath })
   const [markdownDensity, setMarkdownDensity] = useState(getMarkdownDensity)
   // MDT-174 hot-fix: Trace Graph open state is URL-synced via the reserved
   // `#trace` hash so the URL is a deep link into the graph view.
@@ -142,12 +138,6 @@ const TicketViewer: React.FC<TicketViewerProps> = ({ ticket, isOpen, onClose, ti
   // the fullscreen/Restore frame toggle (BR-1.18, orthogonal, css-only fill).
   const [detailsExpanded, setDetailsExpanded] = useState(() => getReaderDetailsExpanded())
   const [fullscreen, setFullscreen] = useState(false)
-  // TASK-13 — document mode: a repository document promoted to main (or a
-  // direct /read?doc= entry) renders as the main document on the dedicated
-  // route; the viewer owns its content, header identity and close semantics.
-  const docModeActive = Boolean(readerDocPath)
-  const [docContent, setDocContent] = useState<PaneDoc | null>(null)
-  const [docLoading, setDocLoading] = useState(false)
   const repositoryDates = useDocumentFileTimestamps(projectCode ?? '', docModeActive ? docContent?.path : null)
 
   const toggleDetails = useCallback(() => {
@@ -158,15 +148,6 @@ const TicketViewer: React.FC<TicketViewerProps> = ({ ticket, isOpen, onClose, ti
     })
   }, [])
 
-  // MDT-248 — side reading pane session (state machine: useSidePane;
-  // contract: docs/design/surfaces/ticket-side-doc.interactions.md).
-  // UAT r12: sessions are project-partitioned — the hook keeps one live
-  // session per project and the route's project selects the active one, so a
-  // cross-project ticket hop swaps in the destination project's own history
-  // (BR-1.7/BR-1.19). Persistence is project-keyed with a 50-entry cap
-  // (config/sidePaneSessions.ts); legacy per-ticket snapshots are never read.
-  const sessionProjectId = projectCode ?? ''
-  const sidePane = useSidePane(sessionProjectId)
   const {
     state: sidePaneState,
     paneVisible,
@@ -183,7 +164,6 @@ const TicketViewer: React.FC<TicketViewerProps> = ({ ticket, isOpen, onClose, ti
     recordLiveScroll: recordSidePaneLiveScroll,
     getScrolls: getSidePaneScrolls,
     recordTitle: recordSidePaneTitle,
-    restore: restoreSidePane,
   } = sidePane
   const splitBodyRef = useRef<HTMLDivElement | null>(null)
   const [readerBody, setReaderBody] = useState<HTMLDivElement | null>(null)
@@ -283,36 +263,10 @@ const TicketViewer: React.FC<TicketViewerProps> = ({ ticket, isOpen, onClose, ti
     sidePaneTitleRef.current = sidePaneTitle
   }, [sidePaneTitle])
 
-  // UAT r12 — project-keyed reference session lifecycle. Restore: when the
-  // viewer opens (or moves) to a project whose live session is empty, hydrate
-  // that project's persisted session hidden (the pill is the affordance).
-  // Save: every state change persists under the session's own project with a
-  // 50-entry cap; discard clears only that project's record.
-  useEffect(() => {
-    if (!isOpen || !sessionProjectId || hasSidePaneSession)
-      return
-    const record = loadProjectReferenceSession(sessionProjectId)
-    if (record)
-      restoreSidePane(record)
-  }, [isOpen, sessionProjectId, hasSidePaneSession, restoreSidePane])
-
-  useEffect(() => {
-    if (!hasSidePaneSession || !sessionProjectId)
-      return
-    saveProjectReferenceSession(sessionProjectId, {
-      hist: sidePaneState.hist,
-      hi: sidePaneState.hi,
-      scrolls: sidePaneState.scrolls,
-      titles: sidePaneState.titles,
-      updatedAt: Date.now(),
-    })
-  }, [hasSidePaneSession, sessionProjectId, sidePaneState])
-
   const handlePaneDiscard = useCallback(() => {
-    clearProjectReferenceSession(sessionProjectId)
     discardSidePane()
     setSidePaneAnnouncement('Reading session closed')
-  }, [discardSidePane, sessionProjectId])
+  }, [discardSidePane])
 
   // BR-1.20 — closing the viewer in document mode replaces the read URL with
   // the source's Documents-view URL (no Back bounce into the closed reader).
@@ -353,7 +307,7 @@ const TicketViewer: React.FC<TicketViewerProps> = ({ ticket, isOpen, onClose, ti
   }, [paneVisible, hideSidePane, navigator.activePane, settingsOpen, isTraceGraphOpen])
 
   // UAT r7 — closing the modal tucks the pane (same semantics as Esc): the
-  // session and its per-ticket snapshot survive, and the ticket always
+  // session and its project snapshot survive, and the ticket always
   // reopens with the pill, never an auto-expanded pane.
   useEffect(() => {
     if (!isOpen && !docModeActive && paneVisible)
@@ -402,34 +356,6 @@ const TicketViewer: React.FC<TicketViewerProps> = ({ ticket, isOpen, onClose, ti
     }
   }, [])
 
-  // Document-mode main content (same endpoint + parser as the reference pane
-  // — no second fetch path).
-  useEffect(() => {
-    if (!docModeActive || !readerDocPath || !projectCode) {
-      setDocContent(null)
-      setDocLoading(false)
-      return
-    }
-    let cancelled = false
-    setDocLoading(true)
-    defaultFetchContent(projectCode, readerDocPath)
-      .then((markdown) => {
-        if (cancelled)
-          return
-        setDocContent(parseDocument(readerDocPath, markdown))
-        setDocLoading(false)
-      })
-      .catch(() => {
-        if (cancelled)
-          return
-        setDocContent(null)
-        setDocLoading(false)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [docModeActive, readerDocPath, projectCode])
-
   // MDT-064: Process content to hide H1 headers and extract title
   const processedContent = useMemo(() => {
     if (!currentTicket?.content)
@@ -457,11 +383,9 @@ const TicketViewer: React.FC<TicketViewerProps> = ({ ticket, isOpen, onClose, ti
     onActiveRemoved: () => selectPath('main'),
   })
 
-  // TASK-12a — main pane visit history (BR-1.14, per viewer-open). The hook
-  // is the model; this host applies locations through the navigation
+  // The source/session coordinator owns the per-viewer-open history model;
+  // this host applies locations through the navigation
   // authority (route navigation + selectPath) and restores entry scroll.
-  const readerActive = Boolean(isOpen || docModeActive || routeTicketKey)
-  const mainHistory = useMainPaneHistory(readerActive)
   const mainToolbarRef = useRef<HTMLDivElement>(null)
 
   // One stable scroll region in framed, fullscreen, split and compact modes.
@@ -594,7 +518,6 @@ const TicketViewer: React.FC<TicketViewerProps> = ({ ticket, isOpen, onClose, ti
       scheduleMainScrollRestore(promotedScroll)
       navigate(buildReaderPath(sessionProjectId, sidePaneCurrentPath))
     }
-    clearProjectReferenceSession(sessionProjectId)
     discardSidePane()
     setSidePaneAnnouncement('Document promoted to main')
   }, [paneVisible, sidePaneCurrentPath, sessionProjectId, ticketsPath, navigate, scheduleMainScrollRestore, discardSidePane])

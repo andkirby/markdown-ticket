@@ -118,7 +118,7 @@ Pinned toolbar/project identity and promotion require revised composition; there
 | Reference owner | frontend/src/components/TicketViewer/TicketSidePane.tsx | Source-qualified reference content and shared toolbar |
 | Session | frontend/src/components/TicketViewer/useSidePane.ts | Project-qualified reference history, visibility and scroll |
 | Persistence | frontend/src/config/sidePaneSessions.ts | Legacy project+ticket snapshots are ignored; new project-keyed reference history caps at 50 entries per project, oldest evicted |
-| Host integration | frontend/src/components/TicketViewer/index.tsx | Project transition and promotion owner |
+| Host integration | frontend/src/components/TicketViewer/index.tsx + useReaderSourceSession.ts | Coordinator owns source/session lifetimes; host applies project navigation, promotion and scroll |
 | Rendering | frontend/src/components/MarkdownContent/index.tsx | Reuse pipeline/sandbox boundaries |
 | Verification | tests/e2e/ticket/side-doc-pane.spec.ts | Implemented isolation/reader journeys; current evidence in MDT-248/uat.md |
 

@@ -9,6 +9,7 @@ The baseline reader is implemented through UAT r19; the r20 implementation below
 | Owner / seam | Implemented responsibility |
 | --- | --- |
 | TicketViewer/index.tsx | Compose main route context, reference, promotion, fullscreen and stable scroll roots |
+| useReaderSourceSession.ts (MDT-283) | Qualify route metadata and delegate ticket reads; cancel repository main loads; coordinate existing main-history lifetime and reference hydration/save/discard |
 | useSidePane.ts + config/sidePaneSessions.ts | Project-qualified reference history, visibility, title/scroll state and bounded persistence |
 | TicketSidePane.tsx + sidePaneDocs.ts | Source-owned fetch/cache/error fallback, rendering and shared reference toolbar |
 | useTicketDocumentNavigation.ts | Canonical ticket file/path resolution and selected-document navigation |

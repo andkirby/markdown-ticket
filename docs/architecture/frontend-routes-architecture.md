@@ -84,6 +84,15 @@ Repository reference promotion pushes this URL within the current viewer-open. M
 
 `useMainPaneHistory` owns visits only for the viewer-open lifetime; `useSidePane` and the bounded project-keyed `sidePaneSessions` store own persistent reference sessions. Device-wide details disclosure belongs to browser reader preferences, independently of both histories. See [MDT-248 architecture](../CRs/MDT-248/architecture.md) for source isolation, promotion and restoration details.
 
+`TicketViewer/useReaderSourceSession` coordinates those lifetimes (MDT-283): it
+qualifies route ticket metadata before `useTicketRealtime`, cancels superseded
+repository main loads through the existing fetch/parser, and hydrates/saves/discards
+reference state through the existing project store and `useSidePane`. It creates
+the existing main-history model with the reader-open lifetime. `TicketViewer`
+applies route/selected-document navigation, promotion and scroll restoration and
+retains keyboard/focus, layout and rendering; the coordinator adds no cache or
+second snapshot authority.
+
 ## Board data ownership (MDT-279)
 
 `ProjectRouteHandler` owns the project manager for the routed view.

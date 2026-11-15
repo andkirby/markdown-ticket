@@ -1,7 +1,7 @@
 ---
 code: MDT-283
 creationId: f1fff66e-5bbb-43c1-9d56-0877121b30ac
-status: Proposed
+status: Implemented
 dateCreated: 2026-11-15T01:01:27.908Z
 type: Technical Debt
 priority: Medium
@@ -9,6 +9,8 @@ phaseEpic: MDT-281
 component: frontend
 dependsOn: MDT-282
 relatedTickets: MDT-248
+implementationDate: 2026-11-15
+implementationNotes: Extracted useReaderSourceSession with 15 real-coordinator tests. Frontend 1432 and dependency-policy 76 tests pass; browser baseline/candidate both 50 passed plus the same two MDT-248 pin-reordering failures. Full types/build/lint and dependency scans pass; existing Knip findings remain. Evidence: docs/CRs/MDT-283/result.md.
 ---
 
 # Separate reader source and session coordination
@@ -36,6 +38,7 @@ relatedTickets: MDT-248
 
 - One source/session coordination boundary, consuming existing content, main-history, side-pane and realtime hooks.
 - Inspect current owners and add missing preservation evidence before selecting concrete helper interfaces or moving code.
+- Implemented boundary: `TicketViewer/useReaderSourceSession` qualifies incoming source metadata, delegates existing reads/models, and owns reference persistence and main-history lifetime. TicketViewer retains route/selection application, promotion, scroll, keyboard/focus and rendering.
 
 ### Rationale
 
@@ -61,12 +64,12 @@ relatedTickets: MDT-248
 
 ## 5. Acceptance Criteria
 
-- [ ] AC-1: Record current callers, authoritative state, transitions/effect ordering, preservation baseline and exact mutation paths before production edits.
-- [ ] AC-2: Establish the named responsibility owner without introducing a second snapshot authority or a general controller framework.
-- [ ] AC-3: Main history lasts for the current viewer-open; reference sessions remain project-scoped; stale responses cannot replace a new source; repository hand-off, promotion/Back, side-pane delivery, scroll transfer and keyboard behavior preserve the accepted MDT-248 contract.
-- [ ] AC-4: Focused behavior/resource tests and relevant browser journeys pass before/after; no existing assertion is weakened to accept the refactor.
-- [ ] AC-5: New/extracted production modules stay outside the existing red metric thresholds; report every changed file and explain retained existing debt.
-- [ ] AC-6: Permanent frontend dependency checks, relevant types/lint/builds and owner-document validation pass.
+- [x] AC-1: Record current callers, authoritative state, transitions/effect ordering, preservation baseline and exact mutation paths before production edits.
+- [x] AC-2: Establish the named responsibility owner without introducing a second snapshot authority or a general controller framework.
+- [x] AC-3: Main history lasts for the current viewer-open; reference sessions remain project-scoped; stale responses cannot replace a new source; repository hand-off, promotion/Back, side-pane delivery, scroll transfer and keyboard behavior preserve the accepted MDT-248 contract.
+- [x] AC-4: Focused behavior/resource tests and relevant browser journeys pass before/after; no existing assertion is weakened to accept the refactor.
+- [x] AC-5: New/extracted production modules stay outside the existing red metric thresholds; report every changed file and explain retained existing debt.
+- [x] AC-6: Permanent frontend dependency checks, relevant types/lint/builds and owner-document validation pass.
 
 ### Testing
 
@@ -83,3 +86,9 @@ relatedTickets: MDT-248
 ## 7. Deployment
 
 - Frontend refactor only; no deployment or server restart is included.
+
+## 8. Implementation Evidence
+
+- [Plan and preservation baseline](MDT-283/plan.md); [executed results and limitations](MDT-283/result.md).
+- 15 new coordinator tests; 1,432 frontend tests and 76 dependency-policy tests pass. Browser comparison preserves 50 passing journeys and the same two pre-existing MDT-248 pin-reordering failures; existing tests are unchanged.
+- The new coordinator is green; combined production cognitive complexity remains 388 and the host's remaining red score is recorded rather than displaced into a red helper. MDT-248 acceptance remains separate.
