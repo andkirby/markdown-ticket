@@ -9,6 +9,7 @@ component: frontend
 relatedTickets: MDT-266,MDT-248,MDT-129
 implementationDate: 2026-11-14
 implementationNotes: Board controlled and standalone ownership separated; direct controlled sorting; 1417 frontend tests and 37 browser tests pass; isolated dependency-cruiser trial recommends a separate frontend rollout.
+phaseEpic: MDT-281
 ---
 
 # Clarify Board ownership and evaluate dependency-cruiser
