@@ -134,6 +134,20 @@ export default function DocumentsLayout({
   const navigationPanelRef = useRef<PanelImperativeHandle | null>(null)
   const selectedFileRef = useRef<string | null>(null)
   const fileTreeRef = useRef<FileTreeHandle>(null)
+  const routeFileSource = pathFromRoute || searchParams.get('file')
+  const selectionLifetimeRef = useRef({ projectId, routeFileSource, selectedFile, active: true })
+  if (selectionLifetimeRef.current.projectId !== projectId
+    || selectionLifetimeRef.current.routeFileSource !== routeFileSource
+    || selectionLifetimeRef.current.selectedFile !== selectedFile) {
+    selectionLifetimeRef.current = { projectId, routeFileSource, selectedFile, active: true }
+  }
+
+  useEffect(() => {
+    selectionLifetimeRef.current = { ...selectionLifetimeRef.current, active: true }
+    return () => {
+      selectionLifetimeRef.current.active = false
+    }
+  }, [])
 
   // Cleanup timeouts on unmount
   useEffect(() => {
@@ -313,11 +327,14 @@ export default function DocumentsLayout({
           return
 
         const currentSelectedFile = selectedFileRef.current
+        const selectionLifetime = selectionLifetimeRef.current
         const selectedFileChanged
           = currentSelectedFile === event.payload.filePath
 
         loadDocuments()
           .then((nextFiles) => {
+            if (selectionLifetimeRef.current !== selectionLifetime || !selectionLifetime.active)
+              return
             if (
               !selectedFileChanged
               || event.payload.eventType !== 'unlink'
