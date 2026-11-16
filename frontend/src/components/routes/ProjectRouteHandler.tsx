@@ -1,5 +1,5 @@
 import type { SortPreferences, SortScope } from '../../config/sorting'
-import { useCallback, useState } from 'react'
+import { useState } from 'react'
 import { DndProvider } from 'react-dnd'
 import { HTML5Backend } from 'react-dnd-html5-backend'
 import {
@@ -21,7 +21,6 @@ import {
 import { usePinRailPref } from '../../hooks/usePinRailPref'
 import { usePins } from '../../hooks/usePins'
 import { useProjectManager } from '../../hooks/useProjectManager'
-import { buildTicketPath } from '../../routes'
 import { countActiveFilters } from '../../utils/ticketFilters'
 import { MobileLogo } from '../AppHeader'
 import { AuthStatusAction } from '../AuthUnlock/AuthStatusAction'
@@ -37,6 +36,7 @@ import { RouteErrorModal } from '../RouteErrorModal'
 import { SecondaryHeader } from '../SecondaryHeader'
 import { ViewModeSwitcher } from '../ViewModeSwitcher'
 import { useAuthGate } from './hooks/useAuthGate'
+import { usePinActions } from './hooks/usePinActions'
 import { useProjectRouteValidation } from './hooks/useProjectRouteValidation'
 import { useReaderSettingsEntry } from './hooks/useReaderSettingsEntry'
 import { useTicketModalRoute } from './hooks/useTicketModalRoute'
@@ -96,31 +96,7 @@ export function ProjectRouteHandler() {
   // (title/status) is resolved from the current project's tickets.
   const pins = usePins(selectedProject?.id ?? null, canWriteTickets)
   const pinRailPref = usePinRailPref()
-  const resolvePinMetadata = useCallback(
-    (pin: { projectCode: string, ticketCode: string }) => {
-      if (!projectCode || pin.projectCode !== projectCode) {
-        return null
-      }
-      const ticket = tickets.find(t => t.code === pin.ticketCode)
-      if (!ticket) {
-        return null
-      }
-      return { title: ticket.title, status: ticket.status, priority: ticket.priority }
-    },
-    [projectCode, tickets],
-  )
-  const handlePinOpen = useCallback(
-    (pin: { projectCode: string, ticketCode: string }) => {
-      // Open the ticket in its owning project. handleTicketClick takes the
-      // project code as the second arg; the ticket object is reconstructed
-      // minimally (only code/title/status are needed for the viewer route).
-      const targetProject = pin.projectCode
-      const code = pin.ticketCode.slice(pin.projectCode.length + 1)
-      const fullCode = `${pin.projectCode}-${code}`
-      navigate(`${buildTicketPath(targetProject, fullCode)}`)
-    },
-    [navigate],
-  )
+  const pinActions = usePinActions({ projectCode, tickets, navigate, removePin: pins.removePin })
 
   const [eventHistoryOpen, eventHistoryForceHidden, setEventHistoryState]
     = useEventHistoryState()
@@ -411,10 +387,10 @@ export function ProjectRouteHandler() {
                     enabled={pinRailPref.enabled}
                     pinned={pinRailPref.pinned}
                     currentProjectCode={projectCode ?? null}
-                    resolveMetadata={resolvePinMetadata}
+                    resolveMetadata={pinActions.resolveMetadata}
                     onPin={pins.addPin}
-                    onUnpin={(pin) => { pins.removePin(pin.projectCode, pin.ticketCode) }}
-                    onOpen={handlePinOpen}
+                    onUnpin={pinActions.unpin}
+                    onOpen={pinActions.openPin}
                     onTogglePinned={() => pinRailPref.setPinned(!pinRailPref.pinned)}
                   />
                   <ProjectView

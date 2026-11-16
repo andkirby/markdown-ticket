@@ -1,13 +1,15 @@
 ---
 code: MDT-281
 creationId: 62f0fcd9-8068-44e1-a3de-695a4496b741
-status: Approved
+status: Implemented
 dateCreated: 2026-11-15T00:58:52.225Z
 type: Architecture
 priority: Medium
 level: epic
 component: frontend
 relatedTickets: MDT-233
+implementationDate: 2026-11-16
+implementationNotes: Architecture outcomes delivered through MDT-279 and MDT-282 through MDT-285. MDT-286 remains superseded by MDT-285. Completion evidence in docs/CRs/MDT-285/result.md.
 ---
 
 # Establish frontend ownership and architecture guardrails
@@ -36,7 +38,7 @@ relatedTickets: MDT-233
 - Completed child: MDT-279, Board ownership and the bounded tooling experiment.
 - First delivery: promote the tested frontend dependency policies into maintained tooling and CI.
 - Completed structural children: TicketViewer source/session coordination and document-selection transitions.
-- Remaining delivery: MDT-285 covers selector policy/persistence lifecycle, pin actions and directly affected project-navigation wiring. MDT-286 is superseded and its scope is absorbed into that ticket.
+- Final delivery: MDT-285 covers selector policy/persistence lifecycle, pin actions and directly affected project-navigation wiring. MDT-286 is superseded and its scope is absorbed into that ticket.
 - Reader behavior changes in MDT-248 and Settings redesign in MDT-278 keep their existing owners.
 - A delivery ticket may improve several related responsibility boundaries. Broader overlay lifecycle work remains outside the remaining ticket.
 
@@ -48,13 +50,13 @@ relatedTickets: MDT-233
 | [MDT-282](MDT-282-frontend-dependency-ci.md) | Permanent frontend dependency policies and CI | Implemented; [evidence](MDT-282/result.md) |
 | [MDT-283](MDT-283-reader-session-ownership.md) | TicketViewer source/session coordination | Implemented; [evidence](MDT-283/result.md); MDT-248 acceptance remains separate |
 | [MDT-284](MDT-284-document-navigation-ownership.md) | Document selection/fallback transitions | Implemented; [evidence](MDT-284/result.md) |
-| [MDT-285](MDT-285-project-navigation-preferences-ownership.md) | Project navigation and preferences: policy, persistence lifecycle, pin actions and affected wiring | Proposed; sole remaining delivery ticket |
+| [MDT-285](MDT-285-project-navigation-preferences-ownership.md) | Project navigation and preferences: policy, persistence lifecycle, pin actions and affected wiring | Implemented; [evidence](MDT-285/result.md) |
 | [MDT-286](MDT-286-route-pin-ownership.md) | Original pin-action proposal | Superseded by MDT-285; Rejected as a separate proposal, no implementation claim |
 
 - MDT-282 depends on completed MDT-279 evidence. MDT-285 retains its dependency on the implemented permanent guardrail child.
-- The epic stays Approved/open until MDT-285 satisfies both remaining architectural outcomes. Superseding MDT-286 does not complete either outcome. Completed children, acceptance evidence and commits remain unchanged.
+- MDT-285 satisfies both final architectural outcomes with executed preservation evidence, completing this epic. MDT-286 remains superseded rather than claiming independent implementation. Previously completed children, acceptance evidence and commits remain unchanged.
 
-### Delivery granularity for remaining work
+### Delivery granularity
 
 - A ticket owns a meaningful subsystem outcome and may contain several related changes; there is no minimum file/line count or one-hook-per-ticket rule.
 - Individual extractions, simplifications and directly relevant regression fixes are tasks and reviewable commits within that ticket. Keep distinct state/persistence authorities even when their work is delivered together.
@@ -82,7 +84,7 @@ relatedTickets: MDT-233
 
 | Area | Resolution owner |
 | --- | --- |
-| Exact helper boundaries and affected interfaces in the remaining project-navigation work | MDT-285 preflight after inspecting live owners and shared preservation evidence |
+| Exact helper boundaries and affected interfaces in project-navigation work | Resolved in MDT-285; see its plan/result and reconciled owner documents |
 | Future policy expansion beyond the validated frontend rules | Separate change with allowed/forbidden fixtures; no blanket utils classification |
 
 ## 4. Acceptance Criteria
@@ -91,8 +93,8 @@ relatedTickets: MDT-233
 - [x] EPIC-2: The permanent frontend dependency gate rejects the tested invalid imports without replacing backend checks or duplicating route policies.
 - [x] EPIC-3: TicketViewer source/session coordination has one documented owner, with stale-response/history preservation proof.
 - [x] EPIC-4: Document selection has one transition owner covering direct navigation, deletion fallback and project changes.
-- [ ] EPIC-5: Selector persistence preserves backend/browser precedence, debounce and access-mode behavior through named owners (delivered within MDT-285).
-- [ ] EPIC-6: Route pin actions have one owner outside the composition shell without changing route-hook ordering or overlay lifetimes (delivered within MDT-285).
+- [x] EPIC-5: Selector persistence preserves backend/browser precedence, debounce and access-mode behavior through named owners (delivered within MDT-285).
+- [x] EPIC-6: Route pin actions have one owner outside the composition shell without changing route-hook ordering or overlay lifetimes (delivered within MDT-285).
 
 ## 5. Verification
 

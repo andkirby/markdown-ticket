@@ -1,7 +1,7 @@
 ---
 code: MDT-285
 creationId: 257c67c1-6416-4abc-8be3-f66b330499e2
-status: In Progress
+status: Implemented
 dateCreated: 2026-11-15T01:01:31.934Z
 type: Technical Debt
 priority: Medium
@@ -9,6 +9,8 @@ phaseEpic: MDT-281
 component: frontend
 dependsOn: MDT-282
 relatedTickets: MDT-129,MDT-168,MDT-197,MDT-246,MDT-248,MDT-286
+implementationDate: 2026-11-16
+implementationNotes: Selector policy/lifecycle and pin actions consolidated; 1477 frontend tests and 55 selector/pin browser cases pass. Evidence in docs/CRs/MDT-285/result.md.
 ---
 
 # Consolidate project navigation and preference ownership
@@ -43,7 +45,7 @@ Excluded: new preference keys, schema/storage/endpoint changes, selector or pin 
 - Deliver the complete scope above as one ticket with several reviewable commits. An extracted helper or hook is an implementation step, not a completion milestone for this ticket.
 - Keep pure preference policy distinct from I/O lifecycle and pin actions. Reuse `useProjectManager`, `usePins`, existing selector contracts and route builders; add no global store, generic controller or parallel state model.
 - Use one shared baseline and one final verification/result for the ticket, with focused tests after each step. Rerun broader checks when an intervening change or failure creates a relevant risk.
-- Select exact helper interfaces and new-file paths during implementation preflight after inspecting live callers and preservation evidence. This planning update claims no executed implementation baseline.
+- `selectorPreferences.ts` / `selectorState.ts` own pure policy; `selectorBrowserPreferences.ts` / `selectorEvents.ts` own shared storage/event contracts. The existing selector hook owns acquisition, synchronization and writes; `usePinActions` owns metadata and pin-action delivery. Exact scope and executed evidence are in the [plan](MDT-285/plan.md) and [result](MDT-285/result.md).
 
 ### Preserved Owners and Contracts
 
@@ -79,19 +81,19 @@ The following steps belong to this ticket; they do not require separate tickets.
 | T5 | Simplify affected selector/route/pin callback delivery; review `ProjectOverlays.tsx` only where those actions actually cross its interface; do not invent interface churn or move unrelated modal state |
 | T6 | Run shared final verification, compare combined metrics, reconcile current owner documents and record evidence for every acceptance ID in `docs/CRs/MDT-285/result.md` |
 
-Candidate production mutations are limited to `ProjectSelector/useSelectorData.ts`, its direct consumers, `routes/ProjectRouteHandler.tsx`, affected `ProjectOverlays.tsx` wiring, and consumed colocated policy/action modules selected at T1. Existing pin persistence, project manager and route hooks retain their contracts. List exact paths before implementation; the candidate area is not permission for unrelated edits.
+Delivered production mutations are limited to `ProjectSelector/useSelectorData.ts`, its four colocated policy/I/O/event modules, three contract consumers, `routes/ProjectRouteHandler.tsx` and `routes/hooks/usePinActions.ts`. Existing pin persistence, project manager and route hooks retain their contracts. Inspection confirmed no pin action crosses ProjectOverlays, so its interface and lifetimes remain unchanged.
 
 Documentation impact at implementation: review route architecture, MDT-129 selector ownership, MDT-168 refresh ownership and the pin-rail surface. Update only claims made stale by the final patch, with exact paths included in the implementation plan. Keep planning/result evidence under MDT-285; do not create a second evidence tree or per-helper reports.
 
 ## 5. Acceptance Criteria
 
-- [ ] AC-1: Shared preflight records callers, authoritative state, ordering, baseline evidence, exact code/documentation paths and explicit exclusions before production changes.
-- [ ] AC-2: Initial load and preference resync consume the same validation/migration/precedence policy without duplicating it in I/O paths. Malformed/legacy data and distinct initial-load/resync failures retain their characterized outcomes.
-- [ ] AC-3: Selector acquisition, synchronization and pending writes have clear lifecycle ownership. Existing debounce, reload, event listeners, unmount cleanup, browser-only overrides and `loadOwnerState=false` endpoint access behavior are preserved, with one writable snapshot.
-- [ ] AC-4: Pin metadata and activation decisions have a consumed owner outside the route shell. Same/cross-project activation, absent/deleted targets, activation while a ticket or repository document is open, project-qualified metadata, pin persistence and capability gating preserve their characterized behavior. Pending work is tested if an asynchronous boundary is present; no document-pin feature is added.
-- [ ] AC-5: Directly affected callback/prop wiring is simplified without changing rendered DOM/selectors, four route-hook order, selected-project authority, sole view-preference writer, Settings visibility or overlay/reader lifetimes. No generic controller, extra manager, store or copied snapshot is introduced.
-- [ ] AC-6: Focused policy/lifecycle/action tests and the relevant selector/pin browser journeys pass against the shared baseline and final patch; no existing assertion is weakened, skipped or deleted. The result maps evidence to AC-1 through AC-7 and records any pre-existing failure separately.
-- [ ] AC-7: All changed/new files are reviewed together. New production files stay outside RED, the frontend red set does not grow, combined complexity and retained debt are reported honestly, and types/lint/build/dependency and owner-document checks pass. Completion covers policy, lifecycle, actions and integration; a hook extraction alone does not satisfy the ticket.
+- [x] AC-1: Shared preflight records callers, authoritative state, ordering, baseline evidence, exact code/documentation paths and explicit exclusions before production changes.
+- [x] AC-2: Initial load and preference resync consume the same validation/migration/precedence policy without duplicating it in I/O paths. Malformed/legacy data and distinct initial-load/resync failures retain their characterized outcomes.
+- [x] AC-3: Selector acquisition, synchronization and pending writes have clear lifecycle ownership. Existing debounce, reload, event listeners, unmount cleanup, browser-only overrides and `loadOwnerState=false` endpoint access behavior are preserved, with one writable snapshot.
+- [x] AC-4: Pin metadata and activation decisions have a consumed owner outside the route shell. Same/cross-project activation, absent/deleted targets, activation while a ticket or repository document is open, project-qualified metadata, pin persistence and capability gating preserve their characterized behavior. Pending work is tested if an asynchronous boundary is present; no document-pin feature is added.
+- [x] AC-5: Directly affected callback/prop wiring is simplified without changing rendered DOM/selectors, four route-hook order, selected-project authority, sole view-preference writer, Settings visibility or overlay/reader lifetimes. No generic controller, extra manager, store or copied snapshot is introduced.
+- [x] AC-6: Focused policy/lifecycle/action tests and the relevant selector/pin browser journeys pass against the shared baseline and final patch; no existing assertion is weakened, skipped or deleted. The result maps evidence to AC-1 through AC-7 and records any pre-existing failure separately.
+- [x] AC-7: All changed/new files are reviewed together. New production files stay outside RED, the frontend red set does not grow, combined complexity and retained debt are reported honestly, and types/lint/build/dependency and owner-document checks pass. Completion covers policy, lifecycle, actions and integration; a hook extraction alone does not satisfy the ticket.
 
 ## 6. Verification
 

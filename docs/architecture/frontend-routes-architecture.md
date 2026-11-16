@@ -24,6 +24,7 @@ frontend/src/
     inviteExchange.ts                  # one HTTP exchange + in-flight dedupe cache
     viewModeDerivation.ts              # pure: URL → view mapping, close-path mapping
     hooks/
+      usePinActions.ts                 # live pin metadata + open/unpin delivery; no state or I/O
       useAuthGate.ts                   # unlock/lock flows, owner-unlock modal, refresh-once
       useProjectRouteValidation.ts     # route code validation + route error state
       useViewModeRouting.ts            # default-view redirect + layout persistence
@@ -43,6 +44,7 @@ MemoryRouter pattern). `DirectTicketAccess.tsx` and `RedirectToCurrentProject.ts
 | A persisted view/layout preference | `useViewModeRouting` — the ONLY writer of `lastViewMode`, `lastBoardListMode`, `mdt-board-mode`, Default View | single-writer rule; extend its tests |
 | Unlock / lock / owner-token behavior | `useAuthGate` | shell passes capabilities in; `onBeforeLock` preserves close-then-lock order |
 | Ticket URL / modal navigation | `useTicketModalRoute` | |
+| Project pin metadata / activation / unpin delivery | `usePinActions` | consume existing pin capabilities; do not acquire another pin/project snapshot |
 | Project code validation / selection | `useProjectRouteValidation` | |
 | A pure URL↔view derivation | `viewModeDerivation.ts` (pure, tested) | keep it free of router imports |
 | A new overlay/modal | `ProjectOverlays.tsx`, props-only | visibility state stays in the shell (see Known Follow-ups); UI follows `frontend/src/MODALS.md`; register `data-testid` in `tests/e2e/utils/selectors.ts` |
@@ -75,6 +77,13 @@ verbatim and each hook is called exactly where its effect(s) sat.
   render-time position in the shell — moving it would break effect order.
 - `useTicketModalRoute` — owns `selectedTicket`, `ticketError`, their refs,
   and open/close navigation (carries `?view=` so close returns to origin).
+- `usePinActions` (MDT-285) — consumes route project code, live tickets, navigate
+  and the existing remove-pin capability. It qualifies metadata by project, opens
+  the owning project's ticket through the existing route builder and delegates
+  unpin identity. It owns no effects, storage or selection; `usePins` retains
+  project-scoped persistence and write gating. The shell passes the three actions
+  directly to PinRail. No pin action crosses ProjectOverlays, whose interface and
+  lifetimes are unchanged. The four ordered route hooks keep their positions.
 
 ## Dedicated document reader (MDT-248)
 
@@ -192,8 +201,6 @@ Full evidence lives in `.refactoring/runs/20260828T163524Z-app-tsx/`
 
 ## Known follow-ups (recorded, not drift)
 
-- Pin wiring (`resolvePinMetadata`, `handlePinOpen`) still lives in the shell —
-  candidate `usePinRailWiring` extraction.
 - `ProjectOverlays` props interface is ~30 fields; the principled fix is
   lifecycle split + pushing modal-visibility ownership down into each dialog
   (settings open state must stay in the shell — its trigger is in the header).

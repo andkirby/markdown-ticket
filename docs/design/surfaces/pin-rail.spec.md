@@ -22,6 +22,11 @@ for the same pixels. This is non-negotiable and is restated in `board-filter-bar
 
 ## Owns
 
+Route integration (MDT-285): `components/routes/hooks/usePinActions.ts` owns
+project-qualified live metadata and open/unpin delivery. ProjectRouteHandler
+composes those actions with the existing `usePins` state/capability and passes
+them directly to PinRail; ProjectOverlays receives no new pin interface or state.
+
 - The left rail zone: a fixed-width vertical column (`48px`, `hidden < md`) rendered as a sibling of
   the content area inside `ProjectRouteHandler.tsx`'s content row — not inside `<main>`, not inside the header.
 - The pin set as **server-backed, project-scoped** state (a whole-list `PUT /api/pins` replace

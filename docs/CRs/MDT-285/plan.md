@@ -124,3 +124,15 @@ invalidates departed refresh listeners and clears queued writes when owner acces
 changes. The original selector-test file also hit async timing failures during a
 combined attempt; that attempt was interrupted and is not accepted as green.
 Final verification must include that unchanged file and the complete frontend.
+
+## Delivery checkpoint
+
+- Lifecycle correction: `b2f88238`; selector policy/lifetime/shared contracts:
+  `f85b8fe7`. Pin actions and direct callback delivery are the final commit under
+  this same ticket. No additional child or per-helper evidence tree was created.
+- Final focused suite: 75 passed; full frontend: 1,477 passed; browser: the same
+  55 cases pass. Full build, all six type projects, explicit test types, lint and
+  dependency checks/76 policy fixtures pass. Knip retains its two unrelated
+  findings. All five new production modules are green; red inventory stays 26.
+- [Result](result.md) maps all seven acceptance criteria to executed evidence,
+  compares every changed/new TS file and records retained debt and failed attempts.
