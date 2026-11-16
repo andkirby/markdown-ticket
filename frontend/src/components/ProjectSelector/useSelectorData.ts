@@ -44,12 +44,14 @@ export function useSelectorData(options: UseSelectorDataOptions = {}): SelectorD
         clearTimeout(persistenceTimerRef.current)
       }
     }
-  }, [])
+  }, [loadOwnerState])
 
   useEffect(() => {
     if (!loadOwnerState || typeof window === 'undefined') {
       return
     }
+
+    let active = true
 
     const handleSelectorStateSync = (event: Event) => {
       const customEvent = event as CustomEvent<Record<string, SelectorState>>
@@ -68,6 +70,8 @@ export function useSelectorData(options: UseSelectorDataOptions = {}): SelectorD
         const response = await authFetch('/api/config/selector')
         if (response.ok) {
           const data = await response.json()
+          if (!active)
+            return
           const validatedPreferences = validatePreferences(data.preferences || {})
           const localOverrides = loadLocalPreferences()
           const merged = { ...validatedPreferences, ...localOverrides }
@@ -79,6 +83,8 @@ export function useSelectorData(options: UseSelectorDataOptions = {}): SelectorD
         // network/transport failure: fall back to localStorage-only merge below,
         // matching the silent-fallback behavior used at initial load.
       }
+      if (!active)
+        return
       const localOverrides = loadLocalPreferences()
       setPreferences(prev => ({
         ...prev,
@@ -89,6 +95,7 @@ export function useSelectorData(options: UseSelectorDataOptions = {}): SelectorD
     window.addEventListener(SELECTOR_STATE_SYNC_EVENT, handleSelectorStateSync)
     window.addEventListener(SELECTOR_PREFS_SYNC_EVENT, handlePrefsSync)
     return () => {
+      active = false
       window.removeEventListener(SELECTOR_STATE_SYNC_EVENT, handleSelectorStateSync)
       window.removeEventListener(SELECTOR_PREFS_SYNC_EVENT, handlePrefsSync)
     }
