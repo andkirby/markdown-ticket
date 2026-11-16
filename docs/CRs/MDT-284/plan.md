@@ -29,7 +29,7 @@ correction and extraction get separate commits and evidence.
 | --- | --- |
 | Eligible tree | `useDocumentTree` / `DocumentTreeReader`; do not replace discovery, access verification, cache, request deduplication or favorite enrichment |
 | Selection transitions | New colocated `useDocumentSelection`; one selected physical path, URL initialization, explicit activation, selected-file deletion/update and reconnect handling |
-| URL path checks | Move the existing lexical checks into a small colocated pure helper, retaining decoding, rejection and normalization; backend authorization is unchanged |
+| URL path checks | Move the existing lexical checks into a small colocated helper, retaining decoding, warnings, rejection and normalization; backend authorization is unchanged |
 | Filename groups | Existing `documentFilenameTabModel` remains authoritative for grouping/fallback; retain root-first and sorted-sibling semantics |
 | Favorites / recents / sort | Existing services/config helpers and host preference state; a selection callback retains the current recent-document write and preference reload |
 | Presentation / configuration | DocumentsLayout retains filters, panel settings, favorites mutations, path configuration, page title and rendering; no layout/provider/store changes |
@@ -106,6 +106,7 @@ hotspot. Do not repair unrelated existing debt or change live server state.
 
 ## S0 execution checkpoint
 
+- Guard correction committed as `3d2bf6e0`; S1 starts from that corrected revision.
 - Original RED capture: nine characterization cases pass and three delayed-result
   regressions fail with observed wrong paths/history. Two additional cases then
   cover A → B → A and stale no-fallback deletion state.
@@ -117,3 +118,15 @@ hotspot. Do not repair unrelated existing debt or change live server state.
 - S0 adds only the selection identity/lifetime guard to production. File metrics:
   MI 0.4 / CC 89 / CoC 215; no new production file. This is the corrected baseline
   for S1; the structural result must distinguish it from original CoC 208.
+
+## S1 execution checkpoint
+
+- `useDocumentSelection` is the consumed selection/URL/realtime boundary; existing
+  acquisition, filename-model and preference owners remain authoritative. Rendered
+  branches are byte-identical to S0. No dependency, storage or layout change.
+- Final frontend: 1,446 passed / zero failed; browser: 26 passed; dependency policy
+  fixtures: 76 passed. Full types, explicit test types, lint, full build and final
+  graph scans pass. Both new production modules are outside RED; the existing
+  frontend red inventory remains 26 files.
+- [Result](result.md) records all commands/counts, the original RED races, initial
+  timing failures, generated-output graph overlap and unchanged Knip findings.

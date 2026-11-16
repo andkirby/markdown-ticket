@@ -36,6 +36,8 @@ flowchart TD
 ```text
 frontend/src/components/DocumentsView/
 ├── DocumentsLayout.tsx
+├── useDocumentSelection.ts
+├── documentSelectionPath.ts
 ├── FileTree.tsx
 ├── PathSelector.tsx
 └── RecentDocuments.tsx
@@ -62,9 +64,16 @@ tests/e2e/documents/
   - Remains the service facade for document tree and content requests.
   - Delegates tree filtering to `TreeService.ts`.
 - `DocumentsLayout.tsx`
-  - Owns sidebar composition and selected document coordination.
-  - Owns tree filter text and active-document recovery behavior.
+  - Owns sidebar composition and consumes `useDocumentSelection` for the selected physical file.
+  - Owns tree filter text and revealing the active file in the tree, clearing a filter when necessary.
+  - Retains favorites, configuration, sorting and recent-document preference callbacks.
   - Does not perform backend discovery logic.
+- `useDocumentSelection.ts` (MDT-284)
+  - Owns URL/path initialization, explicit file activation, selected-file realtime state and deletion fallback through the existing filename-tab model.
+  - Qualifies delayed fallback by project, route source, selected path and mounted lifetime; superseded intent cannot change URL, selection or recents.
+  - Consumes the existing tree refresh and host activation/error callbacks; it does not acquire or cache another tree.
+- `documentSelectionPath.ts`
+  - Retains the Documents route's lexical decoding/rejection/normalization and warnings; backend path/access policy remains authoritative.
 - `FileTree.tsx`
   - Owns folder expansion state and selected ancestor expansion.
   - Exposes imperative actions for collapse-all and scroll-to-selected.
@@ -85,6 +94,7 @@ tests/e2e/documents/
 - Sidebar scroll containment: Recent stays outside the tree scroll area; FileTree is the only scrollable block in the sidebar.
 - Documents View uses flex `min-h-0` containment and must not create page-level viewport scroll.
 - Invalid shortcuts: removed or disabled after eligible tree reconciliation.
+- Pending deletion completion belongs to its original selection lifetime. Changing file/project/route or unmounting invalidates it, including A → B → A.
 
 ## Filter Boundary
 

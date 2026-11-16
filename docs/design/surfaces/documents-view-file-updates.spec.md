@@ -9,7 +9,7 @@ Filename tab grouping and active-tab selection are owned by `docs/design/surface
 
 ```text
 DocumentsLayout
-├── DocumentUpdateSubscription
+├── useDocumentSelection
 │   ├── listens to document:file:changed
 │   ├── refreshes tree metadata when visible
 │   └── forwards selected-file changes to MarkdownViewer
@@ -43,6 +43,7 @@ DocumentsLayout
 | Type | Path |
 |------|------|
 | Layout | `frontend/src/components/DocumentsView/DocumentsLayout.tsx` |
+| Selection/update transitions | `frontend/src/components/DocumentsView/useDocumentSelection.ts` |
 | Viewer | `frontend/src/components/DocumentsView/MarkdownViewer.tsx` |
 | Event bus | `frontend/src/services/eventBus.ts` |
 | SSE client | `frontend/src/services/sseClient.ts` |
@@ -159,10 +160,11 @@ Documents should not write date frontmatter automatically. For configured docume
 
 - Add `document:file:changed` to `EventType` and `EventPayloadMap`.
 - Map document SSE messages in `sseClient.ts`; keep ticket event mapping unchanged.
-- In `DocumentsLayout`, subscribe to document events only while the route is mounted.
+- `DocumentsLayout` composes `useDocumentSelection`, which subscribes to document events only while the route is mounted.
 - If the event matches `selectedFile`, trigger `MarkdownViewer` content refetch.
 - If the event is inside the current document tree but not selected, refresh tree metadata without changing scroll or selection.
 - If an unlink removes the selected file from a filename-tab group, resolve the grouped fallback before showing the deleted-file empty state.
+- Apply delayed fallback/deleted state only to the same project, route and selected-file lifetime; a superseded or unmounted completion cannot change selection, URL or recents.
 - On `sse:reconnected`, refetch tree and current file to close missed-event gaps.
 
 ## Layout

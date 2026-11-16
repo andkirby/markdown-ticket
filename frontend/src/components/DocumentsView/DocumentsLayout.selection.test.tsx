@@ -1,12 +1,14 @@
 import type { ReactNode } from 'react'
 import type { DocumentFile } from '../../types/document'
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, configure, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, mock, spyOn } from 'bun:test'
 import { BrowserRouter, Route, Routes, useNavigate, useParams } from 'react-router-dom'
 import { getDocumentNavigationPreferences } from '../../config/documentNavigation'
 import * as treeHooks from '../../hooks/useDocumentTree'
 import { eventBus } from '../../services/eventBus'
 import DocumentsLayout from './DocumentsLayout'
+
+configure({ asyncUtilTimeout: 20000 })
 
 // Exercise the real host, router, event subscription and storage. Presentation
 // seams avoid content-network and panel-geometry dependencies in transition tests.

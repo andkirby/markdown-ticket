@@ -1,7 +1,7 @@
 ---
 code: MDT-284
 creationId: c3fcbd94-3db8-4f51-910f-fcd1d653ebd1
-status: In Progress
+status: Implemented
 dateCreated: 2026-11-15T01:01:30.190Z
 type: Technical Debt
 priority: Medium
@@ -9,6 +9,8 @@ phaseEpic: MDT-281
 component: frontend
 dependsOn: MDT-282
 relatedTickets: MDT-162
+implementationDate: 2026-11-16
+implementationNotes: Selection transitions centralized; stale deletion guards committed separately; 1446 frontend tests, 26 document browser cases, types/build and dependency gates pass. Evidence in docs/CRs/MDT-284/result.md.
 ---
 
 # Centralize document selection and fallback transitions
@@ -35,13 +37,14 @@ relatedTickets: MDT-162
 ### Chosen Approach
 
 - One document-selection transition owner; the existing document tree remains the authoritative file inventory.
-- Inspect current owners and add missing preservation evidence before selecting concrete helper interfaces or moving code.
+- `useDocumentSelection` owns URL initialization, activation and realtime/deletion transitions. It consumes tree refresh and host callbacks; `documentSelectionPath` retains the existing lexical checks.
+- First correct the characterized delayed-deletion races in a separate commit; extract only after establishing that corrected preservation baseline. See [plan](MDT-284/plan.md) and [evidence](MDT-284/result.md).
 
 ### Rationale
 
 - A named owner reduces competing transitions and makes lifecycle behavior directly testable.
 - Existing hooks/models remain the starting point; metrics alone do not justify extraction.
-- Concrete architecture decisions are deferred until the live baseline is characterized.
+- Characterization confirms that project, route, selected path and mounted lifetime must qualify pending deletion results, including A → B → A.
 
 ## 3. Alternatives Considered
 
@@ -56,17 +59,19 @@ relatedTickets: MDT-162
 | Artifact | Required result |
 | --- | --- |
 | frontend/src/components/DocumentsView/DocumentsLayout.tsx | Compose the named responsibility through a clear boundary |
-| Colocated helper/test files chosen during preflight | Only consumed, cohesive modules; no duplicate authoritative state |
-| Relevant architecture owner | Verified ownership and lifecycle claims after implementation |
+| frontend/src/components/DocumentsView/useDocumentSelection.ts | One consumed selection/URL/realtime owner; existing discovery and preference owners remain authoritative |
+| frontend/src/components/DocumentsView/documentSelectionPath.ts | Existing decoding, warnings, rejection and slash normalization |
+| frontend/src/components/DocumentsView/DocumentsLayout.selection.test.tsx | Real-host characterization and stale-completion regression coverage |
+| docs/CRs/MDT-162/architecture.md and Documents navigation/update surface specs | Verified ownership and lifecycle claims after implementation |
 
 ## 5. Acceptance Criteria
 
-- [ ] AC-1: Record current callers, authoritative state, transitions/effect ordering, preservation baseline and exact mutation paths before production edits.
-- [ ] AC-2: Establish the named responsibility owner without introducing a second snapshot authority or a general controller framework.
-- [ ] AC-3: Deep links and browser navigation, repeated activation, invalid/missing paths, tree updates, deletion fallback and read-only behavior. Favorites writes, recent-document storage and sorting retain their existing formats and owners.
-- [ ] AC-4: Focused behavior/resource tests and relevant browser journeys pass before/after; no existing assertion is weakened to accept the refactor.
-- [ ] AC-5: New/extracted production modules stay outside the existing red metric thresholds; report every changed file and explain retained existing debt.
-- [ ] AC-6: Permanent frontend dependency checks, relevant types/lint/builds and owner-document validation pass.
+- [x] AC-1: Record current callers, authoritative state, transitions/effect ordering, preservation baseline and exact mutation paths before production edits.
+- [x] AC-2: Establish the named responsibility owner without introducing a second snapshot authority or a general controller framework.
+- [x] AC-3: Deep links and browser navigation, repeated activation, invalid/missing paths, tree updates, deletion fallback and read-only behavior. Favorites writes, recent-document storage and sorting retain their existing formats and owners.
+- [x] AC-4: Focused behavior/resource tests and relevant browser journeys pass before/after; no existing assertion is weakened to accept the refactor.
+- [x] AC-5: New/extracted production modules stay outside the existing red metric thresholds; report every changed file and explain retained existing debt.
+- [x] AC-6: Permanent frontend dependency checks, relevant types/lint/builds and owner-document validation pass.
 
 ### Testing
 

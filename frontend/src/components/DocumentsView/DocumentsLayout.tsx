@@ -17,7 +17,7 @@ import {
 } from 'lucide-react'
 import * as React from 'react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useParams, useSearchParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import { authFetch } from '@/auth/authFetch'
 import { Modal } from '@/components/ui/Modal'
 import {
@@ -44,13 +44,9 @@ import {
   PageTitlePriority,
   usePageTitle,
 } from '../../hooks/usePageTitle'
-import { useEventBus } from '../../services/eventBus'
 import { SortMenu } from '../SortMenu'
 import { useSortVariantByContainer } from '../SortMenu/useSortVariantByContainer'
-import {
-  resolveDocumentFilenameTabs,
-  resolveFilenameTabFallback,
-} from './documentFilenameTabModel'
+import { resolveDocumentFilenameTabs } from './documentFilenameTabModel'
 import DocumentFilenameTabs from './DocumentFilenameTabs'
 import FavDocuments from './FavDocuments'
 import FileTree from './FileTree'
@@ -58,6 +54,7 @@ import HtmlSandboxViewer from './HtmlSandboxViewer'
 import MarkdownViewer from './MarkdownViewer'
 import PathSelector from './PathSelector'
 import RecentDocuments from './RecentDocuments'
+import { useDocumentSelection } from './useDocumentSelection'
 
 interface DocumentsLayoutProps {
   projectId: string
@@ -82,14 +79,10 @@ export default function DocumentsLayout({
   canWrite = true,
 }: DocumentsLayoutProps) {
   const { projectCode } = useParams<{ projectCode: string }>()
-  const [searchParams] = useSearchParams()
-  const pathParams = useParams<{ '*': string }>()
-  const pathFromRoute = pathParams['*']
   const documentTree = useDocumentTree(projectId)
   const { files, setFiles } = documentTree
   const loading = !files.length && (documentTree.status === 'idle' || documentTree.status === 'loading')
   const noDocumentPathsConfigured = documentTree.status === 'unavailable'
-  const [selectedFile, setSelectedFile] = useState<string | null>(null)
   const [showPathSelector, setShowPathSelector] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
@@ -98,11 +91,6 @@ export default function DocumentsLayout({
   useEffect(() => {
     favoriteIntentRef.current = null
   }, [projectId])
-  const [documentRefreshToken, setDocumentRefreshToken] = useState(0)
-  const [selectedFileDeleted, setSelectedFileDeleted] = useState(false)
-  const [viewerUpdateState, setViewerUpdateState] = useState<
-    'idle' | 'updated' | 'syncing'
-  >('idle')
   const [navigationPreferences, setNavigationPreferences] = useState(() =>
     getDocumentNavigationPreferences(projectId),
   )
@@ -124,50 +112,16 @@ export default function DocumentsLayout({
   const sortDirectionTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
     null,
   )
-  const selectedFileTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
-    null,
-  )
-  const errorTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const updateStateTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
-    null,
-  )
   const navigationPanelRef = useRef<PanelImperativeHandle | null>(null)
-  const selectedFileRef = useRef<string | null>(null)
   const fileTreeRef = useRef<FileTreeHandle>(null)
-  const routeFileSource = pathFromRoute || searchParams.get('file')
-  const selectionLifetimeRef = useRef({ projectId, routeFileSource, selectedFile, active: true })
-  if (selectionLifetimeRef.current.projectId !== projectId
-    || selectionLifetimeRef.current.routeFileSource !== routeFileSource
-    || selectionLifetimeRef.current.selectedFile !== selectedFile) {
-    selectionLifetimeRef.current = { projectId, routeFileSource, selectedFile, active: true }
-  }
-
-  useEffect(() => {
-    selectionLifetimeRef.current = { ...selectionLifetimeRef.current, active: true }
-    return () => {
-      selectionLifetimeRef.current.active = false
-    }
-  }, [])
-
   // Cleanup timeouts on unmount
   useEffect(() => {
     return () => {
       sortByTimeoutRef.current && clearTimeout(sortByTimeoutRef.current)
       sortDirectionTimeoutRef.current
       && clearTimeout(sortDirectionTimeoutRef.current)
-      selectedFileTimeoutRef.current
-      && clearTimeout(selectedFileTimeoutRef.current)
-      errorTimeoutRef.current && clearTimeout(errorTimeoutRef.current)
-      updateStateTimeoutRef.current
-      && clearTimeout(updateStateTimeoutRef.current)
     }
   }, [])
-
-  useEffect(() => {
-    selectedFileRef.current = selectedFile
-    setSelectedFileDeleted(false)
-    setViewerUpdateState('idle')
-  }, [selectedFile])
 
   useEffect(() => {
     setNavigationPreferences(getDocumentNavigationPreferences(projectId))
@@ -217,34 +171,6 @@ export default function DocumentsLayout({
     }
   }, [navigationPreferences.navigationPanelCollapsed])
 
-  // Helper to sanitize and validate relative path (blocks .. traversal)
-  const sanitizePath = (relativePath: string): string | null => {
-    // Decode URL encoding to catch encoded traversal attempts
-    let decoded = relativePath
-    try {
-      decoded = decodeURIComponent(relativePath)
-    }
-    catch {
-      console.warn('Invalid URL encoding blocked:', relativePath)
-      return null
-    }
-
-    // Block path traversal attempts (including encoded variants)
-    if (decoded.includes('..') || decoded.includes('%2e%2e')) {
-      console.warn('Path traversal attempt blocked:', relativePath)
-      return null
-    }
-
-    // Block absolute paths
-    if (decoded.startsWith('/')) {
-      console.warn('Absolute path attempt blocked:', relativePath)
-      return null
-    }
-
-    // Normalize slashes
-    return decoded.replace(/\/+/g, '/')
-  }
-
   // Reset and load sort preferences when project changes
   useEffect(() => {
     const preferences = getDocumentSortPreferences(projectId)
@@ -261,143 +187,17 @@ export default function DocumentsLayout({
     setDocumentSortPreferences(projectId, { sortBy, sortDirection })
   }, [projectId, sortBy, sortDirection])
 
-  // Initialize selected file from URL — prefer path-style route, fall back to query param
-  useEffect(() => {
-    // MDT-150: Support both path-style (/prj/MDT/documents/docs/file.md) and query-param (?file=...)
-    const fileSource = pathFromRoute || searchParams.get('file')
-    if (fileSource) {
-      const sanitized = sanitizePath(fileSource)
-      if (sanitized) {
-        selectedFileTimeoutRef.current = setTimeout(() => {
-          setSelectedFile(sanitized)
-        }, 0)
-      }
-      else {
-        selectedFileTimeoutRef.current = setTimeout(() => {
-          setSelectedFile(null)
-        }, 0)
-        errorTimeoutRef.current = setTimeout(() => {
-          setError('Invalid file path')
-        }, 0)
-      }
-    }
-    else {
-      selectedFileTimeoutRef.current = setTimeout(() => {
-        setSelectedFile(null)
-      }, 0)
-    }
-  }, [pathFromRoute, searchParams])
-
   const loadDocuments = documentTree.refresh
-
-  const showTransientUpdateState = useCallback(
-    (state: 'updated' | 'syncing') => {
-      setViewerUpdateState(state)
-      if (updateStateTimeoutRef.current)
-        clearTimeout(updateStateTimeoutRef.current)
-      updateStateTimeoutRef.current = setTimeout(() => {
-        setViewerUpdateState('idle')
-      }, 2500)
-    },
-    [],
-  )
-
-  const selectFile = useCallback(
-    (filePath: string) => {
-      setSelectedFile(filePath)
-      addRecentDocument(projectId, filePath)
-      setNavigationPreferences(getDocumentNavigationPreferences(projectId))
-
-      const encodedPath = filePath.split('/').map(encodeURIComponent).join('/')
-      const basePath = window.location.pathname.split('/documents')[0]
-      window.history.pushState(
-        {},
-        '',
-        `${basePath}/documents?file=${encodedPath}`,
-      )
-    },
-    [projectId],
-  )
-
-  useEventBus(
-    'document:file:changed',
-    useCallback(
-      (event) => {
-        if (event.payload.projectId !== projectId)
-          return
-
-        const currentSelectedFile = selectedFileRef.current
-        const selectionLifetime = selectionLifetimeRef.current
-        const selectedFileChanged
-          = currentSelectedFile === event.payload.filePath
-
-        loadDocuments()
-          .then((nextFiles) => {
-            if (selectionLifetimeRef.current !== selectionLifetime || !selectionLifetime.active)
-              return
-            if (
-              !selectedFileChanged
-              || event.payload.eventType !== 'unlink'
-              || !currentSelectedFile
-            ) {
-              return
-            }
-
-            const fallbackFile = resolveFilenameTabFallback(
-              nextFiles,
-              currentSelectedFile,
-            )
-            if (fallbackFile) {
-              selectFile(fallbackFile)
-              return
-            }
-
-            setSelectedFileDeleted(true)
-            setViewerUpdateState('idle')
-          })
-          .catch((error) => {
-            console.error(
-              'Failed to refresh documents after SSE update:',
-              error,
-            )
-          })
-
-        if (!selectedFileChanged)
-          return
-
-        if (event.payload.eventType === 'unlink') {
-          setViewerUpdateState('idle')
-          return
-        }
-
-        setSelectedFileDeleted(false)
-        setDocumentRefreshToken(token => token + 1)
-        showTransientUpdateState('updated')
-      },
-      [loadDocuments, projectId, selectFile, showTransientUpdateState],
-    ),
-    [loadDocuments, projectId, selectFile, showTransientUpdateState],
-    'DocumentsLayout',
-  )
-
-  useEventBus(
-    'sse:reconnected',
-    useCallback(() => {
-      showTransientUpdateState('syncing')
-      loadDocuments().catch((error) => {
-        console.error(
-          'Failed to refresh documents after SSE reconnect:',
-          error,
-        )
-      })
-      if (selectedFileRef.current) {
-        setSelectedFileDeleted(false)
-        setDocumentRefreshToken(token => token + 1)
-      }
-    }, [loadDocuments, showTransientUpdateState]),
-    [loadDocuments, showTransientUpdateState],
-    'DocumentsLayout',
-  )
+  const recordFileActivation = useCallback((filePath: string) => {
+    addRecentDocument(projectId, filePath)
+    setNavigationPreferences(getDocumentNavigationPreferences(projectId))
+  }, [projectId])
+  const { selectedFile, selectFile, documentRefreshToken, selectedFileDeleted, viewerUpdateState } = useDocumentSelection({
+    projectId,
+    loadDocuments,
+    onFileActivated: recordFileActivation,
+    onPathError: setError,
+  })
 
   const collectPaths = useCallback((fileList: DocumentFile[]): string[] => {
     return fileList.flatMap(file => [
