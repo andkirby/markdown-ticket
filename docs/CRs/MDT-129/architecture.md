@@ -50,7 +50,11 @@ frontend/src/
 │       ├── ProjectSelectorChip.tsx   # Inactive compact chip with hover card
 │       ├── ProjectBrowserPanel.tsx   # Full project list overlay panel
 │       ├── types.ts                  # ProjectSelectorProps, ProjectWithSelectorState
-│       ├── useSelectorData.ts        # Fetches preferences + state via /api/config/selector; manages favorites, usage, persistence (debounced write is a private utility within this file)
+│       ├── useSelectorData.ts        # One acquisition/resync/write lifetime and shared command update path
+│       ├── selectorPreferences.ts    # Pure defaults, validation, accent migration and browser/backend merge
+│       ├── selectorState.ts          # Pure project-state sanitization/default entry
+│       ├── selectorBrowserPreferences.ts # Existing browser key/JSON boundary, shared with ProjectAccents
+│       ├── selectorEvents.ts         # Existing selector event names and state broadcast contract
 │       └── useProjectSelectorManager.ts # Computes visible subset using ordering rules
 ├── hooks/
 │   └── useProjectManager.ts          # Existing — provides onProjectSelect
@@ -71,7 +75,10 @@ server/
 | `ProjectBrowserPanel.tsx` | Full project list, favorite indicators, panel positioning | Rail composition |
 | `UI/hover-card.tsx` | Hover card primitive with default delays | None (reusable component) |
 | `ProjectSelector/useProjectSelectorManager.ts` | Computing visible subset from projects + config + selector state | DOM rendering, persistence |
-| `ProjectSelector/useSelectorData.ts` | Fetching `{preferences, selectorState}` from `/api/config/selector`; managing favorite toggle, usage tracking, persistence triggers; debounced write utility (private) | Ordering logic, DOM rendering |
+| `ProjectSelector/useSelectorData.ts` | Fetching `{preferences, selectorState}` from `/api/config/selector`; one access-qualified acquisition/resync/listener/write lifetime; one project-entry update/persist/broadcast path shared by usage/favorite/accent commands | Duplicated preference policy, ordering logic, DOM rendering or another snapshot/cache |
+| `selectorPreferences.ts`, `selectorState.ts` | Pure defaults, validation, migration, backend/browser precedence and project-state sanitization | React, transport or browser storage I/O |
+| `selectorBrowserPreferences.ts` | Existing `mdt-selector-preferences` JSON reads/writes; browser override decoding through the pure policy | State ownership or new storage fields; write-error handling stays with each caller |
+| `selectorEvents.ts` | Existing `mdt:selector-state-updated` / `mdt:selector-prefs-updated` names and state broadcast | Fetching, React state or a new event system |
 | `selectorOrdering.ts` | Pure ordering functions (active-first, favorites-by-count, non-favorites-by-recency) | I/O, state management |
 | `server/routes/system.ts` | Serving `/api/config/selector` (reads both config files, returns combined response) | Frontend UI logic |
 
@@ -82,6 +89,9 @@ server/
 - `one data fetch`: `useSelectorData` performs a single fetch on init; both preferences and mutable state arrive in one response.
 - `no test-only logic in runtime files`: panel state and selector data hooks work identically in tests and production.
 - `persistence timing`: usage state writes occur shortly after project selection with debounce, not on shutdown.
+- `shared preference policy` (MDT-285): successful initial load and preference resync use the same backend validation/migration and browser-only override merge. Initial-load failure still resets to defaults/empty state; resync failure keeps the last good backend values and applies current browser appearance overrides.
+- `owner lifetime` (MDT-285): one effect installs sync listeners before acquisition and disposes listeners and the 300ms write timer on unmount or owner-access change. A departed refresh cannot restore preferences after access is disabled/re-enabled. `loadOwnerState=false` does not acquire or persist owner selector state.
+- `consumer boundary`: ProjectSelector is the hook's sole production caller. SettingsModal and useBackendConfig import event contracts directly; ProjectAccents imports the browser storage/event owners, without importing the React state hook. The hook's return contract and all event/storage formats remain unchanged.
 
 ## Error Philosophy
 

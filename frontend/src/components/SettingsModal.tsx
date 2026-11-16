@@ -29,7 +29,7 @@ import {
   getEventHistoryForceHidden,
   toggleEventHistory,
 } from './DevTools/useEventHistoryState'
-import { SELECTOR_STATE_SYNC_EVENT } from './ProjectSelector/useSelectorData'
+import { SELECTOR_STATE_SYNC_EVENT } from './ProjectSelector/selectorEvents'
 import { BackendConfigSection } from './SettingsModal/BackendConfigSection'
 import { BuildIdentityInfo } from './SettingsModal/BuildIdentityInfo'
 import { PinnedDocumentsSettings } from './SettingsModal/PinnedDocumentsSettings'

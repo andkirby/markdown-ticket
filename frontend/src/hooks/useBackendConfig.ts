@@ -22,7 +22,7 @@ import type { ConfigSelectorDescriptor } from '../config/configApiClient'
  * selector-refresh contract (see follow-up CR).
  */
 import { useCallback, useEffect, useState } from 'react'
-import { SELECTOR_PREFS_SYNC_EVENT } from '../components/ProjectSelector/useSelectorData'
+import { SELECTOR_PREFS_SYNC_EVENT } from '../components/ProjectSelector/selectorEvents'
 import { applyConfig, fetchConfigSelectors } from '../config/configApiClient'
 import { setTicketKeyOptions } from '../config/ticketKeyConfig'
 

@@ -1,35 +1,33 @@
 /**
- * Selector Data Hook (MDT-129)
- *
- * React hook for loading and managing selector data.
- * Fetches preferences + state from /api/config/selector.
- * Manages favorite toggle, usage tracking, and persistence.
+ * Selector state and I/O lifetime (MDT-129, MDT-285).
+ * Policy, browser storage and event contracts are consumed from colocated owners.
  */
-
 import type { SelectorData, SelectorPreferences, SelectorState } from './types'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { authFetch } from '../../auth/authFetch'
 import { isValidAccentHex, normalizeAccentHex } from '../../utils/accentColors'
+import { loadLocalPreferences, writeLocalPreferences } from './selectorBrowserPreferences'
+import { broadcastSelectorState, SELECTOR_PREFS_SYNC_EVENT, SELECTOR_STATE_SYNC_EVENT } from './selectorEvents'
+import { DEFAULT_PREFERENCES, resolveSelectorPreferences } from './selectorPreferences'
+import { createDefaultSelectorStateEntry, validateSelectorState } from './selectorState'
 
 interface UseSelectorDataOptions {
   loadOwnerState?: boolean
 }
 
-const DEFAULT_PREFERENCES: SelectorPreferences = {
-  visibleCount: 7,
-  compactInactive: true,
-  accentEnabled: true,
-  autocolor: false,
-  accentStyle: 'plate',
+interface SelectorConfigData {
+  preferences?: Record<string, unknown>
+  selectorState?: Record<string, unknown>
 }
 
-export const SELECTOR_STATE_SYNC_EVENT = 'mdt:selector-state-updated'
-export const SELECTOR_PREFS_SYNC_EVENT = 'mdt:selector-prefs-updated'
+async function fetchSelectorConfig(): Promise<SelectorConfigData> {
+  const response = await authFetch('/api/config/selector')
+  if (!response.ok)
+    throw new Error(`HTTP ${response.status}: ${response.statusText}`)
+  return response.json()
+}
 
-/**
- * Hook for loading and managing selector data
- * Implements BR-7, BR-8, BR-10
- */
+/** One writable snapshot per existing hook instance; no additional store/cache. */
 export function useSelectorData(options: UseSelectorDataOptions = {}): SelectorData {
   const { loadOwnerState = true } = options
   const [preferences, setPreferences] = useState<SelectorPreferences>(DEFAULT_PREFERENCES)
@@ -39,70 +37,6 @@ export function useSelectorData(options: UseSelectorDataOptions = {}): SelectorD
   const persistenceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => {
-    return () => {
-      if (persistenceTimerRef.current !== null) {
-        clearTimeout(persistenceTimerRef.current)
-      }
-    }
-  }, [loadOwnerState])
-
-  useEffect(() => {
-    if (!loadOwnerState || typeof window === 'undefined') {
-      return
-    }
-
-    let active = true
-
-    const handleSelectorStateSync = (event: Event) => {
-      const customEvent = event as CustomEvent<Record<string, SelectorState>>
-      if (customEvent.detail) {
-        setSelectorState(customEvent.detail)
-      }
-    }
-
-    const handlePrefsSync = async () => {
-      // BR-7.1: re-fetch backend preferences after a successful ui.projectSelector.*
-      // save so the rail reflects the persisted value in the same session. Then
-      // layer browser-only localStorage overrides on top — same merge order as
-      // the initial load ({...validatedPreferences, ...localOverrides}). Never
-      // let a backend re-fetch overwrite browser-only accent/autocolor/style.
-      try {
-        const response = await authFetch('/api/config/selector')
-        if (response.ok) {
-          const data = await response.json()
-          if (!active)
-            return
-          const validatedPreferences = validatePreferences(data.preferences || {})
-          const localOverrides = loadLocalPreferences()
-          const merged = { ...validatedPreferences, ...localOverrides }
-          setPreferences(merged)
-          return
-        }
-      }
-      catch {
-        // network/transport failure: fall back to localStorage-only merge below,
-        // matching the silent-fallback behavior used at initial load.
-      }
-      if (!active)
-        return
-      const localOverrides = loadLocalPreferences()
-      setPreferences(prev => ({
-        ...prev,
-        ...localOverrides,
-      }))
-    }
-
-    window.addEventListener(SELECTOR_STATE_SYNC_EVENT, handleSelectorStateSync)
-    window.addEventListener(SELECTOR_PREFS_SYNC_EVENT, handlePrefsSync)
-    return () => {
-      active = false
-      window.removeEventListener(SELECTOR_STATE_SYNC_EVENT, handleSelectorStateSync)
-      window.removeEventListener(SELECTOR_PREFS_SYNC_EVENT, handlePrefsSync)
-    }
-  }, [loadOwnerState])
-
-  // Load initial data from API
-  useEffect(() => {
     if (!loadOwnerState) {
       setPreferences(DEFAULT_PREFERENCES)
       setSelectorState({})
@@ -111,59 +45,72 @@ export function useSelectorData(options: UseSelectorDataOptions = {}): SelectorD
       return
     }
 
-    let cancelled = false
+    let active = true
+    const handleSelectorStateSync = (event: Event) => {
+      const { detail } = event as CustomEvent<Record<string, SelectorState>>
+      if (detail)
+        setSelectorState(detail)
+    }
+
+    const handlePrefsSync = async () => {
+      try {
+        const data = await fetchSelectorConfig()
+        if (!active)
+          return
+        setPreferences(resolveSelectorPreferences(data.preferences || {}, loadLocalPreferences()))
+        return
+      }
+      catch { /* Refresh retains the last good backend values on transport failure. */ }
+      if (active)
+        setPreferences(previous => ({ ...previous, ...loadLocalPreferences() }))
+    }
+
     const loadData = async () => {
       try {
-        const response = await authFetch('/api/config/selector')
-        if (!response.ok) {
-          throw new Error(`HTTP ${response.status}: ${response.statusText}`)
-        }
-        const data = await response.json()
-
-        if (cancelled)
+        const data = await fetchSelectorConfig()
+        if (!active)
           return
-
-        const validatedPreferences = validatePreferences(data.preferences || {})
         const validatedState = validateSelectorState(data.selectorState || {})
-
-        // Merge localStorage overrides (accentEnabled, autocolor, accentStyle)
-        const localOverrides = loadLocalPreferences()
-        const merged = { ...validatedPreferences, ...localOverrides }
-
+        const merged = resolveSelectorPreferences(data.preferences || {}, loadLocalPreferences())
         setPreferences(merged)
         setSelectorState(validatedState)
         setLoaded(true)
         setError(undefined)
       }
       catch (err) {
-        if (cancelled)
+        if (!active)
           return
         console.error('Failed to load selector data:', err)
-        const errorMessage = err instanceof Error ? err.message : 'Unknown error'
-        setError(errorMessage)
+        setError(err instanceof Error ? err.message : 'Unknown error')
         setPreferences(DEFAULT_PREFERENCES)
         setSelectorState({})
         setLoaded(true)
       }
     }
 
-    loadData()
+    // Register listeners before initial acquisition, retaining the existing order.
+    if (typeof window !== 'undefined') {
+      window.addEventListener(SELECTOR_STATE_SYNC_EVENT, handleSelectorStateSync)
+      window.addEventListener(SELECTOR_PREFS_SYNC_EVENT, handlePrefsSync)
+    }
+    void loadData()
     return () => {
-      cancelled = true
+      active = false
+      if (persistenceTimerRef.current !== null)
+        clearTimeout(persistenceTimerRef.current)
+      if (typeof window !== 'undefined') {
+        window.removeEventListener(SELECTOR_STATE_SYNC_EVENT, handleSelectorStateSync)
+        window.removeEventListener(SELECTOR_PREFS_SYNC_EVENT, handlePrefsSync)
+      }
     }
   }, [loadOwnerState])
 
-  // Persist state changes to API (debounced)
   const persistState = useCallback((state: Record<string, SelectorState>) => {
-    if (!loadOwnerState) {
+    if (!loadOwnerState)
       return
-    }
-
-    if (persistenceTimerRef.current !== null) {
+    if (persistenceTimerRef.current !== null)
       clearTimeout(persistenceTimerRef.current)
-    }
-
-    const timer = setTimeout(async () => {
+    persistenceTimerRef.current = setTimeout(async () => {
       try {
         await authFetch('/api/config/selector', {
           method: 'POST',
@@ -175,100 +122,47 @@ export function useSelectorData(options: UseSelectorDataOptions = {}): SelectorD
         console.error('Failed to persist selector state:', err)
       }
     }, 300)
-
-    persistenceTimerRef.current = timer
   }, [loadOwnerState])
 
-  // Track project usage (BR-5.3, BR-5.4, BR-5.5)
+  const updateProjectState = useCallback((projectKey: string, update: (entry: SelectorState) => SelectorState) => {
+    setSelectorState((previous) => {
+      const next = { ...previous, [projectKey]: update(previous[projectKey] || createDefaultSelectorStateEntry()) }
+      persistState(next)
+      broadcastSelectorState(next)
+      return next
+    })
+  }, [persistState])
+
   const trackProjectUsage = useCallback((projectKey: string) => {
-    setSelectorState((prevState) => {
-      const existing = prevState[projectKey] || createDefaultSelectorStateEntry()
+    updateProjectState(projectKey, entry => ({
+      ...entry,
+      lastUsedAt: new Date().toISOString(),
+      count: entry.count + 1,
+    }))
+  }, [updateProjectState])
 
-      const updated: SelectorState = {
-        ...existing,
-        lastUsedAt: new Date().toISOString(),
-        count: existing.count + 1,
-      }
-
-      const newState = {
-        ...prevState,
-        [projectKey]: updated,
-      }
-
-      persistState(newState)
-      broadcastSelectorState(newState)
-      return newState
-    })
-  }, [persistState])
-
-  // Toggle favorite state (BR-8.1, BR-8.2)
   const toggleFavorite = useCallback((projectKey: string) => {
-    setSelectorState((prevState) => {
-      const existing = prevState[projectKey] || createDefaultSelectorStateEntry()
-
-      const updated: SelectorState = {
-        ...existing,
-        favorite: !existing.favorite,
-      }
-
-      const newState = {
-        ...prevState,
-        [projectKey]: updated,
-      }
-
-      persistState(newState)
-      broadcastSelectorState(newState)
-      return newState
-    })
-  }, [persistState])
+    updateProjectState(projectKey, entry => ({ ...entry, favorite: !entry.favorite }))
+  }, [updateProjectState])
 
   const setAccent = useCallback((projectKey: string, accent: string) => {
-    if (!loadOwnerState || !isValidAccentHex(accent)) {
+    if (!loadOwnerState || !isValidAccentHex(accent))
       return
-    }
-
-    setSelectorState((prevState) => {
-      const existing = prevState[projectKey] || createDefaultSelectorStateEntry()
-      const updated: SelectorState = {
-        ...existing,
-        accent: normalizeAccentHex(accent),
-      }
-
-      const newState = {
-        ...prevState,
-        [projectKey]: updated,
-      }
-
-      persistState(newState)
-      broadcastSelectorState(newState)
-      return newState
-    })
-  }, [loadOwnerState, persistState])
+    updateProjectState(projectKey, entry => ({ ...entry, accent: normalizeAccentHex(accent) }))
+  }, [loadOwnerState, updateProjectState])
 
   const clearAccent = useCallback((projectKey: string) => {
-    if (!loadOwnerState) {
+    if (!loadOwnerState)
       return
-    }
-
-    setSelectorState((prevState) => {
-      const existing = prevState[projectKey] || createDefaultSelectorStateEntry()
-      const { accent: _, ...withoutAccent } = existing
-      const updated: SelectorState = withoutAccent as SelectorState
-
-      const newState = {
-        ...prevState,
-        [projectKey]: updated,
-      }
-
-      persistState(newState)
-      broadcastSelectorState(newState)
-      return newState
+    updateProjectState(projectKey, (entry) => {
+      const { accent: _, ...withoutAccent } = entry
+      return withoutAccent
     })
-  }, [loadOwnerState, persistState])
+  }, [loadOwnerState, updateProjectState])
 
   const persistPreferences = useCallback((prefs: SelectorPreferences) => {
     try {
-      localStorage.setItem('mdt-selector-preferences', JSON.stringify(prefs))
+      writeLocalPreferences(prefs)
     }
     catch {
       console.warn('Failed to persist selector preferences')
@@ -276,24 +170,24 @@ export function useSelectorData(options: UseSelectorDataOptions = {}): SelectorD
   }, [])
 
   const setAccentEnabled = useCallback((enabled: boolean) => {
-    setPreferences((prev) => {
-      const next = { ...prev, accentEnabled: enabled }
+    setPreferences((previous) => {
+      const next = { ...previous, accentEnabled: enabled }
       persistPreferences(next)
       return next
     })
   }, [persistPreferences])
 
   const setAccentStyle = useCallback((style: SelectorPreferences['accentStyle']) => {
-    setPreferences((prev) => {
-      const next = { ...prev, accentStyle: style as SelectorPreferences['accentStyle'] }
+    setPreferences((previous) => {
+      const next = { ...previous, accentStyle: style }
       persistPreferences(next)
       return next
     })
   }, [persistPreferences])
 
   const setAutocolor = useCallback((enabled: boolean) => {
-    setPreferences((prev) => {
-      const next = { ...prev, autocolor: enabled }
+    setPreferences((previous) => {
+      const next = { ...previous, autocolor: enabled }
       persistPreferences(next)
       return next
     })
@@ -312,133 +206,4 @@ export function useSelectorData(options: UseSelectorDataOptions = {}): SelectorD
     error,
     loaded,
   }
-}
-
-export function loadLocalPreferences(): Partial<SelectorPreferences> {
-  try {
-    const stored = localStorage.getItem('mdt-selector-preferences')
-    if (stored) {
-      const parsed = JSON.parse(stored) as Record<string, unknown>
-      const result: Partial<SelectorPreferences> = {}
-      if (typeof parsed.accentEnabled === 'boolean')
-        result.accentEnabled = parsed.accentEnabled
-      const migratedStyle = migrateAccentStyle(parsed)
-      if (migratedStyle)
-        result.accentStyle = migratedStyle
-      if (typeof parsed.autocolor === 'boolean')
-        result.autocolor = parsed.autocolor
-      return result
-    }
-  }
-  catch { /* ignore */ }
-  return {}
-}
-
-/**
- * Migrate legacy `accentGradients` boolean to `accentStyle` enum.
- * Single migration path — called from both loadLocalPreferences and validatePreferences.
- */
-function migrateAccentStyle(raw: Record<string, unknown>): SelectorPreferences['accentStyle'] | undefined {
-  if (typeof raw.accentStyle === 'string' && ['gradient', 'flat', 'plate'].includes(raw.accentStyle)) {
-    return raw.accentStyle as 'gradient' | 'flat' | 'plate'
-  }
-  if (typeof raw.accentGradients === 'boolean') {
-    return raw.accentGradients ? 'gradient' : 'flat'
-  }
-  return undefined
-}
-
-function validatePreferences(raw: Record<string, unknown>): SelectorPreferences {
-  let visibleCount = DEFAULT_PREFERENCES.visibleCount
-  const rawVisibleCount = raw.visibleCount
-  if (typeof rawVisibleCount === 'number' && Number.isInteger(rawVisibleCount) && rawVisibleCount > 0) {
-    visibleCount = rawVisibleCount
-  }
-
-  let compactInactive = DEFAULT_PREFERENCES.compactInactive
-  if (typeof raw.compactInactive === 'boolean') {
-    compactInactive = raw.compactInactive
-  }
-
-  let accentEnabled = DEFAULT_PREFERENCES.accentEnabled
-  if (typeof raw.accentEnabled === 'boolean') {
-    accentEnabled = raw.accentEnabled
-  }
-
-  const accentStyle = migrateAccentStyle(raw) ?? DEFAULT_PREFERENCES.accentStyle
-
-  let autocolor = DEFAULT_PREFERENCES.autocolor
-  if (typeof raw.autocolor === 'boolean') {
-    autocolor = raw.autocolor
-  }
-
-  return {
-    visibleCount,
-    compactInactive,
-    accentEnabled,
-    accentStyle,
-    autocolor,
-  }
-}
-
-function validateSelectorState(raw: Record<string, unknown>): Record<string, SelectorState> {
-  const validated: Record<string, SelectorState> = {}
-
-  for (const [projectKey, entry] of Object.entries(raw)) {
-    if (typeof entry !== 'object' || entry === null) {
-      continue
-    }
-
-    const stateEntry = entry as Record<string, unknown>
-
-    let favorite = false
-    if (typeof stateEntry.favorite === 'boolean') {
-      favorite = stateEntry.favorite
-    }
-
-    let lastUsedAt: string | null = null
-    if (typeof stateEntry.lastUsedAt === 'string') {
-      const date = new Date(stateEntry.lastUsedAt)
-      if (!Number.isNaN(date.getTime())) {
-        lastUsedAt = stateEntry.lastUsedAt
-      }
-    }
-
-    let count = 0
-    if (typeof stateEntry.count === 'number' && Number.isInteger(stateEntry.count)) {
-      count = Math.max(0, stateEntry.count)
-    }
-
-    const validatedEntry: SelectorState = {
-      favorite,
-      lastUsedAt,
-      count,
-    }
-
-    if (typeof stateEntry.accent === 'string' && isValidAccentHex(stateEntry.accent)) {
-      validatedEntry.accent = normalizeAccentHex(stateEntry.accent)
-    }
-
-    validated[projectKey] = validatedEntry
-  }
-
-  return validated
-}
-
-function createDefaultSelectorStateEntry(): SelectorState {
-  return {
-    favorite: false,
-    lastUsedAt: null,
-    count: 0,
-  }
-}
-
-function broadcastSelectorState(state: Record<string, SelectorState>) {
-  if (typeof window === 'undefined') {
-    return
-  }
-
-  window.dispatchEvent(new CustomEvent<Record<string, SelectorState>>(SELECTOR_STATE_SYNC_EVENT, {
-    detail: state,
-  }))
 }

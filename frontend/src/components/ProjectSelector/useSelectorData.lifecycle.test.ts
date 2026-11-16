@@ -1,6 +1,7 @@
 import { act, cleanup, configure, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, mock, spyOn } from 'bun:test'
-import { SELECTOR_PREFS_SYNC_EVENT, SELECTOR_STATE_SYNC_EVENT, useSelectorData } from './useSelectorData'
+import { SELECTOR_PREFS_SYNC_EVENT, SELECTOR_STATE_SYNC_EVENT } from './selectorEvents'
+import { useSelectorData } from './useSelectorData'
 
 configure({ asyncUtilTimeout: 20000 })
 

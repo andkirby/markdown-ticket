@@ -5,9 +5,9 @@ Baseline: `ef365ae4`. Scope and AC-1 through AC-7 belong to the
 
 ## Preflight and shared evidence
 
-The selector hook is consumed by ProjectSelector and SettingsModal. Settings,
-ProjectAccents and useBackendConfig also import storage/event contracts through
-that React hook. The hook mixes pure preference/state policy, browser I/O,
+ProjectSelector is the selector hook's sole production caller. SettingsModal,
+ProjectAccents and useBackendConfig import storage/event contracts through that
+React hook without consuming its state. The hook mixes pure preference/state policy, browser I/O,
 initial acquisition, preference resync, listeners, pending writes and commands.
 Initial load and successful preference refresh repeat validation/merge logic.
 
@@ -37,7 +37,7 @@ different and must stay so.
 | Per-project state sanitization/default entry | Colocated pure `selectorState.ts`; keep existing field/drop rules and accent normalization |
 | Browser preferences | `selectorBrowserPreferences.ts`; same key, JSON payloads, tolerated read errors and caller-owned write-error handling |
 | Selector events | `selectorEvents.ts`; existing two names and state broadcast, imported directly by all writers/consumers |
-| Acquisition, resync, listeners, pending writes and state | Existing `useSelectorData`; one snapshot, one access-qualified effect lifetime and one raw fetch helper; no controller/store/cache |
+| Acquisition, resync, listeners, pending writes and state | Existing `useSelectorData`; one snapshot per existing hook instance, one access-qualified effect lifetime and one raw fetch helper; no controller/store/cache |
 | State commands | Existing selector hook; one shared project-entry update/persist/broadcast path removes duplicated command wiring while preserving usage/favorite/accent updates, broadcast timing, 300ms debounce and public return contract |
 | Pin metadata, open and unpin delivery | `routes/hooks/usePinActions.ts`; consumes project code, live tickets, navigate and existing removePin capability; no acquisition/persistence or sibling route-hook imports |
 | Pin storage and capability | Existing usePins and usePinRailPref; same project scope, gating and feature preference |

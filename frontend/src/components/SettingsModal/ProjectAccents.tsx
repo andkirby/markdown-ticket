@@ -5,7 +5,8 @@ import type { SelectorState } from '../ProjectSelector/types'
 import { Check, ChevronDown, RotateCcw } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ACCENT_PALETTE, expandShorthandHex, getFallbackAccent, isValidAccentHex, normalizeAccentHex } from '@/utils/accentColors'
-import { loadLocalPreferences, SELECTOR_PREFS_SYNC_EVENT } from '../ProjectSelector/useSelectorData'
+import { loadLocalPreferences, writeLocalPreferences } from '../ProjectSelector/selectorBrowserPreferences'
+import { SELECTOR_PREFS_SYNC_EVENT } from '../ProjectSelector/selectorEvents'
 import { Switch } from '../ui/switch'
 
 interface ProjectAccentsProps {
@@ -73,7 +74,7 @@ export function ProjectAccents({
   const persistPref = useCallback((prefs: Partial<SelectorPreferences>) => {
     try {
       const existing = loadLocalPreferences()
-      localStorage.setItem('mdt-selector-preferences', JSON.stringify({ ...existing, ...prefs }))
+      writeLocalPreferences({ ...existing, ...prefs })
     }
     catch { /* ignore */ }
   }, [])
