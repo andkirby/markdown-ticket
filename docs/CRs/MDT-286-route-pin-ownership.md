@@ -1,17 +1,23 @@
 ---
 code: MDT-286
 creationId: f61b2365-9386-4997-9945-d9f8e20576e7
-status: Proposed
+status: Rejected
 dateCreated: 2026-11-15T01:01:33.641Z
 type: Technical Debt
 priority: Medium
 phaseEpic: MDT-281
 component: frontend
 dependsOn: MDT-282
-relatedTickets: MDT-246,MDT-248
+relatedTickets: MDT-246,MDT-248,MDT-285
 ---
 
 # Separate project pin actions from route composition
+
+## Disposition — superseded on 2026-11-16
+
+The remaining work is consolidated into [MDT-285: project navigation and preference ownership](MDT-285-project-navigation-preferences-ownership.md), including pin metadata, activation and directly affected route wiring. Execute and verify it there as implementation steps, with shared baseline/final evidence.
+
+This record is retained for history and removed from the independent delivery queue. `Rejected` records administrative closure of the separate proposal; it does not mean the pin work was implemented or abandoned. The original proposal below is historical input; current scope and acceptance belong to MDT-285.
 
 ## 1. Description
 
