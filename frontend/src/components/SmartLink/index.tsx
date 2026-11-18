@@ -3,15 +3,14 @@ import type { ParsedLink } from '../../utils/linkProcessor'
 
 import { ExternalLink, File, FileCode, FileText, Hash } from 'lucide-react'
 import * as React from 'react'
-import { useLocation } from 'react-router-dom'
 import { ensureGlobalLinkConfig, getLinkConfig, subscribeGlobalLinkConfig } from '../../config/linkConfig'
 import { cn } from '../../lib/utils'
 import { ensureDocumentIndex, getCachedDocumentIndex, subscribeDocumentIndex } from '../../utils/documentExistenceCache'
 import { classifyAndNormalizeLink, createLinkContextFromProject, LinkType } from '../../utils/linkProcessor'
-import { carryViewParam } from '../routes/viewModeDerivation'
-import { documentTargetFromHref, ticketReferenceFromHref, useDocumentDelivery } from './documentDelivery'
+import { documentHrefStatus } from '../../utils/linkTargetPolicy'
 import { ReferenceLink } from './ReferenceLink'
 import { TicketReferenceLink } from './TicketReferenceLink'
+import { useSmartLinkDelivery } from './useSmartLinkDelivery'
 
 interface SmartLinkProps {
   link: ParsedLink
@@ -37,7 +36,6 @@ const SmartLink: React.FC<SmartLinkProps> = ({
   originalHref,
   ariaLabel,
 }) => {
-  // Force hot reload - showIcon should hide icons
   const baseClassName = cn(showIcon ? 'smart-link--with-icon' : 'smart-link--text-only', className)
 
   const linkConfig = getLinkConfig()
@@ -49,35 +47,14 @@ const SmartLink: React.FC<SmartLinkProps> = ({
     return subscribeGlobalLinkConfig(() => setLinkConfigTick(t => t + 1))
   }, [])
 
-  // Enhanced link processing if context is provided
-  const [normalizedLink, setNormalizedLink] = React.useState<NormalizedLink | null>(null)
-
-  React.useEffect(() => {
-    let timeoutId: NodeJS.Timeout | null = null
-    if (linkContext && originalHref) {
-      try {
-        const context = createLinkContextFromProject(
-          currentProject,
-          linkContext.sourcePath || '',
-          linkContext.projectConfig,
-        )
-
-        const { normalized } = classifyAndNormalizeLink(originalHref, currentProject, context)
-        if (normalized) {
-          // Use setTimeout to avoid direct setState in useEffect
-          timeoutId = setTimeout(() => setNormalizedLink(normalized), 0)
-        }
-      }
-      catch (error) {
-        console.warn('Failed to normalize link:', error)
-      }
-    }
-    return () => {
-      if (timeoutId) {
-        clearTimeout(timeoutId)
-      }
-    }
-  }, [linkContext, originalHref, currentProject])
+  // Normalization is pure derived data; config/index subscriptions retain I/O.
+  const normalizedLink: NormalizedLink | undefined = linkContext && originalHref
+    ? classifyAndNormalizeLink(originalHref, currentProject, createLinkContextFromProject(
+      currentProject,
+      linkContext.sourcePath || '',
+      linkContext.projectConfig,
+    )).normalized
+    : undefined
 
   // Use normalized href for document/file links, but keep original for ticket links
   // This prevents overriding correctly built ticket URLs
@@ -87,17 +64,6 @@ const SmartLink: React.FC<SmartLinkProps> = ({
 
   const effectiveHref = shouldUseNormalizedHref ? normalizedLink.webHref : link.href
   const effectiveLink = shouldUseNormalizedHref ? { ...link, href: effectiveHref } : link
-
-  // MDT-246 (BR-1.7): ticket links opened inside a ticket modal carry the
-  // current ?view= context, so closing the opened ticket returns to the
-  // originating view. Rule owned by viewModeDerivation.carryViewParam.
-  const location = useLocation()
-  const isTicketLikeLink
-    = effectiveLink.type === LinkType.TICKET || effectiveLink.type === LinkType.CROSS_PROJECT
-      || (effectiveLink.type === LinkType.DOCUMENT && ticketReferenceFromHref(effectiveLink.href, currentProject) !== null)
-  const ticketHref = isTicketLikeLink
-    ? carryViewParam(effectiveLink.href, location.pathname, location.search)
-    : effectiveLink.href
 
   // MDT-237 (BR-2.1): visibly flag document links whose target is known to be
   // missing. One document-index fetch per project (C5); unknown index (loading,
@@ -111,57 +77,9 @@ const SmartLink: React.FC<SmartLinkProps> = ({
     return subscribeDocumentIndex(currentProject, () => setIndexTick(t => t + 1))
   }, [link.type, currentProject])
 
-  const documentMissing = (() => {
-    if (effectiveLink.type !== LinkType.DOCUMENT) {
-      return false
-    }
-    const index = getCachedDocumentIndex(currentProject)
-    if (!index) {
-      return false
-    }
-    try {
-      const fileParam = new URL(effectiveLink.href, window.location.origin).searchParams.get('file')
-      if (!fileParam) {
-        return false
-      }
-      // MDT-237 UAT 2026-09-12 (BR-2.8): known-missing requires the index to
-      // positively cover the target's directory. Targets under prefixes the
-      // index never lists (the tickets area, unconfigured directories) are
-      // unknown, not missing — render the normal link, never a false flag.
-      const dirPrefix = fileParam.slice(0, fileParam.lastIndexOf('/') + 1)
-      if (!index.coversPrefix(dirPrefix)) {
-        return false
-      }
-      return !index.has(fileParam)
-    }
-    catch {
-      return false
-    }
-  })()
-
-  // MDT-248: inside the ticket modal, document links deliver to the side
-  // reading pane instead of navigating. No provider (every other surface)
-  // falls through to router navigation — byte-identical to before (C6).
-  const delivery = useDocumentDelivery()
-  const referenceTicket = isTicketLikeLink && delivery?.projectCode && delivery.openTicket
-    ? ticketReferenceFromHref(ticketHref, delivery.projectCode)
-    : null
-  const followTicket = referenceTicket && delivery?.pane === 'reference' ? delivery.followTicket : undefined
-  const handleTicketFollow: React.MouseEventHandler<HTMLAnchorElement> | undefined = followTicket
-    ? (event) => {
-        if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey)
-          return
-        event.preventDefault()
-        followTicket(ticketHref)
-      }
-    : undefined
-  const paneTarget = delivery && !documentMissing
-    ? (normalizedLink?.filePath ?? documentTargetFromHref(effectiveLink.href))
-    : null
-  const referenceDocument = effectiveLink.type === LinkType.DOCUMENT && !documentMissing && !referenceTicket && delivery?.projectCode
-    ? documentTargetFromHref(effectiveLink.href, delivery.projectCode)
-    : null
-  const openDocumentBeside = referenceDocument && (delivery?.pane === 'reference' ? delivery.openMainDocument : delivery?.openDocument)
+  const documentMissing = effectiveLink.type === LinkType.DOCUMENT
+    && documentHrefStatus(effectiveLink.href, getCachedDocumentIndex(currentProject)) === 'missing'
+  const delivery = useSmartLinkDelivery(effectiveLink, currentProject, documentMissing, normalizedLink)
 
   // If auto-linking is disabled, render as plain text
   if (!linkConfig.enableAutoLinking) {
@@ -214,11 +132,11 @@ const SmartLink: React.FC<SmartLinkProps> = ({
     case LinkType.TICKET:
       return (
         <TicketReferenceLink
-          to={ticketHref}
-          ticketKey={referenceTicket?.ticketKey}
-          pane={delivery?.pane}
-          onOpenBeside={referenceTicket ? () => delivery?.openTicket?.(ticketHref) : undefined}
-          onClick={handleTicketFollow}
+          to={delivery.href}
+          ticketKey={delivery.ticketKey}
+          pane={delivery.pane}
+          onOpenBeside={delivery.onOpenTicketBeside}
+          onClick={delivery.onTicketFollow}
           className={`${baseClassName} smart-link`}
           data-link-type="ticket"
           aria-label={ariaLabel}
@@ -231,18 +149,13 @@ const SmartLink: React.FC<SmartLinkProps> = ({
     case LinkType.DOCUMENT:
       return (
         <ReferenceLink
-          to={ticketHref}
-          ticketKey={referenceTicket?.ticketKey}
-          pane={delivery?.pane}
-          sourcePath={referenceDocument ?? undefined}
-          referenceLabel={referenceDocument ? `Open ${effectiveLink.text || referenceDocument} beside` : undefined}
-          onOpenBeside={referenceTicket ? () => delivery?.openTicket?.(ticketHref) : openDocumentBeside ? () => openDocumentBeside(referenceDocument!) : undefined}
-          onClick={handleTicketFollow ?? (paneTarget
-            ? (event) => {
-                event.preventDefault()
-                delivery?.openDocument(paneTarget)
-              }
-            : undefined)}
+          to={delivery.href}
+          ticketKey={delivery.ticketKey}
+          pane={delivery.pane}
+          sourcePath={delivery.referenceDocument ?? undefined}
+          referenceLabel={delivery.referenceDocument ? `Open ${effectiveLink.text || delivery.referenceDocument} beside` : undefined}
+          onOpenBeside={delivery.onOpenDocumentBeside}
+          onClick={delivery.onDocumentFollow}
           className={`${baseClassName} smart-link`}
           data-link-type="document"
           aria-label={ariaLabel}
@@ -283,11 +196,11 @@ const SmartLink: React.FC<SmartLinkProps> = ({
     case LinkType.CROSS_PROJECT:
       return (
         <TicketReferenceLink
-          to={ticketHref}
-          ticketKey={referenceTicket?.ticketKey}
-          pane={delivery?.pane}
-          onOpenBeside={referenceTicket ? () => delivery?.openTicket?.(ticketHref) : undefined}
-          onClick={handleTicketFollow}
+          to={delivery.href}
+          ticketKey={delivery.ticketKey}
+          pane={delivery.pane}
+          onOpenBeside={delivery.onOpenTicketBeside}
+          onClick={delivery.onTicketFollow}
           className={`${baseClassName} smart-link`}
           data-link-type="cross-project"
           aria-label={ariaLabel}

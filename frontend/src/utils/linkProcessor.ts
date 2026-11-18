@@ -3,7 +3,8 @@ import type { LinkContext, NormalizedLink } from './linkNormalization'
 import { PROJECT_CODE_PATTERN_BODY } from '@mdt/domain-contracts'
 import { buildTicketPath } from '../routes'
 import { createLinkContext, LinkNormalizer } from './linkNormalization'
-import { CROSS_PROJECT_TICKET_LINK_PATTERN, LINK_TICKET_KEY_PATTERN_BODY, TICKET_LINK_PATTERN } from './ticketKeyPatterns'
+import { isExternalHref, isValidExternalHref, parseCrossProjectReference, parseTicketReference, splitLinkAnchor } from './linkTargetPolicy'
+import { LINK_TICKET_KEY_PATTERN_BODY } from './ticketKeyPatterns'
 
 export enum LinkType {
   EXTERNAL = 'external',
@@ -30,12 +31,12 @@ export function classifyLink(href: string, currentProject: string): ParsedLink {
   const text = href // Will be updated by caller with actual link text
 
   // External URLs
-  if (/^https?:\/\//.test(href) || href.startsWith('mailto:') || href.startsWith('tel:')) {
+  if (isExternalHref(href)) {
     return {
       type: LinkType.EXTERNAL,
       href,
       text,
-      isValid: isValidURL(href),
+      isValid: isValidExternalHref(href),
     }
   }
 
@@ -85,9 +86,9 @@ export function classifyLink(href: string, currentProject: string): ParsedLink {
   }
 
   // Ticket references, including historical CR-A017 links.
-  const ticketMatch = href.match(TICKET_LINK_PATTERN)
+  const ticketMatch = parseTicketReference(href)
   if (ticketMatch) {
-    const [, ticketKey, , anchor] = ticketMatch
+    const { ticketKey, anchor } = ticketMatch
     return {
       type: LinkType.TICKET,
       href: buildTicketPath(currentProject, ticketKey, anchor),
@@ -100,11 +101,10 @@ export function classifyLink(href: string, currentProject: string): ParsedLink {
   }
 
   // Cross-project ticket references
-  const crossProjectMatch = href.match(CROSS_PROJECT_TICKET_LINK_PATTERN)
+  const crossProjectMatch = parseCrossProjectReference(href)
   if (crossProjectMatch) {
-    const [, projectCode, number, , anchor] = crossProjectMatch
+    const { projectCode, ticketKey, anchor } = crossProjectMatch
     if (projectCode !== currentProject) {
-      const ticketKey = `${projectCode}-${number}`
       return {
         type: LinkType.CROSS_PROJECT,
         href: buildTicketPath(projectCode, ticketKey, anchor),
@@ -119,12 +119,13 @@ export function classifyLink(href: string, currentProject: string): ParsedLink {
 
   // Document references (.md/.html files — both render in the documents view)
   if (/\.(?:md|html)(?:#.*)?$/.test(href)) {
+    const { pathPart, anchor } = splitLinkAnchor(href)
     return {
       type: LinkType.DOCUMENT,
       href,
       text,
-      documentPath: href.replace(/#.*$/, ''),
-      anchor: href.match(/(#.*)$/)?.[1],
+      documentPath: pathPart,
+      anchor: anchor || undefined,
       isValid: true, // Will be validated later against available documents
     }
   }
@@ -146,25 +147,6 @@ export function classifyLink(href: string, currentProject: string): ParsedLink {
     text,
     isValid: false,
   }
-}
-
-function isValidURL(href: string): boolean {
-  try {
-    const url = new URL(href, window.location.origin)
-    const allowedProtocols = ['http:', 'https:', 'mailto:', 'tel:']
-    return allowedProtocols.includes(url.protocol)
-  }
-  catch {
-    return false
-  }
-}
-
-function _validateTicketLink(ticketKey: string, availableTickets: string[]): boolean {
-  return availableTickets.includes(ticketKey)
-}
-
-function _validateDocumentLink(docPath: string, availableDocuments: string[]): boolean {
-  return availableDocuments.includes(docPath)
 }
 
 /**

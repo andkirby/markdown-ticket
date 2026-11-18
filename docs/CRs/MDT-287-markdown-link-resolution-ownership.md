@@ -1,13 +1,15 @@
 ---
 code: MDT-287
 creationId: ff094478-de5f-4972-8c61-ea5ab8dc2055
-status: Proposed
+status: Implemented
 dateCreated: 2026-11-16T21:29:39.862Z
 type: Technical Debt
 priority: Medium
 component: frontend
 dependsOn: MDT-282
 relatedTickets: MDT-150,MDT-155,MDT-237,MDT-248
+implementationDate: 2026-11-18
+implementationNotes: Implemented canonical link policy, explicit protection/resolution stages and derived delivery. Result: docs/CRs/MDT-287/result.md. Integrated frontend 1586/0; browser 117 passed plus the same two MDT-248 drag failures; no new RED or dependency violations.
 ---
 
 # Consolidate Markdown and link resolution
@@ -60,13 +62,13 @@ relatedTickets: MDT-150,MDT-155,MDT-237,MDT-248
 
 ## 5. Acceptance Criteria
 
-- [ ] AC-1: Record callers, authoritative link/path/index policies, stage order, exact mutation paths and a shared executed baseline before production edits.
-- [ ] AC-2: Inline code, explicit links and prose references reuse canonical target rules while code blocks, ordinary inline code and protected link syntax remain intact.
-- [ ] AC-3: Ticket roots/subdocuments, repository Markdown/HTML, cross-project targets, configured tickets paths, spaces/encoding and anchors retain their characterized destinations.
-- [ ] AC-4: File-index coverage distinguishes existing, known-missing and unknown targets; loading/configuration updates and disabled auto-linking retain their behavior.
-- [ ] AC-5: Rendering/delivery and reader-context actions preserve DOM/selectors, accessibility and source-project identity; no duplicate cache, target store or new parser framework.
-- [ ] AC-6: Existing link/preprocessor/component tests and relevant browser journeys pass before/after; no existing assertion is weakened or skipped.
-- [ ] AC-7: Review all changed/new files together, report combined metrics/retained debt, keep new production files outside RED, pass relevant types/lint/build/dependency checks and reconcile current owner documents.
+- [x] AC-1: Record callers, authoritative link/path/index policies, stage order, exact mutation paths and a shared executed baseline before production edits.
+- [x] AC-2: Inline code, explicit links and prose references reuse canonical target rules while code blocks, ordinary inline code and protected link syntax remain intact.
+- [x] AC-3: Ticket roots/subdocuments, repository Markdown/HTML, cross-project targets, configured tickets paths, spaces/encoding and anchors retain their characterized destinations.
+- [x] AC-4: File-index coverage distinguishes existing, known-missing and unknown targets; loading/configuration updates and disabled auto-linking retain their behavior.
+- [x] AC-5: Rendering/delivery and reader-context actions preserve DOM/selectors, accessibility and source-project identity; no duplicate cache, target store or new parser framework.
+- [x] AC-6: Existing link/preprocessor/component tests and relevant browser journeys pass before/after; no existing assertion is weakened or skipped.
+- [x] AC-7: Review all changed/new files together, report combined metrics/retained debt, keep new production files outside RED, pass relevant types/lint/build/dependency checks and reconcile current owner documents.
 
 ## 6. Verification
 
@@ -78,3 +80,5 @@ relatedTickets: MDT-150,MDT-155,MDT-237,MDT-248
 ## 7. Deployment
 
 - Frontend refactor only; no deployment or live server restart.
+
+Implementation evidence: [plan](MDT-287/plan.md), [result](MDT-287/result.md), [current link architecture](../architecture/markdown-link-resolution.md). Technical checklist verified by the final integrated result; inherited failures and user acceptance are explicitly bounded there.

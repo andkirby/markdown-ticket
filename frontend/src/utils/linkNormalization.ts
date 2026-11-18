@@ -8,7 +8,7 @@
 import type { ProjectConfig } from '@mdt/shared/models/Project.js'
 import { basename, dirname, normalize, relative, resolve, sep } from '@mdt/shared/utils/path-browser.js'
 import { buildDocumentPath, buildTicketPath } from '../routes'
-import { CROSS_PROJECT_TICKET_LINK_PATTERN, LINK_TICKET_KEY_PATTERN_BODY, TICKET_LINK_PATTERN } from './ticketKeyPatterns'
+import { isExternalHref, isValidExternalHref, parseCrossProjectReference, parseTicketReference } from './linkTargetPolicy'
 
 export interface LinkContext {
   /** Current project code */
@@ -85,7 +85,7 @@ export class LinkNormalizer {
         return this.normalizeTicketLink(cleanHref, context)
       }
 
-      if (this.isExternalLink(cleanHref)) {
+      if (isExternalHref(cleanHref)) {
         return this.normalizeExternalLink(cleanHref, context)
       }
 
@@ -195,7 +195,7 @@ export class LinkNormalizer {
   // Private helper methods
 
   private static normalizeTicketLink(href: string, context: LinkContext): NormalizedLink {
-    const ticketMatch = href.match(TICKET_LINK_PATTERN)
+    const ticketMatch = parseTicketReference(href)
     if (!ticketMatch) {
       return {
         originalHref: href,
@@ -206,7 +206,7 @@ export class LinkNormalizer {
       }
     }
 
-    const [, ticketKey, , anchor] = ticketMatch
+    const { ticketKey, anchor } = ticketMatch
     const webRoute = this.buildTicketWebRoute(context.currentProject, ticketKey, anchor)
 
     return {
@@ -218,7 +218,7 @@ export class LinkNormalizer {
   }
 
   private static normalizeCrossProjectLink(href: string, context: LinkContext): NormalizedLink {
-    const crossProjectMatch = href.match(CROSS_PROJECT_TICKET_LINK_PATTERN)
+    const crossProjectMatch = parseCrossProjectReference(href)
     if (!crossProjectMatch) {
       return {
         originalHref: href,
@@ -229,8 +229,7 @@ export class LinkNormalizer {
       }
     }
 
-    const [, projectCode, number, , anchor] = crossProjectMatch
-    const ticketKey = `${projectCode}-${number}`
+    const { projectCode, ticketKey, anchor } = crossProjectMatch
 
     if (projectCode === context.currentProject) {
       // Convert to regular ticket link
@@ -324,7 +323,7 @@ export class LinkNormalizer {
       originalHref: href,
       webHref: href,
       type: 'external',
-      isValid: this.isValidURL(href),
+      isValid: isValidExternalHref(href),
     }
   }
 
@@ -338,20 +337,14 @@ export class LinkNormalizer {
   }
 
   private static isTicketLink(href: string): boolean {
-    return new RegExp(`^${LINK_TICKET_KEY_PATTERN_BODY}(?:\\.md)?(?:#.+)?$`).test(href)
+    // Legacy normalization requires nonempty anchors; classification accepts '#'.
+    const ticket = parseTicketReference(href)
+    return ticket !== null && ticket.anchor !== '#'
   }
 
   private static isCrossProjectTicket(href: string, context: LinkContext): boolean {
-    const match = href.match(CROSS_PROJECT_TICKET_LINK_PATTERN)
-    if (!match)
-      return false
-
-    const [, projectCode] = match
-    return projectCode !== context.currentProject
-  }
-
-  private static isExternalLink(href: string): boolean {
-    return /^https?:\/\//.test(href) || href.startsWith('mailto:') || href.startsWith('tel:')
+    const target = parseCrossProjectReference(href)
+    return target !== null && target.projectCode !== context.currentProject
   }
 
   private static isAnchorLink(href: string): boolean {
@@ -367,17 +360,6 @@ export class LinkNormalizer {
     return this.DEFAULT_BLACKLIST.some(blacklisted =>
       parts.includes(blacklisted),
     )
-  }
-
-  private static isValidURL(href: string): boolean {
-    try {
-      const url = new URL(href, window.location.origin)
-      const allowedProtocols = ['http:', 'https:', 'mailto:', 'tel:']
-      return allowedProtocols.includes(url.protocol)
-    }
-    catch {
-      return false
-    }
   }
 
   private static normalizeRelativeToProject(absolutePath: string, context: LinkContext): string {
@@ -415,14 +397,4 @@ export function createLinkContext(params: {
     documentPaths: params.documentPaths || [],
     webBasePath: params.webBasePath,
   }
-}
-
-/**
- * Utility function to normalize multiple links
- */
-function _normalizeMultipleLinks(
-  hrefs: string[],
-  context: LinkContext,
-): NormalizedLink[] {
-  return hrefs.map(href => LinkNormalizer.normalizeLink(href, context))
 }
