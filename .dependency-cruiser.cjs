@@ -1,4 +1,7 @@
 // MDT-282: the single frontend dependency-policy owner. See frontend-routes-architecture.md.
+// Explicit decision-core owners; a directory name alone never implies purity.
+const purePolicies = '^frontend/src/(?:components/routes/viewModeDerivation|utils/(?:ticketLevels|linkTargetPolicy)|components/DocumentsView/(?:documentTreeTraversal|pathSelectionModel))\\.ts$'
+
 /** @type {import('dependency-cruiser').IConfiguration} */
 const configuration = {
   forbidden: [
@@ -24,9 +27,10 @@ const configuration = {
     {
       name: 'declared-policy-is-pure',
       severity: 'error',
-      from: { path: '^frontend/src/(?:components/routes/viewModeDerivation|utils/ticketLevels)\\.ts$' },
+      from: { path: purePolicies },
       to: {
         path: '(?:^|/)node_modules/(?:react|react-dom|react-router|react-router-dom)(?:/|$)|^(?:node:|fs(?:/|$)|frontend/src/(?:components/(?!routes/viewModeDerivation)|services/|adapters/))',
+        pathNot: purePolicies,
         reachable: true,
       },
     },

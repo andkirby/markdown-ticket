@@ -97,10 +97,40 @@ Repository reference promotion pushes this URL within the current viewer-open. M
 qualifies route ticket metadata before `useTicketRealtime`, cancels superseded
 repository main loads through the existing fetch/parser, and hydrates/saves/discards
 reference state through the existing project store and `useSidePane`. It creates
-the existing main-history model with the reader-open lifetime. `TicketViewer`
-applies route/selected-document navigation, promotion and scroll restoration and
-retains keyboard/focus, layout and rendering; the coordinator adds no cache or
-second snapshot authority.
+the existing main-history model with the reader-open lifetime.
+
+`TicketViewer` composes navigation, viewport, chrome/frame and pane views
+(MDT-289). `readerTargets` derives canonical destinations;
+`useMainReaderNavigation` and its route-visit observer preserve command order and
+early URL commitment. Main/reference viewport hooks wait for matching displayed
+source identity; `useReferenceDocumentResource` owns the existing pane-lifetime
+cache and last-good document. Source/session/history authorities above remain
+unchanged. See the implemented owner map in
+[MDT-248 architecture](../CRs/MDT-248/architecture.md#mdt-289--reader-interaction-ownership).
+
+## Settings presentation intent (MDT-278)
+
+`useSettingsIntent` owns the `settings` category and optional `setting` target in
+the current project URL. It preserves pathname, reader `doc`/view parameters,
+hash and return history. Its navigate adapter lets the existing default-view
+hook retain this intent without changing the four ordered route hooks. The
+reader remains mounted; its chrome is inert while Settings or a focused editor
+owns interaction. A captured optional project-edit target feeds the existing
+project overlay without changing reader/project selection.
+
+`SettingsModal` is a compatibility export of `SettingsWorkspace`. Its bounded
+presentation catalog owns category/search/target metadata; backend descriptors,
+domain schemas and existing browser writers remain value/exposure authorities.
+The workspace-lifetime scalar session owns drafts, revisions and admitted
+writes across category changes and dismissal. Pins, sharing and access keep
+their feature-specific command owners. Current interaction and persistence
+contracts live in [Settings interactions](../design/surfaces/settings.interactions.md)
+and [preference storage](preference-storage-architecture.md).
+
+Documents composition/tree/picker ownership is recorded in
+[MDT-162 architecture](../CRs/MDT-162/architecture.md); its inventory, selection
+and filename-tab owners remain separate from the extracted pure projections,
+favorite command and project-qualified configuration draft.
 
 ## Board data ownership (MDT-279)
 
@@ -151,12 +181,18 @@ barrels, type imports and literal dynamic imports. Shell-to-hook composition is
 allowed. The equivalent route-specific ESLint restrictions have been retired;
 ESLint's global restriction on relative shared-package imports remains.
 
-The same configuration declares `components/routes/viewModeDerivation.ts` and
-`utils/ticketLevels.ts` as pure policy: domain types are allowed; React/router,
+The same configuration explicitly declares the route/view and ticket-level
+policies, link target facts, and Documents traversal/path-draft
+models as pure policy: domain/data types are allowed; React/router,
 UI and I/O adapter coupling is rejected. Runtime cycles and unresolved imports
 fail the gate. Type-only cycles are not runtime cycles, but type imports still
 obey ownership rules. Pure-module declarations are explicit; the name `utils`
-does not classify an entire directory.
+does not classify an entire directory. The explicit list lives in
+`.dependency-cruiser.cjs`; declared decision cores may compose each other.
+Boundary fixtures cover these owners as well as shell/hook rules.
+
+Markdown/link protection, resolution adapters and render/delivery ownership are
+documented in [Markdown/link architecture](markdown-link-resolution.md).
 
 Run `bun run check:frontend:modules` and `bun run test:frontend:modules` after
 `bun run build:domain-contracts` and `bun run build:shared`. The root aggregate

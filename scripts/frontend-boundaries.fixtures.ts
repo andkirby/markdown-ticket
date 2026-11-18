@@ -31,6 +31,12 @@ export const frontendBoundaryFixtures: BoundaryFixture[] = [
   { name: 'policy-to-react', sources: { [policy]: 'import {useState} from \'react\'; export const policy = useState' }, rule: pure },
   { name: 'policy-to-ui', sources: { [policy]: 'import {value} from \'../components/Card\'; export const policy = value', 'frontend/src/components/Card.tsx': leaf }, rule: pure },
   { name: 'policy-to-io-adapter', sources: { [policy]: 'import {value} from \'../adapters/api\'; export const policy = value', 'frontend/src/adapters/api.ts': leaf }, rule: pure },
+  ...['utils/linkTargetPolicy', 'components/DocumentsView/documentTreeTraversal', 'components/DocumentsView/pathSelectionModel'].flatMap(owner => [
+    { name: `${owner} rejects React`, sources: { [`frontend/src/${owner}.ts`]: 'export {useState} from \'react\'' }, rule: pure },
+    { name: `${owner} rejects UI through alias`, sources: { [`frontend/src/${owner}.ts`]: 'export {value} from \'@/components/Card\'', 'frontend/src/components/Card.tsx': leaf }, rule: pure },
+    { name: `${owner} permits domain data`, sources: { [`frontend/src/${owner}.ts`]: 'import type {Value} from \'@mdt/domain-contracts\'; export type Data = Value', [domain]: leaf } },
+  ]),
+  { name: 'declared decision cores may compose', sources: { 'frontend/src/components/DocumentsView/pathSelectionModel.ts': 'export {value} from \'./documentTreeTraversal\'', 'frontend/src/components/DocumentsView/documentTreeTraversal.ts': leaf } },
   { name: 'runtime-cycle', sources: { 'frontend/src/a.ts': 'export * from \'./b\'', 'frontend/src/b.ts': 'export const value = () => import(\'./a\')' }, rule: 'no-runtime-cycle' },
   { name: 'type-only-cycle', sources: { 'frontend/src/a.ts': 'import type {B} from \'./b\'; export interface A {b: B}', 'frontend/src/b.ts': 'import type {A} from \'./a\'; export interface B {a: A}' } },
   { name: 'mixed-type-runtime-cycle', sources: { 'frontend/src/a.ts': 'import type {B} from \'./b\'; export const value = 1; export interface A {b: B}', 'frontend/src/b.ts': 'import {value} from \'./a\'; export interface B {a: typeof value}' } },
