@@ -1,3 +1,5 @@
+import type { DocumentFile as PathItem } from '../../types/document'
+import type { DocumentSelectionPatch } from './pathSelectionModel'
 /**
  * PathSelector - Modal for selecting document paths to include in documents view
  *
@@ -17,9 +19,8 @@ import {
   ListTree,
 } from 'lucide-react'
 import * as React from 'react'
-import { useCallback, useEffect, useState } from 'react'
-import { authFetch } from '@/auth/authFetch'
 import { ScrollArea } from '@/components/ui/scroll-area'
+
 import {
   Tooltip,
   TooltipContent,
@@ -27,21 +28,11 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
+import { getAllFolderPaths } from './documentTreeTraversal'
+import { createDocumentSelectionPatch } from './pathSelectionModel'
+import { usePathSelection } from './usePathSelection'
 
-interface PathItem {
-  name: string
-  path: string
-  type: 'file' | 'folder'
-  children?: PathItem[]
-  selected?: boolean
-}
-
-/** Optional document settings staged alongside path selection (MDT-168). */
-export interface DocumentSelectionPatch {
-  paths: string[]
-  excludeFolders?: string[]
-  maxDepth?: number
-}
+export type { DocumentSelectionPatch } from './pathSelectionModel'
 
 interface PathSelectorProps {
   projectId: string
@@ -50,139 +41,13 @@ interface PathSelectorProps {
   onCancel: () => void
 }
 
-function collectAncestorPaths(paths: Iterable<string>): string[] {
-  const ancestors = new Set<string>()
-
-  for (const selectedPath of paths) {
-    const normalizedPath = selectedPath.replace(/\/+$/, '')
-    if (!normalizedPath || normalizedPath === './') {
-      continue
-    }
-
-    const parts = normalizedPath.split('/')
-
-    for (let index = 1; index < parts.length; index += 1) {
-      ancestors.add(parts.slice(0, index).join('/'))
-    }
-  }
-
-  return Array.from(ancestors)
-}
-
 export default function PathSelector({
   projectId,
   onPathsSelected,
   onCancel,
 }: PathSelectorProps) {
-  const [items, setItems] = useState<PathItem[]>([])
-  const [selectedPaths, setSelectedPaths] = useState<Set<string>>(
-    () => new Set(),
-  )
-  const [expandedPaths, setExpandedPaths] = useState<Set<string>>(
-    () => new Set(),
-  )
-  const [loading, setLoading] = useState(true)
-  const [loadError, setLoadError] = useState<string | null>(null)
-  const [maxDepth, setMaxDepth] = useState(5)
-  const [ticketsPath, setTicketsPath] = useState('docs/CRs')
-  // MDT-168: editable excludeFolders (comma/space-separated input) staged into the patch.
-  const [excludeFoldersText, setExcludeFoldersText] = useState('')
-
-  const loadFileSystem = useCallback(async () => {
-    try {
-      setLoading(true)
-      setLoadError(null)
-      const response = await authFetch(
-        `/api/filesystem?projectId=${encodeURIComponent(projectId)}`,
-        {
-          ownerIntent: true,
-        },
-      )
-
-      if (!response.ok) {
-        throw new Error(`Failed to load selectable paths (${response.status})`)
-      }
-
-      const data: unknown = await response.json()
-
-      if (!Array.isArray(data)) {
-        throw new TypeError('Selectable paths response was not a tree')
-      }
-
-      setItems(data as PathItem[])
-    }
-    catch (error) {
-      console.error('Failed to load file system:', error)
-      setItems([])
-      setLoadError(
-        error instanceof Error
-          ? error.message
-          : 'Failed to load selectable paths',
-      )
-    }
-    finally {
-      setLoading(false)
-    }
-  }, [projectId])
-
-  const loadCurrentDocumentPaths = useCallback(async () => {
-    try {
-      // Get the actual configured paths from the config file
-      const response = await authFetch(
-        `/api/projects/${encodeURIComponent(projectId)}/config`,
-      )
-
-      if (response.ok) {
-        const data = await response.json()
-
-        // Use document.paths from config (nested under project.document)
-        // API returns: { project, config: { project: { document: { paths: [...] } } } }
-        const configuredPaths = new Set<string>(
-          data.config?.project?.document?.paths
-          || data.config?.document?.paths
-          || [],
-        )
-        const configuredMaxDepth
-          = data.config?.project?.document?.maxDepth
-            ?? data.config?.document?.maxDepth
-        const configuredTicketsPath
-          = data.config?.project?.ticketsPath
-            ?? data.project?.project?.ticketsPath
-            ?? data.project?.project?.path
-            ?? data.config?.project?.path
-
-        setSelectedPaths(configuredPaths)
-        setExpandedPaths(new Set(collectAncestorPaths(configuredPaths)))
-        setMaxDepth(
-          typeof configuredMaxDepth === 'number' ? configuredMaxDepth : 5,
-        )
-        setTicketsPath(
-          typeof configuredTicketsPath === 'string'
-          && configuredTicketsPath.trim()
-            ? configuredTicketsPath
-            : 'docs/CRs',
-        )
-        // MDT-168: load current excludeFolders for editing (exclude the auto-added ticketsPath from the editable text).
-        const configuredExcludeFolders: string[]
-          = data.config?.project?.document?.excludeFolders
-            ?? data.config?.document?.excludeFolders
-            ?? []
-        setExcludeFoldersText(
-          configuredExcludeFolders
-            .filter(f => f !== configuredTicketsPath && f !== 'docs/CRs')
-            .join(', '),
-        )
-      }
-    }
-    catch {
-      console.warn('No existing document configuration found')
-    }
-  }, [projectId])
-
-  useEffect(() => {
-    loadFileSystem()
-    loadCurrentDocumentPaths()
-  }, [loadFileSystem, loadCurrentDocumentPaths])
+  const { items, loading, loadError, draft, setDraft } = usePathSelection(projectId)
+  const { selectedPaths, expandedPaths, maxDepth, ticketsPath, excludeFoldersText } = draft
 
   const toggleSelection = (
     path: string,
@@ -199,7 +64,7 @@ export default function PathSelector({
       newSelected.add(path)
     }
 
-    setSelectedPaths(newSelected)
+    setDraft(current => ({ ...current, selectedPaths: newSelected }))
   }
 
   const getSafeTestId = (path: string) => {
@@ -208,19 +73,9 @@ export default function PathSelector({
       : path.replace(/\//g, '-').replace(/^\./, 'root')
   }
 
-  const collectFolderPaths = (pathItems: PathItem[]): string[] => {
-    return pathItems.flatMap((item) => {
-      if (item.type !== 'folder') {
-        return []
-      }
-
-      return [item.path, ...collectFolderPaths(item.children || [])]
-    })
-  }
-
   const toggleExpansion = (path: string) => {
-    setExpandedPaths((currentPaths) => {
-      const nextPaths = new Set(currentPaths)
+    setDraft((current) => {
+      const nextPaths = new Set(current.expandedPaths)
 
       if (nextPaths.has(path)) {
         nextPaths.delete(path)
@@ -229,16 +84,16 @@ export default function PathSelector({
         nextPaths.add(path)
       }
 
-      return nextPaths
+      return { ...current, expandedPaths: nextPaths }
     })
   }
 
   const expandAll = () => {
-    setExpandedPaths(new Set(collectFolderPaths(items)))
+    setDraft(current => ({ ...current, expandedPaths: new Set(getAllFolderPaths(items)) }))
   }
 
   const collapseAll = () => {
-    setExpandedPaths(new Set())
+    setDraft(current => ({ ...current, expandedPaths: new Set() }))
   }
 
   const renderItem = (item: PathItem, depth = 0) => {
@@ -379,16 +234,7 @@ export default function PathSelector({
   }
 
   const handleSave = () => {
-    // MDT-168: pass the full document patch (paths + editable excludeFolders/maxDepth).
-    const excludeFolders = excludeFoldersText
-      .split(/[,\s]+/u)
-      .map(f => f.trim())
-      .filter(f => f.length > 0)
-    onPathsSelected({
-      paths: Array.from(selectedPaths),
-      excludeFolders,
-      maxDepth,
-    })
+    onPathsSelected(createDocumentSelectionPatch(selectedPaths, maxDepth, excludeFoldersText))
   }
 
   return (
@@ -410,13 +256,12 @@ export default function PathSelector({
             <span>Max depth:</span>
             <input
               type="number"
+              disabled={loading}
               min={1}
               max={10}
               value={maxDepth}
               onChange={e =>
-                setMaxDepth(
-                  Math.min(10, Math.max(1, Number(e.target.value) || 5)),
-                )}
+                setDraft({ ...draft, maxDepth: Math.min(10, Math.max(1, Number(e.target.value) || 5)) })}
               className="path-selector__field-input path-selector__field-input--num"
               aria-label="Document scan max depth (1 to 10)"
               data-testid="path-selector-max-depth-input"
@@ -429,8 +274,9 @@ export default function PathSelector({
             <span>Exclude folders:</span>
             <input
               type="text"
+              disabled={loading}
               value={excludeFoldersText}
-              onChange={e => setExcludeFoldersText(e.target.value)}
+              onChange={e => setDraft({ ...draft, excludeFoldersText: e.target.value })}
               placeholder="node_modules, dist"
               className="path-selector__field-input path-selector__field-input--text"
               aria-label="Folders to exclude from document discovery (comma separated)"
@@ -497,7 +343,7 @@ export default function PathSelector({
               type="button"
               className="btn btn-primary"
               onClick={handleSave}
-              disabled={selectedPaths.size === 0}
+              disabled={loading || selectedPaths.size === 0}
               data-testid="path-selector-save"
             >
               Save Selection

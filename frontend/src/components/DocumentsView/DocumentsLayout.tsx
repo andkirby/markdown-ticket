@@ -1,5 +1,4 @@
 import type { Layout, PanelImperativeHandle } from 'react-resizable-panels'
-import type { DocumentFavItem } from '../../config/documentFavs'
 import type { SortMenuAttribute } from '../SortMenu'
 import type { DocumentFile, FileTreeHandle } from './FileTree'
 import {
@@ -18,7 +17,6 @@ import {
 import * as React from 'react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { authFetch } from '@/auth/authFetch'
 import { Modal } from '@/components/ui/Modal'
 import {
   ResizableHandle,
@@ -27,8 +25,6 @@ import {
 } from '@/components/ui/resizable'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { useDocumentTree } from '@/hooks/useDocumentTree'
-import { applyConfig } from '../../config/configApiClient'
-import { saveDocumentFavs } from '../../config/documentFavs'
 import {
   addRecentDocument,
   getDocumentNavigationPreferences,
@@ -48,12 +44,16 @@ import { SortMenu } from '../SortMenu'
 import { useSortVariantByContainer } from '../SortMenu/useSortVariantByContainer'
 import { resolveDocumentFilenameTabs } from './documentFilenameTabModel'
 import DocumentFilenameTabs from './DocumentFilenameTabs'
+import { projectDocumentTree } from './documentTreeProjection'
+import { collectDocumentFiles, findDocumentByPath } from './documentTreeTraversal'
 import FavDocuments from './FavDocuments'
 import FileTree from './FileTree'
 import HtmlSandboxViewer from './HtmlSandboxViewer'
 import MarkdownViewer from './MarkdownViewer'
 import PathSelector from './PathSelector'
 import RecentDocuments from './RecentDocuments'
+import { useDocumentConfiguration } from './useDocumentConfiguration'
+import { useDocumentFavorites } from './useDocumentFavorites'
 import { useDocumentSelection } from './useDocumentSelection'
 
 interface DocumentsLayoutProps {
@@ -86,11 +86,6 @@ export default function DocumentsLayout({
   const [showPathSelector, setShowPathSelector] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
-  const favoriteIntentRef = useRef<{ projectId: string, items: DocumentFavItem[] } | null>(null)
-  const favoriteWriteRef = useRef<Promise<unknown>>(Promise.resolve())
-  useEffect(() => {
-    favoriteIntentRef.current = null
-  }, [projectId])
   const [navigationPreferences, setNavigationPreferences] = useState(() =>
     getDocumentNavigationPreferences(projectId),
   )
@@ -199,25 +194,8 @@ export default function DocumentsLayout({
     onPathError: setError,
   })
 
-  const collectPaths = useCallback((fileList: DocumentFile[]): string[] => {
-    return fileList.flatMap(file => [
-      file.path,
-      ...(file.children ? collectPaths(file.children) : []),
-    ])
-  }, [])
-
-  const collectFiles = useCallback(
-    (fileList: DocumentFile[]): DocumentFile[] => {
-      return fileList.flatMap(file => [
-        file,
-        ...(file.children ? collectFiles(file.children) : []),
-      ])
-    },
-    [],
-  )
-
   useEffect(() => {
-    const eligiblePaths = collectPaths(files)
+    const eligiblePaths = collectDocumentFiles(files).map(file => file.path)
     if (eligiblePaths.length === 0)
       return
 
@@ -229,208 +207,14 @@ export default function DocumentsLayout({
       persistNavigationPreferences(sanitized)
     }
   }, [
-    collectPaths,
     files,
     navigationPreferences,
     persistNavigationPreferences,
     projectId,
   ])
 
-  // Memoized filtered and sorted files
-  const filteredFiles = useMemo(() => {
-    let processedFiles = files
-
-    // Apply filtering
-    if (searchQuery.trim()) {
-      const searchTerms = searchQuery.toLowerCase().trim().split(/\s+/)
-      const filterFiles = (fileList: DocumentFile[]): DocumentFile[] => {
-        return fileList.reduce((filtered: DocumentFile[], file) => {
-          const fileName = file.name.toLowerCase()
-          const fileTitle = file.title?.toLowerCase() || ''
-          const filePath = file.path.toLowerCase()
-
-          const matchesSearch = searchTerms.every(
-            term =>
-              fileName.includes(term)
-              || fileTitle.includes(term)
-              || filePath.includes(term),
-          )
-
-          if (file.type === 'folder') {
-            // For folders, filter children and include folder if it has matching children
-            const filteredChildren = filterFiles(file.children || [])
-            if (filteredChildren.length > 0 || matchesSearch) {
-              filtered.push({
-                ...file,
-                children: filteredChildren,
-              })
-            }
-          }
-          else if (matchesSearch) {
-            // For files, include if it matches search
-            filtered.push(file)
-          }
-
-          return filtered
-        }, [])
-      }
-
-      processedFiles = filterFiles(processedFiles)
-    }
-
-    // Apply sorting
-    const sortFiles = (fileList: DocumentFile[]): DocumentFile[] => {
-      return fileList
-        .map((file) => {
-          if (file.type === 'folder' && file.children) {
-            return {
-              ...file,
-              children: sortFiles(file.children),
-            }
-          }
-          return file
-        })
-        .sort((a, b) => {
-          let aValue: string
-          let bValue: string
-
-          if (sortBy === 'created' || sortBy === 'modified') {
-            // Date-based sorting
-            const aDate = sortBy === 'created' ? a.dateCreated : a.lastModified
-            const bDate = sortBy === 'created' ? b.dateCreated : b.lastModified
-
-            const aTime = aDate ? new Date(aDate).getTime() : 0
-            const bTime = bDate ? new Date(bDate).getTime() : 0
-
-            const comparison = aTime - bTime
-            return sortDirection === 'asc' ? comparison : -comparison
-          }
-          else {
-            // String-based sorting (name, title)
-            switch (sortBy) {
-              case 'title':
-                aValue = a.title || a.name
-                bValue = b.title || b.name
-                break
-              case 'name':
-              default:
-                aValue = a.name
-                bValue = b.name
-                break
-            }
-
-            const comparison = aValue
-              .toLowerCase()
-              .localeCompare(bValue.toLowerCase())
-            return sortDirection === 'asc' ? comparison : -comparison
-          }
-        })
-    }
-
-    return sortFiles(processedFiles)
-  }, [files, searchQuery, sortBy, sortDirection])
-
-  // Helper function to find file by path in nested structure
-  const findFileByPath = useCallback(
-    (fileList: DocumentFile[], targetPath: string): DocumentFile | null => {
-      const find = (items: DocumentFile[]): DocumentFile | null => {
-        for (const file of items) {
-          if (file.path === targetPath) {
-            return file
-          }
-          if (file.children) {
-            const found = find(file.children)
-            if (found)
-              return found
-          }
-        }
-        return null
-      }
-
-      return find(fileList)
-    },
-    [],
-  )
-
-  const applyFavItemsToFiles = useCallback(
-    (
-      fileList: DocumentFile[],
-      favItems: Array<Pick<DocumentFile, 'path' | 'type' | 'favoritedAt'>>,
-    ): DocumentFile[] => {
-      const favs = new Map(favItems.map(item => [item.path, item]))
-
-      return fileList.map((file) => {
-        const fav = favs.get(file.path)
-        return {
-          ...file,
-          favorite: Boolean(fav),
-          favoritedAt: fav?.favoritedAt,
-          ...(file.children
-            ? { children: applyFavItemsToFiles(file.children, favItems) }
-            : {}),
-        }
-      })
-    },
-    [],
-  )
-
-  const favoriteDocuments = useMemo(() => {
-    return collectFiles(files)
-      .filter(file => file.favorite && file.favoritedAt)
-      .sort(
-        (a, b) =>
-          new Date(b.favoritedAt!).getTime()
-            - new Date(a.favoritedAt!).getTime(),
-      )
-  }, [collectFiles, files])
-
-  const handleToggleFavorite = useCallback(
-    async (file: DocumentFile) => {
-      if (!canWrite) {
-        return
-      }
-
-      const pending = favoriteIntentRef.current
-      const currentItems = pending?.projectId === projectId
-        ? pending.items
-        : favoriteDocuments.map(document => ({
-            path: document.path,
-            type: document.type,
-            favoritedAt: document.favoritedAt!,
-          }))
-      const nextFavItems = currentItems.some(item => item.path === file.path)
-        ? currentItems.filter(item => item.path !== file.path)
-        : [{ path: file.path, type: file.type, favoritedAt: new Date().toISOString() }, ...currentItems]
-      const intent = { projectId, items: nextFavItems }
-      favoriteIntentRef.current = intent
-      const previousFiles = files
-      setFiles(applyFavItemsToFiles(files, nextFavItems))
-
-      const save = favoriteWriteRef.current.catch(() => undefined).then(() => saveDocumentFavs({ projectId, favItems: nextFavItems }))
-      favoriteWriteRef.current = save
-      try {
-        const savedState = await save
-        if (favoriteIntentRef.current !== intent)
-          return
-        favoriteIntentRef.current = null
-        setFiles(currentFiles =>
-          applyFavItemsToFiles(currentFiles, savedState.favItems),
-        )
-      }
-      catch (error) {
-        if (favoriteIntentRef.current !== intent)
-          return
-        favoriteIntentRef.current = null
-        setFiles(previousFiles)
-        setError(
-          error instanceof Error
-            ? error.message
-            : 'Failed to save document favs',
-        )
-      }
-    },
-    [applyFavItemsToFiles, canWrite, favoriteDocuments, files, projectId, setFiles],
-  )
+  const filteredFiles = useMemo(() => projectDocumentTree(files, searchQuery, { sortBy, sortDirection }), [files, searchQuery, sortBy, sortDirection])
+  const { favoriteDocuments, toggleFavorite: handleToggleFavorite } = useDocumentFavorites({ projectId, canWrite, files, setFiles, onError: setError })
 
   const handleSelectFavorite = useCallback(
     (file: DocumentFile) => {
@@ -452,14 +236,14 @@ export default function DocumentsLayout({
 
   const recentDocuments = useMemo(() => {
     return navigationPreferences.recentDocuments.map((path) => {
-      const file = findFileByPath(files, path)
+      const file = findDocumentByPath(files, path)
       return {
         path,
         name: file?.name ?? path.split('/').pop() ?? path,
         title: file?.title,
       }
     })
-  }, [files, findFileByPath, navigationPreferences.recentDocuments])
+  }, [files, navigationPreferences.recentDocuments])
 
   const handleFavsExpandedChange = useCallback(
     (favsExpanded: boolean) => {
@@ -496,8 +280,8 @@ export default function DocumentsLayout({
   }, [files, selectedFile])
 
   const selectedDocument = useMemo(() => {
-    return selectedFile ? findFileByPath(files, selectedFile) : null
-  }, [files, findFileByPath, selectedFile])
+    return selectedFile ? findDocumentByPath(files, selectedFile) : null
+  }, [files, selectedFile])
 
   const selectedDocumentTitle
     = selectedDocument?.title
@@ -512,62 +296,8 @@ export default function DocumentsLayout({
     PageTitlePriority.DOCUMENT,
   )
 
-  const handlePathsSelected = async (patch: {
-    paths: string[]
-    excludeFolders?: string[]
-    maxDepth?: number
-  }) => {
-    if (!canWrite) {
-      return
-    }
-
-    try {
-      // MDT-168: save paths via the existing document configure endpoint, then
-      // apply excludeFolders/maxDepth through the configuration management API
-      // (selector-scoped, strictly validated, atomic). Paths keep the legacy
-      // endpoint for back-compat with the document watcher reconfiguration flow.
-      const response = await authFetch('/api/documents/configure', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          projectId,
-          documentPaths: patch.paths,
-        }),
-      })
-
-      if (!response.ok) {
-        throw new Error('Failed to save document configuration')
-      }
-
-      // Apply the additional document fields via the config management API.
-      if (patch.excludeFolders !== undefined) {
-        await applyConfig(
-          'project.document.excludeFolders',
-          patch.excludeFolders,
-        )
-      }
-      if (patch.maxDepth !== undefined) {
-        await applyConfig('project.document.maxDepth', patch.maxDepth)
-      }
-
-      // Reload documents after configuration, then close the selector.
-      // Closing must happen HERE, not inside loadDocuments: background
-      // reloads (document:file:changed SSE events, sse:reconnected) also
-      // call loadDocuments and must never slam an open selector shut.
-      await loadDocuments()
-      setShowPathSelector(false)
-    }
-    catch (error) {
-      console.error('Failed to configure documents:', error)
-      setError(
-        error instanceof Error
-          ? error.message
-          : 'Failed to configure documents',
-      )
-    }
-  }
+  const closePathSelector = useCallback(() => setShowPathSelector(false), [])
+  const handlePathsSelected = useDocumentConfiguration({ projectId, canWrite, active: showPathSelector, refresh: loadDocuments, onSaved: closePathSelector, onError: setError })
 
   const handleCancelPathSelection = () => {
     setShowPathSelector(false)
@@ -578,7 +308,7 @@ export default function DocumentsLayout({
       return
     }
 
-    if (!findFileByPath(filteredFiles, selectedFile) && searchQuery) {
+    if (!findDocumentByPath(filteredFiles, selectedFile) && searchQuery) {
       setSearchQuery('')
       window.setTimeout(() => {
         fileTreeRef.current?.scrollToSelectedFile()

@@ -203,7 +203,7 @@ DocumentsLayout
 - Documents navigation stays physical: all configured files remain visible in the tree.
 - Dot-notation markdown grouping is a viewer concern owned by `document-filename-tabs.spec.md`.
 - Tree selection, recent shortcuts, route query state, and filename tab selection all point to the same active physical file path.
-- `useDocumentSelection` owns that selected path and its route/realtime transitions. DocumentsLayout retains the existing recent-preference callback, discovery tree, filename-tab model, filters, configuration and favorites owners.
+- `useDocumentSelection` owns that selected path and its route/realtime transitions. DocumentsLayout retains the recent-preference callback, existing discovery tree and filename-tab model. It composes pure tree projections plus `useDocumentFavorites` / `useDocumentConfiguration`; FileTree keeps expansion/locate state and its local row presentation. No second inventory or selection authority is introduced.
 - A delayed deletion result cannot override a newer file/project/route intent or write history/recents after unmount. Filename fallback still selects the existing model's root or first sorted sibling.
 
 ## Browser-Local Section State

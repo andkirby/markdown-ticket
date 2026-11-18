@@ -56,8 +56,10 @@ export async function fetchConfigSelectors(): Promise<
 export async function applyConfig(
   selector: string,
   value: unknown,
+  projectId?: string,
 ): Promise<ApplyConfigOutcome> {
-  const response = await authFetch('/api/config', {
+  const url = projectId ? `/api/config?projectId=${encodeURIComponent(projectId)}` : '/api/config'
+  const response = await authFetch(url, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ selector, value }),

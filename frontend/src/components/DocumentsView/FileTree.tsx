@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils'
 import { Icon } from '../shared/Icon'
 
 import CopyPathButton from './CopyPathButton'
+import { getAllFolderPaths, getAncestorFolderPaths, getLocateExpansionPaths } from './documentTreeTraversal'
 
 export type { DocumentFile, DocumentKind } from '../../types/document'
 
@@ -24,55 +25,89 @@ export interface FileTreeHandle {
   collapseAll: () => void
 }
 
-function getAllFolderPaths(fileList: DocumentFile[]): string[] {
-  const paths: string[] = []
-  fileList.forEach((file) => {
-    if (file.type === 'folder') {
-      paths.push(file.path)
-      if (file.children) {
-        paths.push(...getAllFolderPaths(file.children))
-      }
-    }
-  })
-  return paths
+interface FileTreeRowProps {
+  file: DocumentFile
+  level: number
+  selected: boolean
+  located: boolean
+  expanded: boolean
+  onFileClick: (file: DocumentFile) => void
+  onToggleFavorite?: (file: DocumentFile) => void
+  setItemRef: (path: string, element: HTMLDivElement | null) => void
 }
 
-function getAncestorFolderPaths(fileList: DocumentFile[], targetPath: string): string[] {
-  const findPath = (files: DocumentFile[], ancestors: string[]): string[] | null => {
-    for (const file of files) {
-      if (file.path === targetPath) {
-        return ancestors
-      }
-      if (file.type === 'folder' && file.children) {
-        const found = findPath(file.children, [...ancestors, file.path])
-        if (found) {
-          return found
-        }
-      }
-    }
-    return null
+function FileTreeRow({ file, level, selected, located, expanded, onFileClick, onToggleFavorite, setItemRef }: FileTreeRowProps) {
+  const handleFavoriteClick = (event: React.MouseEvent, file: DocumentFile) => {
+    event.stopPropagation()
+    onToggleFavorite?.(file)
   }
 
-  return findPath(fileList, []) ?? []
-}
-
-function getLocateExpansionPaths(fileList: DocumentFile[], targetPath: string): string[] {
-  const findPath = (files: DocumentFile[], ancestors: string[]): string[] | null => {
-    for (const file of files) {
-      if (file.path === targetPath) {
-        return file.type === 'folder' ? [...ancestors, file.path] : ancestors
-      }
-      if (file.type === 'folder' && file.children) {
-        const found = findPath(file.children, [...ancestors, file.path])
-        if (found) {
-          return found
-        }
-      }
-    }
-    return null
-  }
-
-  return findPath(fileList, []) ?? []
+  return (
+    <div
+      ref={element => setItemRef(file.path, element)}
+      // `group` drives hover-reveal (fav star, copy path — see fav-star.css).
+      // Density tokens + 24px floor live in documents-view.css (MDT-236).
+      className={cn(
+        'group document-tree__row',
+        selected && 'document-tree__row--selected',
+        located && 'document-tree__row--located',
+      )}
+      style={{ paddingLeft: `${level * 16 + 8}px` }}
+      onClick={() => onFileClick(file)}
+      data-testid={file.type === 'folder' ? 'folder-item' : 'document-item'}
+      data-document-path={file.path}
+      data-located={located ? 'true' : undefined}
+    >
+      {file.type === 'folder'
+        ? (
+            <>
+              {expanded
+                ? (
+                    <ChevronDown className="document-tree__icon" />
+                  )
+                : (
+                    <ChevronRight className="document-tree__icon" />
+                  )}
+              <Folder className="document-tree__icon" />
+            </>
+          )
+        : file.kind === 'html'
+          ? (
+              <FileCode className="document-tree__icon" />
+            )
+          : (
+              <File className="document-tree__icon" />
+            )}
+      <div className="document-tree__label">
+        <div className="document-tree__label-text">
+          {file.type === 'file' && file.title ? file.title : file.name}
+        </div>
+        {file.type === 'file' && file.title && (
+          <div className="document-tree__meta">
+            {file.name}
+          </div>
+        )}
+      </div>
+      <CopyPathButton path={file.path} />
+      {onToggleFavorite && file.path !== './' && (
+        <button
+          type="button"
+          className="fav-star-btn fav-star-btn--document"
+          data-active={file.favorite ? '' : undefined}
+          onClick={event => handleFavoriteClick(event, file)}
+          title={file.favorite ? 'Click to unfavorite' : 'Click to favorite'}
+          aria-label="Toggle favorite"
+          data-testid="document-tree-fav-star"
+          data-document-path={file.path}
+        >
+          <Icon
+            name="fav-star"
+            className={cn('fav-star fav-star--document', file.favorite && 'active')}
+          />
+        </button>
+      )}
+    </div>
+  )
 }
 
 const FileTree = React.forwardRef<FileTreeHandle, FileTreeProps>(({
@@ -178,78 +213,10 @@ const FileTree = React.forwardRef<FileTreeHandle, FileTreeProps>(({
     }
   }
 
-  const handleFavoriteClick = (event: React.MouseEvent, file: DocumentFile) => {
-    event.stopPropagation()
-    onToggleFavorite?.(file)
-  }
-
   const renderFiles = (fileList: DocumentFile[], level = 0): React.ReactNode => {
     return fileList.map(file => (
       <div key={file.path}>
-        <div
-          ref={element => setItemRef(file.path, element)}
-          // `group` drives hover-reveal (fav star, copy path — see fav-star.css).
-          // Density tokens + 24px floor live in documents-view.css (MDT-236).
-          className={cn(
-            'group document-tree__row',
-            selectedFile === file.path && 'document-tree__row--selected',
-            locatedPath === file.path && 'document-tree__row--located',
-          )}
-          style={{ paddingLeft: `${level * 16 + 8}px` }}
-          onClick={() => handleFileClick(file)}
-          data-testid={file.type === 'folder' ? 'folder-item' : 'document-item'}
-          data-document-path={file.path}
-          data-located={locatedPath === file.path ? 'true' : undefined}
-        >
-          {file.type === 'folder'
-            ? (
-                <>
-                  {expandedFolders.has(file.path)
-                    ? (
-                        <ChevronDown className="document-tree__icon" />
-                      )
-                    : (
-                        <ChevronRight className="document-tree__icon" />
-                      )}
-                  <Folder className="document-tree__icon" />
-                </>
-              )
-            : file.kind === 'html'
-              ? (
-                  <FileCode className="document-tree__icon" />
-                )
-              : (
-                  <File className="document-tree__icon" />
-                )}
-          <div className="document-tree__label">
-            <div className="document-tree__label-text">
-              {file.type === 'file' && file.title ? file.title : file.name}
-            </div>
-            {file.type === 'file' && file.title && (
-              <div className="document-tree__meta">
-                {file.name}
-              </div>
-            )}
-          </div>
-          <CopyPathButton path={file.path} />
-          {onToggleFavorite && file.path !== './' && (
-            <button
-              type="button"
-              className="fav-star-btn fav-star-btn--document"
-              data-active={file.favorite ? '' : undefined}
-              onClick={event => handleFavoriteClick(event, file)}
-              title={file.favorite ? 'Click to unfavorite' : 'Click to favorite'}
-              aria-label="Toggle favorite"
-              data-testid="document-tree-fav-star"
-              data-document-path={file.path}
-            >
-              <Icon
-                name="fav-star"
-                className={cn('fav-star fav-star--document', file.favorite && 'active')}
-              />
-            </button>
-          )}
-        </div>
+        <FileTreeRow file={file} level={level} selected={selectedFile === file.path} located={locatedPath === file.path} expanded={expandedFolders.has(file.path)} onFileClick={handleFileClick} onToggleFavorite={onToggleFavorite} setItemRef={setItemRef} />
         {file.children && file.children.length > 0 && expandedFolders.has(file.path) && (
           renderFiles(file.children, level + 1)
         )}

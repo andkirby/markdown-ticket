@@ -66,7 +66,8 @@ tests/e2e/documents/
 - `DocumentsLayout.tsx`
   - Owns sidebar composition and consumes `useDocumentSelection` for the selected physical file.
   - Owns tree filter text and revealing the active file in the tree, clearing a filter when necessary.
-  - Retains favorites, configuration, sorting and recent-document preference callbacks.
+  - Composes `useDocumentFavorites` and `useDocumentConfiguration` commands; retains sort/navigation preferences and recent-document callbacks.
+  - `documentTreeTraversal` and `documentTreeProjection` provide pure lookup/ancestry/filter/sort over the existing inventory; no additional discovery or tree cache.
   - Does not perform backend discovery logic.
 - `useDocumentSelection.ts` (MDT-284)
   - Owns URL/path initialization, explicit file activation, selected-file realtime state and deletion fallback through the existing filename-tab model.
@@ -77,6 +78,7 @@ tests/e2e/documents/
 - `FileTree.tsx`
   - Owns folder expansion state and selected ancestor expansion.
   - Exposes imperative actions for collapse-all and scroll-to-selected.
+  - Reuses pure ancestry/locate operations; the local FileTreeRow presents a row while FileTree retains expansion and imperative interaction state.
 - `RecentDocuments.tsx`
   - Owns rendering recent document shortcuts.
   - Does not own file loading.
@@ -113,7 +115,7 @@ tests/e2e/documents/
 
 - `docs/CRs/` never appears as a document root or recent document.
 - Ticket navigation remains owned by Board and Ticket Viewer.
-- PathSelector configures document roots.
+- PathSelector configures document roots. `usePathSelection` owns project-qualified filesystem/config acquisition and the local draft; `pathSelectionModel` preserves response compatibility and patch projection. `useDocumentConfiguration` owns configure → extra fields → refresh → close, rejecting structured field failures and departed/superseded completions.
 - MarkdownViewer content loading is unchanged.
 - No new global state library is introduced.
 

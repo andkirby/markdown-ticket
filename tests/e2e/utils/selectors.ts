@@ -445,6 +445,9 @@ export const pathSelectorSelectors = {
   infoTooltip: '[data-testid="path-selector-info-tooltip"]',
   /** Max depth metadata */
   maxDepth: '[data-testid="path-selector-max-depth"]',
+  /** Editable document depth and exclusion fields (existing picker controls). */
+  maxDepthInput: '[data-testid="path-selector-max-depth-input"]',
+  excludeFoldersInput: '[data-testid="path-selector-exclude-folders-input"]',
   /**
    * Checkbox for a specific path (use with path, e.g., path-checkbox-docs)
    * Special cases: 'root' for ./, other paths have / replaced with -

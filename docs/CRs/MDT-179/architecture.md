@@ -57,7 +57,7 @@ The palette resets query/scope in a layout effect on open/project change, before
 
 ## Favorite write consistency
 
-DocumentsLayout remains the favorite mutation owner. It serializes its existing full-state PUTs and keeps the latest pending intent separate from discovery snapshots. An older save response cannot replace a newer optimistic choice; only the latest intent reconciles or rolls back. Project changes retire the previous intent. This is preservation of the existing favorite outcome, not a second metadata cache or a new favorite API. Current shared GET responses retain existing favorite enrichment.
+DocumentsLayout composes `useDocumentFavorites` as its favorite command owner. It serializes the existing full-state PUTs and keeps the latest pending intent separate from discovery snapshots. An older save response cannot replace a newer optimistic choice; only the latest intent reconciles or rolls back. Project/access changes and unmount retire the previous UI intent; admitted requests keep their captured project identity. Pure metadata projection remains in `documentFavorites`; discovery remains the sole inventory owner. This is preservation of the existing favorite outcome, not a second metadata cache or a new favorite API. Current shared GET responses retain existing favorite enrichment.
 
 ## UAT 2026-11-09: project discovery boundary
 

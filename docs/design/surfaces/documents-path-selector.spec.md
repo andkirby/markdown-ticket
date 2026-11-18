@@ -57,7 +57,7 @@ PathSelector
 | folder collapsed | user clicks expanded chevron | descendant rows hide; selected-descendant tint remains on ancestor |
 | expand all | user selects toolbar action | all folder descendants render |
 | collapse all | user selects toolbar action | all folders collapse |
-| loading | tree request pending | centered loading text in tree area |
+| loading | tree or current configuration request pending | centered loading text in tree area; editable fields/save wait until both sources settle |
 | empty | tree response has no rows | bordered empty message |
 | error | tree request fails | bordered destructive message |
 | info tooltip | user hovers/focuses info icon | tooltip shows configured tickets path exclusion copy |
@@ -106,3 +106,10 @@ PathSelector
   text; it is always re-added by the backend read path.
 - The ticket path itself is a guarded selector; changing it is not exposed from
   this surface (see `project-edit-form.spec.md`).
+
+
+## Internal ownership (MDT-288)
+
+`PathSelector` renders the local draft and tree controls. `usePathSelection` owns the two independent filesystem/config acquisitions and rejects completions after project change or unmount. `pathSelectionModel` retains per-field legacy response fallbacks, configured ancestor expansion and the existing patch format. It reuses `documentTreeTraversal` for folder enumeration.
+
+DocumentsLayout composes `useDocumentConfiguration` for the existing roots → optional fields → tree refresh → close command. A rejected configuration field follows the existing error presentation instead of reporting success. Departed or superseded commands cannot continue into later fields or close a newer picker. Writes already admitted retain their original identity; no new transaction or backend authorization is implied. Discovery/eligibility, storage and selection remain with their existing owners.

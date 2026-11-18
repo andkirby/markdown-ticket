@@ -1,13 +1,15 @@
 ---
 code: MDT-288
 creationId: 62c0a107-cd85-432c-a23c-8a25c370cdf7
-status: Proposed
+status: Implemented
 dateCreated: 2026-11-16T21:31:04.071Z
 type: Technical Debt
 priority: Medium
 component: frontend
 dependsOn: MDT-282
 relatedTickets: MDT-162,MDT-179,MDT-284
+implementationDate: 2026-11-18
+implementationNotes: Implemented document projections, favorite/configuration commands and project-qualified picker lifetimes. Independent source review ACCEPT; result docs/CRs/MDT-288/result.md. Integrated frontend 1586/0; 27 Documents journeys pass; combined browser retains only two MDT-248 failures.
 ---
 
 # Clarify document workspace commands and tree operations
@@ -59,13 +61,13 @@ relatedTickets: MDT-162,MDT-179,MDT-284
 
 ## 5. Acceptance Criteria
 
-- [ ] AC-1: Record callers, authorities, interaction/effect ordering, exact mutation paths and shared baseline before production edits.
-- [ ] AC-2: Pure lookup/filter/sort/ancestry rules have consumed owners without mutating or duplicating the authoritative inventory.
-- [ ] AC-3: Favorites and path configuration retain payloads, optimistic/error behavior, recent/sort/collapse formats and project/access qualification.
-- [ ] AC-4: Selected-file reveal, filter recovery, expansion/collapse, locate, copy-path and scrolling retain their current behavior and DOM/selectors.
-- [ ] AC-5: Picker initial/failed loads, draft/save/cancel/retry and departed project/unmount completions are characterized; loading/empty/error/read-only states retain their contracts.
-- [ ] AC-6: Existing selection/discovery/filename models remain authoritative; relevant unit and Documents browser journeys pass before/after without weakening assertions.
-- [ ] AC-7: Review all changed/new files together; report combined metrics and retained debt; new production modules remain outside RED; types/lint/build/dependency and owner-document checks pass.
+- [x] AC-1: Record callers, authorities, interaction/effect ordering, exact mutation paths and shared baseline before production edits.
+- [x] AC-2: Pure lookup/filter/sort/ancestry rules have consumed owners without mutating or duplicating the authoritative inventory.
+- [x] AC-3: Favorites and path configuration retain payloads, optimistic/error behavior, recent/sort/collapse formats and project/access qualification.
+- [x] AC-4: Selected-file reveal, filter recovery, expansion/collapse, locate, copy-path and scrolling retain their current behavior and DOM/selectors.
+- [x] AC-5: Picker initial/failed loads, draft/save/cancel/retry and departed project/unmount completions are characterized; loading/empty/error/read-only states retain their contracts.
+- [x] AC-6: Existing selection/discovery/filename models remain authoritative; relevant unit and Documents browser journeys pass before/after without weakening assertions.
+- [x] AC-7: Review all changed/new files together; report combined metrics and retained debt; new production modules remain outside RED; types/lint/build/dependency and owner-document checks pass.
 
 ## 6. Verification
 
