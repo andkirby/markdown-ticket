@@ -50,6 +50,7 @@ relatedTickets: MDT-258,MDT-260,MDT-266,MDT-278
 - Write `architecture-proposal.md` in this ticket directory: current owners/call flows, exact failure inventory, relevant design patterns, alternatives and costs, target ownership, proposed exact mutation paths, verification and unresolved decisions.
 - Explain the desired result for maintainers and CI, not just file extractions.
 - Treat proposals as target design; reconcile permanent owners only after implementation is verified.
+- Preparation is complete in [the reviewed architecture proposal](MDT-290/architecture-proposal.md). Production implementation remains unapproved; export compatibility and exact pin admission ordering remain explicit prerequisites.
 
 ## 3. Alternatives Considered
 
@@ -73,12 +74,12 @@ relatedTickets: MDT-258,MDT-260,MDT-266,MDT-278
 
 ## 5. Acceptance Criteria
 
-- [ ] PREP-1: Proposal maps all 28 boundary errors, both Knip findings and both OpenAPI failures to source owners and classifies their causes.
-- [ ] PREP-2: Proposal compares the smallest corrections with established local patterns and explains the final target outcome, costs and exclusions.
-- [ ] PREP-3: Proposed runtime/public-contract changes or ambiguous ownership are explicit decisions, not hidden preservation work.
+- [x] PREP-1: Proposal maps all 28 boundary errors, both Knip findings and both OpenAPI failures to source owners and classifies their causes.
+- [x] PREP-2: Proposal compares the smallest corrections with established local patterns and explains the final target outcome, costs and exclusions.
+- [x] PREP-3: Proposed runtime/public-contract changes or ambiguous ownership are explicit decisions, not hidden preservation work.
 - [ ] AC-1: Boundary checker and fixtures pass; typed and untyped canonical wrapped callbacks, imported aliases, shadowed/noncanonical wrappers, new raw request reads, moved identities and unregistered decoder/delegate paths retain explicit detection/classification coverage.
-- [ ] AC-2: Knip passes without new broad ignores or removal of live/public exports.
-- [ ] AC-3: Full OpenAPI validation and focused config API/response tests pass; actual response behavior remains compatible.
+- [ ] AC-2: Knip passes without new broad ignores, deletion of live implementations or removal of supported public exports; any internal export visibility change has an explicit contract decision and consuming-package checks.
+- [ ] AC-3: Full OpenAPI validation and focused config API/response tests pass; the two operations use valid Response Objects compatible with actual error-only 500 bodies, and canonical source/generated parity is checked without silently adopting unrelated drift.
 - [ ] AC-4: Baseline/ignore inventory changes have per-site evidence; relevant builds, types, lint and owner-document checks pass.
 
 ## 6. Verification

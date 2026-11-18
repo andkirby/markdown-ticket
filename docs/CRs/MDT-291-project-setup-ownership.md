@@ -16,6 +16,7 @@ relatedTickets: MDT-166,MDT-278,MDT-285,MDT-290
 ### Requirements Scope
 
 - preservation — consolidate project creation/editing as one complete flow while retaining current validation, persistence, permissions and edit restrictions.
+- correction — retire stale path/folder/submission work and prevent equal-value parent renders from replacing a dirty draft. These four reproduced defects are explicit corrections within the refactor; suggestion, reset and callback timing decisions require a recorded implementation contract.
 
 ### Target Outcome
 
@@ -29,7 +30,8 @@ relatedTickets: MDT-166,MDT-278,MDT-285,MDT-290
 - `useProjectForm.ts` combines initialization, dirty detection, updates, code generation, validation and deferred edit synchronization.
 - `FolderBrowserModal.tsx` combines path resolution, directory acquisition, selection and click interpretation.
 - Latest file-level cognitive complexity is 54 / 51 / 55 respectively; all three remain RED. Metrics identify candidates, not implementation goals.
-- The path-check effect clears scheduled timers but does not qualify a promise resolving after cleanup; characterize actual behavior before claiming a defect.
+- Source-unchanged native reproductions demonstrate stale path status, a retired folder listing replacing a reopened picker, Alpha's completed edit reporting success in Beta, and equal-value edit DTO rerenders clearing dirty edits.
+- UI code suggestion also disagrees with the canonical validator; post-write creation acknowledgement, discard/reset and refresh timing need explicit decisions before implementation.
 
 ### Scope
 
@@ -51,6 +53,7 @@ relatedTickets: MDT-166,MDT-278,MDT-285,MDT-290
 - Explain behavior on create/edit, folder navigation, dirty close, reopen, project/access changes, delayed completion, rejection and success.
 - Resolve or explicitly surface contradictory `project-edit-form.spec.md` claims about locked fields versus guarded change actions before implementation.
 - Keep target proposals separate from verified current architecture.
+- Preparation is complete in [the reviewed architecture proposal](MDT-291/architecture-proposal.md). Retain the current locked identity/path/tickets fields; proposed session/reset and outcome contracts remain target design until implementation is authorized and baselined.
 
 ## 3. Alternatives Considered
 
@@ -77,12 +80,12 @@ relatedTickets: MDT-166,MDT-278,MDT-285,MDT-290
 
 ## 5. Acceptance Criteria
 
-- [ ] PREP-1: Proposal maps production callers, data/I/O authorities, API contracts, lifecycle ordering and missing evidence.
-- [ ] PREP-2: Proposal explains target outcomes and compares concrete local patterns with controller/framework alternatives and deferral.
-- [ ] PREP-3: Baseline plan covers create, edit, folder selection, dirty close, delayed/rejected responses, close/reopen and project/access changes; documentation conflicts are explicit.
+- [x] PREP-1: Proposal maps production callers, data/I/O authorities, API contracts, lifecycle ordering and missing evidence.
+- [x] PREP-2: Proposal explains target outcomes and compares concrete local patterns with controller/framework alternatives and deferral.
+- [x] PREP-3: Baseline plan covers create, edit, folder selection, dirty close, delayed/rejected responses, close/reopen and project/access changes; documentation conflicts are explicit.
 - [ ] AC-1: Decisions, requests and submission have cohesive owners without a duplicate draft, cache or project authority.
-- [ ] AC-2: Superseded/departed work cannot overwrite a newer path/form, affect another project or dismiss a reopened editor.
-- [ ] AC-3: Validation, payloads, identity/path restrictions, permissions, events and refresh semantics remain supported by owner tests.
+- [ ] AC-2: Superseded/departed work cannot overwrite a newer path/form, affect another project or dismiss a reopened editor; equal-value rerenders preserve dirty edits, and Done/timer completion is once-only for its captured session.
+- [ ] AC-3: Validation, payloads, identity/path restrictions, permissions and event/catalog ownership remain supported by owner tests. Record reset, suggestion and callback/refresh timing decisions before implementation; preserve post-write acknowledgement and never automatically retry an uncertain persisted operation.
 - [ ] AC-4: Existing browser assertions remain intact; focused and project/Settings Edit journeys, types, lint, builds and dependency checks pass against an executed baseline.
 - [ ] AC-5: Complete changed/new metrics expose displacement/retained debt, new production modules stay outside RED and verified owner docs are reconciled.
 
