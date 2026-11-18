@@ -44,6 +44,12 @@ export interface ProjectOverlaysProps {
   // Settings modal
   canManageSharing: boolean
   showSettings: boolean
+  settingsCategory?: string | null
+  settingsTarget?: string | null
+  onSettingsCategoryChange?: (category: string, target?: string) => void
+  onEditProjectFromSettings?: (project: Project) => void
+  editProjectTarget?: Project | null
+  onProjectEditorClosed?: () => void
   settingsInitialSection?: 'reader' | undefined
   onSettingsClose?: () => void
   onConfigureReaderPins?: (returnTarget: HTMLElement | null) => void
@@ -90,6 +96,12 @@ export function ProjectOverlays({
   canManageSharing,
   showSettings,
   settingsInitialSection,
+  settingsCategory,
+  settingsTarget,
+  onSettingsCategoryChange,
+  onEditProjectFromSettings,
+  editProjectTarget,
+  onProjectEditorClosed,
   onSettingsClose,
   onConfigureReaderPins,
   setShowSettings,
@@ -102,6 +114,7 @@ export function ProjectOverlays({
   navigate,
   projectCode,
 }: ProjectOverlaysProps) {
+  const projectToEdit = editProjectTarget ?? selectedProject
   return (
     <>
       <TicketViewer
@@ -129,24 +142,28 @@ export function ProjectOverlays({
         />
       )}
 
-      {selectedProject && canManageProjects && (
+      {projectToEdit && canManageProjects && (
         <AddProjectModal
           isOpen={showEditProjectModal}
-          onClose={() => setShowEditProjectModal(false)}
+          onClose={() => {
+            setShowEditProjectModal(false)
+            onProjectEditorClosed?.()
+          }}
           onProjectCreated={async () => {
             setShowEditProjectModal(false)
+            onProjectEditorClosed?.()
             if (refreshProjects) {
               await refreshProjects()
             }
           }}
           editMode={true}
           editProject={{
-            name: selectedProject.project.name,
-            code: getProjectCode(selectedProject),
-            path: selectedProject.project.path,
-            crsPath: selectedProject.project.ticketsPath || 'docs/CRs',
-            description: selectedProject.project.description || '',
-            repositoryUrl: selectedProject.project.repository || '',
+            name: projectToEdit.project.name,
+            code: getProjectCode(projectToEdit),
+            path: projectToEdit.project.path,
+            crsPath: projectToEdit.project.ticketsPath || 'docs/CRs',
+            description: projectToEdit.project.description || '',
+            repositoryUrl: projectToEdit.project.repository || '',
           }}
         />
       )}
@@ -183,6 +200,10 @@ export function ProjectOverlays({
           isOpen={showSettings}
           onClose={onSettingsClose ?? (() => setShowSettings(false))}
           initialSection={settingsInitialSection}
+          category={settingsCategory}
+          target={settingsTarget}
+          onCategoryChange={onSettingsCategoryChange}
+          onEditProject={onEditProjectFromSettings}
           selectedProject={selectedProject}
           projects={projects}
           onProjectSharingUpdated={refreshProjects}
@@ -201,7 +222,8 @@ export function ProjectOverlays({
             navigate(buildProjectPath(code))
           }
         }}
-        onSelectDocument={(path, code) => navigate(buildDocumentPath(code, path))}
+        onSelectDocument={(path, code) =>
+          navigate(buildDocumentPath(code, path))}
         currentProjectCode={projectCode}
         projects={projects}
       />

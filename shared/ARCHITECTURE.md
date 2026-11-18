@@ -44,9 +44,19 @@ registry-before-local ordering remain. An obsolete document section is treated b
 its existing operation-specific policy. Global/user config, registry sharing, pins,
 favorites and trace stores retain their separate authorities and storage semantics.
 
-Atomic replacement prevents torn config replacement. It does not promise isolation
-from other processes, aliases/worktrees or external editors, nor a transaction
-spanning registry/local files or cloud state.
+`utils/configWriteCoordinator.ts` provides one process-local resource queue for
+participating global/user/selector configuration writers. Server global/user
+adapters, `tools/config-cli.ts` and the server's SystemService use it around
+read → validate/mutate → atomic replacement. `ConfigManager.set` reads inside
+the queue; explicit whole-snapshot replacement retains its existing semantics.
+Existing parent-directory aliases resolve to one resource key, failures release
+the queue, and independent config resources progress independently.
+
+Atomic replacement prevents torn config replacement. The queue does not lock
+another backend/CLI process or external editor, detect revisions, coordinate
+file-symlink/hard-link aliases, or provide a transaction spanning registry/local
+files or cloud state. Project-file operations retain their separate synchronous
+owner; this is not a generic persistence transaction service.
 
 ## Build and testing
 

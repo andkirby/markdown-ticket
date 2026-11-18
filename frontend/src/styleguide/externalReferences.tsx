@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { ExternalReferenceBadges } from '../components/Badge/ExternalReferenceBadges'
 import { ReaderToolbarCases } from './readerToolbars'
 import { ScrollbarCases } from './scrollbarCases'
+import { SettingsCases } from './settingsCases'
 import '../index.css'
 
 const work = { kind: 'jira', baseUrl: 'https://jira.example.test/jira', projectKeys: ['PRJ'] }
@@ -39,4 +40,8 @@ for (const element of document.querySelectorAll('[data-reader-toolbar-cases]')) 
 
 for (const element of document.querySelectorAll('[data-scrollbar-cases]')) {
   createRoot(element).render(<ScrollbarCases />)
+}
+
+for (const element of document.querySelectorAll('[data-settings-cases]')) {
+  createRoot(element).render(<SettingsCases />)
 }

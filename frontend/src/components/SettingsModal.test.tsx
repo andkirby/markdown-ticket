@@ -1,5 +1,11 @@
 import type { Project } from '@mdt/shared/models/Project'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, mock } from 'bun:test'
 import { MARKDOWN_DENSITY_KEY } from '../config/settingsPreferences'
 import { TICKET_CARD_BADGE_STORAGE_KEY } from '../config/ticketCardBadges'
@@ -63,17 +69,31 @@ describe('SettingsModal', () => {
     globalThis.fetch = originalFetch
   })
 
-  it('renders the Settings tabs', () => {
-    render(<SettingsModal isOpen={true} onClose={onClose} />)
-
-    expect(screen.getByTestId('settings-modal')).toHaveClass('modal-content--xl')
-    expect(screen.getByTestId('settings-tab-appearance')).toHaveTextContent('Appearance')
-    expect(screen.getByTestId('settings-tab-board')).toHaveTextContent('Board')
-    expect(screen.getByTestId('settings-tab-advanced')).toHaveTextContent('Advanced')
+  it('renders the full Settings workspace and accepted categories', () => {
+    render(<SettingsModal isOpen onClose={onClose} category="general" />)
+    expect(screen.getByTestId('settings-modal')).toHaveClass(
+      'modal-content--full',
+    )
+    for (const category of [
+      'general',
+      'appearance',
+      'reading',
+      'links',
+      'projects',
+      'access',
+      'system',
+    ]) {
+      expect(
+        screen.getByTestId(`settings-category-${category}`),
+      ).toBeInTheDocument()
+    }
     expect(screen.getByTestId('settings-default-view')).toBeInTheDocument()
-    expect(screen.getByTestId('settings-markdown-density')).toBeInTheDocument()
-    expect(screen.queryByTestId('settings-card-density')).not.toBeInTheDocument()
-    expect(screen.queryByTestId('settings-event-history')).not.toBeInTheDocument()
+    expect(
+      screen.queryByTestId('settings-card-density'),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByTestId('settings-event-history'),
+    ).not.toBeInTheDocument()
   })
 
   function selectTab(testId: string): void {
@@ -83,14 +103,19 @@ describe('SettingsModal', () => {
   }
 
   it('persists appearance preferences immediately', async () => {
-    render(<SettingsModal isOpen={true} onClose={onClose} />)
+    render(
+      <SettingsModal isOpen={true} onClose={onClose} category="general" />,
+    )
 
+    selectTab('settings-category-appearance')
     fireEvent.click(screen.getByTestId('settings-theme-light'))
     await waitFor(() => expect(document.documentElement).toHaveClass('light'))
 
+    selectTab('settings-category-general')
     fireEvent.change(screen.getByTestId('settings-default-view'), {
       target: { value: 'list' },
     })
+    selectTab('settings-category-reading')
     fireEvent.change(screen.getByTestId('settings-markdown-density'), {
       target: { value: 'comfortable' },
     })
@@ -100,9 +125,13 @@ describe('SettingsModal', () => {
   })
 
   it('offers Epics as a default view and persists the choice', () => {
-    render(<SettingsModal isOpen={true} onClose={onClose} />)
+    render(
+      <SettingsModal isOpen={true} onClose={onClose} category="general" />,
+    )
 
-    const select = screen.getByTestId('settings-default-view') as HTMLSelectElement
+    const select = screen.getByTestId(
+      'settings-default-view',
+    ) as HTMLSelectElement
     const optionValues = Array.from(select.options).map(o => o.value)
     expect(optionValues).toContain('board')
     expect(optionValues).toContain('list')
@@ -116,20 +145,28 @@ describe('SettingsModal', () => {
     const fetchMock = mock(() => Promise.resolve(new Response('{}')))
     globalThis.fetch = fetchMock as unknown as typeof fetch
 
-    render(<SettingsModal isOpen={true} onClose={onClose} />)
-    selectTab('settings-tab-board')
+    render(
+      <SettingsModal isOpen={true} onClose={onClose} category="general" />,
+    )
+    selectTab('settings-category-reading')
 
     // Read-only/default sessions must never probe owner-only config endpoints.
     expect(fetchMock).not.toHaveBeenCalled()
 
     // MDT-237 UAT: link config is owner/file-level - no browser toggle exists.
-    expect(screen.queryByTestId('settings-auto-linking')).not.toBeInTheDocument()
+    expect(
+      screen.queryByTestId('settings-auto-linking'),
+    ).not.toBeInTheDocument()
     fireEvent.click(screen.getByTestId('settings-visible-badge-priority'))
 
     // MDT-236: density prefs are owned by the header DensityMenu only —
     // Settings must not expose a second control (asserted on every tab).
-    expect(screen.queryByTestId('settings-card-density')).not.toBeInTheDocument()
-    expect(screen.queryByTestId('settings-space-density')).not.toBeInTheDocument()
+    expect(
+      screen.queryByTestId('settings-card-density'),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByTestId('settings-space-density'),
+    ).not.toBeInTheDocument()
     expect(localStorage.getItem('markdown-ticket-link-config')).toBeNull()
     expect(localStorage.getItem(TICKET_CARD_BADGE_STORAGE_KEY)).toBe(
       '["status","priority","type","phase","related","depends","blocks","externalRefs","worktree"]',
@@ -138,8 +175,10 @@ describe('SettingsModal', () => {
   })
 
   it('persists event history visibility through the existing storage path', () => {
-    render(<SettingsModal isOpen={true} onClose={onClose} />)
-    selectTab('settings-tab-advanced')
+    render(
+      <SettingsModal isOpen={true} onClose={onClose} category="general" />,
+    )
+    selectTab('settings-category-system')
     fireEvent.click(screen.getByTestId('settings-event-history'))
 
     expect(localStorage.getItem('mdt-eventHistory-hidden')).toBe('true')
@@ -152,36 +191,63 @@ describe('SettingsModal', () => {
     const fetchMock = mock(async (input: RequestInfo | URL) => {
       const url = String(input)
       if (url.includes('/api/read-tokens')) {
-        return new Response(JSON.stringify({ tokens: [], linkOrigins: { options: [] } }), {
-          headers: { 'Content-Type': 'application/json' },
-        })
+        return new Response(
+          JSON.stringify({ tokens: [], linkOrigins: { options: [] } }),
+          {
+            headers: { 'Content-Type': 'application/json' },
+          },
+        )
       }
-      return new Response('{}')
+      return new Response(JSON.stringify({ selectors: [], selectorState: {} }))
     })
     globalThis.fetch = fetchMock as unknown as typeof fetch
 
-    render(<SettingsModal isOpen={true} onClose={onClose} selectedProject={createProject()} />)
-    selectTab('settings-tab-sharing')
+    render(
+      <SettingsModal
+        isOpen={true}
+        onClose={onClose}
+        selectedProject={createProject()}
+        canUseOwnerEndpoints
+        category="projects"
+      />,
+    )
+    selectTab('settings-category-projects')
+    fireEvent.click(screen.getByTestId('settings-change-sharing'))
 
     await waitFor(() => {
       expect(screen.getByTestId('settings-sharing-mode')).toBeInTheDocument()
     })
-    expect(screen.getByTestId('settings-sharing-info')).toHaveAccessibleName('Project access mode details')
+    expect(screen.getByTestId('settings-sharing-info')).toHaveAccessibleName(
+      'Project access mode details',
+    )
   })
 
   it('shows an informative sharing error when the project or endpoint is missing', async () => {
-    const fetchMock = mock(() => Promise.resolve(new Response(
-      JSON.stringify({ error: 'Not Found', message: 'Project not found' }),
-      {
-        status: 404,
-        statusText: 'Not Found',
-        headers: { 'Content-Type': 'application/json' },
-      },
-    )))
+    const fetchMock = mock(() =>
+      Promise.resolve(
+        new Response(
+          JSON.stringify({ error: 'Not Found', message: 'Project not found' }),
+          {
+            status: 404,
+            statusText: 'Not Found',
+            headers: { 'Content-Type': 'application/json' },
+          },
+        ),
+      ),
+    )
     globalThis.fetch = fetchMock as unknown as typeof fetch
 
-    render(<SettingsModal isOpen={true} onClose={onClose} selectedProject={createProject()} />)
-    selectTab('settings-tab-sharing')
+    render(
+      <SettingsModal
+        isOpen={true}
+        onClose={onClose}
+        selectedProject={createProject()}
+        canUseOwnerEndpoints
+        category="projects"
+      />,
+    )
+    selectTab('settings-category-projects')
+    fireEvent.click(screen.getByTestId('settings-change-sharing'))
 
     fireEvent.change(screen.getByTestId('settings-sharing-mode'), {
       target: { value: 'public-readonly' },
@@ -189,7 +255,11 @@ describe('SettingsModal', () => {
     fireEvent.click(screen.getByTestId('settings-save-sharing'))
 
     await waitFor(() => {
-      expect(screen.getByText(/project "MDT" or the sharing endpoint was not found/u)).toBeInTheDocument()
+      expect(
+        screen.getByText(
+          /project "MDT" or the sharing endpoint was not found/u,
+        ),
+      ).toBeInTheDocument()
     })
     expect(screen.getByText(/404 Not Found/u)).toBeInTheDocument()
   })

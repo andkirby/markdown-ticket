@@ -11,6 +11,7 @@ import { promises as fs } from 'node:fs'
 import * as path from 'node:path'
 import process from 'node:process'
 import { validateUserConfig } from '@mdt/domain-contracts'
+import { coordinateConfigWrite } from '@mdt/shared/utils/configWriteCoordinator.js'
 import { parseToml, stringify } from '@mdt/shared/utils/toml.js'
 
 export class UserConfigStorageAdapter implements ConfigStorageAdapter<UserConfig> {
@@ -35,10 +36,12 @@ export class UserConfigStorageAdapter implements ConfigStorageAdapter<UserConfig
   async write(
     mutator: (current: UserConfig) => UserConfig,
   ): Promise<ScopeWriteResult> {
-    const current = await this.read()
-    const next = mutator(current)
-    await this.atomicWrite(next)
-    return { effective: next, filePath: this.filePath }
+    return coordinateConfigWrite(this.filePath, async () => {
+      const current = await this.read()
+      const next = mutator(current)
+      await this.atomicWrite(next)
+      return { effective: next, filePath: this.filePath }
+    })
   }
 
   private async atomicWrite(config: UserConfig): Promise<void> {

@@ -1,7 +1,47 @@
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { TestEnvironment } from '../../test-lib/index.js'
 import { ConfigError, ConfigManager } from '../config-cli.js'
+
+describe('ConfigManager resource coordination (MDT-278)', () => {
+  let env: TestEnvironment
+
+  beforeEach(async () => {
+    env = new TestEnvironment()
+    await env.setup()
+  })
+
+  afterEach(async () => {
+    await env.cleanup()
+  })
+
+  it('preserves independent concurrent sets across instances', async () => {
+    const file = path.join(env.getConfigDirectory(), 'config.toml')
+    const first = new ConfigManager(file)
+    const second = new ConfigManager(file)
+    await first.writeConfig(first.getDefaultConfig())
+    await Promise.all([
+      first.set('links.enableTicketLinks', 'false'),
+      second.set('links.enableDocumentLinks', 'false'),
+      first.set('discovery.searchPaths', '+/a'),
+      second.set('discovery.searchPaths', '+/b'),
+    ])
+    expect(await first.get('links.enableTicketLinks')).toBe(false)
+    expect(await first.get('links.enableDocumentLinks')).toBe(false)
+    expect(await first.get('discovery.searchPaths')).toEqual(['/a', '/b'])
+  })
+
+  it('releases the queue after value validation failure', async () => {
+    const manager = new ConfigManager(path.join(env.getConfigDirectory(), 'config.toml'))
+    await manager.writeConfig(manager.getDefaultConfig())
+    const invalid = manager.set('links.enableTicketLinks', '+true')
+    const valid = manager.set('links.enableDocumentLinks', 'false')
+    await expect(invalid).rejects.toThrow()
+    await valid
+    expect(await manager.get('links.enableDocumentLinks')).toBe(false)
+  })
+})
 
 /**
  * Tests for the config CLI's ConfigManager, focused on the +/- array-mutation

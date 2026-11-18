@@ -1,11 +1,13 @@
 ---
 code: MDT-278
 creationId: 1ec3acaa-2821-423a-957c-6c7ed4f34e74
-status: Proposed
+status: Implemented
 dateCreated: 2026-11-09T13:43:51.095Z
 type: Feature Enhancement
 priority: Medium
 relatedTickets: MDT-248,MDT-167,MDT-168,MDT-238
+implementationNotes: Implemented accepted Settings workspace and bounded storage coordination/accent API, with integrated lifetime/focus fixes. Result docs/CRs/MDT-278/result.md. Full frontend1586/0, server104/0, shared18/0, browser117pass/two original MDT-248 failures, final Settings9/0. Builds/types/lint and graph gates pass; baseline boundary/Knip/OpenAPI debt and user acceptance remain explicit.
+implementationDate: 2026-11-18
 ---
 
 # Improve Settings navigation and visual hierarchy
@@ -31,32 +33,33 @@ relatedTickets: MDT-248,MDT-167,MDT-168,MDT-238
 
 - In scope: audit the current Settings experience, propose clearer information hierarchy and navigation, and implement the user-approved redesign.
 - In scope: make each setting's scope, edit permissions, save behaviour and validation feedback understandable.
+- In scope: the accepted autosave prerequisite—coordinate existing config writers within this process and add a narrow selector-accent mutation that preserves unrelated state. Existing storage authorities and access policy remain unchanged.
 - Out of scope: delivering pinned document tabs or their focused settings editor; MDT-248 owns that work.
-- Out of scope: changing configuration storage, access enforcement, or building a declarative registry; MDT-168 and MDT-238 own those concerns.
+- Out of scope: redesigning configuration storage ownership, changing access enforcement, or building a declarative registry; MDT-168 and MDT-238 own those concerns. The Settings shell reuses the existing pin editor with local Apply/Cancel presentation; MDT-248 pin acceptance remains separate.
 
 ## 2. Desired Outcome
 
 - Users can recognise where a setting belongs and reach it without searching unrelated groups.
 - Browser-local, owner-wide and project settings have clear scope and permission cues.
 - Settings remain usable on narrow and short viewports, with long labels and keyboard navigation.
-- Existing values and established save/cancel behaviour survive the redesign.
+- Existing values, feature commit boundaries and contextual return behaviour survive the redesign; ordinary scalar choices use the accepted autosave model.
 
-## 3. Open Questions
+## 3. Accepted Decisions
 
-| Area | Decision needed |
+| Area | Decision |
 | --- | --- |
-| Navigation | Which grouping and navigation arrangement best supports the audited tasks? |
-| Scope | How should owner-wide, browser-local and project-specific controls be distinguished? |
-| Feedback | Which save, dirty-state and error patterns should be shared? |
-| Delivery | Which improvements can reuse the current contracts independently of MDT-238? |
+| Navigation | Seven task categories and bounded catalog search; canonical target focus and one route-backed return entry |
+| Scope | Per-row browser, installation, owner-wide and captured-project scope; capability filtering before indexing |
+| Feedback | Ordinary scalar autosave with draft/revision/retry; local Apply/Cancel for compound editors; explicit access commands |
+| Delivery | Reuse existing writers, domain descriptors/schemas and feature editors; bounded config-write coordination and accent PATCH are prerequisites |
 
 ## 4. Acceptance Criteria
 
-- [ ] Capture and audit representative existing Settings tasks before proposing a replacement.
-- [ ] Agree the redesigned navigation and hierarchy with the user before implementation.
-- [ ] Preserve access checks, saved values and contextual entry points, including pinned ticket documents.
-- [ ] Verify relevant empty/loading/error/read-only, keyboard, narrow and short viewport states.
-- [ ] Update canonical settings specs, mockups and production styleguide examples.
+- [x] Capture and audit representative existing Settings tasks before proposing a replacement.
+- [x] Agree the redesigned navigation and hierarchy with the user before implementation.
+- [x] Preserve access checks, saved values and contextual entry points, including pinned ticket documents.
+- [x] Verify relevant empty/loading/error/read-only, keyboard, narrow and short viewport states.
+- [x] Update canonical settings specs, mockups and production styleguide examples.
 
 ## 5. Verification
 

@@ -1,7 +1,7 @@
 import { expect, test } from '../fixtures/test-fixtures.js'
 import { buildScenario } from '../setup/index.js'
 import { waitForBoardReady } from '../utils/helpers.js'
-import { projectSelectors, sharingSelectors } from '../utils/selectors.js'
+import { projectSelectors, settingsWorkspaceSelectors, sharingSelectors } from '../utils/selectors.js'
 
 test('owner can inspect distinct frontend and backend build snapshots', async ({ page, e2eContext }) => {
   const scenario = await buildScenario(e2eContext.projectFactory, 'simple')
@@ -9,7 +9,7 @@ test('owner can inspect distinct frontend and backend build snapshots', async ({
   await waitForBoardReady(page)
   await page.locator(projectSelectors.hamburgerMenu).click()
   await page.locator(sharingSelectors.settingsButton).click()
-  await page.getByRole('tab', { name: 'Advanced' }).click()
+  await page.locator(settingsWorkspaceSelectors.category('system')).click()
   const diagnostics = page.getByRole('group', { name: 'Build identity', exact: true })
   await expect(diagnostics).toBeVisible()
   await expect(diagnostics.getByLabel('Frontend build', { exact: true })).toContainText('frontend')

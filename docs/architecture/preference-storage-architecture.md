@@ -53,6 +53,32 @@ Current examples:
 - `frontend/src/components/ViewModeSwitcher/useViewModePersistence.ts` stores last board/list mode.
 - `frontend/src/config/settingsPreferences.ts` stores visual Settings preferences such as card density and default view.
 
+## Configuration write coordination (MDT-278)
+
+`shared/utils/configWriteCoordinator.ts` is the common process-local queue for
+participating configuration file writers. UserConfigStorageAdapter and
+GlobalConfigStorageAdapter serialize the entire fresh read → mutation → atomic
+replacement. ConfigManager's set operation participates around its own fresh
+read/merge; direct full-config replacement remains a replacement. SystemService
+selector-state operations participate under the selector JSON resource key.
+Separate adapter instances share one queue; independent resource files proceed
+independently, and failures release the next writer.
+
+`PATCH /api/config/selector/accent` accepts the canonical project code plus a
+normalized six-digit accent or null. It reloads the latest selector state inside
+that queue, changes only that project's accent, and returns the authoritative
+saved selector state. Favorite/count/timestamp fields and other project entries
+are preserved. Existing `POST /api/config/selector` keeps its whole-snapshot
+replacement contract; an accent UI must use PATCH instead of posting a stale
+selector snapshot. Domain schemas, owner authorization, maintenance admission
+and request/drain ownership remain unchanged.
+
+The queue resolves existing parent-directory aliases but is not a lock across
+backend/CLI processes or external editors, a revision/conflict mechanism, or a
+transaction across files. Atomic rename alone never establishes those guarantees.
+Ordinary preference UI ordering and stale-acknowledgement protection remain
+separate responsibilities from this storage resource boundary.
+
 ## Markdown Density Recommendation
 
 Markdown density is a browser-local visual preference.

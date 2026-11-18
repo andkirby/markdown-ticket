@@ -14,6 +14,7 @@ import { parseRequest } from '../../http/parseRequest.js'
 import { FilesystemPathBodySchema } from '../../http/readSchemas.js'
 import { trackRequest } from '../../http/requestWork.js'
 import { FilesystemAccessDeniedError } from '../../security/filesystemAccess.js'
+import { SelectorAccentMutationSchema } from '../../services/config/selectorAccentMutation.js'
 import { SystemService } from './SystemService.js'
 
 interface FileInvoker {
@@ -532,6 +533,79 @@ export function createSystemRouter(
     }
     catch (error) {
       console.error('Error writing selector state:', error)
+      res.status(500).json({ error: 'Failed to write selector state' })
+    }
+  }))
+
+  /**
+   * @openapi
+   * /api/config/selector/accent:
+   *   patch:
+   *     tags: [System]
+   *     summary: Set or clear one personal project accent
+   *     description: Owner-only and maintenance-gated. Merges under the process-local config queue into latest selector state; preserves favorites, usage and other projects. Null clears the accent. No cross-process or editor locking.
+   *     requestBody:
+   *       required: true
+   *       content:
+   *         application/json:
+   *           schema:
+   *             type: object
+   *             additionalProperties: false
+   *             required: [projectCode, accent]
+   *             properties:
+   *               projectCode:
+   *                 type: string
+   *                 minLength: 2
+   *                 maxLength: 5
+   *                 pattern: '^[A-Z][A-Z0-9]{1,4}$'
+   *               accent:
+   *                 type: string
+   *                 nullable: true
+   *                 pattern: '^#[0-9a-fA-F]{6}$'
+   *     responses:
+   *       200:
+   *         description: Saved authoritative selector state; hex is normalized to lowercase
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *               required: [success, selectorState]
+   *               properties:
+   *                 success:
+   *                   type: boolean
+   *                 selectorState:
+   *                   type: object
+   *                   additionalProperties:
+   *                     type: object
+   *                     required: [favorite, lastUsedAt, count]
+   *                     properties:
+   *                       favorite: { type: boolean }
+   *                       lastUsedAt: { type: string, nullable: true }
+   *                       count: { type: integer, minimum: 0 }
+   *                       accent: { type: string, pattern: '^#[0-9a-f]{6}$' }
+   *       400:
+   *         description: Invalid project code, accent or operation fields
+   *       401:
+   *         description: Owner authentication required
+   *       403:
+   *         description: Owner operation denied
+   *       404:
+   *         description: Maintenance mutations are disabled
+   *       500:
+   *         description: Failed to write selector state
+   */
+  router.patch('/config/selector/accent', trackRequest(async (req: Request, res: Response) => {
+    if (!requireMaintenanceEnabled(req, res))
+      return
+    const input = parseRequest(SelectorAccentMutationSchema, req.body, res, 'body')
+    if (!input.success)
+      return
+    try {
+      const selectorState = await system.mutateSelectorAccent(getRuntimeConfig(req.app).configDir, input.data)
+      res.json({ success: true, selectorState })
+    }
+    catch (error) {
+      console.error('Error writing selector accent:', error)
       res.status(500).json({ error: 'Failed to write selector state' })
     }
   }))

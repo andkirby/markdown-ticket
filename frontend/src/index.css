@@ -44,6 +44,7 @@
 @import './components/ui/scroll-area.css';
 @import './components/ui/modal.css';
 @import './components/SettingsModal/settings.css';
+@import './components/SettingsWorkspace/workspace.css';
 @import './components/DocumentsView/documents-view.css';
 @import './components/shared/relative-timestamp.css';
 @import './components/shared/table-of-contents.css';

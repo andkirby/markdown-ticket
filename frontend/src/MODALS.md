@@ -6,7 +6,7 @@
 
 ```tsx
 import { Modal, ModalBody, ModalFooter, ModalHeader } from '@/components/ui/Modal'
-```text
+```
 
 Do NOT hand-roll `fixed inset-0` overlays. The base Modal handles:
 - Portal rendering via `createPortal`
@@ -26,9 +26,9 @@ This prevents the "jump" that occurs with vertically-centered modals when their 
 
 ### When content modals resize
 
-Content modals have three layout modes:
+Content modals have four layout modes:
 
-**1. Free-growing (long content)** — Settings and other unconstrained content modals
+**1. Free-growing (long content)** — unconstrained content modals
 
 The modal extends below the viewport. The outer overlay (`.modal`) scrolls the whole dialog.
 - Use `className="p-0"` on ModalBody
@@ -54,7 +54,7 @@ The modal body is capped at 80dvh. Header stays pinned, inner content scrolls.
 
 `.modal__body--constrained` sets `display: flex; flex-direction: column; height: 80dvh; overflow: hidden` and inherits the modal shell's border radius so its chrome stays inside the rounded corners. The ScrollArea fills the remaining space after the header.
 
-Do NOT use this body-only height recipe for forms or unconstrained Settings content. The ticket reader instead bounds the whole card, including chrome, as described below.
+Do NOT use this body-only height recipe for forms. Reader and Settings bound their whole surfaces, including chrome, as described below.
 
 **3. Viewport-bounded reader (single / split / compact)** — Ticket Viewer (MDT-248)
 
@@ -64,6 +64,17 @@ The ticket reader is a viewport-bounded flex card in single, split and compact m
 - Pinned chrome: the shared header and pane toolbars stay outside body scrollers in every reader mode. Main retains the same internal scroller when reference opens/closes or fullscreen changes.
 - Available reader width, measured by ResizeObserver, selects two columns at >=689px (340px each plus 9px divider). Below that, an explicit Main / Reference switch selects a full-width pane while both retain their scroll geometry and histories. Use reference as main remains accessible. This is not reference hide/discard.
 - Each reader toolbar has an icon-only Contents control for its own rendered document. Its transient portaled outline follows existing Popover collision/focus rules; heading/Top selection closes it and scrolls only that pane. No persistent floating ToC covers the body. Viewer Close remains in the global header in compact mode. Other modal patterns retain their existing sizing/scroll behavior.
+
+**4. Viewport Settings workspace (MDT-278)** — `SettingsWorkspace` uses the base
+Modal with `size="full"` and component-owned `100dvh` geometry. Its header stays
+outside independent navigation/content scrollers. At the accepted mobile
+breakpoint, index and destination replace each other while search stays visible.
+Focused compound editors use the same Modal with fixed header and bounded body;
+their local Apply/Cancel actions remain reachable. Parent Settings is inert
+while a child editor is active, and keyboard trapping excludes hidden/inert
+controls. Close uses `ModalCloseButton`. Route-backed return focus belongs to
+`useSettingsIntent`; standalone workspace/editor focus remains local. See
+[Settings interactions](../../docs/design/surfaces/settings.interactions.md).
 
 ### Opt-in centering for static modals
 
@@ -97,8 +108,9 @@ Small static-content modals (alerts, confirms — Pattern C) can opt into vertic
 | `sm` | `sm:max-w-lg` | Confirmations, alerts |
 | `md` | `sm:max-w-xl` | Simple forms |
 | `lg` | `sm:max-w-3xl` | Project forms |
-| `xl` | `sm:max-w-5xl` | Default modal width, ticket viewer, search, settings |
+| `xl` | `sm:max-w-5xl` | Default modal width, ticket viewer, search |
 | `split` | `min(94vw, 1560px)` | Ticket viewer while the side reading pane is visible (MDT-248) |
+| `full` | Component-owned | Viewport Settings workspace (MDT-278) |
 
 The default modal width is `xl`. Use `sm`, `md`, or `lg` explicitly for dialogs that should stay narrower.
 
@@ -122,7 +134,7 @@ For content modals (Pattern B), use `className="modal__body--constrained"` which
 
 ### Pattern A: Standard Form Modal (header + body + footer)
 
-For: forms with actions, settings with tabs.
+For: forms with explicit local actions.
 
 ```tsx
 <Modal isOpen={show} onClose={close}>
@@ -135,7 +147,7 @@ For: forms with actions, settings with tabs.
     <Button onClick={submit}>Save</Button>
   </ModalFooter>
 </Modal>
-```text
+```
 
 ### Pattern B: Content Modal (no header, own close button)
 
@@ -185,7 +197,7 @@ For: error pages, confirm dialogs, one-prompt modals.
     </ModalFooter>
   </ModalBody>
 </Modal>
-```text
+```
 
 - Uses ModalBody with default `p-4` padding
 - Icon + title on one line, description below, actions at bottom
@@ -242,7 +254,7 @@ When using Pattern B (content modal), sections follow the ticket viewer style:
 │ Content area                    │  ← px-4 py-4 sm:px-5
 │                                 │  ← no border-b on last section
 └─────────────────────────────────┘
-```text
+```
 
 - Separators: `border-b border-gray-200 dark:border-gray-700`
 - Compact bars: `px-4 py-3`

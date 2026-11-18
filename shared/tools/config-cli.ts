@@ -5,6 +5,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 import { getDefaultConfig as getDefaultConfigUtil, processConfig } from '../utils/config-validator.js'
+import { coordinateConfigWrite } from '../utils/configWriteCoordinator.js'
 import { getDefaultPaths } from '../utils/constants.js'
 import { parseToml } from '../utils/toml.js'
 
@@ -126,6 +127,10 @@ class ConfigManager {
    * Write configuration to TOML file
    */
   async writeConfig(config: GlobalConfig): Promise<void> {
+    return coordinateConfigWrite(this.configPath, () => this.replaceConfig(config))
+  }
+
+  private async replaceConfig(config: GlobalConfig): Promise<void> {
     try {
       // Ensure config directory exists
       if (!fs.existsSync(this.configDir)) {
@@ -158,14 +163,16 @@ class ConfigManager {
    * Set configuration value using dot notation
    */
   async set(key: string, value: string): Promise<void> {
-    const config = await this.readConfig()
-    const path = DotNotationParser.parse(key)
+    return coordinateConfigWrite(this.configPath, async () => {
+      const config = await this.readConfig()
+      const path = DotNotationParser.parse(key)
 
-    // Parse the value based on expected type
-    const parsedValue = this.parseValue(value, path, config)
+      // Parse the value based on expected type
+      const parsedValue = this.parseValue(value, path, config)
 
-    DotNotationParser.setNested(config, path, parsedValue)
-    await this.writeConfig(config)
+      DotNotationParser.setNested(config, path, parsedValue)
+      await this.replaceConfig(config)
+    })
   }
 
   /**

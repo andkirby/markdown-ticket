@@ -47,7 +47,7 @@ function unwrap(node: ts.Node): ts.Node {
   while (ts.isAsExpression(node) || ts.isTypeAssertionExpression(node) || ts.isParenthesizedExpression(node) || ts.isNonNullExpression(node)) node = node.expression
   return node
 }
-function functionIdentity(node: ts.Node, sf: ts.SourceFile): string {
+function functionIdentity(node: ts.Node, sf: ts.SourceFile, checker: ts.TypeChecker): string {
   const names: string[] = []
   for (let current: ts.Node | undefined = node.parent; current; current = current.parent) {
     if ((ts.isMethodDeclaration(current) || ts.isFunctionDeclaration(current) || ts.isClassDeclaration(current)) && current.name) {
@@ -56,9 +56,19 @@ function functionIdentity(node: ts.Node, sf: ts.SourceFile): string {
     else if (ts.isArrowFunction(current) || ts.isFunctionExpression(current)) {
       const parent = current.parent
       if (ts.isCallExpression(parent)) {
+        // The canonical admission wrapper changes callback nesting, not its route.
+        // Keep imported aliases identifiable without granting lookalikes an exception.
+        const wrappers = importedName(sf, 'server/http/requestWork.ts', 'trackRequest')
+        const declaration = ts.isIdentifier(parent.expression) ? checker.getSymbolAtLocation(parent.expression)?.declarations?.[0] : undefined
+        const enclosing = parent.parent
+        const routeCall = ts.isIdentifier(parent.expression) && wrappers.has(parent.expression.text)
+          && declaration && ts.isImportSpecifier(declaration)
+          && ts.isCallExpression(enclosing) && ['get', 'post', 'put', 'patch', 'delete', 'use'].includes(member(enclosing.expression) ?? '')
+          ? enclosing
+          : parent
         // Include the route and verb, so moving a read to another route cannot
         // borrow its old exception. Nested anonymous callbacks remain distinct.
-        names.unshift(`${parent.expression.getText(sf)}(${parent.arguments.filter(ts.isStringLiteral).map(arg => JSON.stringify(arg.text)).join(',')})`)
+        names.unshift(`${routeCall.expression.getText(sf)}(${routeCall.arguments.filter(ts.isStringLiteral).map(arg => JSON.stringify(arg.text)).join(',')})`)
       }
       else if (ts.isVariableDeclaration(parent) || ts.isPropertyAssignment(parent)) {
         names.unshift(parent.name.getText(sf))
@@ -189,7 +199,7 @@ export function scanSources(sources: Record<string, string>, decoderFiles: Reado
     }
     const add = (node: ts.Node, kind: string) => {
       const expression = printer.printNode(ts.EmitHint.Unspecified, ['request-read', 'tool-read'].includes(kind) ? consumption(node) : node, sf).trim()
-      const site: Site = { file: sf.fileName, function: functionIdentity(node, sf), kind, expression, count: 1 }
+      const site: Site = { file: sf.fileName, function: functionIdentity(node, sf, checker), kind, expression, count: 1 }
       if (kind === 'request-delegation' && ts.isCallExpression(node)) {
         const callee = node.expression
         site.delegate = ts.isPropertyAccessExpression(callee) ? `${owner(callee.expression)}.${callee.name.text}` : owner(callee)
@@ -274,7 +284,7 @@ export function scanSources(sources: Record<string, string>, decoderFiles: Reado
           decodedSymbols.add(symbol)
           changed = true
         }
-        if (sf.fileName.startsWith('mcp-server/') && functionIdentity(node, sf).endsWith('handleLegacyRead') && ts.isIdentifier(unwrap(value)) && unwrap(value).getText(sf) === 'raw' && !rawSymbols.has(symbol)) {
+        if (sf.fileName.startsWith('mcp-server/') && functionIdentity(node, sf, checker).endsWith('handleLegacyRead') && ts.isIdentifier(unwrap(value)) && unwrap(value).getText(sf) === 'raw' && !rawSymbols.has(symbol)) {
           rawSymbols.add(symbol)
           changed = true
         }

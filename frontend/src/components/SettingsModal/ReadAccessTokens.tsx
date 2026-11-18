@@ -1,16 +1,20 @@
-import type {
-  ListedReadToken,
-  ReadTokenCreationResponse,
-  ReadTokenInviteResponse,
-  ReadTokenListResponse,
-} from '@mdt/domain-contracts'
+import type { ListedReadToken } from '@mdt/domain-contracts'
 import type { Project } from '@mdt/shared/models/Project'
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { authFetch } from '../../auth/authFetch'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { getProjectCode } from '../../utils/projectUtils'
+import { FocusedEditor } from '../SettingsWorkspace/FocusedEditor'
+import {
+  createReadAccess,
+  fetchReadAccess,
+  generateReadInvite,
+  revokeReadAccess,
+} from '../SettingsWorkspace/readAccessOperations'
+import { ReadAccessCreation } from './ReadAccessCreation'
 
 interface ReadAccessTokensProps {
   projects: Project[]
+  focused?: boolean
+  onEditorChange?: (open: boolean) => void
   linkOrigin: string
   onLinkOriginChange: (origin: string) => void
 }
@@ -20,201 +24,229 @@ interface CreationResult {
   rawToken: string
 }
 
-export function ReadAccessTokens({ projects, linkOrigin, onLinkOriginChange }: ReadAccessTokensProps) {
+export function ReadAccessTokens({
+  projects,
+  linkOrigin,
+  onLinkOriginChange,
+  focused = false,
+  onEditorChange,
+}: ReadAccessTokensProps) {
+  const [creating, setCreating] = useState(false)
+  const [operationError, setOperationError] = useState<string | null>(null)
+  const busyRef = useRef(false)
   const [tokens, setTokens] = useState<ListedReadToken[]>([])
   const [name, setName] = useState('')
   const [expiryDays, setExpiryDays] = useState('7')
   const [selectedProjects, setSelectedProjects] = useState<string[]>([])
   const [originOptions, setOriginOptions] = useState<string[]>([])
   const [originNotice, setOriginNotice] = useState<string | null>(null)
-  const [creationResult, setCreationResult] = useState<CreationResult | null>(null)
+  const [creationResult, setCreationResult] = useState<CreationResult | null>(
+    null,
+  )
   const [inviteUrl, setInviteUrl] = useState('')
   const [pendingRevokeId, setPendingRevokeId] = useState<string | null>(null)
   const [status, setStatus] = useState<'idle' | 'saving' | 'error'>('idle')
 
-  const projectOptions = useMemo(() => projects.map(project => ({
-    code: getProjectCode(project),
-    name: project.project.name,
-  })), [projects])
-  const effectiveLinkOrigin = useMemo(() => (
-    originOptions.includes(linkOrigin) ? linkOrigin : ''
-  ), [originOptions, linkOrigin])
+  const projectOptions = useMemo(
+    () =>
+      projects.map(project => ({
+        code: getProjectCode(project),
+        name: project.project.name,
+      })),
+    [projects],
+  )
+  const effectiveLinkOrigin = useMemo(
+    () => (originOptions.includes(linkOrigin) ? linkOrigin : ''),
+    [originOptions, linkOrigin],
+  )
 
   const loadTokens = useCallback(async () => {
-    const response = await authFetch('/api/read-tokens')
-    if (!response.ok) {
-      return
-    }
-
-    const data = await response.json() as ReadTokenListResponse
+    const data = await fetchReadAccess()
     setTokens(data.tokens)
+    setOperationError(null)
 
     const nextOrigins = data.linkOrigins.options
     setOriginOptions(nextOrigins)
     setOriginNotice(data.linkOrigins.notice ?? null)
 
-    const serverSelectedOrigin = data.linkOrigins.selectedOrigin
-    if (serverSelectedOrigin && serverSelectedOrigin !== linkOrigin) {
-      onLinkOriginChange(serverSelectedOrigin)
-    }
-    else if (!serverSelectedOrigin && linkOrigin) {
-      onLinkOriginChange('')
-    }
+    const selectedOrigin = data.linkOrigins.selectedOrigin ?? ''
+    if (selectedOrigin !== linkOrigin)
+      onLinkOriginChange(selectedOrigin)
   }, [onLinkOriginChange, linkOrigin])
 
   useEffect(() => {
-    void loadTokens()
+    let active = true
+    void loadTokens().catch(() => {
+      if (active) {
+        setOperationError(
+          'Read access could not be loaded. Retry loading access.',
+        )
+      }
+    })
+    return () => {
+      active = false
+    }
   }, [loadTokens])
 
   const toggleProject = useCallback((code: string, checked: boolean) => {
-    setSelectedProjects(current => checked
-      ? Array.from(new Set([...current, code]))
-      : current.filter(projectCode => projectCode !== code))
+    setSelectedProjects(current =>
+      checked
+        ? Array.from(new Set([...current, code]))
+        : current.filter(projectCode => projectCode !== code),
+    )
   }, [])
 
   const createNamedAccess = useCallback(async () => {
+    if (busyRef.current)
+      return
+    busyRef.current = true
     setStatus('saving')
+    setOperationError(null)
     setInviteUrl('')
     try {
-      const days = Number(expiryDays)
-      const expiresAt = Number.isFinite(days) && days > 0
-        ? new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString()
-        : null
-      const response = await authFetch('/api/read-tokens', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        ownerIntent: true,
-        body: JSON.stringify({
-          name,
-          projectRefs: selectedProjects,
-          expiresAt,
-        }),
-      })
-
-      if (!response.ok) {
-        throw new Error('Read access was not created')
-      }
-
-      const created = await response.json() as ReadTokenCreationResponse
+      const created = await createReadAccess(
+        name,
+        expiryDays,
+        selectedProjects,
+      )
       setCreationResult({ name: created.name, rawToken: created.rawToken })
       setName('')
       setSelectedProjects([])
       setTokens(current => [created, ...current])
       setStatus('idle')
+      setCreating(false)
+      onEditorChange?.(false)
     }
     catch {
       setStatus('error')
+      setOperationError(
+        'Creation outcome is unavailable. Reload access before trying again.',
+      )
     }
-  }, [expiryDays, name, selectedProjects])
-
-  const generateInvite = useCallback(async (token: ListedReadToken) => {
-    setInviteUrl('')
-    if (token.status !== 'active' || !effectiveLinkOrigin) {
-      return
+    finally {
+      busyRef.current = false
     }
+  }, [expiryDays, name, selectedProjects, onEditorChange])
 
-    const response = await authFetch(`/api/read-tokens/${encodeURIComponent(token.id)}/invites`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      ownerIntent: true,
-      body: JSON.stringify({ origin: effectiveLinkOrigin }),
-    })
+  const generateInvite = useCallback(
+    async (token: ListedReadToken) => {
+      setInviteUrl('')
+      if (token.status !== 'active' || !effectiveLinkOrigin) {
+        return
+      }
 
-    if (!response.ok) {
-      return
-    }
-
-    const data = await response.json() as ReadTokenInviteResponse
-    setInviteUrl(data.inviteUrl)
-  }, [effectiveLinkOrigin])
+      if (busyRef.current)
+        return
+      busyRef.current = true
+      setStatus('saving')
+      setOperationError(null)
+      try {
+        const data = await generateReadInvite(token.id, effectiveLinkOrigin)
+        setInviteUrl(data.inviteUrl)
+        setStatus('idle')
+      }
+      catch {
+        setStatus('error')
+        setOperationError(
+          'Invite outcome is unavailable. Reload access before trying again.',
+        )
+      }
+      finally {
+        busyRef.current = false
+      }
+    },
+    [effectiveLinkOrigin],
+  )
 
   const revokeToken = useCallback(async (tokenId: string) => {
-    const response = await authFetch(`/api/read-tokens/${encodeURIComponent(tokenId)}/revoke`, {
-      method: 'POST',
-      ownerIntent: true,
-    })
-
-    if (response.ok) {
-      const revoked = await response.json() as ListedReadToken
-      setTokens(current => current.map(token => token.id === revoked.id ? revoked : token))
+    if (busyRef.current)
+      return
+    busyRef.current = true
+    setStatus('saving')
+    setOperationError(null)
+    try {
+      const revoked = await revokeReadAccess(tokenId)
+      setTokens(current =>
+        current.map(token => (token.id === revoked.id ? revoked : token)),
+      )
       setInviteUrl('')
+      setPendingRevokeId(null)
+      setStatus('idle')
     }
-    setPendingRevokeId(null)
+    catch {
+      setStatus('error')
+      setOperationError(
+        'Revoke outcome is unavailable. Reload access before trying again.',
+      )
+    }
+    finally {
+      busyRef.current = false
+    }
   }, [])
+
+  function cancelCreation() {
+    if (busyRef.current)
+      return
+    setCreating(false)
+    setName('')
+    setSelectedProjects([])
+    setExpiryDays('7')
+    setStatus('idle')
+    onEditorChange?.(false)
+  }
+  const creationForm = (
+    <ReadAccessCreation
+      name={name}
+      expiryDays={expiryDays}
+      selectedProjects={selectedProjects}
+      projectOptions={projectOptions}
+      status={status}
+      blocked={!!operationError}
+      onName={setName}
+      onExpiry={setExpiryDays}
+      onProject={toggleProject}
+      onCreate={() => void createNamedAccess()}
+    />
+  )
 
   return (
     <div className="settings-group" data-testid="sharing-named-access-section">
       <label className="settings-label">Named read access</label>
-      <p className="settings-desc">Create a read-only session scope across selected projects.</p>
+      <p className="settings-desc">
+        Create a read-only session scope across selected projects.
+      </p>
 
+      {operationError && (
+        <p role="alert" className="reader-pins__error">
+          {operationError}
+        </p>
+      )}
+      {operationError && (
+        <button
+          className="settings-action-btn"
+          onClick={() => {
+            setOperationError(null)
+            void loadTokens().catch(() =>
+              setOperationError('Read access could not be loaded.'),
+            )
+          }}
+        >
+          Reload access
+        </button>
+      )}
       {originNotice && (
-        <p data-testid="sharing-link-origin-fallback-notice" className="settings-desc">{originNotice}</p>
+        <p
+          data-testid="sharing-link-origin-fallback-notice"
+          className="settings-desc"
+        >
+          {originNotice}
+        </p>
       )}
 
-      <div className="settings-section token-grid">
-        <input
-          data-testid="sharing-named-access-name-input"
-          value={name}
-          onChange={event => setName(event.target.value)}
-          className="settings-input"
-          placeholder="Name"
-        />
-        <input
-          data-testid="sharing-named-access-expiry-input"
-          value={expiryDays}
-          onChange={event => setExpiryDays(event.target.value)}
-          className="settings-input"
-          inputMode="numeric"
-          aria-label="Expiry days"
-        />
-      </div>
-
-      <div className="settings-checkbox-list">
-        {projectOptions.map(project => (
-          <label key={project.code} className="settings-checkbox-row">
-            <input
-              type="checkbox"
-              data-testid={`sharing-named-access-project-${project.code}`}
-              checked={selectedProjects.includes(project.code)}
-              onChange={event => toggleProject(project.code, event.target.checked)}
-              className="checkbox"
-            />
-            <span>{project.code}</span>
-          </label>
-        ))}
-      </div>
-
-      <button
-        data-testid="sharing-create-named-access"
-        type="button"
-        onClick={createNamedAccess}
-        disabled={status === 'saving' || !name.trim() || selectedProjects.length === 0}
-        className="settings-action-btn settings-section"
+      <div
+        data-testid="sharing-named-access-list"
+        className="settings-section settings-stack"
       >
-        {status === 'saving' ? 'Creating...' : 'Create'}
-      </button>
-      {status === 'error' && <p className="settings-desc text-destructive">Read access was not created.</p>}
-
-      {creationResult && (
-        <div data-testid="sharing-creation-result" className="settings-section settings-box bg-muted">
-          <p className="settings-label">{creationResult.name}</p>
-          <input value={creationResult.rawToken} readOnly className="settings-input settings-input--spaced settings-token" />
-          <button
-            type="button"
-            data-testid="sharing-dismiss-creation-result"
-            onClick={() => setCreationResult(null)}
-            className="settings-action-btn settings-action-btn--spaced"
-          >
-            Dismiss
-          </button>
-        </div>
-      )}
-
-      {inviteUrl && (
-        <input data-testid="sharing-invite-url" value={inviteUrl} readOnly className="settings-input settings-section settings-token" />
-      )}
-
-      <div data-testid="sharing-named-access-list" className="settings-section settings-stack">
         {tokens.map(token => (
           <div
             key={token.id}
@@ -236,9 +268,18 @@ export function ReadAccessTokens({ projects, linkOrigin, onLinkOriginChange }: R
                   type="button"
                   data-testid="sharing-generate-invite"
                   onClick={() => void generateInvite(token)}
-                  disabled={token.status !== 'active' || !effectiveLinkOrigin}
+                  disabled={
+                    status === 'saving'
+                    || !!operationError
+                    || token.status !== 'active'
+                    || !effectiveLinkOrigin
+                  }
                   className="settings-action-btn"
-                  data-disabled={token.status !== 'active' || !effectiveLinkOrigin ? 'true' : undefined}
+                  data-disabled={
+                    token.status !== 'active' || !effectiveLinkOrigin
+                      ? 'true'
+                      : undefined
+                  }
                 >
                   Invite
                 </button>
@@ -247,7 +288,14 @@ export function ReadAccessTokens({ projects, linkOrigin, onLinkOriginChange }: R
                   data-testid="sharing-revoke-named-access"
                   onClick={() => setPendingRevokeId(token.id)}
                   className="settings-action-btn"
-                  data-disabled={token.status === 'revoked' ? 'true' : undefined}
+                  disabled={
+                    status === 'saving'
+                    || !!operationError
+                    || token.status === 'revoked'
+                  }
+                  data-disabled={
+                    token.status === 'revoked' ? 'true' : undefined
+                  }
                 >
                   Revoke
                 </button>
@@ -257,6 +305,7 @@ export function ReadAccessTokens({ projects, linkOrigin, onLinkOriginChange }: R
               <button
                 type="button"
                 data-testid="confirm-button"
+                disabled={status === 'saving'}
                 onClick={() => void revokeToken(token.id)}
                 className="settings-action-btn settings-action-btn--spaced"
               >
@@ -266,6 +315,62 @@ export function ReadAccessTokens({ projects, linkOrigin, onLinkOriginChange }: R
           </div>
         ))}
       </div>
+      {focused && (
+        <button
+          className="settings-action-btn"
+          data-testid="settings-create-access"
+          onClick={() => {
+            setCreating(true)
+            onEditorChange?.(true)
+          }}
+        >
+          Create read access
+        </button>
+      )}
+      {!focused && creationForm}
+      {focused && creating && (
+        <FocusedEditor title="Create read access" onClose={cancelCreation}>
+          {creationForm}
+          <button
+            className="settings-action-btn"
+            disabled={status === 'saving'}
+            onClick={cancelCreation}
+          >
+            Cancel
+          </button>
+        </FocusedEditor>
+      )}
+
+      {creationResult && (
+        <div
+          data-testid="sharing-creation-result"
+          className="settings-section settings-box bg-muted"
+        >
+          <p className="settings-label">{creationResult.name}</p>
+          <input
+            value={creationResult.rawToken}
+            readOnly
+            className="settings-input settings-input--spaced settings-token"
+          />
+          <button
+            type="button"
+            data-testid="sharing-dismiss-creation-result"
+            onClick={() => setCreationResult(null)}
+            className="settings-action-btn settings-action-btn--spaced"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      {inviteUrl && (
+        <input
+          data-testid="sharing-invite-url"
+          value={inviteUrl}
+          readOnly
+          className="settings-input settings-section settings-token"
+        />
+      )}
     </div>
   )
 }

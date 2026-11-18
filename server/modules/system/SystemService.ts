@@ -1,4 +1,5 @@
 import type { RuntimeConfig } from '../../config/runtimeConfig.js'
+import type { SelectorAccentMutation } from '../../services/config/selectorAccentMutation.js'
 import { randomBytes } from 'node:crypto'
 import * as fs from 'node:fs/promises'
 import * as os from 'node:os'
@@ -6,12 +7,15 @@ import * as path from 'node:path'
 import process from 'node:process'
 import {
   sanitizeSelectorState,
+  SelectorStateEntrySchema,
   validateGlobalConfig,
   validateUserConfig,
 } from '@mdt/domain-contracts'
+import { coordinateConfigWrite } from '@mdt/shared/utils/configWriteCoordinator.js'
 import { parseToml } from '@mdt/shared/utils/toml.js'
 
 import { authorizeFilesystemPath, getProjectRoots } from '../../security/filesystemAccess.js'
+import { SelectorAccentMutationSchema } from '../../services/config/selectorAccentMutation.js'
 
 interface ProjectDiscovery { getAllProjects?: () => Promise<Array<{ project?: { path?: string }, path?: string }>> }
 /** Local system file/config operations; routers own admission and HTTP responses. */
@@ -144,6 +148,25 @@ export class SystemService {
   }
 
   async writeSelectorState(configDir: string, state: unknown): Promise<void> {
+    return coordinateConfigWrite(path.join(configDir, 'project-selector.json'), () => this.replaceSelectorState(configDir, state))
+  }
+
+  async mutateSelectorAccent(configDir: string, input: SelectorAccentMutation) {
+    const { projectCode, accent } = SelectorAccentMutationSchema.parse(input)
+    return coordinateConfigWrite(path.join(configDir, 'project-selector.json'), async () => {
+      const state = await this.loadSelectorState(configDir)
+      const entry = state[projectCode] ?? SelectorStateEntrySchema.parse({})
+      if (accent === null)
+        delete entry.accent
+      else
+        entry.accent = accent
+      const next = { ...state, [projectCode]: entry }
+      await this.replaceSelectorState(configDir, next)
+      return next
+    })
+  }
+
+  private async replaceSelectorState(configDir: string, state: unknown): Promise<void> {
     const statePath = path.join(configDir, 'project-selector.json')
 
     // Ensure directory exists

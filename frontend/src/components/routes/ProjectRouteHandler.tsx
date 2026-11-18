@@ -39,6 +39,7 @@ import { useAuthGate } from './hooks/useAuthGate'
 import { usePinActions } from './hooks/usePinActions'
 import { useProjectRouteValidation } from './hooks/useProjectRouteValidation'
 import { useReaderSettingsEntry } from './hooks/useReaderSettingsEntry'
+import { useSettingsIntent } from './hooks/useSettingsIntent'
 import { useTicketModalRoute } from './hooks/useTicketModalRoute'
 import { useViewModeRouting } from './hooks/useViewModeRouting'
 import { ProjectOverlays } from './ProjectOverlays'
@@ -96,21 +97,29 @@ export function ProjectRouteHandler() {
   // (title/status) is resolved from the current project's tickets.
   const pins = usePins(selectedProject?.id ?? null, canWriteTickets)
   const pinRailPref = usePinRailPref()
-  const pinActions = usePinActions({ projectCode, tickets, navigate, removePin: pins.removePin })
+  const pinActions = usePinActions({
+    projectCode,
+    tickets,
+    navigate,
+    removePin: pins.removePin,
+  })
 
   const [eventHistoryOpen, eventHistoryForceHidden, setEventHistoryState]
     = useEventHistoryState()
   // MDT-249: per-scope sort state (arch D1) — one slice per view; switching
   // views swaps which slice is passed down, no reconciliation effects.
-  const [sortPreferencesByScope, setSortPreferencesByScope]
-    = useState<Record<SortScope, SortPreferences>>(() => ({
-      board: getSortPreferences('board'),
-      list: getSortPreferences('list'),
-    }))
+  const [sortPreferencesByScope, setSortPreferencesByScope] = useState<
+    Record<SortScope, SortPreferences>
+  >(() => ({
+    board: getSortPreferences('board'),
+    list: getSortPreferences('list'),
+  }))
   const [showAddProjectModal, setShowAddProjectModal] = useState(false)
   const [showEditProjectModal, setShowEditProjectModal] = useState(false)
   const [showQuickSearch, setShowQuickSearch] = useState(false)
-  const [showSettings, setShowSettings] = useState(false)
+  const settingsIntent = useSettingsIntent(canManageSharing)
+  const showSettings = settingsIntent.isOpen
+  const setShowSettings = settingsIntent.setOpen
   const readerSettings = useReaderSettingsEntry(showSettings, setShowSettings)
 
   // Global keyboard shortcuts
@@ -127,7 +136,9 @@ export function ProjectRouteHandler() {
   // boardLayoutMode — preserving the pinned effect order, INV-6.)
   const viewMode = deriveViewMode(location.pathname, searchParams.get('view'))
   // MDT-248 UAT r12: dedicated repository-reader route (?doc= document mode).
-  const readerDoc = location.pathname.endsWith('/read') ? searchParams.get('doc') : null
+  const readerDoc = location.pathname.endsWith('/read')
+    ? searchParams.get('doc')
+    : null
   const onEpicsRoute = location.pathname.includes('/epics')
   // MDT-246: the focused-epic token is parsed here, on the /epics route only,
   // and threaded down as a prop — board components never read the URL. Unknown
@@ -151,7 +162,10 @@ export function ProjectRouteHandler() {
   const activeSortPreferences = sortPreferencesByScope[activeSortScope]
 
   const handleSortPreferencesChange = (newPreferences: SortPreferences) => {
-    setSortPreferencesByScope(prev => ({ ...prev, [activeSortScope]: newPreferences }))
+    setSortPreferencesByScope(prev => ({
+      ...prev,
+      [activeSortScope]: newPreferences,
+    }))
     setSortPreferences(activeSortScope, newPreferences)
   }
 
@@ -166,6 +180,7 @@ export function ProjectRouteHandler() {
     if (!canManageProjects)
       return
 
+    settingsIntent.captureProjectEditor(null)
     setShowEditProjectModal(true)
   }
 
@@ -218,7 +233,7 @@ export function ProjectRouteHandler() {
   const { boardLayoutMode, handleViewModeChange } = useViewModeRouting({
     projectCode,
     pathname: location.pathname,
-    navigate,
+    navigate: settingsIntent.viewNavigate,
   })
   const effectiveBoardLayoutMode = onEpicsRoute
     ? BoardLayoutMode.SWIMLANES
@@ -227,21 +242,17 @@ export function ProjectRouteHandler() {
   // Ticket modal from URL + open/close navigation (3c: effect, state, and
   // handlers own useTicketModalRoute; called exactly where the effect sat —
   // last of the five route effects, INV-6).
-  const {
-    selectedTicket,
-    ticketError,
-    handleTicketClick,
-    handleTicketClose,
-  } = useTicketModalRoute({
-    pathname: location.pathname,
-    tickets,
-    projectsLoading,
-    selectedProject,
-    projectCode,
-    viewParam: searchParams.get('view'),
-    viewMode,
-    navigate,
-  })
+  const { selectedTicket, ticketError, handleTicketClick, handleTicketClose }
+    = useTicketModalRoute({
+      pathname: location.pathname,
+      tickets,
+      projectsLoading,
+      selectedProject,
+      projectCode,
+      viewParam: searchParams.get('view'),
+      viewMode,
+      navigate,
+    })
 
   if (projectsLoading || authRefreshInFlight || accessMode === 'unknown') {
     return (
@@ -276,7 +287,9 @@ export function ProjectRouteHandler() {
               <ViewModeSwitcher
                 currentMode={
                   viewMode === 'board'
-                    ? effectiveBoardLayoutMode === BoardLayoutMode.SWIMLANES ? 'swimlanes' : 'board'
+                    ? effectiveBoardLayoutMode === BoardLayoutMode.SWIMLANES
+                      ? 'swimlanes'
+                      : 'board'
                     : viewMode
                 }
                 onModeChange={handleViewModeChange}
@@ -391,7 +404,8 @@ export function ProjectRouteHandler() {
                     onPin={pins.addPin}
                     onUnpin={pinActions.unpin}
                     onOpen={pinActions.openPin}
-                    onTogglePinned={() => pinRailPref.setPinned(!pinRailPref.pinned)}
+                    onTogglePinned={() =>
+                      pinRailPref.setPinned(!pinRailPref.pinned)}
                   />
                   <ProjectView
                     onTicketClick={handleTicketClick}
@@ -407,7 +421,8 @@ export function ProjectRouteHandler() {
                     filteredTickets={boardFilteredTickets}
                     filters={boardFilters}
                     mobileFilters={boardFilters}
-                    onRemoveMobileFilter={(facet, value) => toggleBoardFilter(facet, value)}
+                    onRemoveMobileFilter={(facet, value) =>
+                      toggleBoardFilter(facet, value)}
                     viewMode={viewMode}
                     boardLayoutMode={effectiveBoardLayoutMode}
                     focusEpicKey={focusEpicKey}
@@ -453,8 +468,26 @@ export function ProjectRouteHandler() {
         canManageSharing={canManageSharing}
         showSettings={showSettings}
         settingsInitialSection={readerSettings.settingsSection}
-        onSettingsClose={readerSettings.closeSettings}
-        onConfigureReaderPins={canUseOwnerEndpoints ? readerSettings.openReaderSettings : undefined}
+        settingsCategory={settingsIntent.category}
+        settingsTarget={settingsIntent.target}
+        onSettingsCategoryChange={settingsIntent.open}
+        onEditProjectFromSettings={
+          canManageProjects
+            ? (project) => {
+                settingsIntent.captureProjectEditor(project)
+                setShowEditProjectModal(true)
+              }
+            : undefined
+        }
+        editProjectTarget={settingsIntent.projectEditorTarget}
+        onProjectEditorClosed={() => settingsIntent.captureProjectEditor(null)}
+        onSettingsClose={settingsIntent.close}
+        onConfigureReaderPins={canUseOwnerEndpoints
+          ? (target) => {
+              settingsIntent.captureReturnTarget(target)
+              readerSettings.openReaderSettings(target)
+            }
+          : undefined}
         setShowSettings={setShowSettings}
         canUseOwnerEndpoints={canUseOwnerEndpoints}
         showQuickSearch={showQuickSearch}

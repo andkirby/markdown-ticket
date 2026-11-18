@@ -226,6 +226,10 @@ Choose spacing by role:
 | `--badge-padding-inline` | 6px | Visible badge inset before/after content |
 | `--badge-repository-max` | 18ch | Maximum inline repository label width; issue number remains separate |
 | `--sz-target-min` | 24px | Split-chip board-jump action target |
+| `--settings-navigation-width` | 16.5rem | Settings desktop navigation column |
+| `--settings-content-width` | 55rem | Maximum Settings destination content width |
+| `--settings-description-width` | 16rem | Wrapping basis for Settings descriptions and compound controls |
+| `--settings-mobile-target` | 2.75rem | Minimum Settings touch control height |
 
 The parent owns spacing between siblings via `gap`; children must not add
 margins for the same separation. Padding belongs to the component's visible

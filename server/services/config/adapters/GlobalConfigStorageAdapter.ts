@@ -12,6 +12,7 @@ import { promises as fs } from 'node:fs'
 import * as path from 'node:path'
 import process from 'node:process'
 import { validateGlobalConfig } from '@mdt/domain-contracts'
+import { coordinateConfigWrite } from '@mdt/shared/utils/configWriteCoordinator.js'
 import { parseToml, stringify } from '@mdt/shared/utils/toml.js'
 
 export class GlobalConfigStorageAdapter implements ConfigStorageAdapter<GlobalConfig> {
@@ -36,10 +37,12 @@ export class GlobalConfigStorageAdapter implements ConfigStorageAdapter<GlobalCo
   async write(
     mutator: (current: GlobalConfig) => GlobalConfig,
   ): Promise<ScopeWriteResult> {
-    const current = await this.read()
-    const next = mutator(current)
-    await this.atomicWrite(next)
-    return { effective: next, filePath: this.filePath }
+    return coordinateConfigWrite(this.filePath, async () => {
+      const current = await this.read()
+      const next = mutator(current)
+      await this.atomicWrite(next)
+      return { effective: next, filePath: this.filePath }
+    })
   }
 
   /**

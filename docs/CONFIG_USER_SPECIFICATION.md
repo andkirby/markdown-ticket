@@ -80,6 +80,34 @@ Notes:
 - Personal selector preferences belong here, not in `.mdt-config.toml` or global `config.toml`
 - Invalid or missing state falls back safely without breaking the UI
 
+### Personal project accent mutation
+
+Use owner-only `PATCH /api/config/selector/accent` to change an accent without
+posting a selector-state snapshot:
+
+```json
+{ "projectCode": "MDT", "accent": "#2563eb" }
+```
+
+The strict body accepts only `projectCode` (the existing 2–5 character uppercase
+project code) and `accent` (six-digit hex with `#`, or `null` to clear). Hex is
+normalized to lowercase. The response is
+`{ "success": true, "selectorState": { ... } }` with the saved authoritative
+state. The operation reads the latest resource, changes only that project's
+accent, and preserves favorites, usage counts, timestamps and other projects.
+Missing entries use the existing selector-state defaults.
+
+This operation uses the same owner authorization, browser owner-intent and
+maintenance gate as existing selector writes. Invalid input returns 400 without
+writing; disabled maintenance mutations return 404; write failure returns 500.
+The existing GET and whole-state replacement POST `/api/config/selector` remain
+compatible. POST still replaces the complete state, so ordinary accent changes
+should use PATCH.
+
+Participating backend/shared config writers serialize read/modify/atomic replace
+per resource within one process. This provides no cross-process or external
+editor locking, conflict detection, or transaction across files.
+
 ## Ticket reader pinned documents
 
 Settings → Appearance → Ticket reader edits one owner-wide ordered list across projects. The whole list is saved atomically through the owner-only `ui.reader.pinnedDocuments` selector.

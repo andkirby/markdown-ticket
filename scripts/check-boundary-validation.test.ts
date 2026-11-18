@@ -45,6 +45,23 @@ describe('boundary convention fixtures', () => {
     const legacy = sites.map(site => ({ ...site, reason: 'Existing security guard', phase: 3 }))
     expect(compareManifest(scanSources({ [file]: source.replace('./security.js', './arbitrary.js') }), legacy)).not.toEqual([])
   })
+  it.each(['trackRequest', 'trackRequest as wrap'])('keeps route identity through the canonical %s wrapper', (binding) => {
+    const name = binding.includes(' as ') ? 'wrap' : 'trackRequest'
+    const file = 'server/routes/fixture.ts'
+    const source = `import {${binding}} from '../http/requestWork.js'; router.patch('/one', ${name}((input: Request) => save(input.body)))`
+    const sites = scanSources({ [file]: source })
+    expect(sites[0].function).toBe('router.patch("/one")')
+    const legacy = sites.map(site => ({ ...site, reason: 'Exact wrapped route', phase: 5 }))
+    expect(compareManifest(scanSources({ [file]: source.replace('/one', '/two') }), legacy).length).toBeGreaterThan(0)
+  })
+  it('does not give an unrelated same-name wrapper the canonical route identity', () => {
+    const sites = scanSources({ 'server/routes/fixture.ts': 'import {trackRequest} from \'./unrelated.js\'; router.patch(\'/one\', trackRequest((input: Request) => save(input.body)))' })
+    expect(sites[0].function).toBe('trackRequest()')
+  })
+  it('does not give a shadowed wrapper the canonical route identity', () => {
+    const sites = scanSources({ 'server/routes/fixture.ts': 'import {trackRequest} from \'../http/requestWork.js\'; function routes(trackRequest: unknown) { router.patch(\'/one\', trackRequest((input: Request) => save(input.body))) }' })
+    expect(sites[0].function).toBe('routes/trackRequest()')
+  })
   it('permits exact approved guards and rejects duplicate, moved and stale sites', () => {
     const sites = scan('existingGuard(request.body)')
     const legacy = sites.map(site => ({ ...site, reason: 'Phase 2 guard migration', phase: 2 }))

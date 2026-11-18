@@ -815,6 +815,16 @@
       "count": 1,
       "phase": 5,
       "reason": "MDT-266 parent-reviewed exact request-context/dispatch delegate; common factory invalid query/body and document input tests prove no persistence; canonical parser remains in bindAdapters/ConfigController/DocumentConfigurationController."
+    },
+    {
+      "file": "server/modules/system/router.ts",
+      "function": "createSystemRouter/router.patch(\"/config/selector/accent\")",
+      "kind": "request-delegation",
+      "expression": "requireMaintenanceEnabled(req, res)",
+      "count": 1,
+      "delegate": "server/modules/system/router.ts#requireMaintenanceEnabled",
+      "reason": "Existing owner/maintenance guard on the additive accent mutation; strict canonical body parse remains mandatory (MDT-278)",
+      "phase": 5
     }
   ],
   "decoders": [

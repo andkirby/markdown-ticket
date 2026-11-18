@@ -1,0 +1,7 @@
+# MDT-278 request-wrapper boundary reconciliation
+
+The additive accent endpoint retains the existing validated/owner-only, maintenance-gated and tracked-request path. Its verification exposed an existing guard-scanner regression: wrapping route callbacks with canonical `trackRequest` changed their recorded identity from the route/verb to a shared `trackRequest()` name. Baseline and candidate each report 52 manifest errors, and the new maintenance call raises one collapsed identity's occurrence count from three to four. Merely increasing that collapsed exception would lose route-specific protection.
+
+Within this integration, modify `scripts/check-boundary-validation.ts` only to recover the enclosing route identity through the **imported canonical request wrapper**, including aliases; preserve unrecognized wrapper identities. Extend `scripts/check-boundary-validation.test.ts` with wrapped-route/alias/moved-route/noncanonical-wrapper coverage before the fix. Modify `scripts/boundary-validation-legacy.json` only for the exact new accent PATCH maintenance guard identity; preserve existing decoder/legacy policies and counts. This restores the existing manifest's intended route contract without changing runtime authorization or relaxing parsing.
+
+Record original fixture failure, final fixture/gate results, source-derived identity comparison and exact inventory delta in the final Settings result. No broader scanner or exception rewrite, dependency change, runtime/auth edit or generated artifact is authorized by this bounded correction.

@@ -45,7 +45,9 @@ function PinRow({ row, index, total, onEdit, onMove, onRemove, drag }: {
   )
 }
 
-export function PinnedDocumentsEditor({ rows, dirty, saving, error, message, onEdit, onMove, onAdd, onDefaults, onCancel, onSave }: {
+export function PinnedDocumentsEditor({ commitLabel = 'Save pins', allowCancel = false, rows, dirty, saving, error, message, onEdit, onMove, onAdd, onDefaults, onCancel, onSave }: {
+  commitLabel?: string
+  allowCancel?: boolean
   rows: DraftRow[]
   dirty: boolean
   saving: boolean
@@ -93,8 +95,8 @@ export function PinnedDocumentsEditor({ rows, dirty, saving, error, message, onE
         >
           Restore defaults
         </button>
-        <button type="button" className="settings-action-btn" disabled={!dirty} onClick={onCancel}>Cancel</button>
-        <button type="button" className="settings-action-btn reader-pins__save" disabled={!dirty || saving} onClick={onSave}>{saving ? 'Saving…' : 'Save pins'}</button>
+        <button type="button" className="settings-action-btn" disabled={!dirty && !allowCancel} onClick={onCancel}>Cancel</button>
+        <button type="button" className="settings-action-btn reader-pins__save" disabled={!dirty || saving} onClick={onSave}>{saving ? 'Saving…' : commitLabel}</button>
       </div>
     </fieldset>
   )

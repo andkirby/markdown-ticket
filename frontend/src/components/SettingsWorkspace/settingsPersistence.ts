@@ -1,0 +1,83 @@
+import type { SelectorState } from '../ProjectSelector/types'
+import type { ScalarSession } from './scalarSession'
+import { authFetch } from '../../auth/authFetch'
+import {
+  applyConfig,
+  fetchConfigSelectors,
+} from '../../config/configApiClient'
+import { notifyConfigConsumers } from '../../config/notifyConfigConsumers'
+import { SELECTOR_STATE_SYNC_EVENT } from '../ProjectSelector/selectorEvents'
+import { isWorkspaceScalar } from './catalog'
+
+export async function loadScalarDescriptors(
+  session: ScalarSession,
+  readRevisions: Record<string, number>,
+) {
+  const descriptors = await fetchConfigSelectors()
+  return {
+    descriptors,
+    bind: () => {
+      for (const descriptor of descriptors) {
+        if (
+          !isWorkspaceScalar(descriptor.selector)
+          || descriptor.exposure !== 'editable'
+          || !['global', 'user'].includes(descriptor.scope)
+        ) {
+          continue
+        }
+        session.bind(descriptor.selector, descriptor.value, {
+          write: async (value) => {
+            const result = await applyConfig(descriptor.selector, value)
+            if (!result.ok)
+              throw new Error(result.error.message)
+            return result.effective
+          },
+          refresh: value => notifyConfigConsumers(descriptor.selector, value),
+        })
+        session.reconcile(descriptor.selector, descriptor.value, readRevisions)
+      }
+    },
+  }
+}
+
+export async function loadAccentState(): Promise<
+  Record<string, SelectorState>
+> {
+  const response = await authFetch('/api/config/selector')
+  if (!response.ok)
+    throw new Error(`Could not load project colors (${response.status}).`)
+  const data = (await response.json()) as {
+    selectorState?: Record<string, SelectorState>
+  }
+  return data.selectorState ?? {}
+}
+
+export function bindProjectAccent(
+  session: ScalarSession,
+  projectCode: string,
+  confirmed: string | null,
+  onSaved: (state: Record<string, SelectorState>) => void,
+) {
+  const key = `accent:${projectCode}`
+  session.bind(key, confirmed, {
+    write: async (accent) => {
+      const response = await authFetch('/api/config/selector/accent', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        ownerIntent: true,
+        body: JSON.stringify({ projectCode, accent }),
+      })
+      if (!response.ok)
+        throw new Error(`Could not save project color (${response.status}).`)
+      const data = (await response.json()) as {
+        selectorState: Record<string, SelectorState>
+      }
+      onSaved(data.selectorState)
+      return data.selectorState[projectCode]?.accent ?? null
+    },
+    refresh: () => {
+      window.dispatchEvent(new CustomEvent(SELECTOR_STATE_SYNC_EVENT))
+    },
+  })
+  return key
+}

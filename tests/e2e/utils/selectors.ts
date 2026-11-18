@@ -279,8 +279,8 @@ export const sharingSelectors = {
   settingsButton: '[data-testid="settings-button"]',
   /** Settings modal container */
   settingsModal: '[data-testid="settings-modal"]',
-  /** Sharing tab in Settings */
-  settingsSharingTab: '[data-testid="settings-tab-sharing"]',
+  /** Projects destination; retained legacy selector export name. */
+  settingsSharingTab: '[data-testid="settings-category-projects"]',
   /** Named read-access management section */
   namedAccessSection: '[data-testid="sharing-named-access-section"]',
   /** Human-readable named access label input */
@@ -716,3 +716,18 @@ export const readerOutlineSelectors = {
   search: '[data-testid="reader-outline-search"]',
   heading: '[data-testid="reader-outline-heading"]',
 } as const
+
+/** MDT-278 accepted Settings workspace and focused editor controls. */
+export const settingsWorkspaceSelectors = {
+  search: '[data-testid="settings-search"]',
+  back: '[data-testid="settings-back"]',
+  category: (id: string) => `[data-testid="settings-category-${id}"]`,
+  changeSharing: '[data-testid="settings-change-sharing"]',
+  createAccess: '[data-testid="settings-create-access"]',
+  configurePins: '[data-testid="settings-configure-pins"]',
+  scalar: (selector: string) => `[data-testid="backend-cfg-input-${selector}"]`,
+  defaultView: '[data-testid="settings-default-view"]',
+  palette: '[data-testid="accent-palette-toggle"]',
+  bluePreset: '[data-testid="accent-preset-blue"]',
+  hexInput: '[data-testid="accent-custom-hex-input"]',
+}

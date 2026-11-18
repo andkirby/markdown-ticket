@@ -163,7 +163,7 @@ test.describe('Ticket type icon options', () => {
     await expect(header.locator(ticketSelectors.typeBadge)).toBeVisible()
   })
 
-  test('both type-icon options are editable in Settings → Advanced', async ({ page, e2eContext }) => {
+  test('both type-icon options are editable in Settings → Appearance', async ({ page, e2eContext }) => {
     const scenario = await buildScenario(e2eContext.projectFactory, 'simple')
 
     await page.goto(`/prj/${scenario.projectCode}`)
@@ -172,17 +172,17 @@ test.describe('Ticket type icon options', () => {
     await page.click(projectSelectors.hamburgerMenu)
     await page.click(sharingSelectors.settingsButton)
     await expect(page.locator(sharingSelectors.settingsModal)).toBeVisible()
-    await page.click('[data-testid="settings-tab-advanced"]')
+    await page.getByRole('button', { name: 'Appearance', exact: true }).click()
 
-    const section = page.locator('[data-testid="backend-config-section"]')
+    const section = page.locator(sharingSelectors.settingsModal)
     await expect(section).toBeVisible()
     for (const option of [KEY_OPTION, BADGE_OPTION]) {
       // NB: the id contains dots — use an attribute selector, not #id syntax
-      const control = section.locator(`[id="backend-cfg-${option}"]`)
+      const control = section.locator(`[data-testid="backend-cfg-input-${option}"]`)
       await expect(control).toBeVisible()
       // boolean selectors render as checkboxes, not text inputs
       await expect(control).toHaveAttribute('type', 'checkbox')
-      await expect(section.locator(`label[for="backend-cfg-${option}"]`)).toHaveText(option)
+      await expect(section.locator(`label[for="setting-${option}"]`)).toHaveText(option === KEY_OPTION ? 'Type icon beside ticket key' : 'Type icon in badge')
     }
   })
 })

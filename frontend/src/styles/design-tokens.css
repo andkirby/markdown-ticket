@@ -24,6 +24,11 @@
     --destructive-foreground: 1.0 0.0 89.9;
     --border: 0.835 0.017 262.7;
     /* Shared board/native scrollbar appearance; transparent track. */
+    /* MDT-278 workspace geometry (chrome; independent of card density). */
+    --settings-navigation-width: 16.5rem;
+    --settings-content-width: 55rem;
+    --settings-description-width: 16rem;
+    --settings-mobile-target: 2.75rem;
     --scrollbar-size: 10px;
     --scrollbar-inset: 1px;
     --scrollbar-thumb: color-mix(in oklch, oklch(var(--border)) 50%, transparent);
@@ -157,6 +162,11 @@
     --destructive-foreground: 1.0 0.0 89.9;
     --border: 0.412 0.027 254.6;
     /* Shared board/native scrollbar appearance; transparent track. */
+    /* MDT-278 workspace geometry (chrome; independent of card density). */
+    --settings-navigation-width: 16.5rem;
+    --settings-content-width: 55rem;
+    --settings-description-width: 16rem;
+    --settings-mobile-target: 2.75rem;
     --scrollbar-size: 10px;
     --scrollbar-inset: 1px;
     --scrollbar-thumb: color-mix(in oklch, oklch(var(--border)) 50%, transparent);

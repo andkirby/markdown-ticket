@@ -107,7 +107,8 @@ human-owned preserves the annotations a script can't author.
 
 | Class | Purpose | File |
 |-------|---------|------|
-| `.settings-*` | Settings modal | `components/SettingsModal/settings.css` |
+| `.settings-workspace__*`, `.settings-editor*` | Settings viewport workspace and focused editors | `components/SettingsWorkspace/workspace.css` |
+| `.settings-*` | Shared setting controls and compatibility feature editors | `components/SettingsModal/settings.css` |
 | `.tab`, `.tab__*`, `.tab--*` | Shared underline-tab object (every tab strip; also consumed by styleguide.html) | `styles/components/tabs.css` |
 | `.checkbox` | Shared checkbox object — custom-drawn 16px, `--radius-xs` corner, primary checked fill (every checkbox input + prose task lists; also consumed by styleguide.html) | `styles/components/checkbox.css` |
 | `.column-merge-checkbox` | Documented deviation — warning accent on merge-mode checkbox | `components/Column/column.css` |

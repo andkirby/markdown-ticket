@@ -319,11 +319,12 @@ async function openSharingSettings(page: Page): Promise<void> {
   await page.locator(projectSelectors.hamburgerMenu).click()
   await page.locator(sharingSelectors.settingsButton).click()
   await expect(page.locator(sharingSelectors.settingsModal)).toBeVisible()
-  await page.locator(sharingSelectors.settingsSharingTab).click()
+  await page.getByRole('button', { name: 'Access', exact: true }).click()
   await expect(page.locator(sharingSelectors.namedAccessSection)).toBeVisible()
 }
 
 async function createNamedAccess(page: Page, name: string, projectCodes: string[]): Promise<void> {
+  await page.getByRole('button', { name: 'Create read access', exact: true }).click()
   await page.locator(sharingSelectors.namedAccessNameInput).fill(name)
   await page.locator(sharingSelectors.namedAccessExpiryInput).fill('7')
 
@@ -360,6 +361,8 @@ async function generateProjectShareLink(page: Page, projectCode: string): Promis
   await waitForBoardReady(page)
   await openSharingSettings(page)
 
+  await page.getByRole('button', { name: 'Projects', exact: true }).click()
+  await page.getByRole('button', { name: 'Change', exact: true }).click()
   const existingMode = page.locator('[data-testid="settings-sharing-mode"]')
   await existingMode.selectOption('unlisted-readonly')
   await page.locator('[data-testid="settings-save-sharing"]').click()
@@ -373,6 +376,8 @@ async function makeProjectPublicReadonly(page: Page, projectCode: string): Promi
   await page.goto(`/prj/${projectCode}`)
   await waitForBoardReady(page)
   await openSharingSettings(page)
+  await page.getByRole('button', { name: 'Projects', exact: true }).click()
+  await page.getByRole('button', { name: 'Change', exact: true }).click()
   await page.locator('[data-testid="settings-sharing-mode"]').selectOption('public-readonly')
   await page.locator('[data-testid="settings-save-sharing"]').click()
   await expect(page.locator(sharingSelectors.shareUrl)).toBeVisible()

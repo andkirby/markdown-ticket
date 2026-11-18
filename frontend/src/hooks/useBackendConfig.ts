@@ -22,27 +22,8 @@ import type { ConfigSelectorDescriptor } from '../config/configApiClient'
  * selector-refresh contract (see follow-up CR).
  */
 import { useCallback, useEffect, useState } from 'react'
-import { SELECTOR_PREFS_SYNC_EVENT } from '../components/ProjectSelector/selectorEvents'
 import { applyConfig, fetchConfigSelectors } from '../config/configApiClient'
-import { setTicketKeyOptions } from '../config/ticketKeyConfig'
-
-/**
- * Selectors whose successful write requires a same-browser consumer refresh
- * of the project selector rail (BR-7.1). Keep this list narrow: every entry
- * here is a feature the config layer is coupled to. Adding selectors to this
- * set is the PoC's known scaling limit and is gated by the follow-up CR.
- */
-const SELECTOR_PREFS_REFRESH_SELECTORS: ReadonlySet<string> = new Set([
-  'ui.projectSelector.visibleCount',
-  'ui.projectSelector.compactInactive',
-])
-
-function notifySelectorPrefsConsumers(): void {
-  if (typeof window === 'undefined') {
-    return
-  }
-  window.dispatchEvent(new CustomEvent(SELECTOR_PREFS_SYNC_EVENT))
-}
+import { notifyConfigConsumers } from '../config/notifyConfigConsumers'
 
 export type SaveStatus = 'idle' | 'saving' | 'saved' | 'error'
 
@@ -139,21 +120,7 @@ export function useBackendConfig(enabled: boolean): UseBackendConfigResult {
           return next
         })
         setSaveStatus('saved')
-        // BR-7.1: notify live selector consumers after a successful
-        // ui.projectSelector.* save so they can re-fetch backend prefs.
-        if (SELECTOR_PREFS_REFRESH_SELECTORS.has(selector)) {
-          notifySelectorPrefsConsumers()
-        }
-        // MDT-244: mirror persisted ui.ticketKey.* values into the shared
-        // store so key-line/badge consumers update without a reload.
-        if (typeof outcome.effective === 'boolean'
-          && (selector === 'ui.ticketKey.typeIconNearKey' || selector === 'ui.ticketKey.typeIconInBadge')) {
-          setTicketKeyOptions(
-            selector === 'ui.ticketKey.typeIconNearKey'
-              ? { typeIconNearKey: outcome.effective }
-              : { typeIconInBadge: outcome.effective },
-          )
-        }
+        notifyConfigConsumers(selector, outcome.effective)
         return true
       }
       else {
