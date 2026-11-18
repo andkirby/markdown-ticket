@@ -1,23 +1,18 @@
-import type { PaneDoc } from './sidePaneDocs'
 import * as React from 'react'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { DocumentFrontmatter } from '@/components/shared/DocumentFrontmatter'
-import { DocumentMetadata } from '@/components/shared/DocumentMetadata'
-import { getMarkdownDensity, getMarkdownDensityClass, MARKDOWN_DENSITY_CHANGE_EVENT } from '@/config/settingsPreferences'
-import { useToast } from '@/hooks/useToast'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { getMarkdownDensity, MARKDOWN_DENSITY_CHANGE_EVENT } from '@/config/settingsPreferences'
 import { useDocumentFileTimestamps } from '../../hooks/useDocumentFileTimestamps'
-import HtmlSandboxViewer from '../DocumentsView/HtmlSandboxViewer'
-import MarkdownContent from '../MarkdownContent'
 import { useDocumentDelivery } from '../SmartLink/documentDelivery'
-import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '../ui/context-menu'
 import { ReaderDocumentNavigation } from './ReaderDocumentNavigation'
 import { ReaderDocumentOutline } from './ReaderDocumentOutline'
+import { ReaderHistoryButton } from './ReaderHistoryButton'
 import { ReaderPaneToolbar } from './ReaderPaneToolbar'
-import { fetchReferenceDocument, humanizePaneTitle, parseDocument } from './sidePaneDocs'
-import { clampTicketColumnWidth } from './splitLayout'
+import { ReaderReferenceContent } from './ReaderReferenceContent'
+import { humanizePaneTitle } from './sidePaneDocs'
 import { flattenPickerRows } from './ticketDocumentPickerRows'
 import { projectRelativeTicketFile, ticketDocumentLabel, ticketOwnerFromPath } from './ticketReferencePaths'
-import { useReferenceFragmentNavigation } from './useReferenceFragmentNavigation'
+import { useReferenceDocumentResource } from './useReferenceDocumentResource'
+import { useReferencePaneViewport } from './useReferencePaneViewport'
 import { useReferenceTicketDocuments } from './useReferenceTicketDocuments'
 
 /**
@@ -70,81 +65,6 @@ interface TicketSidePaneProps {
   onConfigureReaderPins?: (returnTarget: HTMLElement | null) => void
 }
 
-interface HistoryNavButtonProps {
-  direction: 'back' | 'forward'
-  hist: string[]
-  hi: number
-  titles: Record<string, string>
-  disabled: boolean
-  onClick: () => void
-  /** Menu jump with the caller's scroll capture; the stack is kept intact */
-  onJumpEntry: (index: number) => void
-}
-
-/**
- * One history control in the floating chip. Right-click opens the stack menu
- * for that direction (back = past entries nearest first, forward = future
- * entries in order); rows follow the documents nav-tree format — title over
- * mono file path. Left-click stays a single step.
- */
-const HistoryNavButton: React.FC<HistoryNavButtonProps> = ({
-  direction,
-  hist,
-  hi,
-  titles,
-  disabled,
-  onClick,
-  onJumpEntry,
-}) => {
-  const past = direction === 'back'
-  const indices = past
-    ? Array.from({ length: hi }, (_, k) => hi - 1 - k)
-    : Array.from({ length: hist.length - 1 - hi }, (_, k) => hi + 1 + k)
-  const testid = past ? 'ticket-side-pane-back' : 'ticket-side-pane-forward'
-  const button = (
-    <button
-      type="button"
-      className="reader-pane-toolbar__button"
-      data-testid={testid}
-      aria-label={past ? 'Back' : 'Forward'}
-      title={indices.length > 0 ? `${past ? 'Back' : 'Forward'} — right-click for history` : past ? 'Back' : 'Forward'}
-      disabled={disabled}
-      onClick={onClick}
-    >
-      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-        <path strokeLinecap="round" strokeLinejoin="round" d={past ? 'M15 18l-6-6 6-6' : 'M9 6l6 6-6 6'} />
-      </svg>
-    </button>
-  )
-  if (indices.length === 0)
-    return button
-  return (
-    <ContextMenu>
-      <ContextMenuTrigger asChild>
-        {button}
-      </ContextMenuTrigger>
-      <ContextMenuContent
-        data-testid="ticket-side-pane-menu"
-        // The menu's Escape closes the menu ONLY: stop the key from reaching
-        // the document-level Esc chain (which would tuck the pane too).
-        onEscapeKeyDown={event => event.stopPropagation()}
-      >
-        {indices.map(index => (
-          <ContextMenuItem
-            key={hist[index]}
-            className="ticket-side-pane__menu-item"
-            data-testid="ticket-side-pane-menu-item"
-            onSelect={() => onJumpEntry(index)}
-          >
-            <span className="ticket-side-pane__menu-title">{titles[hist[index]] ?? humanizePaneTitle(hist[index])}</span>
-            <span className="ticket-side-pane__menu-path">{hist[index]}</span>
-          </ContextMenuItem>
-        ))}
-      </ContextMenuContent>
-    </ContextMenu>
-  )
-}
-
 export const TicketSidePane: React.FC<TicketSidePaneProps> = ({
   projectId,
   ticketsPath,
@@ -168,9 +88,6 @@ export const TicketSidePane: React.FC<TicketSidePaneProps> = ({
   getScrolls,
   onConfigureReaderPins,
 }) => {
-  const [doc, setDoc] = useState<PaneDoc | null>(null)
-  const [loading, setLoading] = useState(false)
-  const [errorPath, setErrorPath] = useState<string | null>(null)
   const [markdownDensity, setMarkdownDensity] = useState(getMarkdownDensity)
   // Reference picker (TASK-12a): scoped to the CURRENT document's owning
   // ticket — never the main ticket. Repository documents have no owner and
@@ -179,31 +96,11 @@ export const TicketSidePane: React.FC<TicketSidePaneProps> = ({
   // open-document authority; pushes reference history exactly like a click).
   const delivery = useDocumentDelivery()
   const onOpenDoc = delivery?.openDocument
-  // C8 (UAT r12): cached content is keyed by owning project first — the same
-  // relative path in two projects is two documents, never shared content.
-  const cacheRef = useRef(new Map<string, Map<string, PaneDoc>>())
-  const projectCache = useCallback((projectId: string) => {
-    let perProject = cacheRef.current.get(projectId)
-    if (!perProject) {
-      perProject = new Map()
-      cacheRef.current.set(projectId, perProject)
-    }
-    return perProject
-  }, [])
-  const docRef = useRef<PaneDoc | null>(null)
-  const scrollRef = useRef<HTMLDivElement>(null)
-  const headerRef = useRef<HTMLDivElement>(null)
-  const getOutlineScroll = useCallback(() => scrollRef.current, [])
-  const handleFragmentClick = useReferenceFragmentNavigation(`${projectId}:${doc?.path}`, visible)
-  const notify = useToast()
   const currentPath = hist[hi] ?? null
+  const { doc, loading, errorPath, displayedProjectId } = useReferenceDocumentResource({ projectId, currentPath, ticketsPath, fetchContent, onTitleKnown })
+  const { scrollRef, headerRef, getOutlineScroll, handleFragmentClick, handleLiveScroll } = useReferencePaneViewport({ projectId, currentPath, displayedProjectId, displayedPath: doc?.path, visible, scrolls, getScrolls, onLiveScroll })
   const visibleIsTicket = Boolean(doc?.path && ticketsPath && ticketOwnerFromPath(doc.path, ticketsPath))
   const repositoryDates = useDocumentFileTimestamps(projectId, doc && !visibleIsTicket ? doc.path : null)
-
-  const applyDoc = useCallback((next: PaneDoc | null) => {
-    docRef.current = next
-    setDoc(next)
-  }, [])
 
   const refOwner = useMemo(() => {
     const ticketCode = ticketsPath && currentPath ? ticketOwnerFromPath(currentPath, ticketsPath) : null
@@ -238,89 +135,11 @@ export const TicketSidePane: React.FC<TicketSidePaneProps> = ({
     }
   }, [ticketsPath, refOwner, ownerTicket, onOpenDoc])
 
-  const fetcher = useMemo(
-    () => fetchContent ?? ((filePath: string) => fetchReferenceDocument(projectId, filePath, ticketsPath)),
-    [fetchContent, projectId, ticketsPath],
-  )
-
   useEffect(() => {
     const sync = () => setMarkdownDensity(getMarkdownDensity())
     window.addEventListener(MARKDOWN_DENSITY_CHANGE_EVENT, sync)
     return () => window.removeEventListener(MARKDOWN_DENSITY_CHANGE_EVENT, sync)
   }, [])
-
-  useEffect(() => {
-    if (!currentPath)
-      return
-    const cache = projectCache(projectId)
-    const cached = cache.get(currentPath)
-    if (cached) {
-      applyDoc(cached)
-      setErrorPath(null)
-      onTitleKnown?.(currentPath, cached.title)
-      return
-    }
-    let cancelled = false
-    setLoading(true)
-    fetcher(currentPath)
-      .then((result) => {
-        if (cancelled)
-          return
-        const parsed = typeof result === 'string' ? parseDocument(currentPath, result) : result
-        // A late response may only ever populate its OWN project's cache;
-        // it can never render into or pollute another project's context.
-        projectCache(projectId).set(currentPath, parsed)
-        applyDoc(parsed)
-        setErrorPath(null)
-        onTitleKnown?.(currentPath, parsed.title)
-      })
-      .catch(() => {
-        // Edge-2: the session survives. With a previous document on screen,
-        // a toast reports the failure and the previous document stays; with
-        // nothing loaded, the pane shows an inline empty error state.
-        if (cancelled)
-          return
-        setErrorPath(currentPath)
-        if (docRef.current)
-          notify.error(`Couldn’t load ${currentPath}`, { description: 'The document could not be read. Showing the previous document.' })
-      })
-      .finally(() => {
-        if (!cancelled)
-          setLoading(false)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [currentPath, projectId, fetcher, applyDoc, notify, onTitleKnown, projectCache])
-
-  // Restore the per-entry scroll offset once the entry's content has painted.
-  // Reads the LIVE scroll map — a background refresh re-render must never
-  // snap the reader back to a stale position (C2).
-  useEffect(() => {
-    if (!visible || !currentPath)
-      return
-    const raf = requestAnimationFrame(() => {
-      const el = scrollRef.current
-      if (el)
-        el.scrollTop = getScrolls?.()[currentPath] ?? scrolls[currentPath] ?? 0
-    })
-    return () => cancelAnimationFrame(raf)
-  }, [visible, currentPath, doc, scrolls, getScrolls])
-
-  // Live position tracking: per-event ref writes (no re-render), so the
-  // restore above and the persistence always see the latest position.
-  const handleLiveScroll = useCallback(() => {
-    const el = scrollRef.current
-    if (el && currentPath) {
-      onLiveScroll?.(currentPath, el.scrollTop)
-    }
-  }, [currentPath, onLiveScroll])
-
-  // Focus lands in the pane when it opens (interactions.md keyboard contract)
-  useEffect(() => {
-    if (visible)
-      headerRef.current?.focus()
-  }, [visible])
 
   if (!visible || !currentPath)
     return null
@@ -374,8 +193,8 @@ export const TicketSidePane: React.FC<TicketSidePaneProps> = ({
         navigation={(
           <>
             <div className="ticket-side-pane__nav" role="group" aria-label="Reading history" data-testid="ticket-side-pane-nav">
-              <HistoryNavButton direction="back" hist={hist} hi={hi} titles={titles} disabled={hi <= 0} onClick={withCapture(onBack)} onJumpEntry={jumpWithCapture} />
-              <HistoryNavButton direction="forward" hist={hist} hi={hi} titles={titles} disabled={hi >= hist.length - 1} onClick={withCapture(onForward)} onJumpEntry={jumpWithCapture} />
+              <ReaderHistoryButton direction="back" hist={hist} hi={hi} titles={titles} disabled={hi <= 0} onClick={withCapture(onBack)} onJumpEntry={jumpWithCapture} />
+              <ReaderHistoryButton direction="forward" hist={hist} hi={hi} titles={titles} disabled={hi >= hist.length - 1} onClick={withCapture(onForward)} onJumpEntry={jumpWithCapture} />
             </div>
           </>
         )}
@@ -423,140 +242,13 @@ export const TicketSidePane: React.FC<TicketSidePaneProps> = ({
           onScroll={handleLiveScroll}
           onClick={handleFragmentClick}
         >
-          {loading && !doc && <div className="ticket-side-pane__loading">Loading…</div>}
-          {errorPath && !doc && (
-            <div className="ticket-side-pane__empty" role="alert">
-              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
-              </svg>
-              <div className="ticket-side-pane__empty-title">Couldn’t load this document</div>
-              <div className="ticket-side-pane__empty-path" data-testid="ticket-side-pane-error-path">{errorPath}</div>
-            </div>
-          )}
-          {doc && <DocumentMetadata projectId={projectId} sourcePath={doc.path} createdAt={doc.dateCreated ?? repositoryDates.createdAt} updatedAt={doc.lastModified ?? repositoryDates.updatedAt} />}
-          {doc && !doc.isHtml && (
-            <>
-              <DocumentFrontmatter key={`${projectId}:${doc.path}`} source={doc.frontmatter} />
-              <MarkdownContent
-                markdown={doc.body}
-                currentProject={projectId}
-                sourcePath={currentPath}
-                className={`prose prose--document dark:prose-invert ${getMarkdownDensityClass(markdownDensity)}`}
-              />
-            </>
-          )}
-          {doc && doc.isHtml && (
-            <div className="ticket-side-pane__html">
-              <HtmlSandboxViewer projectId={projectId} filePath={currentPath} />
-            </div>
-          )}
+          <ReaderReferenceContent projectId={projectId} currentPath={currentPath} doc={doc} loading={loading} errorPath={errorPath} markdownDensity={markdownDensity} repositoryDates={repositoryDates} />
         </div>
       </div>
     </aside>
   )
 }
 
-interface SidePanePillProps {
-  title: string
-  onReveal: () => void
-}
-
-export const SidePanePill: React.FC<SidePanePillProps> = ({ title, onReveal }) => (
-  <button
-    type="button"
-    className="ticket-side-pane__pill"
-    data-testid="ticket-side-pane-pill"
-    aria-label={`Show ${title} side pane`}
-    onClick={onReveal}
-  >
-    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-      <path strokeLinecap="round" strokeLinejoin="round" d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-      <path strokeLinecap="round" strokeLinejoin="round" d="M14 2v6h6" />
-    </svg>
-    <span className="ticket-side-pane__pill-label">Reading</span>
-    <span className="ticket-side-pane__pill-title">{title}</span>
-    <span className="ticket-side-pane__pill-show">Show&nbsp;›</span>
-  </button>
-)
-
-interface SplitDividerProps {
-  /** Measured ticket-column width, read at drag/keyboard start */
-  measureColumn: () => number
-  /** Split body (row) width, for clamping */
-  measureBody: () => number
-  onResize: (widthPx: number) => void
-  /** Persistence commit point: drag end and each arrow nudge */
-  onCommit: () => void
-  onReset: () => void
-}
-
-/**
- * The draggable wall between the ticket column and the pane. Pointer drag,
- * ArrowLeft/ArrowRight (±32px), double-click resets to the CSS default.
- * The host persists the wall position at commit points (config/sidePaneLayout).
- */
-export const SplitDivider: React.FC<SplitDividerProps> = ({ measureColumn, measureBody, onResize, onCommit, onReset }) => {
-  const dragRef = useRef<{ pointerId: number, startX: number, startWidth: number } | null>(null)
-
-  const beginDrag = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (event.button !== 0)
-      return
-    const startWidth = measureColumn()
-    if (!startWidth)
-      return
-    dragRef.current = { pointerId: event.pointerId, startX: event.clientX, startWidth }
-    event.currentTarget.setPointerCapture(event.pointerId)
-    event.currentTarget.classList.add('is-dragging')
-    document.body.classList.add('ticket-side-pane--resizing')
-  }
-
-  const moveDrag = (event: React.PointerEvent<HTMLDivElement>) => {
-    const drag = dragRef.current
-    if (!drag || drag.pointerId !== event.pointerId)
-      return
-    onResize(clampTicketColumnWidth(drag.startWidth + event.clientX - drag.startX, measureBody()))
-  }
-
-  const endDrag = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (!dragRef.current)
-      return
-    dragRef.current = null
-    event.currentTarget.classList.remove('is-dragging')
-    document.body.classList.remove('ticket-side-pane--resizing')
-    onCommit()
-  }
-
-  const nudge = (delta: number) => () => {
-    onResize(clampTicketColumnWidth(measureColumn() + delta, measureBody()))
-    onCommit()
-  }
-
-  return (
-    <div
-      role="separator"
-      aria-orientation="vertical"
-      aria-label="Resize ticket and document columns"
-      tabIndex={0}
-      className="ticket-side-pane__divider"
-      data-testid="ticket-side-pane-divider"
-      title="Drag to resize · double-click to reset"
-      onPointerDown={beginDrag}
-      onPointerMove={moveDrag}
-      onPointerUp={endDrag}
-      onPointerCancel={endDrag}
-      onDoubleClick={onReset}
-      onKeyDown={(event) => {
-        if (event.key === 'ArrowLeft') {
-          event.preventDefault()
-          nudge(-32)()
-        }
-        else if (event.key === 'ArrowRight') {
-          event.preventDefault()
-          nudge(32)()
-        }
-      }}
-    />
-  )
-}
+export { SidePanePill, SplitDivider } from './ReaderSplitControls'
 
 export default TicketSidePane

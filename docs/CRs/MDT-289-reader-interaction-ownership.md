@@ -1,13 +1,15 @@
 ---
 code: MDT-289
 creationId: 694ec601-a21d-4771-ae23-e8ace2418392
-status: Proposed
+status: Implemented
 dateCreated: 2026-11-16T21:32:00.982Z
 type: Technical Debt
 priority: Medium
 component: frontend
-dependsOn: MDT-248,MDT-282
-relatedTickets: MDT-283,MDT-267,MDT-268,MDT-278
+dependsOn: MDT-282
+relatedTickets: MDT-283,MDT-267,MDT-268,MDT-278,MDT-248
+implementationDate: 2026-11-18
+implementationNotes: Implemented reader targets/commands, viewport/resource/chrome boundaries and three proven narrow corrections. Result docs/CRs/MDT-289/result.md. Integrated frontend 1586/0 and browser117pass/two original MDT-248 drag failures; MDT-248 human/pin acceptance remains pending.
 ---
 
 # Consolidate reader navigation, scroll and interaction ownership
@@ -17,7 +19,7 @@ relatedTickets: MDT-283,MDT-267,MDT-268,MDT-278
 ### Requirements Scope
 
 - preservation — consolidate reader navigation, viewport/focus effects and pane interaction ownership across TicketViewer and TicketSidePane as one delivery.
-- Architecture investigation can proceed now. Production refactoring waits for MDT-248 acceptance and a fresh, trustworthy baseline; this ticket does not own that feature's remaining UAT.
+- On 2026-11-18 the user explicitly authorized full-list implementation, superseding the earlier investigation-only sequencing hold. Production uses the fresh shared baseline at `5e0619b7`; MDT-248 human/pin acceptance remains pending and outside this ticket.
 
 ### Problem
 
@@ -68,14 +70,14 @@ relatedTickets: MDT-283,MDT-267,MDT-268,MDT-278
 
 ## 5. Acceptance Criteria
 
-- [ ] AC-1: Record actual callers, current authorities, ordering, lifetimes, exact mutation paths and a shared executed baseline after the MDT-248 gate is satisfied.
-- [ ] AC-2: Main open/promotion/Back/Forward reuse canonical target/route decisions and explicit command ordering; capture outgoing positions before navigation and preserve idempotent current-file activation.
-- [ ] AC-3: Route commits produce the correct visit even while an older document is still painted; scroll restoration waits for the matching target/content and rejects superseded work on navigation, project change or close.
-- [ ] AC-4: Reference content acquisition/cache, requested versus displayed source, delayed success/failure and project isolation have explicit ownership without a new cache or session authority; existing previous-document-on-error behavior is preserved.
-- [ ] AC-5: Independent histories, hide/reveal/discard, promotion, full URL/anchor restoration, compact/fullscreen/layout changes, focus/announcements and Escape priority retain their characterized behavior.
-- [ ] AC-6: Host/view interfaces are narrower and responsibilities explicit; source/session owners from completed MDT-283 and existing shared pane controls are reused. No generic reader controller, duplicated state, new runtime dependency or DOM wrapper is introduced without a demonstrated need.
-- [ ] AC-7: Relevant real-owner unit tests and reader browser journeys pass against a shared baseline/final candidate; no assertion is weakened or skipped. Record pre-existing UAT failures separately and do not close MDT-248.
-- [ ] AC-8: Review all changed/new files together, compare combined complexity and retained debt, keep new production modules outside RED, and pass relevant types/lint/build/dependency and owner-document validation.
+- [x] AC-1: Record actual callers, current authorities, ordering, lifetimes, exact mutation paths and a shared executed baseline under the explicit 2026-11-18 implementation authorization; preserve MDT-248 acceptance as pending.
+- [x] AC-2: Main open/promotion/Back/Forward reuse canonical target/route decisions and explicit command ordering; capture outgoing positions before navigation and preserve idempotent current-file activation.
+- [x] AC-3: Route commits produce the correct visit even while an older document is still painted; scroll restoration waits for the matching target/content and rejects superseded work on navigation, project change or close.
+- [x] AC-4: Reference content acquisition/cache, requested versus displayed source, delayed success/failure and project isolation have explicit ownership without a new cache or session authority; existing previous-document-on-error behavior is preserved.
+- [x] AC-5: Independent histories, hide/reveal/discard, promotion, full URL/anchor restoration, compact/fullscreen/layout changes, focus/announcements and Escape priority retain their characterized behavior.
+- [x] AC-6: Host/view interfaces are narrower and responsibilities explicit; source/session owners from completed MDT-283 and existing shared pane controls are reused. No generic reader controller, duplicated state, new runtime dependency or DOM wrapper is introduced without a demonstrated need.
+- [x] AC-7: Relevant real-owner unit tests and reader browser journeys pass against a shared baseline/final candidate; no assertion is weakened or skipped. Record pre-existing UAT failures separately and do not close MDT-248.
+- [x] AC-8: Review all changed/new files together, compare combined complexity and retained debt, keep new production modules outside RED, and pass relevant types/lint/build/dependency and owner-document validation.
 
 ## 6. Verification
 
@@ -87,4 +89,6 @@ relatedTickets: MDT-283,MDT-267,MDT-268,MDT-278
 
 ## 7. Deployment
 
-- Documentation-only investigation first; production refactoring follows MDT-248 acceptance and a fresh shared baseline. No deployment or live server restart.
+- Implementation was explicitly authorized on 2026-11-18 against a fresh shared baseline, superseding the prior sequencing hold without accepting MDT-248. No deployment or live server restart.
+
+Implementation evidence: [plan](MDT-289/plan.md), [result](MDT-289/result.md). The architecture proposal remains the historical investigation; current owner reconciliation is recorded in the result.

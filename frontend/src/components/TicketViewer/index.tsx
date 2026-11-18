@@ -3,49 +3,42 @@ import type { CSSProperties } from 'react'
 import type { TypedEvent } from '../../services/eventBus'
 import type { Ticket } from '../../types'
 import type { PickerRow } from './ticketDocumentPickerRows'
-import { AlertTriangle, Maximize2, Minimize2, Network } from 'lucide-react'
+import { AlertTriangle } from 'lucide-react'
 import * as React from 'react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
-import { DocumentFrontmatter } from '@/components/shared/DocumentFrontmatter'
-import { DocumentMetadata } from '@/components/shared/DocumentMetadata'
-import { getReaderDetailsExpanded, setReaderDetailsExpanded } from '../../config/readerPreferences'
 import {
   getMarkdownDensity,
-  getMarkdownDensityClass,
   MARKDOWN_DENSITY_CHANGE_EVENT,
   MARKDOWN_DENSITY_KEY,
 } from '../../config/settingsPreferences'
-import { clearStoredSplitPercent, getStoredSplitPercent, storeSplitPercent } from '../../config/sidePaneLayout'
 import { useDocumentFileTimestamps } from '../../hooks/useDocumentFileTimestamps'
 import { formatTicketPageTitle, PageTitlePriority, usePageTitle } from '../../hooks/usePageTitle'
 import { cn } from '../../lib/utils'
-import { buildDocumentPath, buildReaderPath, buildTicketPath, buildTicketSubDocPath, isTraceGraphHash, TRACE_GRAPH_HASH_FRAGMENT } from '../../routes'
+import { buildDocumentPath, buildTicketPath, isTraceGraphHash, TRACE_GRAPH_HASH_FRAGMENT } from '../../routes'
 import { useEventBus } from '../../services/eventBus'
 import { extractDocumentFrontmatter } from '../../utils/documentFrontmatter'
-import { apiPathToUrlPath, extractSubDocPath, filePathToApiPath, urlPathToApiPath } from '../../utils/subdocPathValidation'
-import { isEpicTicket } from '../../utils/ticketLevels'
+import { filePathToApiPath } from '../../utils/subdocPathValidation'
 import { processContentForDisplay } from '../../utils/titleExtraction'
-import HtmlSandboxViewer from '../DocumentsView/HtmlSandboxViewer'
-import MarkdownContent from '../MarkdownContent'
 import { DocumentDeliveryContext } from '../SmartLink/documentDelivery'
 import { Modal, ModalBody, ModalCloseButton } from '../ui/Modal'
-import { CompactTicketHeader } from './CompactTicketHeader'
-import { EpicBoardAction } from './EpicBoardAction'
 import { PaneErrorBoundary } from './PaneErrorBoundary'
-import { ReaderDocumentNavigation } from './ReaderDocumentNavigation'
-import { ReaderDocumentOutline } from './ReaderDocumentOutline'
+import { ReaderHeader } from './ReaderHeader'
+import { ReaderMainContent } from './ReaderMainContent'
+import { ReaderMainToolbar } from './ReaderMainToolbar'
 import { ReaderNavigatorContext, useReaderNavigatorController } from './readerNavigatorContext'
 import { ReaderPaneSwitch } from './ReaderPaneSwitch'
-import { ReaderPaneToolbar } from './ReaderPaneToolbar'
+import { deriveTicketContextLabel, findSubdocument, readerTargetFromRoute } from './readerTargets'
 import { humanizePaneTitle } from './sidePaneDocs'
-import { SPLIT_COLUMN_MIN_WIDTH, SPLIT_DIVIDER_WIDTH } from './splitLayout'
-import { ROOT_DOCUMENT_PATH, splitPathSegments } from './subdocumentPath'
+import { ROOT_DOCUMENT_PATH } from './subdocumentPath'
 import { flattenPickerRows } from './ticketDocumentPickerRows'
 import { projectRelativeTicketFile, ticketDocumentLabel, ticketOwnerFromPath } from './ticketReferencePaths'
 import { SidePanePill, SplitDivider, TicketSidePane } from './TicketSidePane'
 import { TraceGraphShell } from './TraceGraphShell'
-import { docLocationOf, mainLocationOf } from './useMainPaneHistory'
+import { useMainPaneRestoration, useMainPaneViewport } from './useMainPaneViewport'
+import { useMainReaderNavigation, useReaderRouteVisits } from './useMainReaderNavigation'
+import { useReaderChrome } from './useReaderChrome'
+import { useReaderFrame } from './useReaderFrame'
 import { useReaderPaneLayout } from './useReaderPaneLayout'
 import { useReaderSourceSession } from './useReaderSourceSession'
 import { useTicketDocumentContent } from './useTicketDocumentContent'
@@ -67,52 +60,6 @@ interface TicketViewerProps {
   onConfigureReaderPins?: (returnTarget: HTMLElement | null) => void
 }
 
-function humanizeTitleSegment(value: string): string {
-  return value
-    .replace(/\.[^.]+$/, '')
-    .replace(/[-_]+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .replace(/\b\w/g, character => character.toUpperCase())
-}
-
-function findSubdocument(subdocuments: SubDocument[], selectedPath: string, ticketCode: string, targetFile?: string): SubDocument | null {
-  const file = targetFile ?? flattenPickerRows(subdocuments).find(row => row.path === selectedPath || row.alternatePath === selectedPath)?.filePath
-  for (const subdocument of subdocuments) {
-    if (subdocument.kind === 'file' && subdocument.filePath && (subdocument.filePath === file || filePathToApiPath(subdocument.filePath, ticketCode) === selectedPath)) {
-      return subdocument
-    }
-
-    if (subdocument.children.length > 0) {
-      const child = findSubdocument(subdocument.children, selectedPath, ticketCode, file)
-      if (child) {
-        return child
-      }
-    }
-  }
-
-  return null
-}
-
-function deriveTicketContextLabel(
-  subdocuments: SubDocument[],
-  selectedPath: string,
-  ticketCode: string,
-  isTraceGraphOpen: boolean,
-): string | null {
-  if (isTraceGraphOpen) {
-    return 'Trace Graph'
-  }
-
-  if (!selectedPath || selectedPath === ROOT_DOCUMENT_PATH) {
-    return null
-  }
-
-  const fallbackLabel = splitPathSegments(selectedPath).map(humanizeTitleSegment).filter(Boolean).join(' ')
-  const subdocument = findSubdocument(subdocuments, selectedPath, ticketCode)
-  return (subdocument && humanizeTitleSegment(subdocument.name)) ?? (fallbackLabel || null)
-}
-
 const TicketViewer: React.FC<TicketViewerProps> = ({ ticket, isOpen, onClose, ticketsPath, ticketError, readerDocPath, projectId, settingsOpen = false, onConfigureReaderPins }) => {
   const { projectCode, ticketKey: routeTicketKey } = useParams<{ projectCode: string, ticketKey: string }>()
   const location = useLocation()
@@ -129,6 +76,13 @@ const TicketViewer: React.FC<TicketViewerProps> = ({ ticket, isOpen, onClose, ti
     readerActive,
     mainHistory,
   } = useReaderSourceSession({ ticket, isOpen, projectCode, projectId, routeTicketKey, readerDocPath })
+  const committedMain = useMemo(() => readerTargetFromRoute(projectCode, routeTicketKey, readerDocPath, location.pathname, location.search), [projectCode, routeTicketKey, readerDocPath, location.pathname, location.search])
+  const mainViewport = useMainPaneViewport(committedMain)
+  const { columnRef: ticketColumnRef, readScroll: readMainScroll, getContainer: getMainScrollContainer, capture: captureMainScroll, restore: restoreMainScroll } = mainViewport
+  const restoreCurrent = useCallback((top: number) => {
+    if (committedMain)
+      restoreMainScroll(top, committedMain)
+  }, [committedMain, restoreMainScroll])
   const [markdownDensity, setMarkdownDensity] = useState(getMarkdownDensity)
   // MDT-174 hot-fix: Trace Graph open state is URL-synced via the reserved
   // `#trace` hash so the URL is a deep link into the graph view.
@@ -136,17 +90,7 @@ const TicketViewer: React.FC<TicketViewerProps> = ({ ticket, isOpen, onClose, ti
   const [tabNavigationHeight, setTabNavigationHeight] = useState<number | null>(null)
   // TASK-12b — reader chrome: device-wide details disclosure (BR-1.16) and
   // the fullscreen/Restore frame toggle (BR-1.18, orthogonal, css-only fill).
-  const [detailsExpanded, setDetailsExpanded] = useState(() => getReaderDetailsExpanded())
-  const [fullscreen, setFullscreen] = useState(false)
   const repositoryDates = useDocumentFileTimestamps(projectCode ?? '', docModeActive ? docContent?.path : null)
-
-  const toggleDetails = useCallback(() => {
-    setDetailsExpanded((prev) => {
-      const next = !prev
-      setReaderDetailsExpanded(next)
-      return next
-    })
-  }, [])
 
   const {
     state: sidePaneState,
@@ -165,91 +109,19 @@ const TicketViewer: React.FC<TicketViewerProps> = ({ ticket, isOpen, onClose, ti
     getScrolls: getSidePaneScrolls,
     recordTitle: recordSidePaneTitle,
   } = sidePane
-  const splitBodyRef = useRef<HTMLDivElement | null>(null)
-  const [readerBody, setReaderBody] = useState<HTMLDivElement | null>(null)
   const navigator = useReaderNavigatorController()
-  const setActiveNavigator = navigator.setActivePane
-  useEffect(() => {
-    const reader = readerBody?.closest<HTMLElement>('.ticket-detail-modal')
-    if (!reader)
-      return
-    reader.inert = Boolean(navigator.activePane) || settingsOpen
-    return () => {
-      reader.inert = false
-    }
-  }, [readerBody, navigator.activePane, settingsOpen])
-  useEffect(() => {
-    if ((!isOpen && !docModeActive) || settingsOpen || isTraceGraphOpen)
-      setActiveNavigator(null)
-  }, [isOpen, docModeActive, settingsOpen, isTraceGraphOpen, setActiveNavigator])
-  const attachReaderBody = useCallback((body: HTMLDivElement | null) => {
-    splitBodyRef.current = body
-    setReaderBody(body)
-  }, [])
-  const lastMainScrollRef = useRef(0)
+  const frame = useReaderFrame(paneVisible, ticketColumnRef, readMainScroll, restoreCurrent)
+  const { readerBody, attachReaderBody, fullscreen, toggleFullscreen, modalSplitStyle, measureSplitColumn, measureSplitBody, handleSplitResize, commitSplitPercent, resetSplitPercent } = frame
   const { compact, activePane, activateMain, activateReference } = useReaderPaneLayout(readerBody, isOpen || docModeActive, paneVisible, location.pathname)
   const hideSidePane = useCallback(() => {
-    const scroller = document.querySelector<HTMLElement>('.ticket-viewer-content > [data-testid="subdoc-content"]')
-    if (scroller)
-      lastMainScrollRef.current = scroller.scrollTop
+    captureMainScroll()
     hideSidePaneSession()
-  }, [hideSidePaneSession])
+  }, [hideSidePaneSession, captureMainScroll])
   const openDocumentWithTransfer = useCallback((filePath: string) => {
     activateReference()
     openSideDoc(filePath)
   }, [openSideDoc, activateReference])
   const openTicketBeside = useTicketReferenceDelivery(projectCode, ticketsPath, isOpen || docModeActive, sidePaneCurrentPath, openDocumentWithTransfer)
-  const [sidePaneAnnouncement, setSidePaneAnnouncement] = useState('')
-  const sidePaneTitleRef = useRef('')
-  const ticketColumnRef = useRef<HTMLDivElement>(null)
-  const paneWasVisibleRef = useRef(false)
-  // UAT r2/r3 — user-resizable wall between the columns; null = CSS default.
-  // Stored as a PERCENT of the split body width and persisted to localStorage
-  // (config/sidePaneLayout.ts): drag end / arrow nudge commits, double-click
-  // reset clears, first pane reveal per modal restores. A percent basis
-  // resolves live, so restore has no measurement race with the modal width
-  // transition and the wall keeps its relative position across viewports.
-  const [splitTicketPercent, setSplitTicketPercent] = useState<number | null>(null)
-  const splitPercentRef = useRef<number | null>(null)
-  const measureSplitColumn = useCallback(
-    () => ticketColumnRef.current?.getBoundingClientRect().width ?? 0,
-    [],
-  )
-  const measureSplitBody = useCallback(() => splitBodyRef.current?.clientWidth ?? 0, [])
-  const applySplitPercent = useCallback((percent: number | null) => {
-    splitPercentRef.current = percent
-    setSplitTicketPercent(percent)
-  }, [])
-  const handleSplitResize = useCallback((widthPx: number) => {
-    const bodyWidth = splitBodyRef.current?.clientWidth ?? 0
-    if (bodyWidth > 0)
-      applySplitPercent(Math.round((widthPx / bodyWidth) * 100000) / 1000)
-  }, [applySplitPercent])
-  const commitSplitPercent = useCallback(() => {
-    const percent = splitPercentRef.current
-    if (percent != null)
-      storeSplitPercent(percent)
-  }, [])
-  const resetSplitPercent = useCallback(() => {
-    applySplitPercent(null)
-    clearStoredSplitPercent()
-  }, [applySplitPercent])
-  const modalSplitStyle = useMemo(() => ({
-    '--reader-column-min': `${SPLIT_COLUMN_MIN_WIDTH}px`,
-    '--reader-divider-width': `${SPLIT_DIVIDER_WIDTH}px`,
-    ...(splitTicketPercent != null ? { '--ticket-col-width': `${splitTicketPercent}%` } : {}),
-  } as CSSProperties), [splitTicketPercent])
-
-  // Restore the persisted wall position the first time the pane shows in a
-  // modal lifetime (guard: only when no explicit width is set yet).
-  useEffect(() => {
-    if (!paneVisible || splitTicketPercent != null)
-      return
-    const stored = getStoredSplitPercent()
-    if (stored != null)
-      applySplitPercent(stored)
-  }, [paneVisible, splitTicketPercent, applySplitPercent])
-
   const handlePaneTitleKnown = useCallback((path: string, title: string) => {
     recordSidePaneTitle(path, title)
   }, [recordSidePaneTitle])
@@ -259,15 +131,9 @@ const TicketViewer: React.FC<TicketViewerProps> = ({ ticket, isOpen, onClose, ti
   const sidePaneTitle = sidePaneCurrentPath
     ? sidePaneState.titles[sidePaneCurrentPath] ?? humanizePaneTitle(sidePaneCurrentPath)
     : ''
-  useEffect(() => {
-    sidePaneTitleRef.current = sidePaneTitle
-  }, [sidePaneTitle])
-
-  const handlePaneDiscard = useCallback(() => {
-    discardSidePane()
-    setSidePaneAnnouncement('Reading session closed')
-  }, [discardSidePane])
-
+  const { detailsExpanded, toggleDetails, sidePaneAnnouncement, handlePaneDiscard, announcePromotion } = useReaderChrome({ readerBody, navigator, isOpen, docModeActive, settingsOpen, isTraceGraphOpen, paneVisible, hasSidePaneSession, sidePaneTitle, hideSidePane, discardSidePane })
+  const mainNavigation = useMainReaderNavigation({ projectCode, ticketsPath, history: mainHistory, readScroll: readMainScroll, restore: restoreMainScroll, navigate, activateMain })
+  const promoteMain = mainNavigation.promote
   // BR-1.20 — closing the viewer in document mode replaces the read URL with
   // the source's Documents-view URL (no Back bounce into the closed reader).
   const handleViewerClose = useCallback(() => {
@@ -289,48 +155,6 @@ const TicketViewer: React.FC<TicketViewerProps> = ({ ticket, isOpen, onClose, ti
       return
     navigate(buildDocumentPath(projectCode, readerDocPath))
   }, [navigate, projectCode, readerDocPath])
-
-  // Esc while the pane is visible hides it (session kept). The Modal's own
-  // Escape handler is gated off via closeOnEscape in the same state, so one
-  // press walks out exactly one layer: trace shell → pane → modal (C3). An
-  // open history menu consumes its own Escape first (stopped at the menu
-  // content, so this handler never sees that press).
-  useEffect(() => {
-    if (!paneVisible || navigator.activePane || settingsOpen || isTraceGraphOpen)
-      return
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape')
-        hideSidePane()
-    }
-    document.addEventListener('keydown', onKeyDown)
-    return () => document.removeEventListener('keydown', onKeyDown)
-  }, [paneVisible, hideSidePane, navigator.activePane, settingsOpen, isTraceGraphOpen])
-
-  // UAT r7 — closing the modal tucks the pane (same semantics as Esc): the
-  // session and its project snapshot survive, and the ticket always
-  // reopens with the pill, never an auto-expanded pane.
-  useEffect(() => {
-    if (!isOpen && !docModeActive && paneVisible)
-      hideSidePane()
-  }, [isOpen, docModeActive, paneVisible, hideSidePane])
-
-  // C5 announcements + focus routing for the hide transition
-  useEffect(() => {
-    const was = paneWasVisibleRef.current
-    paneWasVisibleRef.current = paneVisible
-    if (paneVisible === was)
-      return
-    setSidePaneAnnouncement(paneVisible
-      ? `Opening ${sidePaneTitleRef.current || 'document'} beside ticket`
-      : `${sidePaneTitleRef.current || 'Document'} tucked — show it from the reading pill`)
-    if (!paneVisible && hasSidePaneSession) {
-      requestAnimationFrame(() => {
-        document
-          .querySelector<HTMLButtonElement>('[data-testid="ticket-side-pane-pill"]')
-          ?.focus()
-      })
-    }
-  }, [paneVisible, hasSidePaneSession])
 
   const openTraceGraph = useCallback(() => {
     navigate(location.pathname + location.search + TRACE_GRAPH_HASH_FRAGMENT, { replace: true })
@@ -388,86 +212,14 @@ const TicketViewer: React.FC<TicketViewerProps> = ({ ticket, isOpen, onClose, ti
   // authority (route navigation + selectPath) and restores entry scroll.
   const mainToolbarRef = useRef<HTMLDivElement>(null)
 
-  // One stable scroll region in framed, fullscreen, split and compact modes.
-  const getMainScrollContainer = useCallback(() => ticketColumnRef.current?.querySelector<HTMLElement>('[data-testid="subdoc-content"]') ?? null, [])
-  const readMainScroll = useCallback(() => getMainScrollContainer()?.scrollTop ?? 0, [getMainScrollContainer])
-
-  // Snapshot the main pane's reading position on every click inside the
-  // reader, BEFORE navigation mutates the DOM (a ticket swap resets the
-  // scroller, and a scroll-event listener would race that clamp and record
-  // 0). Capture-phase: runs ahead of handler-driven navigation.
+  // Capture-phase snapshots precede handler-driven navigation and DOM clamping.
   const captureReaderScroll = useCallback(() => {
-    lastMainScrollRef.current = readMainScroll()
+    captureMainScroll()
     const paneScroller = document.querySelector<HTMLElement>('[data-testid="ticket-side-pane-scroll"]')
     if (paneScroller)
       captureSidePaneScroll(paneScroller.scrollTop)
-  }, [readMainScroll, captureSidePaneScroll])
-
-  // Restored offsets are applied when the target's content has finished
-  // loading (see the apply effect below useTicketDocumentContent) — applying
-  // earlier lets a mid-swap prose collapse clamp the position.
-  const pendingMainRestoreRef = useRef<number | null>(null)
-  const mainRestoreGenerationRef = useRef(0)
-  const [mainRestoreVersion, setMainRestoreVersion] = useState(0)
-  const scheduleMainScrollRestore = useCallback((top: number) => {
-    pendingMainRestoreRef.current = top
-    lastMainScrollRef.current = top
-    mainRestoreGenerationRef.current += 1
-    setMainRestoreVersion(mainRestoreGenerationRef.current)
-  }, [])
-  const toggleFullscreen = useCallback(() => {
-    const top = readMainScroll()
-    lastMainScrollRef.current = top
-    scheduleMainScrollRestore(top)
-    setFullscreen(prev => !prev)
-  }, [readMainScroll, scheduleMainScrollRestore])
-
-  // Commit every displayed main location (seed/push/absorb). Completing a
-  // restore also restores that entry's reading position. Route, ticket and
-  // selected document must agree before a commit: transitional renders are
-  // not visits. A cross-MODE
-  // 'absorbed' (browser Back out of a promoted document, or into one) means
-  // the in-flight restore was abandoned by the user — drop it so history
-  // keeps working.
-  useEffect(() => {
-    if (!projectCode || !readerActive) {
-      return
-    }
-    const readerRoute = buildReaderPath(projectCode, '').split('?')[0]
-    if (docModeActive) {
-      if (!readerDocPath || location.pathname !== readerRoute || new URLSearchParams(location.search).get('doc') !== readerDocPath) {
-        return
-      }
-      const outcome = mainHistory.commit(docLocationOf(projectCode, readerDocPath), lastMainScrollRef.current)
-      if (outcome === 'completed') {
-        scheduleMainScrollRestore(mainHistory.currentEntry()?.scroll ?? 0)
-      }
-      else if (outcome === 'absorbed') {
-        const applying = mainHistory.applying()
-        if (applying && !applying.docPath) {
-          mainHistory.abandon()
-        }
-      }
-      return
-    }
-    if (!routeTicketKey || location.pathname === readerRoute) {
-      return
-    }
-    // Route commits before ticket content can paint. Never derive a visit
-    // from the previous ticket/selection still displayed during that load.
-    const routeSubdocument = extractSubDocPath(location.pathname, routeTicketKey)
-    const routePath = routeSubdocument ? urlPathToApiPath(routeSubdocument) : ROOT_DOCUMENT_PATH
-    const outcome = mainHistory.commit(mainLocationOf(projectCode, routeTicketKey, routePath), lastMainScrollRef.current)
-    if (outcome === 'completed') {
-      scheduleMainScrollRestore(mainHistory.currentEntry()?.scroll ?? 0)
-    }
-    else if (outcome === 'absorbed') {
-      const applying = mainHistory.applying()
-      if (applying && applying.docPath) {
-        mainHistory.abandon()
-      }
-    }
-  }, [currentTicket, currentTicket?.code, selectedPath, projectCode, routeTicketKey, location.pathname, location.search, docModeActive, readerDocPath, mainHistory, readerActive, scheduleMainScrollRestore])
+  }, [captureMainScroll, captureSidePaneScroll])
+  useReaderRouteVisits(readerActive, committedMain, mainHistory, mainViewport.readCapturedScroll, restoreMainScroll)
 
   // Apply an in-flight history restore once its ticket's subdocuments exist.
   // Document-mode targets are applied by the route itself (no subdoc wait).
@@ -500,64 +252,13 @@ const TicketViewer: React.FC<TicketViewerProps> = ({ ticket, isOpen, onClose, ti
       return
     }
     const promotedScroll = document.querySelector<HTMLElement>('[data-testid="ticket-side-pane-scroll"]')?.scrollTop ?? 0
-    const ticketOwner = ticketsPath && ticketOwnerFromPath(sidePaneCurrentPath, ticketsPath)
-    if (ticketsPath && ticketOwner) {
-      const rest = sidePaneCurrentPath.slice(ticketsPath.length + 1)
-      const slash = rest.indexOf('/')
-      scheduleMainScrollRestore(promotedScroll)
-      if (slash > 0) {
-        const owner = rest.slice(0, slash)
-        const apiPath = filePathToApiPath(rest, owner)
-        navigate(`${buildTicketPath(sessionProjectId, owner)}/${apiPathToUrlPath(apiPath)}`)
-      }
-      else {
-        navigate(buildTicketPath(sessionProjectId, ticketOwner))
-      }
-    }
-    else {
-      scheduleMainScrollRestore(promotedScroll)
-      navigate(buildReaderPath(sessionProjectId, sidePaneCurrentPath))
-    }
+    promoteMain(sidePaneCurrentPath, promotedScroll, sessionProjectId)
     discardSidePane()
-    setSidePaneAnnouncement('Document promoted to main')
-  }, [paneVisible, sidePaneCurrentPath, sessionProjectId, ticketsPath, navigate, scheduleMainScrollRestore, discardSidePane])
+    announcePromotion()
+  }, [paneVisible, sidePaneCurrentPath, sessionProjectId, promoteMain, discardSidePane, announcePromotion])
 
-  const handleMainBack = useCallback(() => {
-    mainHistory.saveScroll(readMainScroll())
-    const target = mainHistory.back()
-    if (!target) {
-      return
-    }
-    if (target.docPath) {
-      scheduleMainScrollRestore(target.scroll)
-      navigate(buildReaderPath(target.projectCode, target.docPath))
-      return
-    }
-    // Route first even when the target ticket is still painted: a newer
-    // destination may be loading, so currentTicket alone is not URL truth.
-    navigate(target.path === ROOT_DOCUMENT_PATH
-      ? buildTicketPath(target.projectCode, target.ticketCode as string)
-      : buildTicketSubDocPath(target.projectCode, target.ticketCode as string, apiPathToUrlPath(target.path)))
-    // Path application happens in the consume effect above.
-  }, [mainHistory, readMainScroll, navigate, scheduleMainScrollRestore])
-
-  const handleMainForward = useCallback(() => {
-    mainHistory.saveScroll(readMainScroll())
-    const target = mainHistory.forward()
-    if (!target) {
-      return
-    }
-    if (target.docPath) {
-      scheduleMainScrollRestore(target.scroll)
-      navigate(buildReaderPath(target.projectCode, target.docPath))
-      return
-    }
-    // Route first even when the target ticket is still painted: a newer
-    // destination may be loading, so currentTicket alone is not URL truth.
-    navigate(target.path === ROOT_DOCUMENT_PATH
-      ? buildTicketPath(target.projectCode, target.ticketCode as string)
-      : buildTicketSubDocPath(target.projectCode, target.ticketCode as string, apiPathToUrlPath(target.path)))
-  }, [mainHistory, readMainScroll, navigate, scheduleMainScrollRestore])
+  const handleMainBack = mainNavigation.back
+  const handleMainForward = mainNavigation.forward
 
   // Picker rows: Main + the subdocument tree, flattened once per tree change.
   const pickerRows = useMemo(() => flattenPickerRows(liveSubdocs), [liveSubdocs])
@@ -607,22 +308,7 @@ const TicketViewer: React.FC<TicketViewerProps> = ({ ticket, isOpen, onClose, ti
     }
   }, [liveSubdocs.length])
 
-  const openMainDocument = useCallback((sourcePath: string) => {
-    activateMain()
-    if (!projectCode)
-      return
-    mainHistory.saveScroll(readMainScroll())
-    const owner = ticketsPath && ticketOwnerFromPath(sourcePath, ticketsPath)
-    if (owner && ticketsPath) {
-      const relative = sourcePath.slice(ticketsPath.length + 1)
-      const path = relative.startsWith(`${owner}/`) ? filePathToApiPath(relative, owner) : ROOT_DOCUMENT_PATH
-      const target = path === ROOT_DOCUMENT_PATH ? buildTicketPath(projectCode, owner) : buildTicketSubDocPath(projectCode, owner, apiPathToUrlPath(path))
-      navigate(target)
-    }
-    else {
-      navigate(buildReaderPath(projectCode, sourcePath))
-    }
-  }, [projectCode, ticketsPath, mainHistory, readMainScroll, navigate, activateMain])
+  const openMainDocument = mainNavigation.openDocument
   const sidePaneDelivery = useMemo(
     () => ({ openDocument: openDocumentWithTransfer, openTicket: openTicketBeside, openMainDocument, projectCode, pane: 'main' as const }),
     [openDocumentWithTransfer, openTicketBeside, openMainDocument, projectCode],
@@ -674,65 +360,15 @@ const TicketViewer: React.FC<TicketViewerProps> = ({ ticket, isOpen, onClose, ti
 
   const parsedSubdocContent = useMemo(() => extractDocumentFrontmatter(subdocContent), [subdocContent])
 
-  // Apply a pending main-history scroll restore once content is ready.
-  useEffect(() => {
-    if (!readerActive) {
-      pendingMainRestoreRef.current = null
-      mainRestoreGenerationRef.current += 1
-      return
-    }
-    // Keep the pending offset while a previous source is still painted or
-    // the target ticket document is loading; otherwise a tall predecessor
-    // can hold the offset briefly and then lose it when content swaps.
-    if (!docModeActive) {
-      const routeSubdocument = routeTicketKey && extractSubDocPath(location.pathname, routeTicketKey)
-      const routePath = routeSubdocument ? urlPathToApiPath(routeSubdocument) : ROOT_DOCUMENT_PATH
-      if (currentTicket?.code !== routeTicketKey || selectedPath !== routePath || pendingPath || subdocLoading)
-        return
-    }
-    const generation = mainRestoreGenerationRef.current
-    const top = pendingMainRestoreRef.current
-    if (top == null) {
-      return
-    }
-    // Apply-and-hold: content loads async, background refreshes clamp, and
-    // promotion can load a different document into the same scroller — the
-    // loop re-asserts the offset on the live container until it holds.
-    let attempts = 0
-    let heldFrames = 0
-    let frame = 0
-    const apply = () => {
-      if (generation !== mainRestoreGenerationRef.current)
-        return
-      const el = ticketColumnRef.current?.querySelector<HTMLElement>('[data-testid="subdoc-content"]')
-      if (!el) {
-        frame = requestAnimationFrame(apply)
-        return
-      }
-      // Generous budget: a cross-ticket promotion loads the target ticket
-      // and its content before the offset can hold; frames, not wall-clock.
-      if (el.scrollHeight <= top + 10 && attempts < 300) {
-        attempts += 1
-        frame = requestAnimationFrame(apply)
-        return
-      }
-      if (el.scrollTop !== top) {
-        el.scrollTop = top
-        heldFrames = 0
-      }
-      else {
-        heldFrames += 1
-      }
-      if (heldFrames < 5) {
-        frame = requestAnimationFrame(apply)
-      }
-      else {
-        pendingMainRestoreRef.current = null
-      }
-    }
-    frame = requestAnimationFrame(apply)
-    return () => cancelAnimationFrame(frame)
-  }, [pendingPath, subdocLoading, paneVisible, fullscreen, mainRestoreVersion, readerActive, docModeActive, routeTicketKey, currentTicket?.code, selectedPath, location.pathname])
+  useMainPaneRestoration(mainViewport, {
+    active: readerActive,
+    target: committedMain,
+    contentReady: docModeActive
+      ? Boolean(docContent && docContent.path === readerDocPath && !docLoading)
+      : Boolean(currentTicket?.code === routeTicketKey && selectedPath === committedMain?.path && !pendingPath && !subdocLoading),
+    paneVisible,
+    fullscreen,
+  })
 
   // MDT-142: Handle subdocument change events
   useEventBus('ticket:subdocument:changed', useCallback((event: TypedEvent<'ticket:subdocument:changed'>) => {
@@ -846,49 +482,6 @@ const TicketViewer: React.FC<TicketViewerProps> = ({ ticket, isOpen, onClose, ti
 
   const modalOpen = isOpen || docModeActive
 
-  const traceGraphAction = traceStoreAvailability.hasTraceStore
-    ? (
-        <button
-          type="button"
-          className="ticket-viewer-action ticket-viewer-action--icon"
-          aria-label="Trace Graph"
-          title="Trace Graph"
-          onClick={openTraceGraph}
-        >
-          <Network aria-hidden="true" />
-        </button>
-      )
-    : null
-
-  // MDT-246: the epic's own way out to its board lane — epic tickets carry no
-  // phase badge, so the CTA is their jump entry point. Renders before Trace
-  // Graph (nearest the badges; ticket-viewer.spec.md § layout).
-  const epicBoardAction = currentTicket && isEpicTicket(currentTicket) && projectCode
-    ? (
-        <EpicBoardAction projectCode={projectCode} ticketCode={currentTicket.code} />
-      )
-    : null
-  const headerActions = (epicBoardAction || traceGraphAction)
-    ? (
-        <>
-          {epicBoardAction}
-          {traceGraphAction}
-        </>
-      )
-    : null
-  const viewerAction = (
-    <button
-      type="button"
-      className="ticket-viewer-action ticket-viewer-action--icon"
-      data-testid="reader-fullscreen-toggle"
-      aria-label={fullscreen ? 'Restore' : 'Fullscreen'}
-      title={fullscreen ? 'Restore' : 'Fullscreen'}
-      onClick={toggleFullscreen}
-    >
-      {fullscreen ? <Minimize2 aria-hidden="true" /> : <Maximize2 aria-hidden="true" />}
-    </button>
-  )
-
   const ticketContentStyle = {
     '--prose-anchor-offset': liveSubdocs.length === 0 ? '0px' : `${tabNavigationHeight ?? 36}px`,
   } as CSSProperties
@@ -914,29 +507,15 @@ const TicketViewer: React.FC<TicketViewerProps> = ({ ticket, isOpen, onClose, ti
           data-testid="close-detail"
           className={cn('modal__close--absolute', paneVisible && 'modal__close--split')}
         />
-        {docModeActive
-          ? (
-              <header className="reader-header reader-header--doc" data-testid="reader-doc-header">
-                <div className="modal__section compact-ticket-header__title-section">
-                  <h1 className="modal__headline compact-ticket-header__headline" data-testid="reader-doc-title">
-                    {docContent?.title ?? humanizePaneTitle(readerDocPath ?? '')}
-                  </h1>
-                  <div className="compact-ticket-header__controls">{viewerAction}</div>
-                </div>
-              </header>
-            )
-          : (
-              currentTicket && (
-                <CompactTicketHeader
-                  ticket={currentTicket}
-                  action={headerActions}
-                  viewerAction={viewerAction}
-                  detailsExpanded={detailsExpanded}
-                  onDetailsToggle={toggleDetails}
-                  className="reader-header"
-                />
-              )
-            )}
+        <ReaderHeader
+          source={docModeActive ? { kind: 'repository', title: docContent?.title ?? humanizePaneTitle(readerDocPath ?? '') } : { kind: 'ticket', ticket: currentTicket }}
+          projectCode={projectCode}
+          trace={{ available: traceStoreAvailability.hasTraceStore, open: openTraceGraph }}
+          fullscreen={fullscreen}
+          toggleFullscreen={toggleFullscreen}
+          detailsExpanded={detailsExpanded}
+          toggleDetails={toggleDetails}
+        />
         {paneVisible && compact && (
           <ReaderPaneSwitch
             activePane={activePane}
@@ -972,145 +551,38 @@ const TicketViewer: React.FC<TicketViewerProps> = ({ ticket, isOpen, onClose, ti
                     onFocusCapture={activateMain}
                     style={ticketContentStyle}
                   >
-                    <ReaderPaneToolbar
-                      pane="main"
-                      contentsControl={(
-                        <ReaderDocumentOutline
-                          key={`${projectCode}:${docModeActive ? readerDocPath : mainCopyPath}`}
-                          pane="main"
-                          documentLabel={docModeActive ? docContent?.title ?? 'Document' : mainDocLabel}
-                          sourceKey={`${projectCode}:${docModeActive ? readerDocPath : mainCopyPath}`}
-                          scrollContainer={getMainScrollContainer}
-                          enabled={docModeActive ? Boolean(docContent && !docContent.isHtml && !docLoading) : !isHtmlSubdoc && !subdocLoading && !pendingPath && !subdocError}
-                        />
-                      )}
+                    <ReaderMainToolbar
+                      source={{ kind: docModeActive ? 'repository' : 'ticket', key: `${projectCode}:${docModeActive ? readerDocPath : mainCopyPath}`, path: docModeActive ? readerDocPath ?? '' : mainCopyPath, label: docModeActive ? docContent?.title ?? humanizePaneTitle(readerDocPath ?? '') : mainDocLabel, title: docContent?.title, outlineLabel: docModeActive ? docContent?.title ?? 'Document' : mainDocLabel, outlineEnabled: docModeActive ? Boolean(docContent && !docContent.isHtml && !docLoading) : !isHtmlSubdoc && !subdocLoading && !pendingPath && !subdocError }}
+                      history={{ canBack: mainHistory.canBack, canFwd: mainHistory.canFwd, back: handleMainBack, forward: handleMainForward }}
                       toolbarRef={mainToolbarRef}
-                      testId="main-pane-toolbar"
-                      sourcePath={docModeActive ? readerDocPath ?? '' : mainCopyPath}
-                      pathTestId={docModeActive ? 'reader-doc-path' : 'main-pane-path'}
+                      scrollContainer={getMainScrollContainer}
                       onOpenInDocuments={docModeActive ? openDocModeInDocuments : undefined}
-                      handoffTestId="reader-doc-handoff"
                       onClose={paneVisible ? handleMainPaneClose : undefined}
-                      closeLabel="Close left pane; keep right document"
-                      closeTestId="main-pane-close"
-                      navigation={(
-                        <>
-                          <button type="button" className="reader-pane-toolbar__button" data-testid="main-pane-back" aria-label="Back" title="Back" disabled={!mainHistory.canBack} onClick={handleMainBack}>
-                            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M15 18l-6-6 6-6" /></svg>
-                          </button>
-                          <button type="button" className="reader-pane-toolbar__button" data-testid="main-pane-forward" aria-label="Forward" title="Forward" disabled={!mainHistory.canFwd} onClick={handleMainForward}>
-                            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M9 6l6 6-6 6" /></svg>
-                          </button>
-                        </>
-                      )}
-                      documentControl={docModeActive
-                        ? <span className="reader-pane-toolbar__label" title={docContent?.title}>{docContent?.title ?? humanizePaneTitle(readerDocPath ?? '')}</span>
-                        : (
-                            <ReaderDocumentNavigation
-                              ownerKey={currentTicket?.code ?? ''}
-                              treeKnown={currentTicket?.subdocuments !== undefined && (liveSubdocs.length > 0 || subdocuments.length === 0)}
-                              sourceKey={`${projectCode}:${currentTicket?.code}`}
-                              onConfigure={onConfigureReaderPins}
-                              label={mainDocLabel}
-                              rows={pickerRows}
-                              selectedPath={mainPickerPath}
-                              currentTagPath={mainPickerPath}
-                              otherTagPath={refBesideRowPath}
-                              onSelect={handlePickerSelect}
-                              onOpenOpposite={handlePickerOpenBeside}
-                              testIdPrefix="main-doc"
-                            />
-                          )}
+                      navigation={docModeActive
+                        ? null
+                        : {
+                            ownerKey: currentTicket?.code ?? '',
+                            treeKnown: currentTicket?.subdocuments !== undefined && (liveSubdocs.length > 0 || subdocuments.length === 0),
+                            sourceKey: `${projectCode}:${currentTicket?.code}`,
+                            onConfigure: onConfigureReaderPins,
+                            label: mainDocLabel,
+                            rows: pickerRows,
+                            selectedPath: mainPickerPath,
+                            currentTagPath: mainPickerPath,
+                            otherTagPath: refBesideRowPath,
+                            onSelect: handlePickerSelect,
+                            onOpenOpposite: handlePickerOpenBeside,
+                            testIdPrefix: 'main-doc',
+                          }}
                     />
-                    {docModeActive && projectCode
-                      ? (
-                          <div data-testid="subdoc-content" className="subdoc-content reader-doc-main">
-                            {docLoading && (
-                              <div data-testid="subdoc-loading" className="subdoc-loading">
-                                <span className="subdoc-loading__message text-muted-foreground">Loading…</span>
-                              </div>
-                            )}
-                            {!docLoading && !docContent && (
-                              <div className="subdoc-error" role="alert">
-                                Couldn't load
-                                {' '}
-                                {readerDocPath}
-                              </div>
-                            )}
-                            {docContent && !docContent.isHtml && (
-                              <div className="ticket-viewer__section modal__section--content">
-                                <DocumentMetadata projectId={projectCode ?? ''} sourcePath={docContent.path} {...repositoryDates} />
-                                <DocumentFrontmatter key={`${projectCode}:${docContent.path}`} source={docContent.frontmatter} />
-                                <MarkdownContent
-                                  markdown={docContent.body}
-                                  currentProject={projectCode}
-                                  sourcePath={readerDocPath ?? undefined}
-                                  className={`prose prose--document dark:prose-invert ${getMarkdownDensityClass(markdownDensity)}`}
-                                />
-                              </div>
-                            )}
-                            {docContent && docContent.isHtml && (
-                              <div className="ticket-html-preview" data-testid="ticket-html-preview">
-                                <DocumentMetadata projectId={projectCode} sourcePath={docContent.path} {...repositoryDates} />
-                                <HtmlSandboxViewer projectId={projectCode} filePath={readerDocPath ?? ''} />
-                              </div>
-                            )}
-                          </div>
-                        )
-                      : (
-                          <div data-testid="subdoc-content" className="subdoc-content">
-                            {subdocError && (
-                              <div data-testid="subdoc-error" className="subdoc-error" role="alert">
-                                {subdocError}
-                              </div>
-                            )}
-                            {!subdocError && isOpen && projectCode && currentTicket && (
-                              <>
-                                {(pendingPath || subdocLoading) && (
-                                  <div data-testid="subdoc-loading" className="subdoc-loading">
-                                    <span className="subdoc-loading__message text-muted-foreground">
-                                      Loading…
-                                    </span>
-                                  </div>
-                                )}
-                                <div data-testid="ticket-content" className={pendingPath || subdocLoading ? 'ticket-content--pending' : ''}>
-                                  {isHtmlSubdoc && selectedSubdoc?.filePath
-                                    ? (
-                                  // MDT-221 UAT r2: sandboxed HTML preview — the
-                                  // identical component, mint flow, and raw route as
-                                  // Documents View; iframe sandbox invariants (OBL-13)
-                                  // apply unchanged.
-                                        <div className="ticket-html-preview" data-testid="ticket-html-preview">
-                                          <HtmlSandboxViewer
-                                            projectId={projectCode}
-                                            filePath={`${ticketsPath}/${selectedSubdoc.filePath}`}
-                                          />
-                                        </div>
-                                      )
-                                    : (
-                                        <div className="ticket-viewer__section modal__section--content">
-                                          <DocumentMetadata
-                                            projectId={projectCode ?? ''}
-                                            sourcePath={markdownSourcePath ?? ''}
-                                            createdAt={selectedPath === ROOT_DOCUMENT_PATH ? currentTicket!.dateCreated : activeTimestamps?.dateCreated}
-                                            updatedAt={selectedPath === ROOT_DOCUMENT_PATH ? currentTicket!.lastModified : activeTimestamps?.lastModified}
-                                          />
-                                          <DocumentFrontmatter key={`${projectCode}:${mainCopyPath}`} source={parsedSubdocContent.frontmatter} />
-                                          <MarkdownContent
-                                            markdown={parsedSubdocContent.body}
-                                            currentProject={projectCode}
-                                            sourcePath={markdownSourcePath}
-                                            ticketsPath={ticketsPath}
-                                            headerLevelStart={3}
-                                            className={`prose prose--ticket ${getMarkdownDensityClass(markdownDensity)} dark:prose-invert`}
-                                          />
-                                        </div>
-                                      )}
-                                </div>
-                              </>
-                            )}
-                          </div>
-                        )}
+                    <ReaderMainContent
+                      projectCode={projectCode}
+                      ticketsPath={ticketsPath}
+                      markdownDensity={markdownDensity}
+                      source={docModeActive
+                        ? { kind: 'repository', readerDocPath, docContent, docLoading, repositoryDates }
+                        : { kind: 'ticket', currentTicket, isOpen, selectedPath, pendingPath, subdocLoading, subdocError, isHtmlSubdoc: Boolean(isHtmlSubdoc), selectedSubdoc, markdownSourcePath, mainCopyPath, activeTimestamps, parsedSubdocContent }}
+                    />
                   </div>
                 )}
             {paneVisible && (

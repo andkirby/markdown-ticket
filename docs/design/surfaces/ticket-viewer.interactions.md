@@ -4,6 +4,8 @@ Main-reader contract: implemented baseline through MDT-248 UAT r19; approved r20
 
 Related: [composition](ticket-viewer.spec.md), [mockups](ticket-viewer.mockups.md), [reference lifecycle](ticket-side-doc.interactions.md), [UAT brief](../../CRs/MDT-248/uat.md).
 
+Implementation ownership (MDT-289): committed-route visits and displayed-content readiness are separate milestones. Existing history/session/source owners remain authoritative; target/navigation adapters compose them, source-qualified viewport effects own browser restoration, and chrome/frame adapters own existing focus/dismissal/layout effects. Main restoration waits for matching settled content; reference restoration waits for displayed project/path identity and reads the live scroll map. Existing toolbar/navigation/content primitives and DOM remain intact. See [current reader ownership](../../CRs/MDT-248/architecture.md#mdt-289--reader-interaction-ownership) and [executed evidence](../../CRs/MDT-289/result.md). MDT-248 pin/human acceptance remains pending.
+
 ## Owns / does not own
 
 Owns main visited-location history, picker intent, shared identity updates, details disclosure and promotion. Reference history/lifecycle/project persistence is owned by ticket-side-doc.interactions.md. Link classification, backend permission checks and graph internals retain their existing owners.
