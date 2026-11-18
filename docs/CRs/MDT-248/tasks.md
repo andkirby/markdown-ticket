@@ -10,7 +10,11 @@ Current work is the three reported acceptance issues; TASK-24–TASK-26 below ar
 - Implement full-row native drag image, dimmed tentative insertion position and live sibling reorder before drop. Local preview commits only on drop; cancellation restores prior draft. Keep Up/Down and source values. Compact fields use placeholders, accessible names, standard inputs and one grouped list frame.
 - GREEN: reader_current_shortcut_is_idempotent, reader_pinned_documents_drag_reorder, TEST-reader-current-selection, TEST-reader-pins-editor, TEST-reader-navigation-customization.
 - Verify focused RED→GREEN reproductions, full affected reader browser set, frontend units, frontend/styleguide build, changed TS, scoped lint/CSS/semantic checks and all-stage trace. No backend/config persistence or separate MDT-278 edits.
-- [ ] Both behavioral regressions and compact production/styleguide presentation verified.
+- [x] Both behavioral regressions and compact production/styleguide presentation verified.
+
+2026-11-18 TASK-27 continuation: native entry admission and midpoint-pixel handling are corrected within the existing drag hook/view. Original owner tests remain unchanged; supplementary editor regressions and repeated real native held/drop/Escape checks pass. The reader+Settings browser set passes 61/61, including existing source/focus/dual-scroll and production styleguide cases. Exact original failures, native event diagnosis, commands, metrics and remaining root review/user visual acceptance are in [drag-fix-result.md](drag-fix-result.md). This is technical implementation evidence for the current task, not a new UAT round or ticket closure; root retains task/ticket finalization.
+
+Root technical completion (2026-11-18): source review accepted, full frontend 1,591/0, all builds/types/lint and dependency scan passed, independent Reader + Settings browser run 61/61 and standard trace validation passed. TASK-27 automated verification is complete; user visual acceptance remains pending and MDT-248 stays In Progress.
 
 ## Completed r20 execution
 
@@ -273,12 +277,14 @@ The following plan records original task ownership. r12 changes above supersede 
 **Duplication Guard**: MODALS.md split mode must not restate the pane spec — it owns the modal pattern only.
 **Re-plan Trigger**: any regression failure in the two doc-link spec families that can't be attributed to intended delivery change.
 **Verify**:
+
 ```bash
 bun test --isolate ./frontend/src/components/TicketViewer/TicketSidePane.test.tsx
 bun run test:e2e -- tests/e2e/ticket/side-doc-pane.spec.ts
 bun run test:e2e -- tests/e2e/ticket/smartlink-doc-refs.spec.ts tests/e2e/ticket/inline-code-doc-links.spec.ts
 bun run validate:ts && bun run lint
 ```
+
 **Observe**: `bun run test:e2e -- tests/e2e/ticket/side-doc-pane.spec.ts` → 9/9 passed.
 
 ### Post-Implementation

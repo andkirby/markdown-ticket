@@ -18,6 +18,7 @@ function PinRow({ row, index, total, onEdit, onMove, onRemove, drag }: {
       className="reader-pins__row"
       data-testid="reader-pin-row"
       data-dragging={drag.activeId === row.id || undefined}
+      onDragEnter={drag.enter}
       onDragOver={event => drag.over(row.id, event)}
       onDrop={drag.drop}
     >

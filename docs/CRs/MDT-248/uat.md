@@ -22,7 +22,29 @@ OBL-reader-r21-acceptance connects existing main selected-path authority and pin
 
 TASK-27 is one sequential owner: useTicketDocumentNavigation, PinnedDocumentsEditor/usePinnedDocumentDrag, settings.css, editor/navigation units and reader-document-navigation.spec.ts; update shared surface contracts and current workflow docs. GREEN: reader_current_shortcut_is_idempotent, reader_pinned_documents_drag_reorder, TEST-reader-current-selection, TEST-reader-pins-editor and TEST-reader-navigation-customization. No persistence/API/permission changes or MDT-278 shell redesign.
 
-## Validation
+## Current technical continuation — 2026-11-18
+
+Continue the same approved r21/TASK-27 after the MDT-287/288/289/278 deliveries; no new round or requirement IDs. Baseline ceca1786 freshly reproduced both native drag failures. The native event trace identified a newly entered row after live preview that had no entry admission before release; the other failure delivered drop but never moved past a half-pixel midpoint. The bounded fix adds private-transaction dragenter admission and integer-pixel midpoint comparison through the existing hook. Settings retains the sole staged draft and accepted Apply/Cancel/reader-return integration.
+
+| Check | Result |
+| --- | --- |
+| Existing editor-owner suite + new focused editor regressions | 15 passed / 0 failed, 75 assertions; original suite/assertions unchanged |
+| Final regression cases against original ceca1786 production copies | 2 passed / 3 failed at entry admission and both midpoint directions; preservation cases pass |
+| Native held/drop/Escape and dragTo/Apply | 2 passed / 0 failed before readiness refinements; final three-repeat run 6 passed / 0 failed |
+| Reader navigation + reference + Settings workspace browser journeys | 61 passed / 0 failed, workers=1; existing source/focus/dual-scroll, failure/retry, keyboard and production styleguide assertions retained |
+| Changed production/new unit/browser types | Passed with explicit test-inclusive frontend and DOM-capable browser configs |
+| Scoped production/new-unit lint, semantic classes and CSS parsing | Passed; existing browser-file forced-lint debt is unchanged (18 → 18) and remains outside the repository's configured lint scope |
+| Existing canonical trace, all stages | Passed with zero issues; no trace store, requirement ID or lock mutation |
+
+Held screenshots and native event traces were inspected; screenshot evidence shows tentative whole-row dimming/order and retained compact fields. The OS-composited native drag ghost and final visual acceptance remain the user's observation, not inferred from a headless page screenshot. See [drag-fix-result.md](drag-fix-result.md) for exact paths, commands, intermediate evidence, metrics and remaining root review/shared gates. No live user runtime restart, dependency install, deployment, staging or commit was performed by this teammate. Root retains ticket/task status and commits; MDT-248 is not closed by this record.
+
+## Root technical acceptance — 2026-11-18
+
+Root reviewed the exact patch and its original event/geometry evidence. Full frontend passes 1,591/0; all package/styleguide builds, changed and explicit test types, full frontend lint and the 417-module dependency scan pass. The independent affected browser run passes 61/61, including both formerly failing native drag cases. Standard trace validation passes without store/ID/lock mutation. TASK-27 technical checks are complete. Exact checks and review mapping are in [drag-fix-result.md](drag-fix-result.md).
+
+User visual acceptance of the native drag image/interaction remains pending. MDT-248 remains In Progress. Known boundary, Knip and OpenAPI debt is scoped separately in MDT-290; these checks do not claim whole-repository readiness.
+
+## Prior partial validation — 2026-11-11
 
 Specification stages validate with zero issues and were rendered. Current results (2026-11-11):
 
@@ -40,7 +62,7 @@ Early browser attempts could not finish Chromium/page setup under heavy host loa
 
 The focused unit command needed longer runner/async-query timing allowances on this host; all behavioral assertions are unchanged. An initial collision with an existing navigation test file was corrected: the original 13 cases are restored unchanged and the two new cases live separately in useTicketDocumentSelection.test.tsx. The earlier four-failure RED capture is historical under the initial filename; do not represent it as a fresh capture for the relocated file. A first post-change editor attempt also needed a setDragImage test-double method because Happy DOM leaves that browser method unimplemented. No production fallback or assertion was weakened for the test environment.
 
-TASK-27 remains in progress. The changes are committed on user request with native held-drag acceptance and the final deterministic/independent completion verdict still pending. R20 proof remains historical in tests.md and Git, with its immutable evidence references. The final isolated attempt also stalled and was interrupted; its owned wrapper performed teardown. Next: complete the corrected native held-drag/drop/cancel browser check in a stable runtime, inspect its captured preview and finish the remaining reader regression/completion gate.
+Historical TASK-27 status at that snapshot: changes were committed on user request while native held-drag acceptance and final deterministic/independent completion verdict remained pending. R20 proof remains historical in tests.md and Git, with its immutable evidence references. The final isolated attempt stalled and was interrupted; its owned wrapper performed teardown. Current technical continuation and remaining human/root acceptance are recorded above.
 
 ## Watchlist
 

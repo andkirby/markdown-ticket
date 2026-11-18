@@ -7,7 +7,7 @@ priority: Medium
 phaseEpic: MDT-231
 relatedTickets: MDT-267,MDT-268,MDT-278
 implementationDate: 2026-11-02
-implementationNotes: R21 acceptance corrections in progress. Current-file activation is idempotent and the pin editor has a whole-row drag image, local pre-drop order preview and compact placeholder fields with standard input styling. Navigation units 15 passed; pin-editor units 10 passed; changed TypeScript, frontend and styleguide build, scoped lint, metrics and trace pass. Active-file browser regression passes in both panes. Corrected native held-drag browser verification is blocked by startup and page-load timeouts including a 180-second attempt. Committed on user request while TASK-27 and native visual acceptance remain pending. R20 evidence is historical and human acceptance is pending.
+implementationNotes: R21/TASK-27 technical drag corrections verified by root: native entry admission after preview retargeting and fractional midpoint handling. Full frontend1591/0; independent Reader+Settings browser61/61. All package builds, affected production/test types, full frontend lint, frontend graph and standard trace pass. Exact result docs/CRs/MDT-248/drag-fix-result.md. Technical task complete; native visual acceptance remains with user, so status stays In Progress.
 ---
 
 # Open documents beside ticket in side reading pane
@@ -22,7 +22,7 @@ Following references should preserve the current reading context. MDT-248 provid
 
 ### Current approved refinement — UAT r21
 
-- R20 pins/navigator implementation is delivered. R21 corrects held-drag feedback, repeated current-file activation and oversized path/label rows. Focused units and static/build checks pass; native drag browser verification and human acceptance are pending. See [current UAT brief](MDT-248/uat.md).
+- R20 pins/navigator implementation is delivered. R21 corrects held-drag feedback, repeated current-file activation and oversized path/label rows. The r21 technical corrections, including native drag browser verification and root integration, pass; human visual acceptance remains pending. See [current UAT brief](MDT-248/uat.md).
 - The delivered baseline below describes r19 closure; the r20 implementation review records its verified extension. Broad Settings redesign is MDT-278.
 
 ### Delivered baseline scope
@@ -342,3 +342,12 @@ Ordered owner-wide document pins, the focused Appearance editor, shared shortcut
 ### UAT Session 2026-11-10 — r21 acceptance corrections
 
 User reports missing held-drag feedback, a stuck dimmed loading state after reactivating a selected subdocument, and oversized path/label editor rows. Refine BR-1.27/BR-1.28 in place: full-row cancellable insertion preview; idempotent current-file activation; compact placeholder-led fields with accessible names and standard input affordance. Update requirements, BDD, architecture, tests, TASK-27, current uat.md and affected reader surface contracts; synchronize all canonical stages. No strict lock, new ticket, permission change or broad Settings redesign. R20 verification remains historical; r21 runtime proof and acceptance are pending.
+
+
+### TASK-27 technical completion — 2026-11-18
+
+- Continued approved r21 after the completed link/Documents/Reader/Settings deliveries; no new UAT round or requirement IDs.
+- Reproduced both native drag failures. Fixed admission of the retargeted native row after held preview and fractional-midpoint eligibility through the existing drag owner.
+- Root source review accepts the bounded patch. Full frontend passes 1,591/0, independent affected Reader + Settings browser run passes 61/61, and all builds/types/full frontend lint/dependency and standard trace checks pass.
+- [Detailed result](MDT-248/drag-fix-result.md) maps root review, original/candidate proof, exact files, full metrics and inherited gate debt.
+- Technical TASK-27 verification is complete; user visual acceptance of native dragging remains pending. MDT-248 stays In Progress.

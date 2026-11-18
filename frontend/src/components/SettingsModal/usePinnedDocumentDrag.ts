@@ -27,17 +27,25 @@ export function usePinnedDocumentDrag(rows: DraftRow[], onMove: (id: number, tar
     setDrag({ id, target: rows.findIndex(item => item.id === id) })
   }
 
-  function over(id: number, event: DragEvent<HTMLLIElement>) {
+  function enter(event: DragEvent<HTMLLIElement>) {
     if (!drag || !event.dataTransfer.types.includes(DRAG_TYPE))
-      return
+      return false
     event.preventDefault()
     event.dataTransfer.dropEffect = 'move'
+    return true
+  }
+
+  function over(id: number, event: DragEvent<HTMLLIElement>) {
+    if (!enter(event) || !drag)
+      return
     const target = ordered.findIndex(row => row.id === id)
     if (target < 0 || target === drag.target)
       return
     const bounds = event.currentTarget.getBoundingClientRect()
     const midpoint = bounds.top + bounds.height / 2
-    if ((target > drag.target && event.clientY < midpoint) || (target < drag.target && event.clientY > midpoint))
+    // Native DragEvent coordinates are integer CSS pixels; admit the pixel
+    // containing a half-pixel midpoint (for example 275 at midpoint 275.5).
+    if ((target > drag.target && event.clientY < Math.floor(midpoint)) || (target < drag.target && event.clientY > Math.ceil(midpoint)))
       return
     setDrag({ id: drag.id, target })
   }
@@ -50,5 +58,5 @@ export function usePinnedDocumentDrag(rows: DraftRow[], onMove: (id: number, tar
     setDrag(null)
   }
 
-  return { rows: ordered, activeId: drag?.id, start, over, drop, cancel: () => setDrag(null) }
+  return { rows: ordered, activeId: drag?.id, start, enter, over, drop, cancel: () => setDrag(null) }
 }

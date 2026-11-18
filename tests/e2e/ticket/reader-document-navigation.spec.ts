@@ -70,7 +70,10 @@ test('reader_current_shortcut_is_idempotent in both panes and the navigator', as
 })
 
 test('reader_pinned_documents_drag_reorder previews while held and cancels without changing the draft', async ({ page, e2eContext }, testInfo) => {
-  await setupReader(page, e2eContext.projectFactory)
+  const scenario = await setupReader(page, e2eContext.projectFactory)
+  await openTicketDocument(scenario.detail, 'requirements')
+  await expect(scenario.detail.locator('.ticket-viewer-content')).toContainText('Paragraph 40.')
+  await expect(scenario.detail.getByTestId('subdoc-loading')).toHaveCount(0)
   await page.locator(mainPaneSelectors.pickerTrigger).click()
   await page.locator(nav.mainConfigure).click()
   const editor = page.locator(nav.settings)
@@ -93,6 +96,7 @@ test('reader_pinned_documents_drag_reorder previews while held and cancels witho
   await page.screenshot({ path: testInfo.outputPath('pin-drag-held.png') })
   await page.mouse.up()
   await expect(editor.getByRole('button', { name: 'Apply' })).toBeEnabled()
+  await expect(editor.getByLabel('Document 3 path', { exact: true })).toHaveValue('requirements.md')
   await editor.getByRole('button', { name: 'Cancel' }).click()
   await expect(editor).toHaveCount(0)
   await page.locator(mainPaneSelectors.pickerTrigger).click()
@@ -113,6 +117,8 @@ test('reader_pinned_documents_settings and reader_pinned_settings_returns_to_rea
   await openTicketDocument(scenario.detail, 'requirements')
   await openTicketDocument(scenario.detail, 'tasks', { beside: true })
   const left = scenario.detail.locator(`.ticket-viewer-content > ${subdocSelectors.content}`)
+  await expect(left).toContainText('Paragraph 40.')
+  await expect(page.locator(sidePaneSelectors.scroll)).toContainText('Paragraph 40.')
   await expect.poll(() => left.evaluate(element => { element.scrollTop = 180; return element.scrollTop })).toBe(180)
   const url = page.url()
   const rightPath = await page.locator(sidePaneSelectors.path).textContent()

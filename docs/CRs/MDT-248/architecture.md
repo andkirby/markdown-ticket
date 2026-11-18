@@ -239,6 +239,8 @@ The main and reference scroll owners disable native overflow anchoring. Width re
 
 `usePinnedDocumentDrag` owns a local native drag transaction and tentative order; `PinnedDocumentsEditor` renders it. Use the row as the native drag image and the board's opacity-only source convention. Crossing a sibling midpoint changes the tentative order. Only drop calls the existing staged move callback; drag-end cancellation discards the preview. Keep the private MIME plus text/plain compatibility with the board HTML5 backend and do not add another drag provider. The production styleguide automatically consumes this same view.
 
+TASK-27 native completion (2026-11-18): row `dragenter` and `dragover` both admit the hook's active private-MIME transaction. Live preview can place a different row beneath a stationary pointer; the new native target must accept entry because release may precede another `dragover`. Entry only admits the target; it never stages a move. Midpoint comparison admits the integer CSS pixel containing a fractional midpoint (floor when moving down, ceil when moving up). The existing Settings draft remains the sole staged-order/dirty owner; only a successful native drop calls its move callback. Native cancellation still clears preview without writing. No CSS/DOM reorder strategy, global backend or Apply/Cancel ownership changed. See [drag-fix evidence](drag-fix-result.md).
+
 The compact editor keeps standard border-defined inputs, accessible names and focus tokens. One list frame/separators replaces nested row boxes; visible labels move to placeholders. No Settings-shell redesign or saved-config authority changes.
 
 ## MDT-289 — reader interaction ownership

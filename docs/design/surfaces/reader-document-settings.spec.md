@@ -39,7 +39,7 @@ Settings > Appearance > Ticket reader
 | Load | Show loading state, then saved order and preview; do not stage defaults as a write |
 | Add | Add an editable path/label row; suggestions may use the current ticket but free valid paths remain possible |
 | Move up/down | Move exactly one slot; disabled at bounds; drag-and-drop handles also reorder rows, with keyboard buttons retained |
-| Drag and hold | Use the whole row as the native drag image; dim the tentative insertion slot and preview sibling order before release. Drop stages the order; cancelled drag restores the prior draft without saving. |
+| Drag and hold | Use the whole row as the native drag image; dim the tentative insertion slot and preview sibling order before release. Keep the newly entered native target valid after preview moves rows beneath a stationary pointer, including release before another dragover. Drop stages the order; cancelled drag restores the prior draft without saving. |
 | Remove | Remove the row from the draft only |
 | Short label | Change shortcut presentation only; keep canonical path/full name accessible |
 | Preview | Render the staged order/labels; do not apply the draft to reader navigation |
