@@ -1,6 +1,8 @@
 /* eslint-disable node/prefer-global/process -- Build config, unused-imports/no-unused-vars -- Unused variables in config, unicorn/prefer-number-properties, node/handle-callback-err, style/multiline-ternary -- Config file patterns */
 import type http from 'node:http'
 import type { IncomingHttpHeaders } from 'node:http'
+import type { Plugin } from 'vite'
+import { createHash } from 'node:crypto'
 import path from 'node:path'
 import { captureBuildIdentity } from '@mdt/shared/utils/buildIdentity.node.js'
 import react from '@vitejs/plugin-react'
@@ -614,6 +616,88 @@ ${scriptTag}
   }
 }
 
+/**
+ * Content-Security-Policy for the app shell, delivered as a meta tag so every
+ * way of serving it carries the same policy: Vite dev, Vite preview and the
+ * nginx image.
+ *
+ * The app renders untrusted markdown in an origin whose API can write project
+ * files. DOMPurify is the first barrier. This is the second: a script that is
+ * not part of the bundle does not run, which covers inline handlers and
+ * `javascript:` URLs that reach the DOM by any path.
+ *
+ * Inline scripts the shell itself contains (env injection, the React refresh
+ * preamble in dev) are allowed by hash, so this hook must run last.
+ * `frame-ancestors` is not valid in a meta tag; framing stays with the
+ * `X-Frame-Options` header.
+ *
+ * @param directBackendOrigin Set when the browser calls the backend directly
+ *   (VITE_BACKEND_URL) instead of through the same-origin `/api` proxy.
+ */
+const APP_SHELL_PATH = '/index.html'
+
+function contentSecurityPolicyPlugin(directBackendOrigin: string | undefined): Plugin {
+  return {
+    name: 'content-security-policy',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html, context) {
+        // Vite's dev server passes every HTML file under the root through this
+        // hook. Only the app shell renders untrusted content; the styleguide
+        // page keeps its own scripts.
+        if (context.path !== APP_SHELL_PATH) {
+          return html
+        }
+
+        const inlineScriptHashes = Array.from(
+          html.matchAll(/<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/g),
+          ([, body]) => `'sha256-${createHash('sha256').update(body).digest('base64')}'`,
+        )
+        const backend = directBackendOrigin ? [directBackendOrigin] : []
+        // Vite's HMR socket; `'self'` does not cover ws: in every browser.
+        const hmr = context.server ? ['ws:', 'wss:'] : []
+
+        const policy = [
+          ['default-src', `'self'`],
+          ['script-src', `'self'`, ...inlineScriptHashes],
+          // React style props, Mermaid and Prism all write inline styles.
+          ['style-src', `'self'`, `'unsafe-inline'`],
+          // Markdown documents embed remote images.
+          ['img-src', `'self'`, 'data:', 'blob:', 'https:', 'http:'],
+          ['font-src', `'self'`, 'data:'],
+          ['connect-src', `'self'`, ...backend, ...hmr],
+          ['frame-src', `'self'`],
+          ['object-src', `'none'`],
+          ['base-uri', `'self'`],
+          ['form-action', `'self'`],
+        ].map(directive => directive.join(' ')).join('; ')
+
+        // The policy governs only what the parser meets after it, so it sits first.
+        const charset = '<meta charset="UTF-8" />'
+        if (!html.includes(charset)) {
+          throw new Error(`index.html has no ${charset}; cannot place the Content-Security-Policy`)
+        }
+
+        return html.replace(
+          charset,
+          `${charset}\n    <meta http-equiv="Content-Security-Policy" content="${policy}" />`,
+        )
+      },
+    },
+  }
+}
+
+/** Origin of an absolute http(s) URL, or undefined when unset or malformed. */
+function httpOrigin(value: string | undefined): string | undefined {
+  try {
+    const url = new URL(value ?? '')
+    return ['http:', 'https:'].includes(url.protocol) ? url.origin : undefined
+  }
+  catch {
+    return undefined
+  }
+}
+
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
   // Load env vars from .env and .env.local at the REPO ROOT (Vite's loadEnv
@@ -681,7 +765,12 @@ export default defineConfig(({ mode }) => {
     // Frontend root is frontend/ (this config runs with cwd=frontend/); the
     // operator env files (.env, .env.local) intentionally stay at the repo root.
     envDir: path.resolve(__dirname, '..'),
-    plugins: [react(), frontendLoggingPlugin(), envInjectionPlugin()],
+    plugins: [
+      react(),
+      frontendLoggingPlugin(),
+      envInjectionPlugin(),
+      contentSecurityPolicyPlugin(httpOrigin(process.env.VITE_BACKEND_URL)),
+    ],
     build: {
       chunkSizeWarningLimit: 1500,
       // Emit the production bundle to the repo-root dist/ — the location
