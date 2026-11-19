@@ -8,6 +8,7 @@ interface ReaderPaneToolbarProps {
   navigation: ReactNode
   documentControl: ReactNode
   sourcePath: string
+  showSourcePath?: boolean
   contentsControl?: ReactNode
   ownerKey?: string
   ownerTitle?: string
@@ -33,6 +34,7 @@ export function ReaderPaneToolbar({
   navigation,
   documentControl,
   sourcePath,
+  showSourcePath = true,
   contentsControl,
   ownerKey,
   ownerTitle,
@@ -46,16 +48,18 @@ export function ReaderPaneToolbar({
   onOpenInDocuments,
 }: ReaderPaneToolbarProps) {
   return (
-    <div className="reader-pane-toolbar" data-pane={pane} data-testid={testId} ref={toolbarRef} tabIndex={-1}>
+    <div className="reader-pane-toolbar" data-pane={pane} data-source-in-content={!showSourcePath || undefined} data-testid={testId} ref={toolbarRef} tabIndex={-1}>
       <div className="reader-pane-toolbar__history">{navigation}</div>
       <div className="reader-pane-toolbar__identity" data-has-owner={Boolean(ownerKey) || undefined}>
         {ownerKey && <span className="reader-pane-toolbar__owner ticket-key" title={ownerTitle || ownerKey}>{ownerKey}</span>}
         <div className="reader-pane-toolbar__document">
           {documentControl}
         </div>
-        <div className="reader-pane-toolbar__source">
-          <span className="reader-pane-toolbar__path" data-testid={pathTestId} title={sourcePath}>{sourcePath}</span>
-        </div>
+        {showSourcePath && (
+          <div className="reader-pane-toolbar__source">
+            <span className="reader-pane-toolbar__path" data-testid={pathTestId} title={sourcePath}>{sourcePath}</span>
+          </div>
+        )}
       </div>
       <div className="reader-pane-toolbar__actions">
         {contentsControl}

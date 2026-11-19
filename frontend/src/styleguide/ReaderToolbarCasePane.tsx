@@ -6,8 +6,10 @@ import { DocumentMetadata } from '../components/shared/DocumentMetadata'
 import { TicketReferenceLink } from '../components/SmartLink/TicketReferenceLink'
 import { ReaderDocumentNavigation } from '../components/TicketViewer/ReaderDocumentNavigation'
 import { ReaderDocumentOutline } from '../components/TicketViewer/ReaderDocumentOutline'
+import { readerSelectedDocumentPath } from '../components/TicketViewer/readerDocumentShortcuts'
 import { ReaderPaneToolbar } from '../components/TicketViewer/ReaderPaneToolbar'
 import { projectRelativeTicketFile, ticketDocumentLabel } from '../components/TicketViewer/ticketReferencePaths'
+import { useReaderRecentDocuments } from '../components/TicketViewer/useReaderRecentDocuments'
 import { buildTicketPath } from '../routes'
 import { root, rows, ticketMain } from './readerToolbarCaseModel'
 
@@ -31,12 +33,14 @@ export function ReaderToolbarCasePane({ pane, session, sampleId, mainOwner, canC
   const selectedPath = doc.label === 'Main' ? 'main' : pickerRows.find(row => row.filePath && projectRelativeTicketFile(row.filePath, root) === doc.path)?.path ?? null
   const rowDocument = (row: PickerRow) => row.path === 'main' ? ticketMain(doc.owner!) : { ...doc, path: projectRelativeTicketFile(row.filePath!, root)!, label: ticketDocumentLabel(projectRelativeTicketFile(row.filePath!, root)!, root) }
   const prefix = `${sampleId}-${pane}`
+  const recentPaths = useReaderRecentDocuments(`${prefix}:${doc.owner ?? 'repository'}`, readerSelectedDocumentPath(pickerRows, selectedPath, doc.owner ?? ''))
   return (
     <section className="reader-toolbar-cases__pane" key={pane} data-case-pane={pane}>
       <ReaderPaneToolbar
         pane={pane}
         contentsControl={<ReaderDocumentOutline key={doc.path} pane={pane} documentLabel={doc.label} sourceKey={doc.path} scrollContainer={scrollContainer} />}
         sourcePath={doc.path}
+        showSourcePath={canClose}
         pathTestId={`${prefix}-path`}
         ownerKey={pane === 'reference' && doc.owner !== mainOwner ? doc.owner : undefined}
         testId={`${prefix}-toolbar`}
@@ -50,11 +54,11 @@ export function ReaderToolbarCasePane({ pane, session, sampleId, mainOwner, canC
           </>
         )}
         documentControl={doc.owner
-          ? <ReaderDocumentNavigation ownerKey={doc.owner} sourceKey={doc.owner} label={doc.label} rows={pickerRows} selectedPath={selectedPath} currentTagPath={selectedPath} pane={pane} onSelect={row => onSelect(pane, rowDocument(row))} onOpenOpposite={row => onSelect(pane === 'main' ? 'reference' : 'main', rowDocument(row))} testIdPrefix={prefix} />
+          ? <ReaderDocumentNavigation ownerKey={doc.owner} sourceKey={doc.owner} recentPaths={recentPaths} label={doc.label} rows={pickerRows} selectedPath={selectedPath} currentTagPath={selectedPath} pane={pane} onSelect={row => onSelect(pane, rowDocument(row))} onOpenOpposite={row => onSelect(pane === 'main' ? 'reference' : 'main', rowDocument(row))} testIdPrefix={prefix} />
           : <span className="reader-pane-toolbar__label" title={doc.label}>{doc.label}</span>}
       />
       <div className="reader-toolbar-cases__document" ref={bodyRef}>
-        <DocumentMetadata projectId="ABC" sourcePath={doc.path} createdAt="2026-10-25T09:00:00Z" updatedAt="2026-10-28T22:19:00Z" />
+        <DocumentMetadata projectId="ABC" sourcePath={doc.path} showSourcePath={!canClose} pathTestId={!canClose ? `${prefix}-path` : undefined} createdAt="2026-10-25T09:00:00Z" updatedAt="2026-10-28T22:19:00Z" />
         <h2 id="overview">{doc.label}</h2>
         <h3 id="comparison-notes">Comparison notes</h3>
         <p data-reference-flow="sentence">

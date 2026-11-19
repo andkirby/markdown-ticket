@@ -139,3 +139,7 @@ Approved target, pending implementation and user acceptance. BR-1.13, BR-1.15, B
 Refine BR-1.27 and BR-1.28 in place. Pin dragging shows the whole row under the pointer, dims its tentative source position and previews sibling placement before drop. Drop stages the new order; Escape/outside cancellation restores the prior draft without a write. Up/Down remains available. Replace visible field labels with Document path / Short label (optional) placeholders while retaining accessible names. Use one grouped list boundary, standard bordered inputs and shared focus/hover tokens rather than nested row boxes.
 
 Activating the already selected canonical file is idempotent in either pane, including during the original pending load. It must not create another pending state, request, URL/history entry or reading-position reset. C2/C3/C8 and the existing content-load authority still apply.
+
+## UAT r22 navigation density
+
+Refine BR-1.13 (direct family activation, singleton flattening, recursive counts and bulk controls), BR-1.15 (single-pane source path/date row), BR-1.28 (recent-before-pin overflow priority); add BR-1.30 (at most two local recent unpinned shortcuts). Canonical requirement text is in the generated requirements projection. Saved pins remain one owner-wide user configuration; visits never rewrite them.

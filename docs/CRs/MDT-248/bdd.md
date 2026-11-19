@@ -225,3 +225,11 @@ Approved acceptance targets; no runtime pass is claimed. Earlier title-dropdown 
 - Given three staged rows, including edited labels.
 - When a row is dragged across siblings and held before release.
 - Then the whole row follows the pointer and its dimmed insertion position is visible before drop. Drop stages the order without saving; cancelled drag restores the prior draft. Up/Down, edits and later Save preserve the same row identities.
+
+## UAT r22
+
+- reader_recent_tabs_supplement_pins: configured order remains fixed; up to two visited unpinned sources follow it. Resize removes recents first; the current source stays reachable. Ordinary following and explicit comparison remain source-local; owner/project changes clear the transient list.
+- reader_navigator_document_families: activate primary file names directly; disclose companions separately; flatten one-readable-file subtrees with ancestry; use muted recursive file counts, Expand all/Collapse all and filtered canonical results in either pane.
+- reader_single_pane_metadata_row: one navigation line; full-path copy and exact-file timestamp share an in-flow row. Unknown dates keep the path. Split comparison retains pinned source paths and independent scroll.
+
+- reader_reference_recents_survive_hide: visit two unpinned reference sources, return to a pin, hide/reveal and retain the exact recent order; owner changes and viewer reopen reset recents independently of reference history.

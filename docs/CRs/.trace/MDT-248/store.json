@@ -319,20 +319,6 @@
       "routePolicy": "bdd"
     },
     {
-      "id": "BR-1.13",
-      "kind": "behavior",
-      "text": "WHEN All documents is opened for a multi-document ticket pane, show a roomy reader-centred searchable navigator scoped to that pane's owning ticket, with pinned shortcuts, complete hierarchy, recognisable filename/namespace labels, actual ancestry, selected/other-pane markers and a fully visible selected row below pinned search. File selection changes only that pane; a separately labelled directional action targets the opposite pane. Preserve keyboard, empty/Clear search, outside/Escape focus and stale-source rules. Use a full-height sheet when available reader space cannot support the desktop navigator.",
-      "sourceRef": "docs/CRs/MDT-248/requirements.md#uat-r20--approved-pinned-document-navigation-2026-11-09",
-      "routePolicy": "bdd"
-    },
-    {
-      "id": "BR-1.15",
-      "kind": "behavior",
-      "text": "WHILE reading in single, split or fullscreen mode, the system shall keep a compact shared identity header and aligned pane toolbars visible, place priority before the main ticket key, expose visible Copy path ghost controls for both documents, label ticket documents by filename/namespace rather than Markdown H1 or external keys, put the source path below the document label, show a separate owner key only for another ticket, keep actions and standard Close aligned trailing, and offer Documents hand-off only for repository documents and Trace Graph only when available. Both reader panes and Documents view shall reuse an in-flow document metadata block above content, showing only the exact displayed file's known Created/Updated dates with no parent-ticket fallback. Tooltip/native title says Created at or Updated at plus the full localized date/time; existing toggling and sync states remain. Repository dates reuse the existing project document index; unknown dates stay absent. UAT r20 replaces the title-triggered picker with an ordered shortcut area and All documents in the same toolbar band; other-ticket ownership may move to the secondary path line at narrow widths so fixed actions remain visible.",
-      "sourceRef": "docs/CRs/MDT-248/requirements.md#uat-r20--approved-pinned-document-navigation-2026-11-09",
-      "routePolicy": "bdd"
-    },
-    {
       "id": "BR-1.22",
       "kind": "behavior",
       "text": "WHEN a document navigator row's separate directional action is activated, open that source in the opposite pane: main uses ArrowRightToLine to open right; reference uses ArrowLeftToLine to open left, retaining source/session and main visit history. Both navigators share visible ghost/nested hover, press and keyboard/touch states independent of selection. Single-document static identity retains an explicit current-document opposite-pane action without a useless selector. Production styleguide covers pinned/custom-labelled/overflow/single-file/navigator/settings and same-ticket/other-ticket/repository states.",
@@ -382,10 +368,31 @@
       "routePolicy": "bdd"
     },
     {
+      "id": "BR-1.13",
+      "kind": "behavior",
+      "text": "WHEN All documents is opened for a multi-document ticket pane, show a roomy reader-centred searchable navigator scoped to that pane's owning ticket, with pinned shortcuts, complete hierarchy, recognisable filename/namespace labels, actual ancestry, selected/other-pane markers and a fully visible selected row below pinned search. File selection changes only that pane; a separately labelled directional action targets the opposite pane. Preserve keyboard, empty/Clear search, outside/Escape focus and stale-source rules. Use a full-height sheet when available reader space cannot support the desktop navigator. UAT r22: provide labelled icon-only Expand all and Collapse all beside search, disabled during filtering; show muted right-aligned recursive readable-file counts. A virtual document family opens its canonical primary file directly through its name, with separate disclosure for companions. Collapse a subtree containing one readable file into one actionable file row with its ancestry retained. Presentation never changes canonical paths, selected/other-pane identity, search ancestry or opposite-pane delivery.",
+      "sourceRef": "requirements.md#uat-r22-navigation-density",
+      "routePolicy": "bdd"
+    },
+    {
+      "id": "BR-1.15",
+      "kind": "behavior",
+      "text": "WHILE reading in single, split or fullscreen mode, the system shall keep a compact shared identity header and aligned pane toolbars visible, place priority before the main ticket key, expose visible Copy path ghost controls for both documents, label ticket documents by filename/namespace rather than Markdown H1 or external keys, put the source path below the document label, show a separate owner key only for another ticket, keep actions and standard Close aligned trailing, and offer Documents hand-off only for repository documents and Trace Graph only when available. Both reader panes and Documents view shall reuse an in-flow document metadata block above content, showing only the exact displayed file's known Created/Updated dates with no parent-ticket fallback. Tooltip/native title says Created at or Updated at plus the full localized date/time; existing toggling and sync states remain. Repository dates reuse the existing project document index; unknown dates stay absent. UAT r20 replaces the title-triggered picker with an ordered shortcut area and All documents in the same toolbar band; other-ticket ownership may move to the secondary path line at narrow widths so fixed actions remain visible. UAT r22: in single-pane mode move the source path from the toolbar secondary line to the same in-flow row as the exact document timestamp; the complete path is a keyboard-operable Copy path action with hover, focus and copied feedback and remains visible when dates are unknown. Single-pane chrome becomes one navigation line. Split/compact comparison retains pinned source-path identity in each pane toolbar. Keep the existing toolbar copy control and source-safe pending/error behavior.",
+      "sourceRef": "requirements.md#uat-r22-navigation-density",
+      "routePolicy": "bdd"
+    },
+    {
       "id": "BR-1.28",
       "kind": "behavior",
-      "text": "WHEN a ticket pane renders document shortcuts, resolve configured paths against its own ticket and retain configured order, omitting absent files without placeholders. Keep Main first when space permits; keep the selected document and All documents reachable. Use an optional configured short label or ellipsize bounded labels without reducing standard font size; then remove complete trailing optional tabs until the leading prefix fits. A selected document outside that prefix gets one temporary current slot, not a growing open-tab list. Hidden tabs remain in the navigator. Resizing, zoom, density and saved-setting changes recompute from available pane width without wrapping, horizontal navigation scrolling, reordered preferences or navigation side effects. Activating the already selected file is idempotent, including while its original fetch is pending: do not create a second pending state, fetch, URL/history transition or reading-position reset.",
-      "sourceRef": "docs/CRs/MDT-248/requirements.md#uat-r21--reader-acceptance-corrections",
+      "text": "WHEN a ticket pane renders document shortcuts, resolve configured paths against its own ticket and retain configured order, omitting absent files without placeholders. Keep Main first when space permits; keep the selected document and All documents reachable. Use an optional configured short label or ellipsize bounded labels without reducing standard font size; then remove complete trailing optional tabs until the leading prefix fits. A selected document outside that prefix gets one temporary current slot, not a growing open-tab list. Hidden tabs remain in the navigator. Resizing, zoom, density and saved-setting changes recompute from available pane width without wrapping, horizontal navigation scrolling, reordered preferences or navigation side effects. Activating the already selected file is idempotent, including while its original fetch is pending: do not create a second pending state, fetch, URL/history transition or reading-position reset. UAT r22: bounded recently visited unpinned shortcuts supplement the stable configured prefix; remove recent shortcuts before any pins during overflow, retaining the active source as the sole required exception. Configured order is never changed by visits.",
+      "sourceRef": "requirements.md#uat-r22-navigation-density",
+      "routePolicy": "bdd"
+    },
+    {
+      "id": "BR-1.30",
+      "kind": "behavior",
+      "text": "WHEN a pane successfully selects a ticket document during its current viewer-open and owner context, remember a bounded local recent list and show up to two distinct recent unpinned documents after the configured pins when space permits. Initial selection is eligible; reactivating current is idempotent. Exclude Main, configured pins, absent files and duplicates, prefer latest visits, and clear recents on owner/project or viewer lifetime change. Recents are navigation shortcuts, not closable tabs, persistent preferences or a second history authority; Back/Forward, ordinary following and explicit opposite-pane delivery retain existing source ownership. Hiding and revealing reference retains the same recent list and order; visibility is not an owner/viewer transition. State therefore belongs above visibility-dependent content. Owner changes and closing/reopening the viewer reset recents independently of the persisted reference history.",
+      "sourceRef": "requirements.md#uat-r22-navigation-density",
       "routePolicy": "bdd"
     }
   ],
@@ -933,6 +940,53 @@
       "when": "The current shortcut or current navigator row is activated repeatedly by pointer or keyboard.",
       "then": "The original load completes normally; a loaded document stays readable without pending cover, duplicate fetch, URL/history transition or scroll reset, and the other pane stays unchanged.",
       "sourceRef": "docs/CRs/MDT-248/bdd.md#uat-r21--acceptance-corrections"
+    },
+    {
+      "id": "reader_recent_tabs_supplement_pins",
+      "title": "Recent documents supplement stable pins",
+      "covers": [
+        "BR-1.28",
+        "BR-1.30"
+      ],
+      "given": "a multi-document ticket reader with configured pins",
+      "when": "unpinned documents are visited, repeated or opened in the other pane and space changes",
+      "then": "up to two source-local recent files follow stable pins; recents yield first, current remains accessible and source changes reset recents",
+      "sourceRef": "bdd.md#uat-r22"
+    },
+    {
+      "id": "reader_navigator_document_families",
+      "title": "Direct document families, compact singleton folders and bulk tree controls",
+      "covers": [
+        "BR-1.13",
+        "BR-1.22"
+      ],
+      "given": "a ticket has primary-plus-trace families, nested singleton and multifile folders",
+      "when": "the navigator is opened, searched, expanded/collapsed and used for selection/comparison",
+      "then": "primary names directly open canonical files; separate disclosures reveal companions; singleton files retain ancestry; recursive counts and keyboard bulk controls work in either pane without rebasing targets",
+      "sourceRef": "bdd.md#uat-r22"
+    },
+    {
+      "id": "reader_single_pane_metadata_row",
+      "title": "Single-pane path shares the date row",
+      "covers": [
+        "BR-1.15",
+        "BR-1.29"
+      ],
+      "given": "a ticket Main, subdocument or repository source is shown alone",
+      "when": "the source path is copied or comparison opens/closes",
+      "then": "single-pane toolbar is one line, source path shares the source-owned timestamp row and copies full path; unknown dates do not hide path; split retains source identity and scroll",
+      "sourceRef": "bdd.md#uat-r22"
+    },
+    {
+      "id": "reader_reference_recents_survive_hide",
+      "title": "Reference recents survive visibility but reset on owner/viewer changes",
+      "covers": [
+        "BR-1.30"
+      ],
+      "given": "a reference pane has visited two unpinned files and returned to a pinned document",
+      "when": "reference is hidden/revealed, then changes owner and later the viewer closes/reopens",
+      "then": "hide/reveal retains both recent shortcuts in order, while owner/viewer transitions clear them without clearing the saved reference document/history or changing pins",
+      "sourceRef": "bdd.md#uat-r22"
     }
   ],
   "obligations": [
@@ -1803,6 +1857,55 @@
         "ART-reader-navigation-e2e"
       ],
       "sourceRef": "docs/CRs/MDT-248/architecture.md#uat-r21--acceptance-corrections"
+    },
+    {
+      "id": "OBL-reader-r22-navigation-density",
+      "title": "Stable pins, source-local recent lifetimes, compact tree navigation and single-pane metadata density",
+      "derivedFrom": [
+        "BR-1.13",
+        "BR-1.15",
+        "BR-1.28",
+        "BR-1.29",
+        "BR-1.30",
+        "C2",
+        "C3",
+        "C8",
+        "C9"
+      ],
+      "artifactIds": [
+        "ART-reader-recent-documents",
+        "ART-reader-compact-tree",
+        "ART-reader-r22-e2e",
+        "ART-reader-main-toolbar",
+        "ART-reader-main-content",
+        "ART-document-metadata-css",
+        "ART-reader-doc-navigation",
+        "ART-reader-navigation-measure",
+        "ART-reader-shortcuts",
+        "ART-picker",
+        "ART-picker-row",
+        "ART-picker-rows",
+        "ART-reader-navigator-tree",
+        "ART-picker-navigation",
+        "ART-reader-toolbar",
+        "ART-reader-toolbar-css",
+        "ART-document-metadata",
+        "ART-reader-copy",
+        "ART-ticket-viewer",
+        "ART-reader-case-pane",
+        "ART-reader-navigation-mockups",
+        "ART-reader-toolbar-spec",
+        "ART-reader-navigator-spec",
+        "ART-document-metadata-spec",
+        "ART-e2e-spec",
+        "ART-selectors",
+        "ART-reader-case-model",
+        "ART-reader-navigation-e2e",
+        "ART-reader-subdoc-navigation-tests",
+        "ART-side-pane-component",
+        "ART-reader-ux"
+      ],
+      "sourceRef": "CR:MDT-248"
     }
   ],
   "artifacts": [
@@ -2573,6 +2676,48 @@
       "path": "frontend/src/components/TicketViewer/useTicketDocumentSelection.test.tsx",
       "kind": "test",
       "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "ART-reader-recent-documents",
+      "path": "frontend/src/components/TicketViewer/useReaderRecentDocuments.ts",
+      "kind": "runtime",
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "ART-reader-compact-tree",
+      "path": "frontend/src/components/TicketViewer/compactPickerRows.ts",
+      "kind": "runtime",
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "ART-reader-r22-e2e",
+      "path": "tests/e2e/ticket/reader-navigation-r22.spec.ts",
+      "kind": "test",
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "ART-reader-main-toolbar",
+      "path": "frontend/src/components/TicketViewer/ReaderMainToolbar.tsx",
+      "kind": "runtime",
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "ART-reader-main-content",
+      "path": "frontend/src/components/TicketViewer/ReaderMainContent.tsx",
+      "kind": "runtime",
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "ART-document-metadata-css",
+      "path": "frontend/src/components/shared/relative-timestamp.css",
+      "kind": "runtime",
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "ART-reader-subdoc-navigation-tests",
+      "path": "tests/e2e/ticket/subdoc-navigation.spec.ts",
+      "kind": "test",
+      "sourceRef": "CR:MDT-248"
     }
   ],
   "testPlans": [
@@ -3144,6 +3289,24 @@
         "C8"
       ],
       "file": "frontend/src/components/TicketViewer/useTicketDocumentSelection.test.tsx",
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "TEST-reader-r22-navigation",
+      "kind": "e2e",
+      "title": "Recent/pin priority and reference hide/owner/viewer lifetimes; tree families/counts/bulk/search; single-pane path/date/copy",
+      "covers": [
+        "BR-1.13",
+        "BR-1.15",
+        "BR-1.28",
+        "BR-1.29",
+        "BR-1.30",
+        "C2",
+        "C3",
+        "C8",
+        "C9"
+      ],
+      "file": "tests/e2e/ticket/reader-navigation-r22.spec.ts",
       "sourceRef": "CR:MDT-248"
     }
   ],
@@ -3915,6 +4078,56 @@
         "mdt-frontend"
       ],
       "sourceRef": "docs/CRs/MDT-248/tasks.md#task-27--uat-r21-acceptance-corrections"
+    },
+    {
+      "id": "TASK-28",
+      "title": "UAT r22 compact single reading and discoverable source-local document navigation",
+      "ownsArtifactIds": [
+        "ART-reader-recent-documents",
+        "ART-reader-compact-tree",
+        "ART-reader-r22-e2e",
+        "ART-reader-main-toolbar",
+        "ART-reader-main-content",
+        "ART-document-metadata-css",
+        "ART-reader-doc-navigation",
+        "ART-reader-navigation-measure",
+        "ART-reader-shortcuts",
+        "ART-picker",
+        "ART-picker-row",
+        "ART-picker-rows",
+        "ART-reader-navigator-tree",
+        "ART-picker-navigation",
+        "ART-reader-toolbar",
+        "ART-reader-toolbar-css",
+        "ART-document-metadata",
+        "ART-reader-copy",
+        "ART-ticket-viewer",
+        "ART-reader-case-pane",
+        "ART-reader-navigation-mockups",
+        "ART-reader-toolbar-spec",
+        "ART-reader-navigator-spec",
+        "ART-document-metadata-spec",
+        "ART-e2e-spec",
+        "ART-selectors",
+        "ART-reader-case-model",
+        "ART-reader-navigation-e2e",
+        "ART-reader-subdoc-navigation-tests",
+        "ART-side-pane-component",
+        "ART-reader-ux"
+      ],
+      "makesGreenIds": [
+        "reader_recent_tabs_supplement_pins",
+        "reader_navigator_document_families",
+        "reader_single_pane_metadata_row",
+        "reader_reference_recents_survive_hide",
+        "TEST-reader-r22-navigation"
+      ],
+      "skills": [
+        "mdt-frontend",
+        "playwright-cli",
+        "good-css"
+      ],
+      "sourceRef": "tasks.md#task-28-uat-r22"
     }
   ]
 }

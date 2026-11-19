@@ -845,10 +845,12 @@ test.describe('MDT-248: ticket side reading pane', () => {
     // reference (none yet) would be tagged.
     await expect(guideTag).toHaveCount(0)
 
-    // Folder rows expand in place (no toolbar rows)
+    // A singleton folder is directly actionable and retains its ancestry.
     const folderRow = detailPanel.page().locator(`${mainPaneSelectors.pickerRow}[data-doc-name="notes"] button`)
-    await folderRow.click()
-    await expect(detailPanel.page().locator(`${mainPaneSelectors.pickerRow}[data-doc-name="meeting"]`)).toBeVisible()
+    await expect(folderRow).toHaveCount(0)
+    const meeting = detailPanel.page().locator(`${mainPaneSelectors.pickerRow}[data-doc-path="notes/meeting"]`)
+    await expect(meeting.locator('.ticket-doc-picker__file')).toBeVisible()
+    await expect(meeting).toContainText('Notes / Meeting')
 
     // No-results state with a clear action
     await search.fill('zzz-nothing')
@@ -1034,10 +1036,12 @@ test.describe('MDT-248: ticket side reading pane', () => {
     // Same-project ticket hop keeps the expanded row (device-wide, not per ticket)
     await detail.locator('a.smart-link[data-link-type="ticket"]').first().click()
     await expect(page).toHaveURL(new RegExp(`/ticket/${codeB}`))
+    await expect(detail.locator(ticketSelectors.title)).toContainText(codeB)
     await expect(detail.locator('[data-testid="reader-details-row"]')).toBeVisible()
 
     // Viewer close/reopen keeps the expanded choice
     await page.keyboard.press('Escape')
+    await expect(page).toHaveURL(new RegExp(`/prj/${scenario.projectCode}$`))
     await expect(detail).toBeHidden()
     await openTicketDetail(page, codeB)
     await expect(detail.locator('[data-testid="reader-details-row"]')).toBeVisible()
@@ -1046,6 +1050,7 @@ test.describe('MDT-248: ticket side reading pane', () => {
     await detail.locator('[data-testid="reader-details-toggle"]').click()
     await expect(detail.locator('[data-testid="reader-details-row"]')).toHaveCount(0)
     await page.keyboard.press('Escape')
+    await expect(page).toHaveURL(new RegExp(`/prj/${scenario.projectCode}$`))
     await expect(detail).toBeHidden()
     await openTicketDetail(page, codeB)
     await expect(detail.locator('[data-testid="reader-details-row"]')).toHaveCount(0)
@@ -1443,7 +1448,7 @@ test.describe('MDT-248: ticket side reading pane', () => {
     await openTicketDocument(detail, 'requirements', { path: 'requirements.main' })
     const startingUrl = page.url()
     const mainToolbar = detail.locator(mainPaneSelectors.toolbar)
-    await expect(mainToolbar.locator(mainPaneSelectors.path)).toHaveText(`${TICKETS_PATH}/${a}/requirements.md`)
+    await expect(detail.locator(mainPaneSelectors.path)).toHaveText(`${TICKETS_PATH}/${a}/requirements.md`)
     await expect(mainToolbar.locator('[aria-current="page"]')).toHaveText('Requirements')
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
     const mainCopy = mainToolbar.getByRole('button', { name: /^Copy path to clipboard:/ })
@@ -1511,7 +1516,8 @@ test.describe('MDT-248: ticket side reading pane', () => {
     await expect(matrix.locator('[data-toolbar-case]')).toHaveCount(7)
     const single = matrix.locator('[data-toolbar-case="single"]')
     await expect(single.locator('.reader-pane-toolbar')).toHaveCount(1)
-    await expect(single.getByRole('button', { name: /^Copy path to clipboard:/ })).toBeVisible()
+    await expect(single.locator('.reader-pane-toolbar').getByRole('button', { name: /^Copy path to clipboard:/ })).toBeVisible()
+    await expect(single.locator('.document-metadata').getByRole('button', { name: /^Copy path to clipboard:/ })).toBeVisible()
     const same = matrix.locator('[data-toolbar-case="same-ticket"]')
     await expect(same.locator('.reader-pane-toolbar__owner')).toHaveCount(0)
     const other = matrix.locator('[data-toolbar-case="other-ticket"]')

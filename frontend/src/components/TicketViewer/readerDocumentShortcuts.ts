@@ -9,6 +9,7 @@ export interface ReaderShortcut {
   fullLabel: string
   relativePath: string
   pinned: boolean
+  recent?: boolean
 }
 
 export interface ShortcutWidths { expanded: number, compact: number }
@@ -21,24 +22,31 @@ export function readerTicketRelativePath(row: PickerRow, ownerKey: string): stri
   return row.filePath.startsWith(prefix) ? row.filePath.slice(prefix.length) : row.filePath
 }
 
-export function readerDocumentShortcuts(rows: PickerRow[], pins: readonly ReaderPinnedDocument[], ownerKey: string): ReaderShortcut[] {
+/** Resolve one committed selection to its canonical owner-relative file. */
+export function readerSelectedDocumentPath(rows: PickerRow[], selectedPath: string | null, ownerKey: string): string | null {
+  const row = rows.find(row => row.kind === 'file' && (row.path === selectedPath || row.alternatePath === selectedPath))
+  return row ? readerTicketRelativePath(row, ownerKey) : null
+}
+
+export function readerDocumentShortcuts(rows: PickerRow[], pins: readonly ReaderPinnedDocument[], ownerKey: string, recentPaths: readonly string[] = []): ReaderShortcut[] {
   const files = rows.filter(row => row.kind === 'file')
   const byPath = new Map(files.map(row => [readerTicketRelativePath(row, ownerKey), row]))
   const used = new Set<string>()
   const result: ReaderShortcut[] = [{ row: MAIN_ROW, label: 'Main', fullLabel: 'Main', relativePath: 'main', pinned: false }]
-  function append(row: PickerRow, label?: string, pinned = false) {
+  function append(row: PickerRow, label?: string, pinned = false, recent = false) {
     const path = readerTicketRelativePath(row, ownerKey)
     if (used.has(path))
       return
     used.add(path)
     const fullLabel = ticketRelativeDocumentLabel(path)
-    result.push({ row, label: label || fullLabel, fullLabel, relativePath: path, pinned })
+    result.push({ row, label: label || fullLabel, fullLabel, relativePath: path, pinned, recent })
   }
   for (const pin of pins) {
     const row = byPath.get(pin.path)
     if (row)
       append(row, pin.label, true)
   }
+  recentPaths.filter(path => byPath.has(path) && !used.has(path)).slice(0, 2).forEach(path => append(byPath.get(path)!, undefined, false, true))
   files.forEach(row => append(row))
   return result
 }
@@ -58,8 +66,15 @@ export function fitReaderShortcuts(shortcuts: ReaderShortcut[], selectedPath: st
     if (measure(shortcuts, compact) <= available)
       return { visible: shortcuts, compact }
     const pinned = withCurrent([main, ...pins])
-    if (measure(pinned, compact) <= available)
-      return { visible: pinned, compact }
+    if (measure(pinned, compact) <= available) {
+      const visible = [...pinned]
+      for (const recent of shortcuts.filter(item => item.recent && !visible.includes(item))) {
+        if (measure([...visible, recent], compact) > available)
+          break
+        visible.push(recent)
+      }
+      return { visible, compact }
+    }
   }
   let prefix = [main]
   if (current !== main && measure(withCurrent(prefix), true) > available)

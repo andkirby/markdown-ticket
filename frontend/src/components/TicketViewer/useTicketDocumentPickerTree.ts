@@ -1,24 +1,27 @@
 import type { PickerRow } from './ticketDocumentPickerRows'
 import { useCallback, useMemo, useState } from 'react'
+import { compactPickerRows } from './compactPickerRows'
 import { filterPickerRows } from './ticketDocumentPickerRows'
 
 /** Owner-local disclosure state; search retains only actual ancestors. */
 export function useTicketDocumentPickerTree(allRows: PickerRow[], selectedPath: string | null, needle: string) {
-  const visibleRows = useMemo(() => filterPickerRows(allRows, needle), [allRows, needle])
+  const presentationRows = useMemo(() => compactPickerRows(allRows), [allRows])
+  const visibleRows = useMemo(() => filterPickerRows(presentationRows, needle), [presentationRows, needle])
   const selectedAncestors = useMemo(() => {
     const ancestors = new Set<string>()
-    const index = allRows.findIndex(row => row.path === selectedPath || row.alternatePath === selectedPath)
-    let depth = allRows[index]?.depth ?? 0
+    const index = presentationRows.findIndex(row => row.path === selectedPath || row.alternatePath === selectedPath)
+    let depth = presentationRows[index]?.depth ?? 0
     for (let i = index - 1; i >= 0 && depth > 0; i--) {
-      if (allRows[i].kind === 'folder' && allRows[i].depth < depth) {
-        ancestors.add(allRows[i].path)
-        depth = allRows[i].depth
+      const row = presentationRows[i]
+      if ((row.kind === 'folder' || row.disclosurePath) && row.depth < depth) {
+        ancestors.add(row.disclosurePath ?? row.path)
+        depth = row.depth
       }
     }
     return ancestors
-  }, [selectedPath, allRows])
+  }, [selectedPath, presentationRows])
   const [overrides, setOverrides] = useState<Map<string, boolean>>(() => new Map())
-  const isExpanded = useCallback((row: PickerRow) => overrides.get(row.path) ?? selectedAncestors.has(row.path), [overrides, selectedAncestors])
+  const isExpanded = useCallback((row: PickerRow) => overrides.get(row.disclosurePath ?? row.path) ?? selectedAncestors.has(row.disclosurePath ?? row.path), [overrides, selectedAncestors])
   const toggleFolder = useCallback((path: string) => {
     setOverrides((previous) => {
       const next = new Map(previous)
@@ -34,6 +37,9 @@ export function useTicketDocumentPickerTree(allRows: PickerRow[], selectedPath: 
     })
   }, [selectedAncestors])
   const reset = useCallback(() => setOverrides(new Map()), [])
+  const setAllExpanded = useCallback((expanded: boolean) => {
+    setOverrides(new Map(presentationRows.filter(row => row.kind === 'folder' || row.disclosurePath).map(row => [row.disclosurePath ?? row.path, expanded])))
+  }, [presentationRows])
   const displayRows = useMemo(() => {
     if (needle.trim())
       return visibleRows
@@ -44,10 +50,10 @@ export function useTicketDocumentPickerTree(allRows: PickerRow[], selectedPath: 
         continue
       collapsedDepth = null
       result.push(row)
-      if (row.kind === 'folder' && !isExpanded(row))
+      if ((row.kind === 'folder' || row.disclosurePath) && !isExpanded(row))
         collapsedDepth = row.depth
     }
     return result
   }, [visibleRows, isExpanded, needle])
-  return { visibleRows, displayRows, isExpanded, toggleFolder, revealSelection, reset }
+  return { visibleRows, displayRows, isExpanded, toggleFolder, setAllExpanded, revealSelection, reset }
 }

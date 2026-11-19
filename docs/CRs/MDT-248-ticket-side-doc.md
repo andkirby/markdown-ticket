@@ -7,7 +7,7 @@ priority: Medium
 phaseEpic: MDT-231
 relatedTickets: MDT-267,MDT-268,MDT-278
 implementationDate: 2026-11-02
-implementationNotes: R21/TASK-27 technical drag corrections verified by root: native entry admission after preview retargeting and fractional midpoint handling. Full frontend1591/0; independent Reader+Settings browser61/61. All package builds, affected production/test types, full frontend lint, frontend graph and standard trace pass. Exact result docs/CRs/MDT-248/drag-fix-result.md. Technical task complete; native visual acceptance remains with user, so status stays In Progress.
+implementationNotes: R22 navigation refinements implemented: stable configured pins plus bounded local recent files, single-pane copyable source/date row, direct document families, singleton rows, bulk tree controls and recursive counts. Live saved pins and updated UI visually checked; Pencil Reader r22 page and production styleguide updated. Four owning browser checks pass, including reference hide/owner/viewer lifetime and narrow long-path geometry. Earlier supporting results: reader preservation69/69; frontend1591/0; package builds, types, lint and trace green. The corrected frozen terminal plan and independent re-review govern technical closure. Human visual acceptance remains pending; ticket stays In Progress.
 ---
 
 # Open documents beside ticket in side reading pane
@@ -20,9 +20,9 @@ implementationNotes: R21/TASK-27 technical drag corrections verified by root: na
 
 Following references should preserve the current reading context. MDT-248 provides a ticket/document reader with an optional reference pane, independent navigation and source-owned presentation. This description reflects the delivered scope through UAT r19; Section 8 preserves earlier decisions as history.
 
-### Current approved refinement — UAT r21
+### Current approved refinement — UAT r22
 
-- R20 pins/navigator implementation is delivered. R21 corrects held-drag feedback, repeated current-file activation and oversized path/label rows. The r21 technical corrections, including native drag browser verification and root integration, pass; human visual acceptance remains pending. See [current UAT brief](MDT-248/uat.md).
+- R20 pins/navigator and r21 technical corrections are delivered. R22 refines navigation density: stable configured pins supplemented by recent files, single-pane path/date row, direct document-family activation, compact singleton folders, bulk tree controls and recursive file counts. See [current UAT brief](MDT-248/uat.md). Human visual acceptance remains pending.
 - The delivered baseline below describes r19 closure; the r20 implementation review records its verified extension. Broad Settings redesign is MDT-278.
 
 ### Delivered baseline scope
@@ -351,3 +351,7 @@ User reports missing held-drag feedback, a stuck dimmed loading state after reac
 - Root source review accepts the bounded patch. Full frontend passes 1,591/0, independent affected Reader + Settings browser run passes 61/61, and all builds/types/full frontend lint/dependency and standard trace checks pass.
 - [Detailed result](MDT-248/drag-fix-result.md) maps root review, original/candidate proof, exact files, full metrics and inherited gate debt.
 - Technical TASK-27 verification is complete; user visual acceptance of native dragging remains pending. MDT-248 stays In Progress.
+
+### UAT Session 2026-11-19 — r22
+
+User approved UAT plus implementation of navigation density: stable configured pins supplemented by recent unpinned shortcuts, single-pane path/date row, directly actionable document families, singleton subtree flattening, bulk tree controls and muted recursive counts. Refine BR-1.13/BR-1.15/BR-1.28; add BR-1.30. Requirements, BDD, architecture, tests, tasks and current uat.md updated; all canonical stages synced without a strict lock. TASK-28 owns the increment. The existing Pencil file is updated after specs. R21 technical corrections are committed; human visual acceptance remains separate.

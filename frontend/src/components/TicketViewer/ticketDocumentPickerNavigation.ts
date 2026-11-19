@@ -38,6 +38,10 @@ export function navigateDocumentPicker(event: KeyboardEvent, { panel, open, need
   event.preventDefault()
   event.stopPropagation()
   const current = controls[index]
+  const toggle = () => {
+    const disclosure = current?.closest('li')?.querySelector<HTMLButtonElement>('.ticket-doc-picker__folder')
+    ;(disclosure ?? current)?.click()
+  }
   const currentDepth = Number(current?.getAttribute('aria-level') ?? 1)
   if (event.key === 'ArrowDown') {
     controls[Math.min(index + 1, controls.length - 1)]?.focus()
@@ -53,12 +57,12 @@ export function navigateDocumentPicker(event: KeyboardEvent, { panel, open, need
   }
   else if (event.key === 'ArrowRight') {
     if (current?.getAttribute('aria-expanded') === 'false')
-      current.click()
+      toggle()
     else if (Number(controls[index + 1]?.getAttribute('aria-level')) > currentDepth)
       controls[index + 1]?.focus()
   }
   else if (current?.getAttribute('aria-expanded') === 'true' && !needle.trim()) {
-    current.click()
+    toggle()
   }
   else {
     controls.slice(0, index).reverse().find(control => Number(control.getAttribute('aria-level')) < currentDepth)?.focus()

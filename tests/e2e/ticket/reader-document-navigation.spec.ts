@@ -217,7 +217,7 @@ test('toolbar_styleguide_cases expose hybrid navigation and a static Main-only c
   await same.locator('[data-case-pane="main"] .ticket-doc-picker__trigger').click()
   await expect(page.locator(nav.navigator)).toHaveAccessibleName(/ABC-003.*Left pane/)
   await expect(page.locator(nav.navigator).getByRole('tree')).toContainText('Requirements')
-  const folder = page.locator(nav.navigator).getByRole('treeitem', { name: 'Requirements', exact: true }).first()
+  const folder = page.locator(nav.navigator).getByRole('button', { name: 'Expand Requirements', exact: true })
   await expect(folder.locator('svg')).toHaveCSS('width', '16px')
   await expect(folder.locator('svg')).toHaveCSS('height', '16px')
   await page.keyboard.press('Escape')

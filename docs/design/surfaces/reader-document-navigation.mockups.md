@@ -1,6 +1,6 @@
 # Reader document navigation — mockups
 
-Approved MDT-248 r20 target, pending implementation. [Toolbar contract](reader-pane-toolbar.spec.md), [navigator](reader-document-navigator.spec.md), [settings](reader-document-settings.spec.md). These schematic navigation fragments replace older title-trigger dropdown drawings. Existing shared header, ghost icon slots and source-qualified histories remain owned by their current specs.
+MDT-248 reader navigation review states; the r22 sections below refine the earlier r20 states. Current verification is tracked in uat.md. [Toolbar contract](reader-pane-toolbar.spec.md), [navigator](reader-document-navigator.spec.md), [settings](reader-document-settings.spec.md). These schematic navigation fragments replace older title-trigger dropdown drawings. Existing shared header, ghost icon slots and source-qualified histories remain owned by their current specs.
 
 Wireloom button text names the action for review; runtime Contents/Copy/Close stay icon-only. No PNG is a canonical implementation dependency.
 
@@ -119,3 +119,52 @@ window "Documents · ABC-003 · Right pane":
 ```
 
 This is the full-height constrained presentation, not a second navigation model. Search and Close remain visible; the collection fills and scrolls in the remaining space. A repository source does not expose this ticket navigator.
+
+## R22 single-pane source and stable navigation
+
+```wireloom
+window "Ticket reader — frequent documents":
+  panel:
+    row:
+      button "Back"
+      button "Forward" disabled
+      button "Main"
+      button "Reqs"
+      button "BDD"
+      button "Arch"
+      button "UAT"
+      button "Tasks"
+      button "Review follow-up" primary
+      button "All documents · 30"
+    divider
+    row:
+      button "docs/CRs/ABC-029/review-followup.md"
+      spacer
+      text "2 days ago" muted
+    text "Review follow-up" bold
+```
+
+Configured tabs remain in saved order. Recent unpinned sources follow them, capped at two; narrow widths remove recents before optional configured tabs. Split/compact modes retain pinned source paths. Path button copies the canonical path; full date tooltip names Updated at or Created at.
+
+## R22 collection fragment
+
+```wireloom
+window "Documents · ABC-029 · Left pane":
+  panel:
+    row:
+      input placeholder="Find a document…" type=search
+      button "Expand all"
+      button "Collapse all"
+    row:
+      button "Expand Requirements"
+      button "Requirements"
+      spacer
+      text "2" muted
+      button "Open in right pane"
+    row:
+      button "Review inputs / UAT"
+      spacer
+      button "Open in right pane"
+```
+
+Expand/Collapse and directional controls use production ghost icon buttons; text labels here communicate actions structurally. Requirements opens its primary file directly; disclosure reveals Trace. The single-file Review inputs folder is one canonical file item. The right-pane version mirrors transfer direction and names its own owner.

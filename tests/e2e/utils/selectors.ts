@@ -670,7 +670,8 @@ export const sidePaneSelectors = {
  *
  * @testid main-pane-toolbar — pinned navigation band (back/forward/picker/copy)
  * @testid main-pane-back / main-pane-forward — main visit history controls
- * @testid main-doc-picker-trigger — current document title + chevron
+ * @testid main-pane-path — source path in single-pane metadata or the split toolbar
+ * @testid main-doc-picker-trigger — All documents navigator
  * @testid main-doc-picker-search — picker filter input
  * @testid main-doc-picker-row — one tree row (data-doc-path / data-doc-name)
  * @testid main-doc-picker-beside — per-row "Open {document} beside" action

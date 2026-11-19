@@ -15,3 +15,7 @@ Shared file metadata above the rendered document, used by both ticket-reader pan
 ## Executable cases
 
 The production reader styleguide matrix mounts DocumentMetadata in every sample body. Runtime verification: document_metadata_follows_displayed_source plus shared RelativeTimestamp, Documents viewer and project-index tests. This contract refines MDT-248 BR-1.15; metadata source ownership remains C8/Edge-8. Human acceptance is separate from automated verification.
+
+## Single-pane reader path option (r22)
+
+The single-pane main reader opts into a source-path copy action leading this same row, timestamp trailing. The path is source-owned, mono, truncating, keyboard-operable and shows hover/focus/copied feedback; full path remains accessible. Unknown dates keep the path. Split reader paths remain in their pinned toolbars, and the Documents workspace keeps its existing metadata presentation.

@@ -1,6 +1,6 @@
 # Reader document navigator
 
-Approved MDT-248 UAT r20 target, 2026-11-09; implemented; final verification/user acceptance tracked in UAT. Replaces the small title-triggered document dropdown with a full collection navigator. [Mockups](reader-document-navigation.mockups.md), [toolbar](reader-pane-toolbar.spec.md), [pin settings](reader-document-settings.spec.md).
+MDT-248 navigator contract, refined by approved UAT r22 on 2026-11-19; final verification/user acceptance tracked in UAT. Replaces the small title-triggered document dropdown with a full collection navigator. [Mockups](reader-document-navigation.mockups.md), [toolbar](reader-pane-toolbar.spec.md), [pin settings](reader-document-settings.spec.md).
 
 ## Owns / does not own
 
@@ -61,3 +61,7 @@ Keyboard focus starts in search. Retain the established tree movement/expand/col
 
 
 R21 idempotence: activating the current file in the rail or navigator is a no-op. It does not reset scroll/history/URL or enter another pending state. During an original load, repeated activation preserves that load and lets its existing completion clear pending. Apply equally to main and reference.
+
+## UAT r22 — direct tree navigation
+
+Virtual document families render their primary file as the actionable name, with a separate labelled disclosure for companion files. Disclosure never opens the primary; name activation never toggles disclosure. Preserve canonical paths/other-pane markers and bilateral transfer. A subtree with exactly one readable file renders that file once with ancestry retained; never collapse multifile families into a false singleton. Recursive muted counts align trailing on expandable rows. Icon-only Expand all and Collapse all sit beside Find a document, have tooltips/accessibility/focus/press states, and are disabled while filtering. Search reveals matching canonical files with actual ancestors.

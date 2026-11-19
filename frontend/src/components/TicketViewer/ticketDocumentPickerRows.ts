@@ -17,6 +17,9 @@ export interface PickerRow {
   /** Legacy slash/dot URL spelling accepted by the navigation owner. */
   alternatePath?: string
   searchAlias?: string | undefined
+  primaryFilePath?: string | undefined
+  disclosurePath?: string | undefined
+  fileCount?: number
 }
 
 /** Flatten a SubDocument tree into picker rows (virtual → dot, physical → slash). */
@@ -26,7 +29,7 @@ export function flattenPickerRows(docs: SubDocument[], prefix = '', isVirtualPre
     const separator = isVirtualPrefix ? '.' : '/'
     const path = prefix ? `${prefix}${separator}${doc.name}` : doc.name
     if (doc.kind === 'folder') {
-      rows.push({ path, name: doc.name, kind: 'folder', depth })
+      rows.push({ path, name: doc.name, kind: 'folder', depth, primaryFilePath: doc.isVirtual ? doc.filePath : undefined })
       if (doc.children.length > 0) {
         rows.push(...flattenPickerRows(doc.children, path, doc.isVirtual === true, depth + 1))
       }
@@ -58,7 +61,7 @@ export function filterPickerRows(rows: PickerRow[], rawNeedle: string): PickerRo
       // keep folder ancestry
       let ancestorDepth = row.depth
       for (let j = index - 1; j >= 0 && ancestorDepth > 0; j--) {
-        if (rows[j].kind === 'folder' && rows[j].depth < ancestorDepth) {
+        if ((rows[j].kind === 'folder' || rows[j].disclosurePath) && rows[j].depth < ancestorDepth) {
           survived.add(j)
           ancestorDepth = rows[j].depth
         }

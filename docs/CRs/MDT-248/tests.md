@@ -154,3 +154,15 @@ Real Chromium checks retain all prior assertions: held full-row preview/dimming,
 
 
 Root integrated confirmation (2026-11-18): full frontend 1,591/0 (3,711 assertions, 165 files), independent Reader + Settings browser 61/61, all builds/types/full frontend lint/dependency scan and standard trace validation pass. [Final review/evidence](drag-fix-result.md#root-review-and-integrated-verification--2026-11-18). This resolves the two native drag failures recorded during the earlier shared refactor baseline; user visual acceptance remains separate.
+
+## UAT r22 verification
+
+TEST-reader-r22-navigation maps the three current scenarios to tests/e2e/ticket/reader-navigation-r22.spec.ts. Prove fixed pins plus capped local recents and overflow priority, both-pane family/singleton canonical selection and opposite delivery, recursive counts/bulk/search/keyboard, single-pane path/date copy (unknown dates included) and comparison-mode identity/scroll. Existing reader, subdocument navigation, settings and production-styleguide journeys remain preservation coverage. No assertion is removed to make a regression green; old toolbar-path expectations may change only for the approved single-pane relocation.
+
+R22 fixture correction: physical singleton coverage uses snapshots/only.md because existing discovery reads physical folder files one level deep. The earlier snapshots/final/only.md fixture was outside that read policy. This increment does not expand backend discovery; canonical singleton selection, ancestry, filtering and bilateral transfer assertions remain.
+
+R22 preservation also repairs stale r12 subdoc-navigation assertions to the approved r20 All documents/current-identity and Main-only contracts. Singleton checks now retain canonical ancestry instead of requiring a redundant folder; SSE checks reopen the collection to inspect actual refreshed rows. No meaningful navigation, content, URL, rejection or scroll assertions are removed.
+
+R22 live geometry caught metadata overflow at 420px (354px row versus 391px scroll width). The long-path source now has a zero minimum inline size; the browser regression selects an explicit long filename before narrowing, checks no horizontal overflow and retains the full canonical path for copying.
+
+Completion review R22-PV-1 requires reference recent-list state above visibility-dependent content. A dedicated real-browser journey verifies retained order after Escape/reveal and separate resets after owner change and viewer reopen.

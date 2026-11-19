@@ -110,7 +110,7 @@ editor locking, conflict detection, or transaction across files.
 
 ## Ticket reader pinned documents
 
-Settings → Appearance → Ticket reader edits one owner-wide ordered list across projects. The whole list is saved atomically through the owner-only `ui.reader.pinnedDocuments` selector.
+Settings → Board & reading → Pinned ticket documents edits one owner-wide ordered list across projects. The whole list is saved atomically through the owner-only `ui.reader.pinnedDocuments` selector.
 
 ```toml
 [ui.reader]

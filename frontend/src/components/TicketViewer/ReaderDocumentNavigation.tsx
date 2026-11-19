@@ -7,16 +7,19 @@ import TicketDocumentPicker from './TicketDocumentPicker'
 import { MAIN_ROW } from './ticketDocumentPickerRows'
 import { useReaderShortcutLayout } from './useReaderShortcutLayout'
 
+const NO_RECENT_DOCUMENTS: readonly string[] = []
+
 interface ReaderDocumentNavigationProps extends TicketDocumentPickerProps {
   ownerKey: string
   treeKnown?: boolean
+  recentPaths?: readonly string[]
 }
 
 /** @testid main-doc-shortcuts / ref-doc-shortcuts — source-owned shortcut rail. */
-export function ReaderDocumentNavigation({ ownerKey, treeKnown = true, ...props }: ReaderDocumentNavigationProps) {
+export function ReaderDocumentNavigation({ ownerKey, treeKnown = true, recentPaths = NO_RECENT_DOCUMENTS, ...props }: ReaderDocumentNavigationProps) {
   const { rows, selectedPath, pane = 'main', testIdPrefix, labelTestId, onSelect, onOpenOpposite } = props
   const pins = useReaderPinnedDocuments()
-  const shortcuts = useMemo(() => readerDocumentShortcuts(rows, pins, ownerKey), [rows, pins, ownerKey])
+  const shortcuts = useMemo(() => readerDocumentShortcuts(rows, pins, ownerKey, recentPaths), [rows, pins, ownerKey, recentPaths])
   const current = selectedReaderShortcut(shortcuts, selectedPath)
   const rootRef = useRef<HTMLDivElement>(null)
   const measureRef = useRef<HTMLDivElement>(null)

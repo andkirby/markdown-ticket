@@ -1,5 +1,5 @@
 import type { PickerRow } from './ticketDocumentPickerRows'
-import { ArrowLeftToLine, ArrowRightToLine } from 'lucide-react'
+import { ArrowLeftToLine, ArrowRightToLine, ChevronDown, ChevronRight } from 'lucide-react'
 import { readerTicketRelativePath } from './readerDocumentShortcuts'
 import { ticketRelativeDocumentLabel } from './ticketReferencePaths'
 
@@ -22,6 +22,12 @@ export function TicketDocumentPickerRow({ row, ownerKey, selected, expanded, tag
   const destination = pane === 'main' ? 'right' : 'left'
   const relativePath = readerTicketRelativePath(row, ownerKey ?? row.filePath?.split('/')[0] ?? '')
   const name = row.path === 'main' ? 'Main' : ticketRelativeDocumentLabel(row.kind === 'folder' ? row.name : relativePath)
+  const Chevron = expanded ? ChevronDown : ChevronRight
+  const disclosure = (
+    <button type="button" className="ticket-doc-picker__folder ticket-doc-picker__disclosure" aria-label={`${expanded ? 'Collapse' : 'Expand'} ${name}`} aria-expanded={expanded} onClick={onToggle}>
+      <Chevron className="ticket-doc-picker__chevron" aria-hidden="true" />
+    </button>
+  )
   return (
     <li
       className="ticket-doc-picker__item"
@@ -46,10 +52,12 @@ export function TicketDocumentPickerRow({ row, ownerKey, selected, expanded, tag
                 <path strokeLinecap="round" strokeLinejoin="round" d={expanded ? 'M6 9l6 6 6-6' : 'M9 6l6 6-6 6'} />
               </svg>
               <span className="ticket-doc-picker__name">{name}</span>
+              <span className="ticket-doc-picker__count">{row.fileCount}</span>
             </button>
           )
         : (
             <>
+              {row.disclosurePath && disclosure}
               <button
                 type="button"
                 className="ticket-doc-picker__file"
@@ -57,6 +65,7 @@ export function TicketDocumentPickerRow({ row, ownerKey, selected, expanded, tag
                 aria-level={row.depth + 1}
                 title={row.filePath ?? row.path}
                 aria-selected={selected}
+                aria-expanded={row.disclosurePath ? expanded : undefined}
                 data-selected={selected ? '' : undefined}
                 onClick={onSelect}
               >
@@ -67,6 +76,7 @@ export function TicketDocumentPickerRow({ row, ownerKey, selected, expanded, tag
                 {selected && <span className="ticket-doc-picker__check" aria-hidden="true">✓</span>}
                 {tag === 'current' && <span className="ticket-doc-picker__tag">{pane === 'main' ? 'Main pane' : 'Beside'}</span>}
                 {tag === 'other' && <span className="ticket-doc-picker__tag">{pane === 'main' ? 'Beside' : 'Main pane'}</span>}
+                {row.disclosurePath && <span className="ticket-doc-picker__count">{row.fileCount}</span>}
               </button>
               {onOpenOpposite && (
                 <button

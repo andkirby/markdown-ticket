@@ -1,5 +1,6 @@
 import type { ReaderShortcut } from './readerDocumentShortcuts'
 import type { PickerRow } from './ticketDocumentPickerRows'
+import { ChevronsDownUp, ChevronsUpDown } from 'lucide-react'
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Modal, ModalCloseButton } from '../ui/Modal'
 import { useReaderNavigator } from './readerNavigatorContext'
@@ -54,7 +55,7 @@ export function TicketDocumentPicker({ sourceLabel, sourceKey, rows, selectedPat
     const aliases = new Map(pinShortcuts.map(item => [item.row.path, item.label]))
     return allRows.map(row => ({ ...row, searchAlias: aliases.get(row.path) }))
   }, [allRows, pinShortcuts])
-  const { visibleRows, displayRows, isExpanded, toggleFolder, revealSelection, reset } = useTicketDocumentPickerTree(aliasedRows, selectedPath, needle)
+  const { visibleRows, displayRows, isExpanded, toggleFolder, setAllExpanded, revealSelection, reset } = useTicketDocumentPickerTree(aliasedRows, selectedPath, needle)
   const close = useCallback(() => {
     setOpen(false)
     setNeedle('')
@@ -162,6 +163,8 @@ export function TicketDocumentPicker({ sourceLabel, sourceKey, rows, selectedPat
           </header>
           <div className="ticket-doc-picker__search-wrap">
             <input ref={searchRef} type="text" className="ticket-doc-picker__search" data-testid={`${testIdPrefix}-picker-search`} placeholder="Find a document…" aria-label="Find a ticket document" value={needle} onChange={event => setNeedle(event.target.value)} />
+            <button type="button" className="reader-pane-toolbar__button" title="Expand all folders" aria-label="Expand all folders" disabled={Boolean(needle.trim()) || loading || !treeKnown} onClick={() => setAllExpanded(true)}><ChevronsUpDown aria-hidden="true" /></button>
+            <button type="button" className="reader-pane-toolbar__button" title="Collapse all folders" aria-label="Collapse all folders" disabled={Boolean(needle.trim()) || loading || !treeKnown} onClick={() => setAllExpanded(false)}><ChevronsDownUp aria-hidden="true" /></button>
           </div>
           <div className="reader-doc-navigator__scroll" ref={scrollRef}>
             {loading && <p className="reader-doc-navigator__status" role="status">Loading documents…</p>}
@@ -195,7 +198,7 @@ export function TicketDocumentPicker({ sourceLabel, sourceKey, rows, selectedPat
                     tag={tag(row)}
                     pane={pane}
                     testIdPrefix={testIdPrefix}
-                    onToggle={() => toggleFolder(row.path)}
+                    onToggle={() => toggleFolder(row.disclosurePath ?? row.path)}
                     onSelect={() => select(row)}
                     onOpenOpposite={onOpenOpposite ? () => compare(row) : undefined}
                   />

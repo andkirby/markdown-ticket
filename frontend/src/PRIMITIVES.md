@@ -121,6 +121,8 @@ Inline reader references: `ReferenceLink` owns native navigation plus a zero-flo
 
 ## Document metadata
 
+Single-pane readers opt into `DocumentMetadata showSourcePath`: a full-width, truncating `CopyPathButton variant="path"` shares the in-flow timestamp row. Full path copying and ghost hover/focus/press/copied feedback reuse the shared control; split readers retain pinned toolbar paths. Unknown timestamps omit only the date when this option is active.
+
 `DocumentMetadata` in `components/shared/` owns the in-flow right-aligned timestamp/sync block used by main reader, reference and Documents view. It composes `RelativeTimestamp`, whose Radix and native tooltips identify Updated at / Created at. Pass exact source dates and path; no parent-ticket fallback. `useDocumentFileTimestamps` reads repository metadata from the existing project document index. Unknown dates omit the block. Contract: [document metadata](../../docs/design/surfaces/document-metadata.spec.md).
 
 ## Reader pane switching and document outline (MDT-248 r19)

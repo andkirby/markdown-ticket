@@ -1,7 +1,9 @@
 import type { ComponentProps, RefObject } from 'react'
 import { ReaderDocumentNavigation } from './ReaderDocumentNavigation'
 import { ReaderDocumentOutline } from './ReaderDocumentOutline'
+import { readerSelectedDocumentPath } from './readerDocumentShortcuts'
 import { ReaderPaneToolbar } from './ReaderPaneToolbar'
+import { useReaderRecentDocuments } from './useReaderRecentDocuments'
 
 interface ReaderMainToolbarProps {
   source: {
@@ -19,10 +21,15 @@ interface ReaderMainToolbarProps {
   scrollContainer: () => HTMLElement | null
   onOpenInDocuments?: () => void
   onClose?: () => void
+  showSourcePath?: boolean
 }
 
 /** Props-only view over the existing shared toolbar/navigation primitives. */
-export function ReaderMainToolbar({ source, history, navigation, toolbarRef, scrollContainer, onOpenInDocuments, onClose }: ReaderMainToolbarProps) {
+export function ReaderMainToolbar({ source, history, navigation, toolbarRef, scrollContainer, onOpenInDocuments, onClose, showSourcePath }: ReaderMainToolbarProps) {
+  const recentPaths = useReaderRecentDocuments(
+    navigation?.sourceKey ?? navigation?.ownerKey ?? source.key,
+    navigation ? readerSelectedDocumentPath(navigation.rows, navigation.selectedPath, navigation.ownerKey) : null,
+  )
   return (
     <ReaderPaneToolbar
       pane="main"
@@ -39,6 +46,7 @@ export function ReaderMainToolbar({ source, history, navigation, toolbarRef, scr
       toolbarRef={toolbarRef}
       testId="main-pane-toolbar"
       sourcePath={source.path}
+      showSourcePath={showSourcePath}
       pathTestId={source.kind === 'repository' ? 'reader-doc-path' : 'main-pane-path'}
       onOpenInDocuments={onOpenInDocuments}
       handoffTestId="reader-doc-handoff"
@@ -56,7 +64,7 @@ export function ReaderMainToolbar({ source, history, navigation, toolbarRef, scr
         </>
       )}
       documentControl={navigation
-        ? <ReaderDocumentNavigation {...navigation} />
+        ? <ReaderDocumentNavigation {...navigation} recentPaths={recentPaths} />
         : <span className="reader-pane-toolbar__label" title={source.title}>{source.title ?? source.label}</span>}
     />
   )

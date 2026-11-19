@@ -19,7 +19,7 @@ export const cases: ToolbarCase[] = [
 ]
 export function rows(owner: string): PickerRow[] {
   return [
-    { path: 'requirements', name: 'requirements', kind: 'folder', depth: 0 },
+    { path: 'requirements', name: 'requirements', kind: 'folder', depth: 0, primaryFilePath: `${owner}/requirements.md` },
     { path: 'requirements.main', name: 'main', kind: 'file', depth: 1, filePath: `${owner}/requirements.md` },
     { path: 'requirements.trace', name: 'trace', kind: 'file', depth: 1, filePath: `${owner}/requirements.trace.md` },
     { path: 'implementation', name: 'implementation', kind: 'file', depth: 0, filePath: `${owner}/implementation.md` },

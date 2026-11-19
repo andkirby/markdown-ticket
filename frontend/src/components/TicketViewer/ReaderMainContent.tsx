@@ -37,10 +37,11 @@ interface ReaderMainContentProps {
   projectCode: string | undefined
   ticketsPath?: string
   markdownDensity: MarkdownDensity
+  showSourcePath?: boolean
 }
 
 /** Distinct source views retain the same single native main scroller. */
-export function ReaderMainContent({ source, projectCode, ticketsPath, markdownDensity }: ReaderMainContentProps) {
+export function ReaderMainContent({ source, projectCode, ticketsPath, markdownDensity, showSourcePath = false }: ReaderMainContentProps) {
   if (source.kind === 'repository' && projectCode) {
     const { readerDocPath, docContent, docLoading, repositoryDates } = source
     return (
@@ -59,7 +60,7 @@ export function ReaderMainContent({ source, projectCode, ticketsPath, markdownDe
         )}
         {docContent && !docContent.isHtml && (
           <div className="ticket-viewer__section modal__section--content">
-            <DocumentMetadata projectId={projectCode ?? ''} sourcePath={docContent.path} {...repositoryDates} />
+            <DocumentMetadata projectId={projectCode ?? ''} sourcePath={docContent.path} showSourcePath={showSourcePath} pathTestId="reader-doc-path" {...repositoryDates} />
             <DocumentFrontmatter key={`${projectCode}:${docContent.path}`} source={docContent.frontmatter} />
             <MarkdownContent
               markdown={docContent.body}
@@ -71,7 +72,7 @@ export function ReaderMainContent({ source, projectCode, ticketsPath, markdownDe
         )}
         {docContent && docContent.isHtml && (
           <div className="ticket-html-preview" data-testid="ticket-html-preview">
-            <DocumentMetadata projectId={projectCode} sourcePath={docContent.path} {...repositoryDates} />
+            <DocumentMetadata projectId={projectCode} sourcePath={docContent.path} showSourcePath={showSourcePath} pathTestId="reader-doc-path" {...repositoryDates} />
             <HtmlSandboxViewer projectId={projectCode} filePath={readerDocPath ?? ''} />
           </div>
         )}
@@ -105,6 +106,7 @@ export function ReaderMainContent({ source, projectCode, ticketsPath, markdownDe
             // Documents View; iframe sandbox invariants (OBL-13)
             // apply unchanged.
                   <div className="ticket-html-preview" data-testid="ticket-html-preview">
+                    <DocumentMetadata projectId={projectCode} sourcePath={mainCopyPath} showSourcePath={showSourcePath} pathTestId="main-pane-path" createdAt={activeTimestamps?.dateCreated} updatedAt={activeTimestamps?.lastModified} />
                     <HtmlSandboxViewer
                       projectId={projectCode}
                       filePath={`${ticketsPath}/${selectedSubdoc.filePath}`}
@@ -115,7 +117,9 @@ export function ReaderMainContent({ source, projectCode, ticketsPath, markdownDe
                   <div className="ticket-viewer__section modal__section--content">
                     <DocumentMetadata
                       projectId={projectCode ?? ''}
-                      sourcePath={markdownSourcePath ?? ''}
+                      sourcePath={mainCopyPath}
+                      showSourcePath={showSourcePath}
+                      pathTestId="main-pane-path"
                       createdAt={selectedPath === ROOT_DOCUMENT_PATH ? currentTicket!.dateCreated : activeTimestamps?.dateCreated}
                       updatedAt={selectedPath === ROOT_DOCUMENT_PATH ? currentTicket!.lastModified : activeTimestamps?.lastModified}
                     />

@@ -382,3 +382,26 @@ TASK-22 implemented: ordinary root/nested right-pane following preserves main UR
 Repair main ticket subdocument frontmatter and reuse one raw metadata disclosure across main/reference/Documents, including promoted repository mode. Own DocumentFrontmatter, the extractor integration, existing consumers, owner contracts and regressions. GREEN: ticket_subdocument_frontmatter_stays_out_of_prose, TEST-reader-frontmatter, TEST-document-frontmatter-unit and existing TEST-side-doc-pane-unit. No edits to the reported MDT-179 draft or its separate search/cache work.
 
 TASK-23 complete: 45/45 Chromium reader/Documents checks without retries; 53/53 focused units; build/TS/scoped lint/semantic/new-component metrics passed; all canonical stages validate with zero issues. UAT records the original failure and verified screenshot.
+
+## TASK-28 — UAT r22 reader navigation density
+
+One sequential editing owner. Refines BR-1.13/BR-1.15/BR-1.28 and adds BR-1.30. Preserve all earlier source/history, permissions, picker/settings, fullscreen, scroll, current-file idempotence and native drag contracts. No Settings shell redesign.
+
+Creates: useReaderRecentDocuments.ts, compactPickerRows.ts in frontend/src/components/TicketViewer/; tests/e2e/ticket/reader-navigation-r22.spec.ts.
+Modifies: existing ReaderDocumentNavigation/readerDocumentShortcuts; picker row/model/tree/navigation; ReaderPaneToolbar/CSS and ReaderMainToolbar/ReaderMainContent/index; DocumentMetadata/relative-timestamp.css; CopyPathButton/CSS; production ReaderToolbarCasePane; existing reader E2E/selectors only for the approved presentation; workflow and affected surface specs/mockups; CONFIG_USER_SPECIFICATION.md to correct current Settings location; PRIMITIVES.md for the metadata option. Designs: add r22 reader cases in designs/mdt-current-project-scopes.fig without changing existing project pages. Deletes: none.
+
+GREEN: reader_recent_tabs_supplement_pins, reader_navigator_document_families, reader_single_pane_metadata_row, reader_reference_recents_survive_hide, TEST-reader-r22-navigation.
+Verify: `bun run test:e2e -- tests/e2e/ticket/reader-navigation-r22.spec.ts --workers=1 --retries=0`; `bun run validate:ts`; `bun run build`; `bunx eslint <owned frontend files>`. Final preservation: `bun run test:e2e -- tests/e2e/ticket/reader-navigation-r22.spec.ts tests/e2e/ticket/reader-document-navigation.spec.ts tests/e2e/ticket/side-doc-pane.spec.ts tests/e2e/ticket/subdoc-navigation.spec.ts --workers=1 --retries=0`. Existing documented skip in subdoc suite is excluded by its concrete test title rather than expanding approval.
+Observe: inspect screenshots of saved pins and final single/split/narrow layouts; verify path/date alignment, primary/trace identity, visible bulk controls and stable pin order. Re-plan if canonical source ownership, Settings persistence or source lifetimes must change.
+
+- [x] R22 acceptance and reader preservation checks pass; the final terminal plan binds the frozen candidate.
+- [x] Pencil, production styleguide and surface contracts match.
+- [ ] User visual acceptance; the ticket remains In Progress.
+
+Technical task closure additionally requires the frozen terminal MDT evidence and its validated independent completion review; the task tracker is updated only after both pass.
+
+R22 bounded verification repair: TASK-28 also owns tests/e2e/ticket/subdoc-navigation.spec.ts to align legacy trigger-title/Main-only/singleton/SSE assertions with r20/r22. Keep the existing traversal skip explicit in the command exclusion.
+
+R22 documentation closure also updates ux-design.md so its current summary and source-path rule agree with the shared surfaces. CopyPathButton uses static class mappings to preserve build-time CSS discovery for every variant.
+
+R22-PV-1 correction: TASK-28 owns TicketSidePane as the stable reference recent-list host, plus the main/styleguide host wiring, the shared selected-file helper and a presentation-only ReaderDocumentNavigation recentPaths prop. Add reader_reference_recents_survive_hide to its direct GREEN targets. No visibility or history storage policy is changed.

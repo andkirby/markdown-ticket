@@ -4,7 +4,7 @@
  * UAT r12 (TASK-13): the folder-depth tab rows were replaced by the
  * searchable ticket-document picker anchored to the main-pane toolbar.
  * The journeys are unchanged; the interaction surface is the picker:
- *   1. Picker lists only Main when no sub-documents exist
+ *   1. Main-only tickets have static identity and no navigator
  *   2. Picker lists Main first, then sub-documents in default order
  *   3. Document content loads when a row is selected
  *   4. URL path updates on selection and encodes nested paths
@@ -74,7 +74,7 @@ async function rowPaths(rows: ReturnType<Page['locator']>): Promise<string[]> {
 
 test.describe('Sub-Document Navigation', () => {
   // Scenario: subdoc_navigation_hidden_when_absent (BR-1.5)
-  test('picker lists only Main when ticket has no sub-documents', async ({ page, e2eContext }) => {
+  test('Main-only tickets have static identity without a navigator', async ({ page, e2eContext }) => {
     const scenario = await buildScenario(e2eContext.projectFactory, 'simple')
     const ticketCode = scenario.crCodes[0]
 
@@ -83,8 +83,8 @@ test.describe('Sub-Document Navigation', () => {
     await openTicketDetail(page, ticketCode)
 
     const detailPanel = page.locator(ticketSelectors.detailPanel)
-    const rows = await openPicker(detailPanel)
-    expect(await rowPaths(rows)).toEqual(['main'])
+    await expect(detailPanel.locator(mainPaneSelectors.pickerTrigger)).toHaveCount(0)
+    await expect(detailPanel.locator('[data-testid="main-doc-navigation"] [aria-current="page"]')).toHaveText('Main')
   })
 
   // Scenario: subdoc_navigation_shows_ordered_tabs (BR-1.1, BR-1.2, BR-2.1)
@@ -178,7 +178,7 @@ test.describe('Sub-Document Navigation', () => {
     await detailPanel.page().locator(`${mainPaneSelectors.pickerRow}[data-doc-path="architecture"] button.ticket-doc-picker__file`).first().click()
 
     // Trigger reflects the selection; row is marked selected in the picker
-    await expect(detailPanel.locator(mainPaneSelectors.pickerTrigger)).toContainText('Architecture')
+    await expect(detailPanel.locator('[data-testid="main-doc-navigation"] [aria-current="page"]')).toContainText('Architecture')
     await detailPanel.locator(mainPaneSelectors.pickerTrigger).click()
     await expect(detailPanel.page().locator(`${mainPaneSelectors.pickerRow}[data-doc-path="architecture"] button.ticket-doc-picker__file`)).toHaveAttribute('aria-selected', 'true')
     await page.keyboard.press('Escape')
@@ -201,7 +201,7 @@ test.describe('Sub-Document Navigation', () => {
     await waitForBoardReady(page)
 
     const detailPanel = page.locator(ticketSelectors.detailPanel)
-    await expect(detailPanel.locator(mainPaneSelectors.pickerTrigger)).toContainText('Tasks')
+    await expect(detailPanel.locator('[data-testid="main-doc-navigation"] [aria-current="page"]')).toContainText('Tasks')
     await expect(detailPanel.locator(subdocSelectors.content)).toContainText('Task list here')
   })
 
@@ -219,7 +219,7 @@ test.describe('Sub-Document Navigation', () => {
     await waitForBoardReady(page)
 
     const detailPanel = page.locator(ticketSelectors.detailPanel)
-    await expect(detailPanel.locator(mainPaneSelectors.pickerTrigger)).toContainText('Main')
+    await expect(detailPanel.locator('[data-testid="main-doc-navigation"] [aria-current="page"]')).toContainText('Main')
   })
 
   // Scenario: folder_tab_reveals_child_row (BR-2.2, BR-2.3, BR-2.5)
@@ -282,7 +282,7 @@ test.describe('Sub-Document Navigation', () => {
   })
 
   // Scenario: grouped_folders_preserve_hierarchy (BR-2.4)
-  test('grouped folder entries appear as folders, not flattened names', async ({ page, e2eContext }) => {
+  test('singleton folders expose canonical files with their ancestry', async ({ page, e2eContext }) => {
     const scenario = await buildScenario(e2eContext.projectFactory, 'simple')
     const ticketCode = scenario.crCodes[0]
 
@@ -296,13 +296,10 @@ test.describe('Sub-Document Navigation', () => {
     const detailPanel = page.locator(ticketSelectors.detailPanel)
     const rows = await openPicker(detailPanel)
 
-    // Folder rows appear with their full paths (grouped, not flattened)
-    await expect(detailPanel.page().locator(`${mainPaneSelectors.pickerRow}[data-doc-path="poc"]`)).toHaveCount(1)
-    await expect(detailPanel.page().locator(`${mainPaneSelectors.pickerRow}[data-doc-path="prep"]`)).toHaveCount(1)
-
-    // Descendant names must NOT appear as flattened top-level names
-    await expect(detailPanel.page().locator(`${mainPaneSelectors.pickerRow}[data-doc-name="spike"]`)).toHaveCount(0)
-    await expect(detailPanel.page().locator(`${mainPaneSelectors.pickerRow}[data-doc-name="notes"]`)).toHaveCount(0)
+    await expect(detailPanel.page().locator(`${mainPaneSelectors.pickerRow}[data-doc-path="poc"]`)).toHaveCount(0)
+    await expect(detailPanel.page().locator(`${mainPaneSelectors.pickerRow}[data-doc-path="prep"]`)).toHaveCount(0)
+    await expect(detailPanel.page().locator(`${mainPaneSelectors.pickerRow}[data-doc-path="poc/spike"]`)).toContainText('poc/spike.md')
+    await expect(detailPanel.page().locator(`${mainPaneSelectors.pickerRow}[data-doc-path="prep/notes"]`)).toContainText('prep/notes.md')
   })
 
   // Scenario: navigation_updates_on_structure_change (BR-5.1, BR-5.2)
@@ -316,8 +313,7 @@ test.describe('Sub-Document Navigation', () => {
     await openTicketDetail(page, ticketCode)
 
     const detailPanel = page.locator(ticketSelectors.detailPanel)
-    const rows = await openPicker(detailPanel)
-    await expect(rows).toHaveCount(1) // Main only
+    await expect(detailPanel.locator(mainPaneSelectors.pickerTrigger)).toHaveCount(0)
 
     // Create subdoc files — SSE should trigger the picker list update
     const taskFile = path.join(scenario.projectDir, TICKETS_PATH, ticketCode, 'tasks.md')
@@ -326,6 +322,7 @@ test.describe('Sub-Document Navigation', () => {
       'tasks.md': '# Tasks',
     })
 
+    await detailPanel.locator(mainPaneSelectors.pickerTrigger).click()
     await expect(detailPanel.page().locator(`${mainPaneSelectors.pickerRow}[data-doc-path="requirements"]`)).toBeVisible({ timeout: 10000 })
     await expect(detailPanel.page().locator(`${mainPaneSelectors.pickerRow}[data-doc-path="tasks"]`)).toBeVisible()
 
@@ -336,9 +333,10 @@ test.describe('Sub-Document Navigation', () => {
     // Remove tasks.md from disk — SSE should update the picker list
     fs.unlinkSync(taskFile)
 
-    // After SSE update: tasks row gone, system falls back to main
+    // After SSE update: inspect the live collection and Main fallback.
+    await detailPanel.locator(mainPaneSelectors.pickerTrigger).click()
     await expect(detailPanel.page().locator(`${mainPaneSelectors.pickerRow}[data-doc-path="tasks"]`)).toHaveCount(0, { timeout: 10000 })
-    await expect(detailPanel.locator(mainPaneSelectors.pickerTrigger)).toContainText('Main')
+    await expect(detailPanel.locator('[data-testid="main-doc-navigation"] [aria-current="page"]')).toContainText('Main')
   })
 
   // Scenario: error_displayed_when_document_fails (BR-5.3)
@@ -405,7 +403,7 @@ test.describe('Sub-Document Navigation', () => {
     await waitForBoardReady(page)
 
     const detailPanel = page.locator(ticketSelectors.detailPanel)
-    await expect(detailPanel.locator(mainPaneSelectors.pickerTrigger)).toContainText('Prep')
+    await expect(detailPanel.locator('[data-testid="main-doc-navigation"] [aria-current="page"]')).toContainText('Prep')
     await expect(detailPanel.locator(subdocSelectors.content)).toContainText('Prep content')
   })
 
@@ -451,7 +449,7 @@ test.describe('Sub-Document Navigation', () => {
 
     const detailPanel = page.locator(ticketSelectors.detailPanel)
     // Should fall back to main
-    await expect(detailPanel.locator(mainPaneSelectors.pickerTrigger)).toContainText('Main')
+    await expect(detailPanel.locator('[data-testid="main-doc-navigation"] [aria-current="page"]')).toContainText('Main')
   })
 
   // MDT-094: Security - reject absolute paths
@@ -469,7 +467,7 @@ test.describe('Sub-Document Navigation', () => {
 
     const detailPanel = page.locator(ticketSelectors.detailPanel)
     // Should fall back to main
-    await expect(detailPanel.locator(mainPaneSelectors.pickerTrigger)).toContainText('Main')
+    await expect(detailPanel.locator('[data-testid="main-doc-navigation"] [aria-current="page"]')).toContainText('Main')
   })
 
   // MDT-094: Direct ticket access with sub-document path
@@ -489,6 +487,6 @@ test.describe('Sub-Document Navigation', () => {
     const url = page.url()
     expect(url).toContain(`/prj/${scenario.projectCode}/ticket/${ticketCode}/architecture.md`)
 
-    await expect(page.locator(ticketSelectors.detailPanel).locator(mainPaneSelectors.pickerTrigger)).toContainText('Architecture')
+    await expect(page.locator(ticketSelectors.detailPanel).locator('[data-testid="main-doc-navigation"] [aria-current="page"]')).toContainText('Architecture')
   })
 })

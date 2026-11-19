@@ -9,7 +9,7 @@ Canonical standard for both reader sides. Baseline r14–r19 is implemented; UAT
                 [other-ticket key when narrow] project-relative/source/path.md
 ```
 
-One grid in both panes: history, flexible document identity, trailing fixed actions. Source path is the secondary line below the document name; it never competes with action alignment. The pinned band is at least 52px, with 32px action hit targets. Both source rows use the same typography, spacing, ellipsis and ghost controls. Full paths remain accessible through tooltip and copy. Truncation cannot widen the reader or hide the trailing close.
+One grid in both panes: history, flexible document identity, trailing fixed actions. In comparison layouts the source path is the secondary line below the document name; single-pane reading places its copyable path beside the in-flow file date. Neither competes with action alignment. The pinned band is at least 52px, with 32px action hit targets. Both source rows use the same typography, spacing, ellipsis and ghost controls. Full paths remain accessible through tooltip and copy. Truncation cannot widen the reader or hide the trailing close.
 
 | Source | Document label | Owner marker | Documents action |
 | --- | --- | --- | --- |
@@ -70,3 +70,11 @@ Normal same-project ticket links follow within their source pane, including Main
 - Both panes use the same [navigator](reader-document-navigator.spec.md), [pinned editor](reader-document-settings.spec.md), selected/hover/focus tokens and opposite-pane directions. Labels/paths retain full tooltips/accessibility. A configured short label applies only to shortcut/pinned presentation; canonical file labels and source identity stay available.
 - Single Main has no tabs/All documents/count/chevron but keeps a ghost current-file ArrowRightToLine/ArrowLeftToLine action. Repository mode has no ticket pin controls. Histories, copy/outline, promotion, body scrolling and source-safe errors retain their current owners.
 - Current mockup owner: [reader document navigation](reader-document-navigation.mockups.md). Extend the actual-component styleguide cases for settings, empty pins, ordered overflow, long labels, single file, both owners, both themes, density/zoom and short/narrow geometry. Earlier title-trigger drawings are historical, not r20 targets.
+
+## UAT r22 — single-pane density and recent shortcuts
+
+When one main document is visible, the toolbar uses one navigation line and the source path moves into the document metadata row beside its date. Split/compact comparison retains pinned source paths. Fixed toolbar copy/outline/history/close access remains. The shared metadata option renders the full path as a truncating copy action; unknown dates omit only the date.
+
+After the unchanged configured pin prefix, show at most two recently visited unpinned documents in latest-visit order. This is temporary pane/owner/viewer state, cleared on owner/project change; pins never reorder. Remove recent shortcuts before compressing/removing the configured prefix; retain the current source as the sole required exception. No persistent or closable open-tab list.
+
+Reference hide/reveal preserves the transient recent list and order within the same viewer/project/ticket owner. The stable pane host owns it above any visibility-dependent content. Owner change and viewer close/reopen reset recents; persisted reference history remains independent.

@@ -5,12 +5,14 @@ import { useDocumentFileTimestamps } from '../../hooks/useDocumentFileTimestamps
 import { useDocumentDelivery } from '../SmartLink/documentDelivery'
 import { ReaderDocumentNavigation } from './ReaderDocumentNavigation'
 import { ReaderDocumentOutline } from './ReaderDocumentOutline'
+import { readerSelectedDocumentPath } from './readerDocumentShortcuts'
 import { ReaderHistoryButton } from './ReaderHistoryButton'
 import { ReaderPaneToolbar } from './ReaderPaneToolbar'
 import { ReaderReferenceContent } from './ReaderReferenceContent'
 import { humanizePaneTitle } from './sidePaneDocs'
 import { flattenPickerRows } from './ticketDocumentPickerRows'
 import { projectRelativeTicketFile, ticketDocumentLabel, ticketOwnerFromPath } from './ticketReferencePaths'
+import { useReaderRecentDocuments } from './useReaderRecentDocuments'
 import { useReferenceDocumentResource } from './useReferenceDocumentResource'
 import { useReferencePaneViewport } from './useReferencePaneViewport'
 import { useReferenceTicketDocuments } from './useReferenceTicketDocuments'
@@ -121,6 +123,11 @@ export const TicketSidePane: React.FC<TicketSidePaneProps> = ({
     return refRows.find(row => row.filePath && `${ticketsPath}/${row.filePath}` === currentPath)?.path ?? null
   }, [ticketsPath, ownerTicket, currentPath, refRows])
 
+  const recentPaths = useReaderRecentDocuments(
+    `${projectId}:${refOwner?.ticketCode ?? ''}`,
+    readerSelectedDocumentPath(refRows, refSelectedPath, refOwner?.ticketCode ?? ''),
+  )
+
   const handleRefPick = useCallback((row: { path: string, filePath?: string }) => {
     if (!ticketsPath || !refOwner) {
       return
@@ -201,6 +208,7 @@ export const TicketSidePane: React.FC<TicketSidePaneProps> = ({
         documentControl={refOwner
           ? (
               <ReaderDocumentNavigation
+                recentPaths={recentPaths}
                 ownerKey={refOwner.ticketCode}
                 sourceKey={`${projectId}:${refOwner.ticketCode}`}
                 treeKnown={Boolean(ownerTicket)}

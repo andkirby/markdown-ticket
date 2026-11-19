@@ -552,6 +552,7 @@ const TicketViewer: React.FC<TicketViewerProps> = ({ ticket, isOpen, onClose, ti
                     style={ticketContentStyle}
                   >
                     <ReaderMainToolbar
+                      showSourcePath={paneVisible || Boolean(subdocError) || (docModeActive && !docContent)}
                       source={{ kind: docModeActive ? 'repository' : 'ticket', key: `${projectCode}:${docModeActive ? readerDocPath : mainCopyPath}`, path: docModeActive ? readerDocPath ?? '' : mainCopyPath, label: docModeActive ? docContent?.title ?? humanizePaneTitle(readerDocPath ?? '') : mainDocLabel, title: docContent?.title, outlineLabel: docModeActive ? docContent?.title ?? 'Document' : mainDocLabel, outlineEnabled: docModeActive ? Boolean(docContent && !docContent.isHtml && !docLoading) : !isHtmlSubdoc && !subdocLoading && !pendingPath && !subdocError }}
                       history={{ canBack: mainHistory.canBack, canFwd: mainHistory.canFwd, back: handleMainBack, forward: handleMainForward }}
                       toolbarRef={mainToolbarRef}
@@ -576,6 +577,7 @@ const TicketViewer: React.FC<TicketViewerProps> = ({ ticket, isOpen, onClose, ti
                           }}
                     />
                     <ReaderMainContent
+                      showSourcePath={!paneVisible}
                       projectCode={projectCode}
                       ticketsPath={ticketsPath}
                       markdownDensity={markdownDensity}
