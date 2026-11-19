@@ -65,6 +65,7 @@ machine only · `global` = user-level skill directory.
 | `zod` | global | Legacy Zod v3 guidance; use `zod-validation-utilities` for this repository |
 | `commit` | global | Preparing conventional commits and staging (repo rule: no AI attribution) |
 | `security-best-practices` | local | Explicitly requested security reviews (auth, config, cloud surfaces) |
+| `mdt-harden` | local | Fixing or hardening a security weakness — ranks by reachability, changes the owning boundary, proves the block and the absence of regressions |
 
 ## Documentation
 
