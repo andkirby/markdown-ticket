@@ -7,7 +7,7 @@ priority: Medium
 phaseEpic: MDT-231
 relatedTickets: MDT-267,MDT-268,MDT-278
 implementationDate: 2026-11-02
-implementationNotes: R23 grouped family pins implemented through shared bounded selector validation and canonical row projection. Source-owned menus preserve grouping, file counts, current identity and opposite-pane actions. Main path/date placement confirmed on a fresh live page; production styleguide and local Pencil Reader r23 updated. Final terminal verification and independent review govern technical closure. Human visual acceptance and activation of the new backend contract remain pending.
+implementationNotes: R23 grouped family pins implemented and backend contract activated after user-authorized restart. Shared menus preserve grouping, counters, source identity and opposite-pane actions. Main path/date placement confirmed; styleguide and local Pencil Reader r23 updated. Frozen terminal verification and independent review passed. Live family normalization and duplicate rejection verified without changing saved pins. Human visual acceptance remains pending.
 ---
 
 # Open documents beside ticket in side reading pane

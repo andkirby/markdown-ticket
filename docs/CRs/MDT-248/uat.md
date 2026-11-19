@@ -33,6 +33,10 @@ TASK-29: one owner of shared selector validation, canonical row projection, grou
 
 Original config rejection and contract failures were captured RED before runtime edits. All six owning journeys and 11 existing navigation checks passed together (17/17, no retries); the contract suite passed 25/25 and frontend suite 1591/0. A combined run caught focus restoration before the closing commit; it is corrected without weakening the deletion assertions. Main path placement was also confirmed on a fresh live page. verify settings persistence and actual group membership, matching boundaries, overlaps, current/recent identity, opposite delivery, counts and Main path copying. Run existing reader/r22 regressions and build/type/lint/trace gates; freeze candidate and request independent technical review. User visual acceptance remains separate.
 
+### Backend activation — 2026-11-19
+
+After explicit user authorization, restarted the existing smart-server backend on port 3001, preserving its manager mode and the frontend process. Health is OK. A deliberately rejected live PATCH with architecture* and ./architecture* produced only the normalized duplicate-pin validation error, proving family-selector admission without writing preferences. The saved pin list is unchanged. Successful family save/read persistence remains covered by the isolated full-stack suite; no valid replacement list was saved to the user's configuration during activation. Receipt: .git/mdt/evidence/MDT-248/activation/20261119-r23-backend.json. Refresh the frontend to load the built UI; human visual acceptance remains pending.
+
 ## Watchlist
 
 Patterns never become fetch/URL paths. Empty/dotted/physical mixed families must retain canonical targets and existing order. Bare family selectors admit existing readable formats; *.md filters Markdown. No wildcard-only, recursive, bracket, question, traversal or URL patterns. Preserve foreign dirty work. Report stale served assets separately from runtime correctness. Images and Pencil stay local under existing ignore policy.
@@ -40,8 +44,6 @@ Patterns never become fetch/URL paths. Empty/dotted/physical mixed families must
 Pencil: local designs/mdt-current-project-scopes.fig, page MDT-248 · Reader r23, four samples. Nine original visible pages retain their node counts.
 
 Final proof: `.git/mdt/evidence/MDT-248/plans/20261119-r23-terminal-v3.json` binds the final source, trace and exact verification commands. Original RED evidence is retained in before/20261119T173223.936159Z-13ee6fb7.json and before/20261119T173234.407257Z-0d7b33b9.json. A styleguide diagnostic initially used the wrong /styleguide.html URL; the test now uses the existing /src/styleguide.html entrypoint. No failed run is counted as acceptance.
-
-The running backend predates the shared validation change. Rebuilding artifacts does not replace its cached module graph; activating family settings in that process requires the user's explicit restart authorization under AGENTS.md. Isolated full-stack browser runs load the new contract and remain independent of this activation gate.
 
 The first terminal run passed all six then-current r23 journeys, 25 contract checks and all builds/types/lint, but one legacy ordering check observed an empty list before discovery finished (72/73 preservation). It now polls the exact original row order. Final edge coverage adds custom-label search for all members and a Main-only deletion/focus case. A new frozen terminal plan supersedes the earlier run; no failed aggregate counts as acceptance.
 
