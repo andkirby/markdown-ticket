@@ -138,3 +138,10 @@ See [reader navigation](design/surfaces/reader-document-navigator.spec.md) and [
 - [DEVELOPMENT_GUIDE.md](./DEVELOPMENT_GUIDE.md)
 - [server/docs/ARCHITECTURE.md](../server/docs/ARCHITECTURE.md)
 - [server/openapi.yaml](../server/openapi.yaml)
+
+
+## UAT r23 — grouped pinned document families
+
+Pinned document path entries also accept bounded family selectors: architecture* includes existing supported files in architecture.md, architecture.* and architecture/; architecture*.md restricts that family to Markdown. Names are case-sensitive and stop at dot/slash boundaries, so architecture-notes.md is excluded. Nested ticket-relative stems are allowed, within existing document discovery depth. No filesystem glob expansion, recursive **, wildcard-only, question/bracket/brace patterns, URLs or traversal.
+
+First configured pin claims each matching file. Missing families are skipped; one member opens directly; several produce a grouped tab menu using normal document grouping/order. Exact md/html/htm pins, optional short labels, ordered persistence, staged Apply/Cancel and owner-only access are unchanged. Group visits do not change the saved list.

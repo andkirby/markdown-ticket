@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp, GripVertical, Plus, Trash2 } from 'lucide-react'
-import { ticketRelativeDocumentLabel } from '../TicketViewer/ticketReferencePaths'
+import { readerPinLabel } from '../TicketViewer/readerPinMatches'
 import { usePinnedDocumentDrag } from './usePinnedDocumentDrag'
 
 export interface DraftRow { id: number, path: string, label: string }
@@ -64,6 +64,7 @@ export function PinnedDocumentsEditor({ commitLabel = 'Save pins', allowCancel =
   const drag = usePinnedDocumentDrag(rows, onMove)
   return (
     <fieldset className="reader-pins__editor" disabled={saving} aria-label="Edit pinned ticket documents">
+      <p className="settings-desc">Use a file path or a family such as architecture* (all document formats) or architecture*.md (Markdown). Groups include dotted companions and folder files; the first pin claims overlaps.</p>
       <ol className="reader-pins__list">
         {drag.rows.map((row, index) => (
           <PinRow
@@ -84,7 +85,12 @@ export function PinnedDocumentsEditor({ commitLabel = 'Save pins', allowCancel =
       </button>
       <div className="reader-pins__preview" aria-label="Pinned tab preview">
         <span>Main</span>
-        {drag.rows.map(row => <span key={row.id} title={row.path}>{row.label.trim() || ticketRelativeDocumentLabel(row.path) || 'Document'}</span>)}
+        {drag.rows.map(row => (
+          <span key={row.id} title={row.path}>
+            {row.label.trim() || readerPinLabel(row.path) || 'Document'}
+            {row.path.includes('*') ? ' ▾' : ''}
+          </span>
+        ))}
       </div>
       {error && <p role="alert" className="reader-pins__error">{error}</p>}
       {message && <p role="status" className="settings-desc">{message}</p>}

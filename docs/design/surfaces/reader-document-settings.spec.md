@@ -65,3 +65,10 @@ Use compact placeholder-led fields (Document path / Short label (optional)), ret
 - domain-contracts app-config/config-management and UserConfigStorageAdapter: one validation/default/persistence authority.
 - `frontend/src/components/SettingsModal/PinnedDocumentsSettings.tsx` and `frontend/src/config/readerPinnedDocuments.ts`: focused editor/effective store; PinnedDocumentsEditor is the shared production view used by the styleguide.
 - Config/editor unit tests and `tests/e2e/ticket/reader-document-navigation.spec.ts`; MDT-248 TASK-24 and current UAT brief define GREEN gates.
+
+
+## Grouped family pins — UAT r23
+
+The existing path field accepts exact .md/.html/.htm files and a bounded family selector such as architecture* or architecture*.md. The latter restricts the family to Markdown; both include matching namespace files and directory descendants already exposed by discovery, with case-sensitive dot/slash boundaries. No arbitrary glob syntax. Explain this beside the existing compact fields, with a chevron in the preview for a family selector. Missing matches hide the pin; one match opens directly; multiple matches use the existing source-owned document menu. First configured pin claims overlapping files. This does not change staged Apply/Cancel, drag or owner-wide persistence. Runtime/menu detail: [reader navigator](reader-document-navigator.spec.md#uat-r23--grouped-pinned-document-families).
+
+R23 edge completion: a custom family label searches every claimed member, both within its menu and in All documents. Removing the last family from a Main-only ticket closes the menu and focuses the static source identity; All documents is restored only when it still exists.

@@ -78,3 +78,10 @@ When one main document is visible, the toolbar uses one navigation line and the 
 After the unchanged configured pin prefix, show at most two recently visited unpinned documents in latest-visit order. This is temporary pane/owner/viewer state, cleared on owner/project change; pins never reorder. Remove recent shortcuts before compressing/removing the configured prefix; retain the current source as the sole required exception. No persistent or closable open-tab list.
 
 Reference hide/reveal preserves the transient recent list and order within the same viewer/project/ticket owner. The stable pane host owns it above any visibility-dependent content. Owner change and viewer close/reopen reset recents; persisted reference history remains independent.
+
+
+## UAT r23 — grouped pinned document families
+
+A pin with several available unclaimed members is one labelled ghost tab with a visible chevron; click opens its source-owned collection. One member remains a direct tab, none omit it. The selected member highlights its family. Recents do not duplicate group members; existing leading-prefix overflow keeps the active group reachable. Tooltip/accessible names disambiguate equal short labels.
+
+Single-pane Main/subdocuments put the copyable full path beside the exact-file date in content. Split comparison retains pinned toolbar paths. Group menus and All documents share the existing navigator; [navigator rules](reader-document-navigator.spec.md#uat-r23--grouped-pinned-document-families) own counts, selection and dismissal.

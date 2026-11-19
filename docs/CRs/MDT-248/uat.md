@@ -2,46 +2,47 @@
 
 ## Objective
 
-MDT-248 r22, 2026-11-19: improve frequent-document navigation and single-pane density while preserving source ownership and stable user-wide pins. User authorized UAT plus implementation.
+MDT-248 r23: grouped pinned document families, visible file counts and confirmed single-pane source-path placement. User authorizes UAT plus implementation.
 
 ## Approved Changes
 
-- Keep saved pins in configured order; supplement with up to two transient unpinned recent files, which yield before pins.
-- Move the single-pane path to the same in-flow row as the exact-file timestamp; path activation copies it. Retain split identity, toolbar copy and unknown-date path visibility.
-- Open a family primary document directly; separate disclosure reveals companions. Flatten singleton subtrees without changing canonical targets.
-- Add Expand all/Collapse all icons beside search and muted recursive readable-file counts; search retains canonical ancestry.
-- Update the existing Pencil file after the specs and production styleguide cases with sanitized ABC/JRP examples.
+
+## UAT r23 — grouped pinned document families
+
+`architecture*` selects the available Architecture family: its root file, dotted companions and readable files beneath the matching directory. `architecture*.md` selects the same family restricted to Markdown. Matching is ticket-relative and case-sensitive, with a dot or slash boundary; `architecture-notes.md` is excluded. Existing discovered rows and their order remain authoritative; no filesystem glob, additional discovery depth, path resolution or permission change is introduced.
+
+A pin with several unclaimed files is one labelled tab with a chevron and a source-scoped menu. A single match is a direct tab; zero matches omit it. First configured pin wins overlapping file membership; members claimed by a group do not duplicate as individual/recent tabs. The selected member highlights its family. All documents always retains every file. Exact pins and HTML paths remain compatible.
+
+Menus reuse the existing navigator, search, tree grouping, primary-file activation, bulk controls, canonical copying and directional opposite-pane actions. Family menus omit ticket Main and unrelated pins. Escape/outside dismissal returns focus to the invoking tab; owner changes or disappearing groups close stale menus. Folder/family counts are muted, trailing and count readable descendants, excluding folder nodes. Keyboard, narrow layouts, live tree changes, missing roots and duplicate labels retain source identity.
+
+Single-pane Main and subdocuments place the full copyable source path beside the timestamp in the in-flow metadata row. Comparison keeps pinned paths in each toolbar. Verify the served build as well as source because the reported screenshots show pre-r22 anatomy.
 
 ## Changed Requirement IDs
 
-Refine BR-1.13/BR-1.15/BR-1.28; add BR-1.30. No requirement removal or strict lock requested.
+Refine BR-1.27/BR-1.28 and Edge-9; add BR-1.31. BR-1.15 placement remains authoritative.
 
 ## Affected Downstream Trace
 
-Four r22 scenarios, OBL-reader-r22-navigation-density, TEST-reader-r22-navigation and TASK-28. All current stage documents and projections remain synchronized.
+Four scenarios; TEST-reader-r23-navigation / TEST-reader-r23-contract; OBL-reader-r23-family-pins; TASK-29. Existing reader invariants and previous acceptance gates remain.
 
 ## Execution Slices
 
-TASK-28: one sequential owner of existing navigation/tree/metadata components, small presentation/recent helpers, r22 browser regression, shared styles, surface specs and production cases. Direct GREEN targets are the four r22 scenarios and TEST-reader-r22-navigation. See tasks.md for exact mutations and preservation commands.
+TASK-29: one owner of shared selector validation, canonical row projection, grouped shortcut/menu UI, help/production cases, browser+contract regressions and docs/Pencil sync. No general Settings redesign or backend discovery change.
 
 ## Validation
 
-Pre-implementation live visual check on the requested real ticket confirms Main, Reqs, BDD, Arch, UAT and Tasks in saved order. Saved user.toml and backend projection agree; fresh-browser missing-pins regression was not reproduced. Screenshot lives outside the repository. Native r21 technical evidence remains in drag-fix-result.md; its user visual acceptance is separate. R22 owning browser checks and all 18 focused legacy-navigation/copy-hover checks pass. The runtime candidate passed 3 r22 browser checks, 69 reader/subdocument preservation checks and 1591 frontend tests, with TypeScript/build/lint green. Live 420px inspection then exposed long-path min-content overflow; the path flex item is now explicitly shrinkable, with a long-filename browser regression. The final focused run passes all 3 r22 checks, including 420px geometry; all package builds and the frontend dependency gate also pass. Frontend 1591/0, changed TypeScript and production/styleguide build passed during implementation. The frozen final candidate is verified through the terminal MDT evidence plan; human acceptance remains pending. Initial aggregate failures identified stale r12 assertions and a source-transition allocation loop; both were corrected without weakening content, URL, scroll or rejection checks. Copy variants use explicit class strings so the CSS build retains hover/focus styles.
+Original config rejection and contract failures were captured RED before runtime edits. All six owning journeys and 11 existing navigation checks passed together (17/17, no retries); the contract suite passed 25/25 and frontend suite 1591/0. A combined run caught focus restoration before the closing commit; it is corrected without weakening the deletion assertions. Main path placement was also confirmed on a fresh live page. verify settings persistence and actual group membership, matching boundaries, overlaps, current/recent identity, opposite delivery, counts and Main path copying. Run existing reader/r22 regressions and build/type/lint/trace gates; freeze candidate and request independent technical review. User visual acceptance remains separate.
 
 ## Watchlist
 
-Keep unrelated board/ideas/STYLING work untouched. No live server restart, configuration rewrite, real project sample data in fixtures, new URL/history authority or push. Keep current pending-load and last-good source behavior. Recents never consume persisted pin order.
+Patterns never become fetch/URL paths. Empty/dotted/physical mixed families must retain canonical targets and existing order. Bare family selectors admit existing readable formats; *.md filters Markdown. No wildcard-only, recursive, bracket, question, traversal or URL patterns. Preserve foreign dirty work. Report stale served assets separately from runtime correctness. Images and Pencil stay local under existing ignore policy.
 
-### Verification retention
+Pencil: local designs/mdt-current-project-scopes.fig, page MDT-248 · Reader r23, four samples. Nine original visible pages retain their node counts.
 
-The frozen runtime result before the final long-path refinement is `.git/mdt/evidence/MDT-248/runs/20261119T155716.582820Z-203c6a63.json`; its original plan predates the final trace-ownership closure, so it is historical supporting evidence, not the current terminal proof. The final candidate is resealed after documentation/trace sync and checked again. No failed run is counted as acceptance. A known pre-existing skipped traversal test is explicitly excluded by name; no skips or retries are accepted in the reader gates.
+Final proof: `.git/mdt/evidence/MDT-248/plans/20261119-r23-terminal-v3.json` binds the final source, trace and exact verification commands. Original RED evidence is retained in before/20261119T173223.936159Z-13ee6fb7.json and before/20261119T173234.407257Z-0d7b33b9.json. A styleguide diagnostic initially used the wrong /styleguide.html URL; the test now uses the existing /src/styleguide.html entrypoint. No failed run is counted as acceptance.
 
-Pencil: `designs/mdt-current-project-scopes.fig`, page `MDT-248 · Reader r22`, four artboards: single, navigator, split and narrow. All eight original visible design-page node counts are unchanged. Screenshot exports remain outside the repository. The live app was inspected with the saved five-pin list, direct family rows/counts, singleton ancestry and both path/toolbar copy hover states.
+The running backend predates the shared validation change. Rebuilding artifacts does not replace its cached module graph; activating family settings in that process requires the user's explicit restart authorization under AGENTS.md. Isolated full-stack browser runs load the new contract and remain independent of this activation gate.
 
-The last isolated browser run uses the normal ephemeral-port wrapper with a retained Playwright configuration that starts Vite directly after the styleguide build. This prevents a development styleguide watcher from reloading the page mid-gesture; backend policy, fixture isolation, assertions and zero-retry/zero-skip rules are unchanged. The retained configuration and immutable terminal proof live under .git/mdt/evidence/MDT-248/.
+The first terminal run passed all six then-current r23 journeys, 25 contract checks and all builds/types/lint, but one legacy ordering check observed an empty list before discovery finished (72/73 preservation). It now polls the exact original row order. Final edge coverage adds custom-label search for all members and a Main-only deletion/focus case. A new frozen terminal plan supersedes the earlier run; no failed aggregate counts as acceptance.
 
-### Completion review R22-PV-1
-
-The first independent r22 review found that reference hide/reveal unmounted navigation and discarded its locally owned recents. BR-1.30 requires viewer/owner lifetime. The correction lifts visits to each stable pane host, leaving navigation presentation-only, and adds a reference hide/owner/viewer regression. The exact regression was observed RED before the correction, then GREEN; all four owning browser checks now pass without retries. All prior runtime results remain supporting evidence. The corrected frozen candidate is governed by the new terminal plan `.git/mdt/evidence/MDT-248/plans/20261119-r22-terminal-v2.json` and its independent re-review, including the previously reported R22-PV-1. Human visual acceptance remains separate.
-
-The first corrected-candidate aggregate run reported 68/69 preservation checks: the details-preference journey attempted to reopen a board card while the sibling viewer was present. Its focused diagnostic run passed. The journey now waits for the sibling's displayed ticket title before dismissal and asserts the board URL after Escape, in addition to the existing hidden-viewer and persisted-preference assertions. These stronger source/route barriers replace no assertion and add no delay, retry or skip. This test synchronization requires a fresh frozen terminal proof; the failed aggregate remains recorded as non-acceptance evidence.
+Independent review passed the r23 implementation with one LOW finding, R23-PV-1: after a family menu was dismissed, the All documents trigger retained its family subtotal. A dismissal regression reproduced 4 instead of the full 10. The correction separates the complete-source trigger count from the scoped menu count; the previous broad passing proof remains historical support and the final corrected candidate is resealed.

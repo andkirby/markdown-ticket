@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { classifySubdocumentDocKind } from '../ticket/subdocument'
+import { parseReaderPinnedPath } from './readerPinnedPath'
 
 /**
  * SEC-001: Safe config string schema for user-editable fields persisted to TOML.
@@ -36,8 +36,7 @@ export type SafeConfigString = z.infer<typeof SafeConfigStringSchema>
 
 const ReaderPinnedPathSchema = SafeConfigStringSchema
   .transform(path => path.trim().replace(/^\.\//u, ''))
-  .refine(path => path.split('/').every(segment => segment !== '' && segment !== '.' && segment !== '..')
-    && !/[:\\?#]/u.test(path) && classifySubdocumentDocKind(path) !== undefined, 'Use a ticket-relative .md, .html or .htm file path without traversal')
+  .refine(path => parseReaderPinnedPath(path) !== null, 'Use a ticket-relative .md/.html/.htm path or a family such as architecture* or architecture*.md, without traversal or other glob syntax')
 
 /** Strict write contract; tolerant persisted reads wrap this schema below. */
 export const ReaderPinnedDocumentSchema = z.strictObject({

@@ -405,3 +405,16 @@ R22 bounded verification repair: TASK-28 also owns tests/e2e/ticket/subdoc-navig
 R22 documentation closure also updates ux-design.md so its current summary and source-path rule agree with the shared surfaces. CopyPathButton uses static class mappings to preserve build-time CSS discovery for every variant.
 
 R22-PV-1 correction: TASK-28 owns TicketSidePane as the stable reference recent-list host, plus the main/styleguide host wiring, the shared selected-file helper and a presentation-only ReaderDocumentNavigation recentPaths prop. Add reader_reference_recents_survive_hide to its direct GREEN targets. No visibility or history storage policy is changed.
+
+
+## UAT r23 — grouped pinned document families
+
+Current behavioral and ownership contract is in requirements.md / architecture.md; this slice preserves prior reader and pin-setting behavior.
+
+### TASK-29 — UAT r23 grouped pins and source-path confirmation
+
+One sequential owner. Creates domain-contracts/src/app-config/readerPinnedPath.ts; frontend/src/components/TicketViewer/readerPinMatches.ts, ReaderShortcutButton.tsx, useReaderPinCollection.ts; tests/e2e/ticket/reader-family-pins.spec.ts. Modifies existing pin schema/export/contract tests, shortcut matching/layout rendering, TicketDocumentPicker, compactPickerRows, pin-editor help/preview, production reader cases/styles, selectors if needed, current workflow/surface/config docs. Deletes none. Do not modify unrelated board scopes, ideas, STYLING or MDT-280.
+
+Direct GREEN: reader_family_pin_menu, reader_family_pin_edges, reader_main_path_metadata, reader_family_pin_settings, TEST-reader-r23-navigation, TEST-reader-r23-contract. Verify exact RED before runtime edits; then owning browser + contract checks, existing reader/r22 preservation, builds, changed TypeScript, scoped lint, dependency/semantic/metrics and trace validation. Freeze terminal evidence and obtain independent read-only completion review. Update local Pencil after specs. Human visual acceptance remains pending; ticket stays In Progress.
+
+TASK-29 bounded verification also modifies tests/e2e/ticket/subdoc-navigation.spec.ts: wait for its unchanged ordered-row expectation to become observable. No test skip or timeout expansion. Seven owning browser journeys cover four r23 scenario IDs.

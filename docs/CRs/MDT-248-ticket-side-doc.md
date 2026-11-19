@@ -7,7 +7,7 @@ priority: Medium
 phaseEpic: MDT-231
 relatedTickets: MDT-267,MDT-268,MDT-278
 implementationDate: 2026-11-02
-implementationNotes: R22 navigation refinements implemented: stable configured pins plus bounded local recent files, single-pane copyable source/date row, direct document families, singleton rows, bulk tree controls and recursive counts. Live saved pins and updated UI visually checked; Pencil Reader r22 page and production styleguide updated. Four owning browser checks pass, including reference hide/owner/viewer lifetime and narrow long-path geometry. Earlier supporting results: reader preservation69/69; frontend1591/0; package builds, types, lint and trace green. The corrected frozen terminal plan and independent re-review govern technical closure. Human visual acceptance remains pending; ticket stays In Progress.
+implementationNotes: R23 grouped family pins implemented through shared bounded selector validation and canonical row projection. Source-owned menus preserve grouping, file counts, current identity and opposite-pane actions. Main path/date placement confirmed on a fresh live page; production styleguide and local Pencil Reader r23 updated. Final terminal verification and independent review govern technical closure. Human visual acceptance and activation of the new backend contract remain pending.
 ---
 
 # Open documents beside ticket in side reading pane
@@ -20,9 +20,9 @@ implementationNotes: R22 navigation refinements implemented: stable configured p
 
 Following references should preserve the current reading context. MDT-248 provides a ticket/document reader with an optional reference pane, independent navigation and source-owned presentation. This description reflects the delivered scope through UAT r19; Section 8 preserves earlier decisions as history.
 
-### Current approved refinement — UAT r22
+### Current approved refinement — UAT r23
 
-- R20 pins/navigator and r21 technical corrections are delivered. R22 refines navigation density: stable configured pins supplemented by recent files, single-pane path/date row, direct document-family activation, compact singleton folders, bulk tree controls and recursive file counts. See [current UAT brief](MDT-248/uat.md). Human visual acceptance remains pending.
+- R23 adds grouped family pins, explicit menu counters and verifies the single-pane path relocation in the served UI. R20 pins/navigator and r21 technical corrections are delivered. R22 refines navigation density: stable configured pins supplemented by recent files, single-pane path/date row, direct document-family activation, compact singleton folders, bulk tree controls and recursive file counts. See [current UAT brief](MDT-248/uat.md). Human visual acceptance remains pending.
 - The delivered baseline below describes r19 closure; the r20 implementation review records its verified extension. Broad Settings redesign is MDT-278.
 
 ### Delivered baseline scope
@@ -355,3 +355,7 @@ User reports missing held-drag feedback, a stuck dimmed loading state after reac
 ### UAT Session 2026-11-19 — r22
 
 User approved UAT plus implementation of navigation density: stable configured pins supplemented by recent unpinned shortcuts, single-pane path/date row, directly actionable document families, singleton subtree flattening, bulk tree controls and muted recursive counts. Refine BR-1.13/BR-1.15/BR-1.28; add BR-1.30. Requirements, BDD, architecture, tests, tasks and current uat.md updated; all canonical stages synced without a strict lock. TASK-28 owns the increment. The existing Pencil file is updated after specs. R21 technical corrections are committed; human visual acceptance remains separate.
+
+### UAT Session 2026-11-19 — r23
+
+Approved family pins architecture* / architecture*.md, existing namespace+folder grouping, first-pin overlap precedence, zero/single/multiple match behavior, source-scoped menus/counters and Main source-path/date copying. Refine BR-1.27/BR-1.28/Edge-9; add BR-1.31. Updated current workflow, surface/config contracts and uat.md; one TASK-29 execution slice. No strict lock or new discovery/permission policy. Screenshots indicate older frontend anatomy; verify served assets and current UI. Human acceptance remains pending.

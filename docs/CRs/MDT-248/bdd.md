@@ -233,3 +233,11 @@ Approved acceptance targets; no runtime pass is claimed. Earlier title-dropdown 
 - reader_single_pane_metadata_row: one navigation line; full-path copy and exact-file timestamp share an in-flow row. Unknown dates keep the path. Split comparison retains pinned source paths and independent scroll.
 
 - reader_reference_recents_survive_hide: visit two unpinned reference sources, return to a pin, hide/reveal and retain the exact recent order; owner changes and viewer reopen reset recents independently of reference history.
+
+
+## UAT r23 — grouped pinned document families
+
+- reader_family_pin_menu: root+dotted+directory members share one counted menu in either pane; current-file selection is idempotent and opposite actions retain canonical delivery. Production styleguide uses the same controller and exactly one dialog per sample.
+- reader_family_pin_edges: first-pin overlap precedence, dot/slash boundaries, zero/one matches, missing roots, selected family, narrow access and live deletion. Counts update; removing the final member closes the menu and restores focus to All documents.
+- reader_main_path_metadata: ticket Main's complete path is copied beside the date in content, outside the single-pane navigation line.
+- reader_family_pin_settings: bounded selectors round-trip through the existing staged owner editor; unsupported patterns fail without replacing saved settings.

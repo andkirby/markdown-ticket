@@ -37,4 +37,15 @@ describe('reader pinned document contract', () => {
     expect(user.ui.ticketKey.typeIconNearKey).toBe(true)
     expect(Reflect.get(user.ui, 'reader')).toEqual({ pinnedDocuments: defaults })
   })
+
+  it('round-trips bounded family selectors through strict writes and persisted reads', () => {
+    const pins = [{ path: './architecture*', label: ' Arch ' }, { path: 'notes/architecture*.md' }]
+    const expected = [{ path: 'architecture*', label: 'Arch' }, { path: 'notes/architecture*.md' }]
+    expect(strictPatchValidator(selector).parse(pins)).toEqual(expected)
+    expect(validateUserConfig({ ui: { reader: { pinnedDocuments: pins } } }).ui.reader.pinnedDocuments).toEqual(expected)
+  })
+
+  it.each(['*', '*.md', '**', 'architecture**', 'architecture*trace.md', 'architecture*.html', 'a/*/b.md', '../architecture*', 'architecture?.md', 'architecture[ab].md', 'a/{b,c}*.md'])('rejects unsupported family selector %s', (path) => {
+    expect(strictPatchValidator(selector).safeParse([{ path }]).success).toBe(false)
+  })
 })

@@ -168,3 +168,8 @@ window "Documents · ABC-029 · Left pane":
 ```
 
 Expand/Collapse and directional controls use production ghost icon buttons; text labels here communicate actions structurally. Requirements opens its primary file directly; disclosure reveals Trace. The single-file Review inputs folder is one canonical file item. The right-pane version mirrors transfer direction and names its own owner.
+
+
+## UAT r23 — grouped pinned document families
+
+Pencil adds the local page MDT-248 · Reader r23 with single-pane path/date placement, an Architecture family menu showing a trailing count of four, a compact architecture*.md / Arch settings row and a narrow active-family state. These illustrate the shared [toolbar](reader-pane-toolbar.spec.md#uat-r23--grouped-pinned-document-families), [navigator](reader-document-navigator.spec.md#uat-r23--grouped-pinned-document-families) and [settings](reader-document-settings.spec.md#grouped-family-pins--uat-r23) contracts. Existing samples use ABC/JRP data. PNG exports remain outside version control.

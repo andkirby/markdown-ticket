@@ -65,3 +65,12 @@ R21 idempotence: activating the current file in the rail or navigator is a no-op
 ## UAT r22 — direct tree navigation
 
 Virtual document families render their primary file as the actionable name, with a separate labelled disclosure for companion files. Disclosure never opens the primary; name activation never toggles disclosure. Preserve canonical paths/other-pane markers and bilateral transfer. A subtree with exactly one readable file renders that file once with ancestry retained; never collapse multifile families into a false singleton. Recursive muted counts align trailing on expandable rows. Icon-only Expand all and Collapse all sit beside Find a document, have tooltips/accessibility/focus/press states, and are disabled while filtering. Search reveals matching canonical files with actual ancestors.
+
+
+## UAT r23 — grouped pinned document families
+
+Family tabs open this same navigator scoped to their claimed canonical members. The heading names family, ticket owner and pane. Preserve normal namespace/folder grouping and ordering, direct primary-file activation with separate disclosure, searchable members and directional opposite-pane actions. Do not include ticket Main or unrelated pins in a family collection. A visible All documents footer action restores the complete collection.
+
+Show muted, trailing recursive readable-file counts on both folder and primary-family rows, excluding folder nodes and deduplicated files. In scoped menus count scoped members; the full collection counts every available member. Counts remain totals of each displayed group during search. Zero/singleton folders retain the existing compaction rule. Search, bulk expansion and keyboard behavior remain shared. Escape/outside dismissal restores the invoking tab or All documents if it disappeared; deleting the final member closes stale UI after source updates. [Settings](reader-document-settings.spec.md#grouped-family-pins--uat-r23) owns selector syntax and precedence.
+
+R23 edge completion: a custom family label searches every claimed member, both within its menu and in All documents. Removing the last family from a Main-only ticket closes the menu and focuses the static source identity; All documents is restored only when it still exists.

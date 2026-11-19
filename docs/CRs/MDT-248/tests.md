@@ -166,3 +166,10 @@ R22 preservation also repairs stale r12 subdoc-navigation assertions to the appr
 R22 live geometry caught metadata overflow at 420px (354px row versus 391px scroll width). The long-path source now has a zero minimum inline size; the browser regression selects an explicit long filename before narrowing, checks no horizontal overflow and retains the full canonical path for copying.
 
 Completion review R22-PV-1 requires reference recent-list state above visibility-dependent content. A dedicated real-browser journey verifies retained order after Escape/reveal and separate resets after owner change and viewer reopen.
+
+
+## UAT r23 — grouped pinned document families
+
+TEST-reader-r23-navigation has seven Playwright journeys under four scenario IDs: mixed namespace/directory membership and bilateral delivery; boundary/overlap/zero/one/missing-root cases and narrow geometry; Main metadata/path copy; real staged settings/API round-trip and rejected patterns; SSE deletion/count/focus lifecycle; executable styleguide groups in both panes with one dialog per case. TEST-reader-r23-contract extends the existing domain tests for valid selector persistence and rejected glob/traversal forms. Existing reader/r22 and unit suites remain preservation gates. Do not weaken assertions or count failed/infrastructure runs as acceptance.
+
+The additional Main-only deletion journey locks the static identity focus fallback. Custom-label search is checked in the scoped and full collection. The legacy default-order assertion now polls for the complete unchanged row order after asynchronous tree discovery; its original immediate snapshot failed at an empty loading list. No order, content or rejection assertion is removed.

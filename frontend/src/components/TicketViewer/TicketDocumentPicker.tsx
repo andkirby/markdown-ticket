@@ -4,6 +4,7 @@ import { ChevronsDownUp, ChevronsUpDown } from 'lucide-react'
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Modal, ModalCloseButton } from '../ui/Modal'
 import { useReaderNavigator } from './readerNavigatorContext'
+import { ReaderPinnedShortcuts } from './ReaderShortcutButton'
 import { navigateDocumentPicker, trapDocumentPickerTab } from './ticketDocumentPickerNavigation'
 import { TicketDocumentPickerRow } from './TicketDocumentPickerRow'
 import { MAIN_ROW } from './ticketDocumentPickerRows'
@@ -30,6 +31,10 @@ export interface TicketDocumentPickerProps {
   treeKnown?: boolean
   pinShortcuts?: ReaderShortcut[]
   onConfigure?: (returnTarget: HTMLElement | null) => void
+  collection?: ReaderShortcut
+  returnFocusTarget?: HTMLElement | null
+  onSelectShortcut?: (item: ReaderShortcut, target: HTMLElement | null) => void
+  onShowAll?: () => void
 }
 
 /**
@@ -37,7 +42,7 @@ export interface TicketDocumentPickerProps {
  * @testid main-doc-picker-trigger / ref-doc-picker-trigger — All documents.
  * @testid main-doc-picker-panel / ref-doc-picker-panel — dialog content.
  */
-export function TicketDocumentPicker({ sourceLabel, sourceKey, rows, selectedPath, currentTagPath, otherTagPath, onSelect, onOpenOpposite, onOpen, testIdPrefix, pane = 'main', loading = false, loadError, onRetry, treeKnown = true, pinShortcuts = [], onConfigure }: TicketDocumentPickerProps) {
+export function TicketDocumentPicker({ sourceLabel, sourceKey, rows, selectedPath, currentTagPath, otherTagPath, onSelect, onOpenOpposite, onOpen, testIdPrefix, pane = 'main', loading = false, loadError, onRetry, treeKnown = true, pinShortcuts = [], onConfigure, collection, returnFocusTarget, onSelectShortcut, onShowAll }: TicketDocumentPickerProps) {
   const { open, setOpen } = useReaderNavigator(pane)
   const [needle, setNeedle] = useState('')
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -50,17 +55,17 @@ export function TicketDocumentPicker({ sourceLabel, sourceKey, rows, selectedPat
   openRef.current = open
   const titleId = useId()
   const layout = useReaderNavigatorLayout(open, triggerRef)
-  const allRows = useMemo(() => [MAIN_ROW, ...rows], [rows])
+  const allRows = useMemo(() => collection?.collectionRows ?? [MAIN_ROW, ...rows], [rows, collection])
   const aliasedRows = useMemo(() => {
-    const aliases = new Map(pinShortcuts.map(item => [item.row.path, item.label]))
+    const aliases = new Map(pinShortcuts.flatMap(item => (item.members ?? [item.row]).map(row => [row.path, item.label] as const)))
     return allRows.map(row => ({ ...row, searchAlias: aliases.get(row.path) }))
   }, [allRows, pinShortcuts])
   const { visibleRows, displayRows, isExpanded, toggleFolder, setAllExpanded, revealSelection, reset } = useTicketDocumentPickerTree(aliasedRows, selectedPath, needle)
   const close = useCallback(() => {
     setOpen(false)
     setNeedle('')
-    requestAnimationFrame(() => triggerRef.current?.focus())
-  }, [setOpen])
+    requestAnimationFrame(() => (returnFocusTarget?.isConnected ? returnFocusTarget : triggerRef.current)?.focus())
+  }, [setOpen, returnFocusTarget])
   useEffect(() => {
     if (previousSourceRef.current !== qualifiedSource) {
       previousSourceRef.current = qualifiedSource
@@ -112,7 +117,7 @@ export function TicketDocumentPicker({ sourceLabel, sourceKey, rows, selectedPat
 
   function configure() {
     setOpen(false)
-    onConfigure?.(triggerRef.current)
+    onConfigure?.(returnFocusTarget?.isConnected ? returnFocusTarget : triggerRef.current)
   }
 
   function clearSearch() {
@@ -128,7 +133,7 @@ export function TicketDocumentPicker({ sourceLabel, sourceKey, rows, selectedPat
         className="ticket-doc-picker__trigger"
         data-testid={`${testIdPrefix}-picker-trigger`}
         aria-haspopup="dialog"
-        aria-expanded={open}
+        aria-expanded={open && !collection}
         aria-label={`All documents for ${sourceLabel ?? 'this ticket'} in ${pane === 'main' ? 'left' : 'right'} pane`}
         onClick={() => {
           onOpen?.()
@@ -138,7 +143,7 @@ export function TicketDocumentPicker({ sourceLabel, sourceKey, rows, selectedPat
         }}
       >
         All documents
-        {treeKnown && <span className="ticket-doc-picker__count" aria-hidden="true">{allRows.filter(row => row.kind === 'file').length}</span>}
+        {treeKnown && <span className="ticket-doc-picker__count" aria-hidden="true">{rows.filter(row => row.kind === 'file').length + 1}</span>}
       </button>
       <Modal isOpen={open} onClose={close} closeOnEscape={false} size="lg" className="reader-doc-navigator" overlayClassName="reader-doc-navigator-overlay" style={layout.style} data-sheet={layout.sheet || undefined} role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <div
@@ -153,7 +158,9 @@ export function TicketDocumentPicker({ sourceLabel, sourceKey, rows, selectedPat
         >
           <header className="reader-doc-navigator__header">
             <h2 id={titleId}>
-              Documents ·
+              {collection ? `${collection.fullLabel} documents` : 'Documents'}
+              {' '}
+              ·
               {' '}
               <span className="ticket-key">{sourceLabel ?? 'Ticket'}</span>
               {' · '}
@@ -174,11 +181,18 @@ export function TicketDocumentPicker({ sourceLabel, sourceKey, rows, selectedPat
                 {onRetry && <button type="button" className="ticket-doc-picker__clear" onClick={onRetry}>Retry</button>}
               </div>
             )}
-            {treeKnown && !needle.trim() && pinShortcuts.length > 0 && (
-              <section className="reader-doc-navigator__pinned" aria-label="Pinned documents">
-                <h3>Pinned</h3>
-                <div>{pinShortcuts.map(item => <button type="button" key={item.row.path} className="reader-document-navigation__tab" title={`${item.fullLabel} · ${item.relativePath}`} onClick={() => select(item.row)}>{item.label}</button>)}</div>
-              </section>
+            {treeKnown && !collection && !needle.trim() && pinShortcuts.length > 0 && (
+              <ReaderPinnedShortcuts
+                items={pinShortcuts}
+                selectedPath={selectedPath}
+                pane={pane}
+                onSelect={select}
+                onGroup={(item, target) => {
+                  setNeedle('')
+                  reset()
+                  onSelectShortcut?.(item, target)
+                }}
+              />
             )}
             {treeKnown && visibleRows.length === 0 && (
               <div className="ticket-doc-picker__empty" data-testid={`${testIdPrefix}-picker-empty`}>
@@ -208,6 +222,19 @@ export function TicketDocumentPicker({ sourceLabel, sourceKey, rows, selectedPat
           </div>
           <footer className="reader-doc-navigator__footer">
             <span>{treeKnown ? `${allRows.filter(row => row.kind === 'file').length} documents` : 'Ticket documents'}</span>
+            {collection && (
+              <button
+                type="button"
+                className="ticket-doc-picker__clear"
+                onClick={() => {
+                  setNeedle('')
+                  reset()
+                  onShowAll?.()
+                }}
+              >
+                All documents
+              </button>
+            )}
             {onConfigure && <button type="button" className="ticket-doc-picker__clear" data-testid={`${testIdPrefix}-configure-pins`} onClick={configure}>Configure pinned tabs</button>}
           </footer>
         </div>

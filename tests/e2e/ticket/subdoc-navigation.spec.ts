@@ -107,7 +107,7 @@ test.describe('Sub-Document Navigation', () => {
     const rows = await openPicker(detailPanel)
 
     // Default order: main, requirements, architecture, tasks (domain order)
-    expect(await rowPaths(rows)).toEqual(['main', 'requirements', 'architecture', 'tasks'])
+    await expect.poll(() => rowPaths(rows)).toEqual(['main', 'requirements', 'architecture', 'tasks'])
   })
 
   // Scenario: subdoc_unordered_entries_appended (BR-1.4)

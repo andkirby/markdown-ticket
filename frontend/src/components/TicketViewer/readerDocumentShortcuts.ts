@@ -1,5 +1,6 @@
 import type { ReaderPinnedDocument } from '@mdt/domain-contracts'
 import type { PickerRow } from './ticketDocumentPickerRows'
+import { readerPinLabel, readerPinRows } from './readerPinMatches'
 import { MAIN_ROW } from './ticketDocumentPickerRows'
 import { ticketRelativeDocumentLabel } from './ticketReferencePaths'
 
@@ -10,6 +11,8 @@ export interface ReaderShortcut {
   relativePath: string
   pinned: boolean
   recent?: boolean
+  members?: PickerRow[]
+  collectionRows?: PickerRow[]
 }
 
 export interface ShortcutWidths { expanded: number, compact: number }
@@ -42,9 +45,13 @@ export function readerDocumentShortcuts(rows: PickerRow[], pins: readonly Reader
     result.push({ row, label: label || fullLabel, fullLabel, relativePath: path, pinned, recent })
   }
   for (const pin of pins) {
-    const row = byPath.get(pin.path)
-    if (row)
-      append(row, pin.label, true)
+    const matching = readerPinRows(rows, pin.path, ownerKey, used)
+    const members = matching.filter(row => row.kind === 'file')
+    if (!members.length)
+      continue
+    const collectionRows = matching
+    members.forEach(row => used.add(readerTicketRelativePath(row, ownerKey)))
+    result.push({ row: members[0], label: pin.label || readerPinLabel(pin.path), fullLabel: readerPinLabel(pin.path), relativePath: pin.path, pinned: true, members, collectionRows })
   }
   recentPaths.filter(path => byPath.has(path) && !used.has(path)).slice(0, 2).forEach(path => append(byPath.get(path)!, undefined, false, true))
   files.forEach(row => append(row))
@@ -52,7 +59,7 @@ export function readerDocumentShortcuts(rows: PickerRow[], pins: readonly Reader
 }
 
 export function selectedReaderShortcut(shortcuts: ReaderShortcut[], selectedPath: string | null): ReaderShortcut {
-  return shortcuts.find(item => item.row.path === selectedPath || item.row.alternatePath === selectedPath) ?? shortcuts[0]
+  return shortcuts.find(item => (item.members ?? [item.row]).some(row => row.path === selectedPath || row.alternatePath === selectedPath)) ?? shortcuts[0]
 }
 
 /** Compress labels, then remove only the configured tail; current is the sole exception. */

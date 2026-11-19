@@ -81,3 +81,8 @@ MDT-267's mobile picker presentation is incorporated into the same responsive na
 Keep configured user-wide pins stable and append at most two transient recent unpinned documents when space permits; recents yield before pins and never write configuration. In single-pane mode put the full-path copy action beside the exact-file date in normal document flow, reducing pinned chrome to one line. Comparison retains pinned per-pane paths.
 
 Primary document-family names open their canonical file directly; separate disclosure shows companions. Singleton subtrees become one ancestry-labelled file. Search retains canonical identity and actual ancestors; labelled Expand all/Collapse all icons sit beside it and recursive readable-file counts stay muted and trailing. Shared production styleguide and the local MDT-248 Reader r22 Pencil page illustrate these states. Native command evidence and user acceptance remain distinct in uat.md.
+
+
+## UAT r23 — grouped pinned document families
+
+Grouped pin selectors use the same source-owned navigator, retaining its grouping, counts, search and bilateral delivery. Multi-file pins have a visible chevron; single-file pins remain direct actions. Surface owners: reader-pane-toolbar.spec.md, reader-document-navigator.spec.md and reader-document-settings.spec.md. Single-pane Main path/date placement remains the r22 standard.

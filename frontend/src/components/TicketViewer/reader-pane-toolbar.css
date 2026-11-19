@@ -110,6 +110,7 @@
     color: var(--text-muted);
     white-space: nowrap;
   }
+  .reader-document-navigation__chevron { inline-size: var(--sz-icon); block-size: var(--sz-icon); flex: none; margin-inline-start: var(--gap-xs); }
   .reader-document-navigation__tab-label { min-inline-size: 0; overflow: clip; text-overflow: ellipsis; }
   .reader-document-navigation__rail[data-compact] .reader-document-navigation__tab,
   .reader-document-navigation__tab[data-compact] { max-inline-size: calc(6ch + 2 * var(--gap-xs)); }

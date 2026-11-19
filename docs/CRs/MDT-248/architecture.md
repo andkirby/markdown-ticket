@@ -262,3 +262,12 @@ compactPickerRows is a presentation-only projection over existing flattened cano
 Only single-pane main presentation moves the path into DocumentMetadata. ReaderPaneToolbar retains its copy control and source identity for split/compact comparison and pending/error cases. ReaderMainContent opts into an in-flow clickable full-path label alongside exact dates, including HTML and unknown-date sources. Documents workspace metadata is unchanged. No new API, preference or data authority. Production styleguide uses the same components.
 
 R22 implementation guard: source transitions return one stable empty recent-list reference until the passive state synchronization completes, preventing the layout measurement effect from retriggering itself. CopyPathButton uses explicit variant class strings so Tailwind retains the toolbar/path interaction rules.
+
+
+## UAT r23 — grouped pinned document families
+
+The shared domain-contracts readerPinnedPath parser owns admitted selectors and boundary matching for both strict configuration and frontend projection. readerPinMatches retains canonical rows and their real ancestors/order; readerDocumentShortcuts owns ordered file claims and selected-member identity. No pattern reaches file APIs, URL/history or document delivery. Existing discovery depth, format policy, storage and permissions remain unchanged.
+
+useReaderPinCollection owns one transient collection and return focus within the existing pane navigator. ReaderDocumentNavigation preserves an external navigator controller or provides one shared fallback for its tabs and picker. Production styleguide cases share a controller across both panes. TicketDocumentPicker renders scoped members using the existing tree/search/bulk/disclosure/delivery primitives; full All documents retains the complete tree. A removed final member closes the menu; fallback focus is restored after the closed-state commit, once reader inertness has cleared.
+
+R23 edge completion: a custom family label searches every claimed member, both within its menu and in All documents. Removing the last family from a Main-only ticket closes the menu and focuses the static source identity; All documents is restored only when it still exists.

@@ -333,13 +333,6 @@
       "routePolicy": "bdd"
     },
     {
-      "id": "Edge-9",
-      "kind": "edge_case",
-      "text": "IF pin configuration is absent, unreadable or invalid, use the documented defaults safely; an explicitly saved empty list means no optional pins, not reset-to-default. Reject duplicate canonical paths, root Main entries, absolute/traversal/URL paths and control characters. Well-formed paths absent in the current ticket remain valid global choices. Failed saves keep last-known good reader state and recoverable form errors.",
-      "sourceRef": "docs/CRs/MDT-248/requirements.md#uat-r20--approved-pinned-document-navigation-2026-11-09",
-      "routePolicy": "tests"
-    },
-    {
       "id": "Edge-10",
       "kind": "edge_case",
       "text": "IF labels are long, the selected tab is a hidden trailing pin, panes differ in owner or width, or reader geometry changes while a navigator/settings form is open, preserve source ownership and mandatory controls. Keep the selected tab as the sole temporary exception to leading-prefix removal; move an other-ticket owner key onto the source-path line when necessary. No clipped actions, navigation reordering, hidden active source, draft leakage or late result from an old owner is allowed.",
@@ -361,13 +354,6 @@
       "routePolicy": "tests"
     },
     {
-      "id": "BR-1.27",
-      "kind": "behavior",
-      "text": "WHEN an owner opens Settings > Appearance > Ticket reader, allow adding/removing/reordering by drag-and-drop handles as well as keyboard-accessible Move up/down controls ticket-relative pinned document paths and optional short labels, previewing the ordered shortcuts, staging Restore defaults and saving or cancelling the list. Persist the whole validated list atomically to user-scope ui.reader.pinnedDocuments across projects and browsers; default to requirements.md, tasks.md, uat.md, with Main built in separately. Save success updates both open pane toolbars without source/history/scroll changes. Invalid input or failed/denied saves retain the draft and last saved reader configuration; Cancel/Close/Escape discards unsaved changes. Non-owner sessions retain built-in defaults and never probe owner-only configuration endpoints; owner-capable sessions load saved settings through the existing gated UI projection. While dragging, show the entire row as the drag preview and its tentative insertion position before drop; cancellation restores the prior draft order without saving. Use compact placeholder-led path/optional-label fields with persistent accessible names, grouped row chrome and standard input/focus tokens.",
-      "sourceRef": "docs/CRs/MDT-248/requirements.md#uat-r21--reader-acceptance-corrections",
-      "routePolicy": "bdd"
-    },
-    {
       "id": "BR-1.13",
       "kind": "behavior",
       "text": "WHEN All documents is opened for a multi-document ticket pane, show a roomy reader-centred searchable navigator scoped to that pane's owning ticket, with pinned shortcuts, complete hierarchy, recognisable filename/namespace labels, actual ancestry, selected/other-pane markers and a fully visible selected row below pinned search. File selection changes only that pane; a separately labelled directional action targets the opposite pane. Preserve keyboard, empty/Clear search, outside/Escape focus and stale-source rules. Use a full-height sheet when available reader space cannot support the desktop navigator. UAT r22: provide labelled icon-only Expand all and Collapse all beside search, disabled during filtering; show muted right-aligned recursive readable-file counts. A virtual document family opens its canonical primary file directly through its name, with separate disclosure for companions. Collapse a subtree containing one readable file into one actionable file row with its ancestry retained. Presentation never changes canonical paths, selected/other-pane identity, search ancestry or opposite-pane delivery.",
@@ -382,17 +368,38 @@
       "routePolicy": "bdd"
     },
     {
-      "id": "BR-1.28",
-      "kind": "behavior",
-      "text": "WHEN a ticket pane renders document shortcuts, resolve configured paths against its own ticket and retain configured order, omitting absent files without placeholders. Keep Main first when space permits; keep the selected document and All documents reachable. Use an optional configured short label or ellipsize bounded labels without reducing standard font size; then remove complete trailing optional tabs until the leading prefix fits. A selected document outside that prefix gets one temporary current slot, not a growing open-tab list. Hidden tabs remain in the navigator. Resizing, zoom, density and saved-setting changes recompute from available pane width without wrapping, horizontal navigation scrolling, reordered preferences or navigation side effects. Activating the already selected file is idempotent, including while its original fetch is pending: do not create a second pending state, fetch, URL/history transition or reading-position reset. UAT r22: bounded recently visited unpinned shortcuts supplement the stable configured prefix; remove recent shortcuts before any pins during overflow, retaining the active source as the sole required exception. Configured order is never changed by visits.",
-      "sourceRef": "requirements.md#uat-r22-navigation-density",
-      "routePolicy": "bdd"
-    },
-    {
       "id": "BR-1.30",
       "kind": "behavior",
       "text": "WHEN a pane successfully selects a ticket document during its current viewer-open and owner context, remember a bounded local recent list and show up to two distinct recent unpinned documents after the configured pins when space permits. Initial selection is eligible; reactivating current is idempotent. Exclude Main, configured pins, absent files and duplicates, prefer latest visits, and clear recents on owner/project or viewer lifetime change. Recents are navigation shortcuts, not closable tabs, persistent preferences or a second history authority; Back/Forward, ordinary following and explicit opposite-pane delivery retain existing source ownership. Hiding and revealing reference retains the same recent list and order; visibility is not an owner/viewer transition. State therefore belongs above visibility-dependent content. Owner changes and closing/reopening the viewer reset recents independently of the persisted reference history.",
       "sourceRef": "requirements.md#uat-r22-navigation-density",
+      "routePolicy": "bdd"
+    },
+    {
+      "id": "BR-1.28",
+      "kind": "behavior",
+      "text": "WHEN a ticket pane renders document shortcuts, resolve configured paths against its own ticket and retain configured order, omitting absent files without placeholders. Keep Main first when space permits; keep the selected document and All documents reachable. Use an optional configured short label or ellipsize bounded labels without reducing standard font size; then remove complete trailing optional tabs until the leading prefix fits. A selected document outside that prefix gets one temporary current slot, not a growing open-tab list. Hidden tabs remain in the navigator. Resizing, zoom, density and saved-setting changes recompute from available pane width without wrapping, horizontal navigation scrolling, reordered preferences or navigation side effects. Activating the already selected file is idempotent, including while its original fetch is pending: do not create a second pending state, fetch, URL/history transition or reading-position reset. UAT r22: bounded recently visited unpinned shortcuts supplement the stable configured prefix; remove recent shortcuts before any pins during overflow, retaining the active source as the sole required exception. Configured order is never changed by visits. A family pin represents its available unclaimed members as one tab, opening the existing source-scoped navigator when plural and directly selecting its sole file when singular. First configured match claims each file; group members count as pinned for active identity and recent deduplication.",
+      "sourceRef": "requirements.md#uat-r23--grouped-pinned-document-families",
+      "routePolicy": "bdd"
+    },
+    {
+      "id": "Edge-9",
+      "kind": "edge_case",
+      "text": "IF pin configuration is absent, unreadable or invalid, use the documented defaults safely; an explicitly saved empty list means no optional pins, not reset-to-default. Reject duplicate canonical paths, root Main entries, absolute/traversal/URL paths and control characters. Well-formed paths absent in the current ticket remain valid global choices. Failed saves keep last-known good reader state and recoverable form errors. Accept only a final family star with optional .md; reject wildcard-only, recursive or other glob syntax. Preserve exact md/html/htm paths, path containment, safe normalization and last-known-good settings.",
+      "sourceRef": "requirements.md#uat-r23--grouped-pinned-document-families",
+      "routePolicy": "tests"
+    },
+    {
+      "id": "BR-1.27",
+      "kind": "behavior",
+      "text": "WHEN an owner opens Settings > Board & reading > Pinned ticket documents, allow adding/removing/reordering by drag-and-drop handles as well as keyboard-accessible Move up/down controls ticket-relative pinned document paths and optional short labels, previewing the ordered shortcuts, staging Restore defaults and saving or cancelling the list. Persist the whole validated list atomically to user-scope ui.reader.pinnedDocuments across projects and browsers; default to requirements.md, tasks.md, uat.md, with Main built in separately. Save success updates both open pane toolbars without source/history/scroll changes. Invalid input or failed/denied saves retain the draft and last saved reader configuration; Cancel/Close/Escape discards unsaved changes. Non-owner sessions retain built-in defaults and never probe owner-only configuration endpoints; owner-capable sessions load saved settings through the existing gated UI projection. While dragging, show the entire row as the drag preview and its tentative insertion position before drop; cancellation restores the prior draft order without saving. Use compact placeholder-led path/optional-label fields with persistent accessible names, grouped row chrome and standard input/focus tokens. Accept exact file paths or bounded ticket-relative family selectors stem* / stem*.md; retain the same validation, storage, staged editor and permission contract.",
+      "sourceRef": "CR:MDT-248",
+      "routePolicy": "bdd"
+    },
+    {
+      "id": "BR-1.31",
+      "kind": "behavior",
+      "text": "WHEN a configured family selector stem* or stem*.md is resolved, use existing readable canonical rows in the root stem file, dotted namespace and stem directory, retaining grouping/order and case-sensitive dot/slash boundaries. Bare selectors include supported readable formats; *.md includes only Markdown. Several unclaimed files produce a labelled chevron tab and source-scoped searchable menu; one produces a direct tab; none omit it. Menus preserve primary/disclosure behavior, muted trailing readable-file descendant counts, current identity, keyboard/focus, opposite-pane delivery and live owner safety. Do not fetch or navigate a pattern; keep All documents complete and exact pins compatible. A configured family label is a search alias for every claimed member. If removing the last family leaves Main only, close the stale menu and focus the static source identity rather than a removed All documents control.",
+      "sourceRef": "CR:MDT-248",
       "routePolicy": "bdd"
     }
   ],
@@ -987,6 +994,53 @@
       "when": "reference is hidden/revealed, then changes owner and later the viewer closes/reopens",
       "then": "hide/reveal retains both recent shortcuts in order, while owner/viewer transitions clear them without clearing the saved reference document/history or changing pins",
       "sourceRef": "bdd.md#uat-r22"
+    },
+    {
+      "id": "reader_family_pin_menu",
+      "title": "Grouped pins use the canonical navigator in either pane",
+      "covers": [
+        "BR-1.28",
+        "BR-1.31"
+      ],
+      "given": "A family has root, dotted companions and directory files",
+      "when": "the user opens its grouped tab and selects or compares a member",
+      "then": "Only matching members appear in existing order with counts; selection stays in source and comparison delivers opposite",
+      "sourceRef": "bdd.md#uat-r23--grouped-pinned-document-families"
+    },
+    {
+      "id": "reader_main_path_metadata",
+      "title": "Main source path copies beside the timestamp",
+      "covers": [
+        "BR-1.15"
+      ],
+      "given": "one ticket Main document is displayed",
+      "when": "the user reads and copies its source path",
+      "then": "the copyable complete path is in the content metadata row, absent from the single toolbar, and comparison retains its pinned paths",
+      "sourceRef": "bdd.md#uat-r23--grouped-pinned-document-families"
+    },
+    {
+      "id": "reader_family_pin_settings",
+      "title": "Family selectors save through existing owner settings",
+      "covers": [
+        "BR-1.27",
+        "BR-1.31"
+      ],
+      "given": "an owner edits pins in Settings",
+      "when": "valid bounded selectors or unsupported glob paths are submitted",
+      "then": "valid selectors round-trip unchanged and invalid writes retain the last saved state and draft",
+      "sourceRef": "bdd.md#uat-r23--grouped-pinned-document-families"
+    },
+    {
+      "id": "reader_family_pin_edges",
+      "title": "Grouped pins preserve matching, label search and live source identity",
+      "covers": [
+        "BR-1.28",
+        "BR-1.31"
+      ],
+      "given": "Pins overlap and families have zero, one or missing-root members",
+      "when": "the user searches a custom family label, follows files, resizes or receives a tree update",
+      "then": "Each claimed member matches the label; boundaries and first-pin ownership stay intact; deletion closes stale menus and focuses All documents or the static Main identity when no collection remains",
+      "sourceRef": "CR:MDT-248"
     }
   ],
   "obligations": [
@@ -1906,6 +1960,47 @@
         "ART-reader-ux"
       ],
       "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "OBL-reader-r23-family-pins",
+      "title": "Safe family pin matching through existing canonical source-scoped navigator",
+      "derivedFrom": [
+        "BR-1.15",
+        "BR-1.27",
+        "BR-1.28",
+        "BR-1.31",
+        "C2",
+        "C3",
+        "C8",
+        "C9",
+        "Edge-9"
+      ],
+      "artifactIds": [
+        "ART-reader-pin-selector",
+        "ART-reader-pin-selector-exports",
+        "ART-reader-pin-matches",
+        "ART-reader-shortcut-button",
+        "ART-reader-pin-collection",
+        "ART-reader-r23-e2e",
+        "ART-reader-pins-schema",
+        "ART-reader-pins-contract-tests",
+        "ART-reader-shortcuts",
+        "ART-reader-doc-navigation",
+        "ART-picker",
+        "ART-reader-pins-editor-view",
+        "ART-reader-toolbar-css",
+        "ART-reader-toolbar-cases",
+        "ART-reader-case-model",
+        "ART-reader-navigation-mockups",
+        "ART-reader-toolbar-spec",
+        "ART-reader-navigator-spec",
+        "ART-reader-settings-spec",
+        "ART-reader-ux",
+        "ART-reader-pins-user-guide",
+        "ART-selectors",
+        "ART-reader-subdoc-navigation-tests"
+      ],
+      "sourceRef": "CR:MDT-248"
     }
   ],
   "artifacts": [
@@ -2718,6 +2813,42 @@
       "path": "tests/e2e/ticket/subdoc-navigation.spec.ts",
       "kind": "test",
       "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "ART-reader-pin-selector",
+      "path": "domain-contracts/src/app-config/readerPinnedPath.ts",
+      "kind": "runtime",
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "ART-reader-pin-selector-exports",
+      "path": "domain-contracts/src/app-config/index.ts",
+      "kind": "runtime",
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "ART-reader-pin-matches",
+      "path": "frontend/src/components/TicketViewer/readerPinMatches.ts",
+      "kind": "runtime",
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "ART-reader-shortcut-button",
+      "path": "frontend/src/components/TicketViewer/ReaderShortcutButton.tsx",
+      "kind": "runtime",
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "ART-reader-pin-collection",
+      "path": "frontend/src/components/TicketViewer/useReaderPinCollection.ts",
+      "kind": "runtime",
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "ART-reader-r23-e2e",
+      "path": "tests/e2e/ticket/reader-family-pins.spec.ts",
+      "kind": "test",
+      "sourceRef": "CR:MDT-248"
     }
   ],
   "testPlans": [
@@ -3307,6 +3438,37 @@
         "C9"
       ],
       "file": "tests/e2e/ticket/reader-navigation-r22.spec.ts",
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "TEST-reader-r23-contract",
+      "kind": "unit",
+      "title": "Shared bounded family selector normalization, strict rejection and compatible persisted config",
+      "covers": [
+        "BR-1.27",
+        "BR-1.31",
+        "C9",
+        "Edge-9"
+      ],
+      "file": "domain-contracts/src/config-management/__tests__/reader-pins.test.ts",
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "TEST-reader-r23-navigation",
+      "kind": "e2e",
+      "title": "Grouped family pin settings, matching, menus, live source identity, counts and Main metadata",
+      "covers": [
+        "BR-1.15",
+        "BR-1.27",
+        "BR-1.28",
+        "BR-1.31",
+        "C2",
+        "C3",
+        "C8",
+        "C9",
+        "Edge-9"
+      ],
+      "file": "tests/e2e/ticket/reader-family-pins.spec.ts",
       "sourceRef": "CR:MDT-248"
     }
   ],
@@ -4128,6 +4290,49 @@
         "good-css"
       ],
       "sourceRef": "tasks.md#task-28-uat-r22"
+    },
+    {
+      "id": "TASK-29",
+      "title": "UAT r23 grouped pins and source-path confirmation",
+      "ownsArtifactIds": [
+        "ART-reader-pin-selector",
+        "ART-reader-pin-selector-exports",
+        "ART-reader-pin-matches",
+        "ART-reader-shortcut-button",
+        "ART-reader-pin-collection",
+        "ART-reader-r23-e2e",
+        "ART-reader-pins-schema",
+        "ART-reader-pins-contract-tests",
+        "ART-reader-shortcuts",
+        "ART-reader-doc-navigation",
+        "ART-picker",
+        "ART-reader-pins-editor-view",
+        "ART-reader-toolbar-css",
+        "ART-reader-toolbar-cases",
+        "ART-reader-case-model",
+        "ART-reader-navigation-mockups",
+        "ART-reader-toolbar-spec",
+        "ART-reader-navigator-spec",
+        "ART-reader-settings-spec",
+        "ART-reader-ux",
+        "ART-reader-pins-user-guide",
+        "ART-selectors",
+        "ART-reader-subdoc-navigation-tests"
+      ],
+      "makesGreenIds": [
+        "reader_family_pin_menu",
+        "reader_family_pin_edges",
+        "reader_main_path_metadata",
+        "reader_family_pin_settings",
+        "TEST-reader-r23-navigation",
+        "TEST-reader-r23-contract"
+      ],
+      "skills": [
+        "mdt-frontend",
+        "playwright-cli",
+        "zod-validation-utilities"
+      ],
+      "sourceRef": "tasks.md#task-29--uat-r23-grouped-pins-and-source-path-confirmation"
     }
   ]
 }
