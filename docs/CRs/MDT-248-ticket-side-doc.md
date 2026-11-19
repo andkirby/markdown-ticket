@@ -7,7 +7,7 @@ priority: Medium
 phaseEpic: MDT-231
 relatedTickets: MDT-267,MDT-268,MDT-278
 implementationDate: 2026-11-02
-implementationNotes: R23 grouped family pins implemented and backend contract activated after user-authorized restart. Shared menus preserve grouping, counters, source identity and opposite-pane actions. Main path/date placement confirmed; styleguide and local Pencil Reader r23 updated. Frozen terminal verification and independent review passed. Live family normalization and duplicate rejection verified without changing saved pins. Human visual acceptance remains pending.
+implementationNotes: R24 replaces family-tab dialogs with compact anchored non-modal dropdowns; All documents keeps the full navigator. Canonical file identity disambiguates dot/physical siblings and preserves bilateral delivery. Styleguide and local Pencil Reader r24 updated. R23 backend activation and saved pin settings remain in place. Human visual acceptance remains pending; technical evidence is stored under .git/mdt/evidence/MDT-248.
 ---
 
 # Open documents beside ticket in side reading pane
@@ -20,9 +20,9 @@ implementationNotes: R23 grouped family pins implemented and backend contract ac
 
 Following references should preserve the current reading context. MDT-248 provides a ticket/document reader with an optional reference pane, independent navigation and source-owned presentation. This description reflects the delivered scope through UAT r19; Section 8 preserves earlier decisions as history.
 
-### Current approved refinement — UAT r23
+### Current approved refinement — UAT r24
 
-- R23 adds grouped family pins, explicit menu counters and verifies the single-pane path relocation in the served UI. R20 pins/navigator and r21 technical corrections are delivered. R22 refines navigation density: stable configured pins supplemented by recent files, single-pane path/date row, direct document-family activation, compact singleton folders, bulk tree controls and recursive file counts. See [current UAT brief](MDT-248/uat.md). Human visual acceptance remains pending.
+- R24 separates compact family dropdowns from the All-documents navigator. R23 adds grouped family pins, explicit menu counters and verifies the single-pane path relocation in the served UI. R20 pins/navigator and r21 technical corrections are delivered. R22 refines navigation density: stable configured pins supplemented by recent files, single-pane path/date row, direct document-family activation, compact singleton folders, bulk tree controls and recursive file counts. See [current UAT brief](MDT-248/uat.md). Human visual acceptance remains pending.
 - The delivered baseline below describes r19 closure; the r20 implementation review records its verified extension. Broad Settings redesign is MDT-278.
 
 ### Delivered baseline scope
@@ -359,3 +359,7 @@ User approved UAT plus implementation of navigation density: stable configured p
 ### UAT Session 2026-11-19 — r23
 
 Approved family pins architecture* / architecture*.md, existing namespace+folder grouping, first-pin overlap precedence, zero/single/multiple match behavior, source-scoped menus/counters and Main source-path/date copying. Refine BR-1.27/BR-1.28/Edge-9; add BR-1.31. Updated current workflow, surface/config contracts and uat.md; one TASK-29 execution slice. No strict lock or new discovery/permission policy. Screenshots indicate older frontend anatomy; verify served assets and current UI. Human acceptance remains pending.
+
+### UAT Session 2026-11-19 — r24
+
+User rejects the family tab opening a centred popup. Refine BR-1.31 in place: compact tab-anchored non-modal dropdown, immediate scoped file list/count/current/opposite actions, optional long-list search, collision bounds and source-safe focus. All documents remains the full navigator. Current workflow/surface specs and uat.md updated, TASK-30 added; no strict lock or backend/schema change.

@@ -1,48 +1,63 @@
 import type { RefObject } from 'react'
 import type { ReaderShortcut } from './readerDocumentShortcuts'
-import { useEffect, useRef, useState } from 'react'
-import { useReaderNavigator } from './readerNavigatorContext'
+import { useContext, useEffect, useRef, useState } from 'react'
+import { ReaderNavigatorContext } from './readerNavigatorContext'
 
-/** One transient collection in the existing pane navigator, no new history. */
-export function useReaderPinCollection(pane: 'main' | 'reference', source: string, shortcuts: ReaderShortcut[], rootRef: RefObject<HTMLElement>) {
-  const { open, setOpen } = useReaderNavigator(pane)
+/** The full navigator scopes its own list without opening a second floating layer. */
+export function useReaderNavigatorCollection(shortcuts: ReaderShortcut[], open: boolean, close: () => void) {
+  const [collectionKey, setCollectionKey] = useState<string | null>(null)
+  const collection = shortcuts.find(item => item.relativePath === collectionKey)
+  useEffect(() => {
+    if (collectionKey && !collection) {
+      setCollectionKey(null)
+      if (open)
+        close()
+    }
+  }, [collectionKey, collection, open, close])
+  return { collection, setCollectionKey }
+}
+
+/** A local non-modal family menu; only All documents locks the reader. */
+export function useReaderPinCollection(source: string, shortcuts: ReaderShortcut[], rootRef: RefObject<HTMLElement>) {
+  const navigator = useContext(ReaderNavigatorContext)
+  const [open, setOpen] = useState(false)
   const [key, setKey] = useState<string | null>(null)
   const triggerRef = useRef<HTMLElement | null>(null)
-  const restoreFallbackRef = useRef(false)
+  const restoreFocusRef = useRef(true)
   const collection = shortcuts.find(item => item.relativePath === key)
   useEffect(() => {
+    restoreFocusRef.current = false
+    setOpen(false)
     setKey(null)
   }, [source])
   useEffect(() => {
-    if (key && !collection) {
-      restoreFallbackRef.current = open
+    if (navigator?.activePane) {
+      restoreFocusRef.current = false
       setOpen(false)
-      setKey(null)
     }
-  }, [key, collection, open, setOpen])
+  }, [navigator?.activePane])
   useEffect(() => {
-    if (open || !restoreFallbackRef.current)
-      return
-    restoreFallbackRef.current = false
-    const frame = requestAnimationFrame(() => {
-      const root = rootRef.current
-      const target = root?.querySelector<HTMLButtonElement>('.ticket-doc-picker__trigger') ?? root
-      target?.focus()
-    })
-    return () => cancelAnimationFrame(frame)
-  }, [open, rootRef])
+    if (key && !collection)
+      setOpen(false)
+  }, [key, collection])
   return {
     collection,
-    open,
+    open: open && Boolean(collection),
+    setOpen,
     triggerRef,
+    restoreFocusRef,
+    restoreFocus() {
+      if (!restoreFocusRef.current)
+        return
+      const root = rootRef.current
+      const target = triggerRef.current?.isConnected ? triggerRef.current : root?.querySelector<HTMLButtonElement>('.ticket-doc-picker__trigger') ?? root
+      target?.focus({ preventScroll: true })
+    },
     show(item: ReaderShortcut, target: HTMLElement | null) {
+      restoreFocusRef.current = true
       triggerRef.current = target
       setKey(item.relativePath)
-      setOpen(true)
-    },
-    showAll() {
-      setKey(null)
-      triggerRef.current = null
+      setOpen(previous => item.relativePath !== key || !previous)
     },
   }
 }

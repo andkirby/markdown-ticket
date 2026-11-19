@@ -220,6 +220,7 @@ export const TicketSidePane: React.FC<TicketSidePaneProps> = ({
                 labelTestId="ticket-side-pane-title"
                 rows={refRows}
                 selectedPath={refSelectedPath}
+                selectedFilePath={currentPath}
                 currentTagPath={refSelectedPath}
                 otherTagPath={ticketsPath && mainDocumentPath
                   ? ownerTicket?.filePath && projectRelativeTicketFile(ownerTicket.filePath, ticketsPath) === mainDocumentPath

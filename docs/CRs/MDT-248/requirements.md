@@ -150,3 +150,12 @@ Refine BR-1.13 (direct family activation, singleton flattening, recursive counts
 Refine BR-1.27/BR-1.28 and Edge-9; add BR-1.31. A bounded stem* selector covers available root, dotted and directory files at dot/slash boundaries; stem*.md restricts them to Markdown. Matching is case-sensitive and uses discovered canonical rows only. First configured pin claims overlaps. Zero matches hide, one opens directly, several open one source-owned menu; selected members highlight their family and never duplicate as recent tabs. Exact pins remain compatible. Menus retain readable-descendant counts, grouping/order, canonical selection, bilateral delivery and keyboard/focus. Main path/date placement retains BR-1.15's r22 rule.
 
 R23 edge completion: a custom family label searches every claimed member, both within its menu and in All documents. Removing the last family from a Main-only ticket closes the menu and focuses the static source identity; All documents is restored only when it still exists.
+
+
+## UAT r24 — anchored family dropdowns
+
+A family tab opens a compact, non-modal dropdown anchored directly beneath that tab, using the existing Radix Popover interaction pattern. No backdrop, centred navigator shell, page-wide blocking, close button or footer. Show the family label and readable-file count, every matching document immediately in canonical source order, the current checkmark and a separate opposite-pane arrow on each row. Remove the redundant outer family folder; retain nested paths and disambiguate duplicate filenames visibly. Exact matching, grouping membership, pin order and saved settings are unchanged.
+
+Small families (up to eight files) need no search field. Larger families add search and a bounded internal scroller; the dropdown grows only to its content and stays within available viewport space, flipping above or shifting at edges. Keyboard arrows/Home/End and letter navigation reach files; Tab reaches the opposite action; Escape/outside dismiss without hiding reference or closing the reader. Restore the invoking tab, or a safe live source control if it disappeared; outside clicks retain their destination focus. Opening another family or All documents closes the current dropdown.
+
+All documents retains the roomy searchable navigator and full hierarchy. Its pinned-family shortcuts may scope that existing navigator; they do not create a second layer. No redundant root expansion is required in the tab dropdown.

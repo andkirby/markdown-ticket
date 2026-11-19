@@ -708,6 +708,10 @@ export const readerNavigationSelectors = {
   mainCurrentBeside: '[data-testid="main-doc-current-beside"]',
   referenceCurrentBeside: '[data-testid="ref-doc-current-beside"]',
   navigator: '.reader-doc-navigator[role="dialog"]',
+  familyPanel: '[data-testid="reader-family-menu"]',
+  familyFile: '[data-testid="reader-family-file"]',
+  familyBeside: '[data-testid="reader-family-beside"]',
+  familySearch: '[data-testid="reader-family-search"]',
 } as const
 
 /** Document-scoped heading navigation in either reader toolbar. */

@@ -54,7 +54,7 @@ export function ReaderToolbarCasePane({ pane, session, sampleId, mainOwner, canC
           </>
         )}
         documentControl={doc.owner
-          ? <ReaderDocumentNavigation ownerKey={doc.owner} sourceKey={doc.owner} recentPaths={recentPaths} label={doc.label} rows={pickerRows} selectedPath={selectedPath} currentTagPath={selectedPath} pane={pane} onSelect={row => onSelect(pane, rowDocument(row))} onOpenOpposite={row => onSelect(pane === 'main' ? 'reference' : 'main', rowDocument(row))} testIdPrefix={prefix} />
+          ? <ReaderDocumentNavigation ownerKey={doc.owner} sourceKey={doc.owner} recentPaths={recentPaths} label={doc.label} rows={pickerRows} selectedPath={selectedPath} selectedFilePath={doc.path} currentTagPath={selectedPath} pane={pane} onSelect={row => onSelect(pane, rowDocument(row))} onOpenOpposite={row => onSelect(pane === 'main' ? 'reference' : 'main', rowDocument(row))} testIdPrefix={prefix} />
           : <span className="reader-pane-toolbar__label" title={doc.label}>{doc.label}</span>}
       />
       <div className="reader-toolbar-cases__document" ref={bodyRef}>

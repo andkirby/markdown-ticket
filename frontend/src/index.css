@@ -35,6 +35,7 @@
 @import './components/TicketViewer/ticket-side-pane.css';
 @import './components/TicketViewer/reader-pane-toolbar.css';
 @import './components/TicketViewer/reader-document-outline.css';
+@import './components/TicketViewer/reader-family-menu.css';
 @import './components/TicketViewer/reader-pane-switch.css';
 @import './styleguide/reader-toolbars.css';
 @import './styleguide/scrollbar-cases.css';

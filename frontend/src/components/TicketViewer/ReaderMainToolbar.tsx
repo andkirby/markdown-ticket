@@ -64,7 +64,7 @@ export function ReaderMainToolbar({ source, history, navigation, toolbarRef, scr
         </>
       )}
       documentControl={navigation
-        ? <ReaderDocumentNavigation {...navigation} recentPaths={recentPaths} />
+        ? <ReaderDocumentNavigation {...navigation} selectedFilePath={source.path} recentPaths={recentPaths} />
         : <span className="reader-pane-toolbar__label" title={source.title}>{source.title ?? source.label}</span>}
     />
   )

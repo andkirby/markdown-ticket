@@ -54,7 +54,11 @@ function humanizeTitleSegment(value: string): string {
 }
 
 export function findSubdocument(subdocuments: SubDocument[], selectedPath: string, ticketCode: string, targetFile?: string): SubDocument | null {
-  const file = targetFile ?? flattenPickerRows(subdocuments).find(row => row.path === selectedPath || row.alternatePath === selectedPath)?.filePath
+  const rows = targetFile ? [] : flattenPickerRows(subdocuments)
+  // Exact filenames win over legacy slash/dot aliases when both files exist.
+  const file = targetFile
+    ?? rows.find(row => row.filePath && filePathToApiPath(row.filePath, ticketCode) === selectedPath)?.filePath
+    ?? rows.find(row => row.path === selectedPath || row.alternatePath === selectedPath)?.filePath
   for (const subdocument of subdocuments) {
     if (subdocument.kind === 'file' && subdocument.filePath && (subdocument.filePath === file || filePathToApiPath(subdocument.filePath, ticketCode) === selectedPath)) {
       return subdocument

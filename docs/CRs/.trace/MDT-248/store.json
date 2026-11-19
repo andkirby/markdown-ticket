@@ -398,8 +398,8 @@
     {
       "id": "BR-1.31",
       "kind": "behavior",
-      "text": "WHEN a configured family selector stem* or stem*.md is resolved, use existing readable canonical rows in the root stem file, dotted namespace and stem directory, retaining grouping/order and case-sensitive dot/slash boundaries. Bare selectors include supported readable formats; *.md includes only Markdown. Several unclaimed files produce a labelled chevron tab and source-scoped searchable menu; one produces a direct tab; none omit it. Menus preserve primary/disclosure behavior, muted trailing readable-file descendant counts, current identity, keyboard/focus, opposite-pane delivery and live owner safety. Do not fetch or navigate a pattern; keep All documents complete and exact pins compatible. A configured family label is a search alias for every claimed member. If removing the last family leaves Main only, close the stale menu and focus the static source identity rather than a removed All documents control.",
-      "sourceRef": "CR:MDT-248",
+      "text": "WHEN a configured family selector stem* or stem*.md is resolved, preserve existing discovered canonical membership, case-sensitive dot/slash boundaries, source order, first-pin overlap ownership and Markdown filtering. Several members produce a labelled chevron tab that opens a compact non-modal dropdown anchored to that tab, not the centred navigator. Show all members immediately without a redundant family folder, readable-file count, current check and separate opposite-pane action. Preserve nested/duplicate path identity; small families need no search, more than eight files add search and bounded scrolling. Escape/outside/same-tab dismissal, keyboard navigation, collision/flip bounds and source/deletion-safe focus must preserve the live reader without backdrop or inertness. One member remains a direct tab; none omit it. All documents remains the complete roomy navigator, with its own internal pinned-family scoping. Group-label aliases cover every member. Patterns never become fetch/URL targets; settings, history and discovery are unchanged.",
+      "sourceRef": "requirements.md#uat-r24--anchored-family-dropdowns",
       "routePolicy": "bdd"
     }
   ],
@@ -996,18 +996,6 @@
       "sourceRef": "bdd.md#uat-r22"
     },
     {
-      "id": "reader_family_pin_menu",
-      "title": "Grouped pins use the canonical navigator in either pane",
-      "covers": [
-        "BR-1.28",
-        "BR-1.31"
-      ],
-      "given": "A family has root, dotted companions and directory files",
-      "when": "the user opens its grouped tab and selects or compares a member",
-      "then": "Only matching members appear in existing order with counts; selection stays in source and comparison delivers opposite",
-      "sourceRef": "bdd.md#uat-r23--grouped-pinned-document-families"
-    },
-    {
       "id": "reader_main_path_metadata",
       "title": "Main source path copies beside the timestamp",
       "covers": [
@@ -1041,6 +1029,40 @@
       "when": "the user searches a custom family label, follows files, resizes or receives a tree update",
       "then": "Each claimed member matches the label; boundaries and first-pin ownership stay intact; deletion closes stale menus and focuses All documents or the static Main identity when no collection remains",
       "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "reader_family_dropdown_is_anchored",
+      "title": "Family tabs open a compact non-modal dropdown",
+      "covers": [
+        "BR-1.31"
+      ],
+      "given": "A pane has a grouped pin with several documents",
+      "when": "the user opens its tab and selects, compares or dismisses an item",
+      "then": "A content-sized list is anchored to the tab without backdrop/inertness; all members/count/current are visible and keyboard/focus and opposite delivery preserve source context",
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "reader_family_dropdown_scales",
+      "title": "Family dropdown adapts to long lists and tight viewports",
+      "covers": [
+        "BR-1.31"
+      ],
+      "given": "A large family has long or duplicate labels and the reader has limited space",
+      "when": "the user opens, searches, resizes or changes source",
+      "then": "Search and scrolling remain bounded, paths disambiguate matches, collision handling keeps controls reachable and stale dropdowns close safely",
+      "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "reader_family_pin_menu",
+      "title": "Grouped pins expose canonical members through anchored family dropdowns in either pane",
+      "covers": [
+        "BR-1.28",
+        "BR-1.31"
+      ],
+      "given": "A ticket has matching root, dot-namespace and physical-directory documents with a grouped pin",
+      "when": "The user opens the family tab in either pane, selects a member or uses its opposite-pane action",
+      "then": "A compact anchored non-modal dropdown shows every canonical member and count immediately; selection stays source-owned, current identity remains clear and opposite delivery preserves the source",
+      "sourceRef": "docs/CRs/MDT-248/bdd.md#uat-r24--anchored-family-dropdowns"
     }
   ],
   "obligations": [
@@ -2001,6 +2023,40 @@
         "ART-reader-subdoc-navigation-tests"
       ],
       "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "OBL-reader-r24-dropdown",
+      "title": "Anchored family navigation keeps canonical source identity and top floating-layer dismissal priority without modal blocking",
+      "derivedFrom": [
+        "BR-1.31"
+      ],
+      "artifactIds": [
+        "ART-reader-family-menu",
+        "ART-reader-family-items",
+        "ART-reader-family-keys",
+        "ART-reader-family-css",
+        "ART-reader-r24-e2e",
+        "ART-reader-css-entry",
+        "ART-reader-doc-navigation",
+        "ART-reader-pin-collection",
+        "ART-picker",
+        "ART-reader-r23-e2e",
+        "ART-reader-toolbar-cases",
+        "ART-reader-case-pane",
+        "ART-side-pane-component",
+        "ART-reader-main-toolbar",
+        "ART-reader-targets",
+        "ART-selectors",
+        "ART-reader-navigator-spec",
+        "ART-reader-toolbar-spec",
+        "ART-reader-settings-spec",
+        "ART-reader-navigation-mockups",
+        "ART-reader-ux",
+        "ART-modal",
+        "ART-modal-layer-dismissal",
+        "ART-modal-guide"
+      ],
+      "sourceRef": "docs/CRs/MDT-248/architecture.md#uat-r24--anchored-family-dropdowns"
     }
   ],
   "artifacts": [
@@ -2849,6 +2905,60 @@
       "path": "tests/e2e/ticket/reader-family-pins.spec.ts",
       "kind": "test",
       "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "ART-reader-r24-e2e",
+      "path": "tests/e2e/ticket/reader-family-dropdown.spec.ts",
+      "kind": "test",
+      "sourceRef": "docs/CRs/MDT-248/architecture.md#uat-r24--anchored-family-dropdowns"
+    },
+    {
+      "id": "ART-reader-family-menu",
+      "path": "frontend/src/components/TicketViewer/ReaderFamilyMenu.tsx",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-248/architecture.md#uat-r24--anchored-family-dropdowns"
+    },
+    {
+      "id": "ART-reader-family-items",
+      "path": "frontend/src/components/TicketViewer/readerFamilyMenuItems.ts",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-248/architecture.md#uat-r24--anchored-family-dropdowns"
+    },
+    {
+      "id": "ART-reader-family-keys",
+      "path": "frontend/src/components/TicketViewer/readerFamilyMenuNavigation.ts",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-248/architecture.md#uat-r24--anchored-family-dropdowns"
+    },
+    {
+      "id": "ART-reader-family-css",
+      "path": "frontend/src/components/TicketViewer/reader-family-menu.css",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-248/architecture.md#uat-r24--anchored-family-dropdowns"
+    },
+    {
+      "id": "ART-reader-css-entry",
+      "path": "frontend/src/index.css",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-248/architecture.md#uat-r24--anchored-family-dropdowns"
+    },
+    {
+      "id": "ART-reader-targets",
+      "path": "frontend/src/components/TicketViewer/readerTargets.ts",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-248/architecture.md#uat-r24--anchored-family-dropdowns"
+    },
+    {
+      "id": "ART-modal-layer-dismissal",
+      "path": "frontend/src/components/ui/useModalLayerDismissal.ts",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-248/architecture.md#uat-r24--anchored-family-dropdowns"
+    },
+    {
+      "id": "ART-modal-guide",
+      "path": "frontend/src/MODALS.md",
+      "kind": "doc",
+      "sourceRef": "docs/CRs/MDT-248/architecture.md#uat-r24--anchored-family-dropdowns"
     }
   ],
   "testPlans": [
@@ -3470,6 +3580,17 @@
       ],
       "file": "tests/e2e/ticket/reader-family-pins.spec.ts",
       "sourceRef": "CR:MDT-248"
+    },
+    {
+      "id": "TEST-reader-r24-dropdown",
+      "kind": "e2e",
+      "title": "Anchored, non-modal family dropdown geometry, immediate membership, focus, bilateral actions and long-list scaling",
+      "covers": [
+        "BR-1.31",
+        "OBL-reader-r24-dropdown"
+      ],
+      "file": "tests/e2e/ticket/reader-family-dropdown.spec.ts",
+      "sourceRef": "docs/CRs/MDT-248/tests.md#uat-r24--anchored-family-dropdowns"
     }
   ],
   "tasks": [
@@ -4333,6 +4454,46 @@
         "zod-validation-utilities"
       ],
       "sourceRef": "tasks.md#task-29--uat-r23-grouped-pins-and-source-path-confirmation"
+    },
+    {
+      "id": "TASK-30",
+      "title": "UAT r24 compact anchored family navigation",
+      "ownsArtifactIds": [
+        "ART-reader-family-menu",
+        "ART-reader-family-items",
+        "ART-reader-family-keys",
+        "ART-reader-family-css",
+        "ART-reader-r24-e2e",
+        "ART-reader-css-entry",
+        "ART-reader-doc-navigation",
+        "ART-reader-pin-collection",
+        "ART-picker",
+        "ART-reader-r23-e2e",
+        "ART-reader-toolbar-cases",
+        "ART-reader-case-pane",
+        "ART-side-pane-component",
+        "ART-reader-main-toolbar",
+        "ART-reader-targets",
+        "ART-selectors",
+        "ART-reader-navigator-spec",
+        "ART-reader-toolbar-spec",
+        "ART-reader-settings-spec",
+        "ART-reader-navigation-mockups",
+        "ART-reader-ux",
+        "ART-modal",
+        "ART-modal-layer-dismissal",
+        "ART-modal-guide"
+      ],
+      "makesGreenIds": [
+        "reader_family_dropdown_is_anchored",
+        "reader_family_dropdown_scales",
+        "TEST-reader-r24-dropdown"
+      ],
+      "skills": [
+        "mdt-frontend",
+        "ux-designer-specifier"
+      ],
+      "sourceRef": "docs/CRs/MDT-248/tasks.md#task-30--uat-r24-compact-anchored-family-navigation"
     }
   ]
 }

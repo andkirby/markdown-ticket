@@ -2,6 +2,7 @@ import * as React from 'react'
 import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { cn } from '../../lib/utils'
+import { useModalLayerDismissal } from './useModalLayerDismissal'
 
 /* Width tiers own their CSS in modal.css (.modal-content--*); `size` just
    picks the modifier. sm = Tailwind's 640px breakpoint. */
@@ -43,6 +44,7 @@ const Modal = React.forwardRef<HTMLDivElement, ModalProps>(
     ...props
   }, _ref) => { // ref not used
     const modalRef = useRef<HTMLDivElement>(null)
+    const closeOverlay = useModalLayerDismissal(isOpen, onClose)
 
     useEffect(() => {
       if (!isOpen)
@@ -94,7 +96,7 @@ const Modal = React.forwardRef<HTMLDivElement, ModalProps>(
           // closing behind a menu (MDT-248 UAT r10).
           if (target === document.documentElement || target === document.body)
             return
-          onClose()
+          closeOverlay()
         }
       }
 
@@ -105,7 +107,7 @@ const Modal = React.forwardRef<HTMLDivElement, ModalProps>(
       return () => {
         document.removeEventListener('mousedown', handleClickOutside)
       }
-    }, [isOpen, closeOnOverlayClick, onClose])
+    }, [isOpen, closeOnOverlayClick, closeOverlay])
 
     if (!isOpen)
       return null
@@ -116,7 +118,7 @@ const Modal = React.forwardRef<HTMLDivElement, ModalProps>(
           {/* Background overlay */}
           <div
             className="modal-overlay"
-            onClick={closeOnOverlayClick ? onClose : undefined}
+            onClick={closeOnOverlayClick ? closeOverlay : undefined}
           />
 
           {/* Modal content */}

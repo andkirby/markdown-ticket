@@ -69,8 +69,19 @@ Virtual document families render their primary file as the actionable name, with
 
 ## UAT r23 — grouped pinned document families
 
+Family-tab presentation in this section is superseded by r24 below.
+
 Family tabs open this same navigator scoped to their claimed canonical members. The heading names family, ticket owner and pane. Preserve normal namespace/folder grouping and ordering, direct primary-file activation with separate disclosure, searchable members and directional opposite-pane actions. Do not include ticket Main or unrelated pins in a family collection. A visible All documents footer action restores the complete collection.
 
 Show muted, trailing recursive readable-file counts on both folder and primary-family rows, excluding folder nodes and deduplicated files. In scoped menus count scoped members; the full collection counts every available member. Counts remain totals of each displayed group during search. Zero/singleton folders retain the existing compaction rule. Search, bulk expansion and keyboard behavior remain shared. Escape/outside dismissal restores the invoking tab or All documents if it disappeared; deleting the final member closes stale UI after source updates. [Settings](reader-document-settings.spec.md#grouped-family-pins--uat-r23) owns selector syntax and precedence.
 
 R23 edge completion: a custom family label searches every claimed member, both within its menu and in All documents. Removing the last family from a Main-only ticket closes the menu and focuses the static source identity; All documents is restored only when it still exists.
+
+
+## UAT r24 — anchored family dropdowns
+
+A family tab opens a compact, non-modal dropdown anchored directly beneath that tab, using the existing Radix Popover interaction pattern. No backdrop, centred navigator shell, page-wide blocking, close button or footer. Show the family label and readable-file count, every matching document immediately in canonical source order, the current checkmark and a separate opposite-pane arrow on each row. Remove the redundant outer family folder; retain nested paths and disambiguate duplicate filenames visibly. Exact matching, grouping membership, pin order and saved settings are unchanged.
+
+Small families (up to eight files) need no search field. Larger families add search and a bounded internal scroller; the dropdown grows only to its content and stays within available viewport space, flipping above or shifting at edges. Keyboard arrows/Home/End and letter navigation reach files; Tab reaches the opposite action; Escape/outside dismiss without hiding reference or closing the reader. Restore the invoking tab, or a safe live source control if it disappeared; outside clicks retain their destination focus. Opening another family or All documents closes the current dropdown.
+
+All documents retains the roomy searchable navigator and full hierarchy. Its pinned-family shortcuts may scope that existing navigator; they do not create a second layer. No redundant root expansion is required in the tab dropdown.

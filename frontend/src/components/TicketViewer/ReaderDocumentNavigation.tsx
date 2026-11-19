@@ -3,6 +3,7 @@ import { ArrowLeftToLine, ArrowRightToLine, ChevronDown } from 'lucide-react'
 import { useContext, useMemo, useRef } from 'react'
 import { useReaderPinnedDocuments } from '../../config/readerPinnedDocuments'
 import { readerDocumentShortcuts, selectedReaderShortcut } from './readerDocumentShortcuts'
+import { ReaderFamilyMenu } from './ReaderFamilyMenu'
 import { ReaderNavigatorContext, useReaderNavigatorController } from './readerNavigatorContext'
 import { ReaderShortcutButton } from './ReaderShortcutButton'
 import TicketDocumentPicker from './TicketDocumentPicker'
@@ -16,6 +17,7 @@ interface ReaderDocumentNavigationProps extends TicketDocumentPickerProps {
   ownerKey: string
   treeKnown?: boolean
   recentPaths?: readonly string[]
+  selectedFilePath?: string
 }
 
 /** @testid main-doc-shortcuts / ref-doc-shortcuts — source-owned shortcut rail. */
@@ -25,13 +27,13 @@ export function ReaderDocumentNavigation(props: ReaderDocumentNavigationProps) {
   return <ReaderNavigatorContext.Provider value={parent ?? local}><ReaderDocumentNavigationContent {...props} /></ReaderNavigatorContext.Provider>
 }
 
-function ReaderDocumentNavigationContent({ ownerKey, treeKnown = true, recentPaths = NO_RECENT_DOCUMENTS, ...props }: ReaderDocumentNavigationProps) {
+function ReaderDocumentNavigationContent({ ownerKey, treeKnown = true, recentPaths = NO_RECENT_DOCUMENTS, selectedFilePath, ...props }: ReaderDocumentNavigationProps) {
   const { rows, selectedPath, pane = 'main', testIdPrefix, labelTestId, onSelect, onOpenOpposite } = props
   const pins = useReaderPinnedDocuments()
   const shortcuts = useMemo(() => readerDocumentShortcuts(rows, pins, ownerKey, recentPaths), [rows, pins, ownerKey, recentPaths])
   const current = selectedReaderShortcut(shortcuts, selectedPath)
   const rootRef = useRef<HTMLDivElement>(null)
-  const menu = useReaderPinCollection(pane, props.sourceKey ?? ownerKey, shortcuts, rootRef)
+  const menu = useReaderPinCollection(props.sourceKey ?? ownerKey, shortcuts, rootRef)
   const activate = (item: (typeof shortcuts)[number], target: HTMLElement | null) => {
     if ((item.members?.length ?? 0) > 1) {
       props.onOpen?.()
@@ -77,15 +79,8 @@ function ReaderDocumentNavigationContent({ ownerKey, treeKnown = true, recentPat
         sourceLabel={ownerKey}
         treeKnown={treeKnown}
         pinShortcuts={shortcuts.filter(item => item.pinned)}
-        collection={menu.collection}
-        returnFocusTarget={menu.triggerRef.current}
-        onSelectShortcut={activate}
-        onShowAll={menu.showAll}
-        onOpen={() => {
-          menu.showAll()
-          props.onOpen?.()
-        }}
       />
+      <ReaderFamilyMenu collection={menu.collection} ownerKey={ownerKey} pane={pane} open={menu.open} anchor={menu.triggerRef} restoreFocusRef={menu.restoreFocusRef} restoreFocus={menu.restoreFocus} setOpen={menu.setOpen} selectedPath={selectedPath} selectedFilePath={selectedFilePath} onSelect={onSelect} onOpenOpposite={onOpenOpposite} />
       <div ref={measureRef} className="reader-document-navigation__measure" aria-hidden="true">
         {shortcuts.flatMap(item => ['expanded', 'compact'].map(mode => (
           <span key={`${item.row.path}:${mode}`} className="reader-document-navigation__tab" data-measure-path={item.row.path} data-mode={mode} data-compact={mode === 'compact' || undefined}>

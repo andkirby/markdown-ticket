@@ -241,3 +241,12 @@ Approved acceptance targets; no runtime pass is claimed. Earlier title-dropdown 
 - reader_family_pin_edges: first-pin overlap precedence, dot/slash boundaries, zero/one matches, missing roots, selected family, narrow access and live deletion. Counts update; removing the final member closes the menu and restores focus to All documents.
 - reader_main_path_metadata: ticket Main's complete path is copied beside the date in content, outside the single-pane navigation line.
 - reader_family_pin_settings: bounded selectors round-trip through the existing staged owner editor; unsupported patterns fail without replacing saved settings.
+
+
+## UAT r24 — anchored family dropdowns
+
+A family tab opens a compact, non-modal dropdown anchored directly beneath that tab, using the existing Radix Popover interaction pattern. No backdrop, centred navigator shell, page-wide blocking, close button or footer. Show the family label and readable-file count, every matching document immediately in canonical source order, the current checkmark and a separate opposite-pane arrow on each row. Remove the redundant outer family folder; retain nested paths and disambiguate duplicate filenames visibly. Exact matching, grouping membership, pin order and saved settings are unchanged.
+
+Small families (up to eight files) need no search field. Larger families add search and a bounded internal scroller; the dropdown grows only to its content and stays within available viewport space, flipping above or shifting at edges. Keyboard arrows/Home/End and letter navigation reach files; Tab reaches the opposite action; Escape/outside dismiss without hiding reference or closing the reader. Restore the invoking tab, or a safe live source control if it disappeared; outside clicks retain their destination focus. Opening another family or All documents closes the current dropdown.
+
+All documents retains the roomy searchable navigator and full hierarchy. Its pinned-family shortcuts may scope that existing navigator; they do not create a second layer. No redundant root expansion is required in the tab dropdown.

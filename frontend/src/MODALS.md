@@ -16,6 +16,11 @@ Do NOT hand-roll `fixed inset-0` overlays. The base Modal handles:
 - Body scroll lock
 - Focus management
 
+Interactive Radix floating layers get the first outside pointer gesture. Modal
+captures that ownership before Radix unmounts the layer, so the same gesture
+cannot also close the reader through document mousedown or backdrop click.
+A later backdrop gesture closes normally. Hover-only tooltips do not claim it.
+
 **One close control (UAT r7 / MDT-248)**: every modal × renders `ModalCloseButton` (exported from `ui/Modal.tsx`) with the single `.modal__close` style — `ModalHeader`'s built-in ×, the ticket viewer's card-absolute ×, the side pane's ×. Never hand-roll a × button. Positioning variants only: `--absolute` (card corner), `--split` (legacy placement marker; the shared reader header keeps global Close at the card top-right in every layout, including compact mode).
 
 ## Vertical Positioning — No-Jump Architecture
