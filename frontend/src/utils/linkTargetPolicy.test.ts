@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import { resolveDocumentReference } from './documentReferenceResolver'
 import { createLinkContext, LinkNormalizer } from './linkNormalization'
 import { classifyLink } from './linkProcessor'
-import { documentHrefStatus, documentPathStatus, indexedDocumentTarget, isValidExternalHref } from './linkTargetPolicy'
+import { documentHrefStatus, documentPathStatus, hasNonWebScheme, indexedDocumentTarget, isValidExternalHref } from './linkTargetPolicy'
 
 describe('MDT-287 canonical target policy through public adapters', () => {
   it.each([
@@ -50,5 +50,40 @@ describe('MDT-287 canonical target policy through public adapters', () => {
     expect(isValidExternalHref('https://example.com')).toBe(true)
     expect(isValidExternalHref('https://')).toBe(false)
     expect(isValidExternalHref('javascript:alert(1)')).toBe(false)
+  })
+})
+
+describe('non-web schemes never classify as link targets', () => {
+  it.each([
+    'javascript:alert(1)//a.md',
+    'javascript:alert(1)//a.html#intro',
+    'javascript:alert(1)//a.txt',
+    'JaVaScRiPt:alert(1)//a.md',
+    ' javascript:alert(1)//a.md',
+    'java\tscript:alert(1)//a.md',
+    'java\nscript:alert(1)//a.md',
+    '\u0001javascript:alert(1)//a.md',
+    'data:text/html,<script>alert(1)</script>//a.md',
+    'vbscript:msgbox(1)//a.md',
+    'file:///etc/passwd.txt',
+  ])('rejects %j whatever suffix it carries', (href) => {
+    expect(hasNonWebScheme(href)).toBe(true)
+    expect(classifyLink(href, 'MDT')).toMatchObject({ type: 'unknown', isValid: false })
+  })
+
+  it.each([
+    ['MDT-100', 'ticket'],
+    ['OTHER-123', 'ticket'],
+    ['docs/guide.md', 'document'],
+    ['./a b.md#intro', 'document'],
+    ['../shared/logo.png', 'file'],
+    ['/prj/MDT/ticket/MDT-100', 'ticket'],
+    ['#intro', 'anchor'],
+    ['https://example.com/a.md', 'external'],
+    ['mailto:reader@example.com', 'external'],
+    ['tel:+1234', 'external'],
+  ])('leaves %j classified as %s', (href, type) => {
+    expect(hasNonWebScheme(href)).toBe(false)
+    expect(classifyLink(href, 'MDT')).toMatchObject({ type })
   })
 })

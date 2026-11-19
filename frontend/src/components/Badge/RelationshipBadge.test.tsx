@@ -425,4 +425,22 @@ describe('RelationshipBadge', () => {
       expect(parentClick).not.toHaveBeenCalled()
     })
   })
+
+  describe('untrusted frontmatter values', () => {
+    it.each([
+      'javascript:alert(1)//a.md',
+      'javascript:alert(1)//a.txt',
+      'data:text/html,<script>alert(1)</script>//a.md',
+    ])('renders %j as text, never as a link', (value) => {
+      const { container } = render(
+        <TestHarness projectCode="TEST">
+          <RelationshipBadge variant="related" links={[value, 'TEST-100']} />
+        </TestHarness>,
+      )
+
+      expect(screen.getByText(value).closest('a')).toBeNull()
+      const hrefs = Array.from(container.querySelectorAll('a')).map(a => a.getAttribute('href'))
+      expect(hrefs).toEqual(['/prj/TEST/ticket/TEST-100'])
+    })
+  })
 })

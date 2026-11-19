@@ -11,7 +11,7 @@ Status: authoritative for frontend link preprocessing, target policy and renderi
 | [markdownProtection](../../frontend/src/utils/markdownProtection.ts) | Capture explicit links, fenced blocks, inline spans and ticket filenames in request-local placeholders; capture eligible document references without path resolution |
 | [markdownReferences](../../frontend/src/utils/markdownReferences.ts) | Recognize syntax, resolve captured references, emit prose links and restore ticket-filename links |
 | [documentReferenceResolver](../../frontend/src/utils/documentReferenceResolver.ts) | Resolve ticket-relative and repository-relative document targets through existing route builders |
-| [linkTargetPolicy](../../frontend/src/utils/linkTargetPolicy.ts) | Pure ticket/external facts, anchor splitting/decoding, syntax-specific index fallback and coverage-bounded existence status |
+| [linkTargetPolicy](../../frontend/src/utils/linkTargetPolicy.ts) | Pure ticket/external facts, the web-scheme allowlist, anchor splitting/decoding, syntax-specific index fallback and coverage-bounded existence status |
 | [linkProcessor](../../frontend/src/utils/linkProcessor.ts), [linkNormalization](../../frontend/src/utils/linkNormalization.ts) | Retain ParsedLink/LinkType and normalization/context interfaces; consume shared target facts and preserve their adapter contracts |
 | [useHtmlParser](../../frontend/src/components/MarkdownContent/useHtmlParser.ts) | Classify sanitized anchors, preserve rich children and prevent nested SmartLink rendering |
 | [SmartLink](../../frontend/src/components/SmartLink/index.tsx) | Derive optional normalization from current props, consume existing configuration/index subscriptions and render existing link components |

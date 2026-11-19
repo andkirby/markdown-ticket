@@ -22,9 +22,25 @@ export function isExternalHref(href: string): boolean {
   return /^https?:\/\//.test(href) || href.startsWith('mailto:') || href.startsWith('tel:')
 }
 
+const WEB_LINK_PROTOCOLS = ['http:', 'https:', 'mailto:', 'tel:']
+
 export function isValidExternalHref(href: string): boolean {
   try {
-    return ['http:', 'https:', 'mailto:', 'tel:'].includes(new URL(href).protocol)
+    return WEB_LINK_PROTOCOLS.includes(new URL(href).protocol)
+  }
+  catch {
+    return false
+  }
+}
+
+/**
+ * True for an absolute URL outside the web link schemes (`javascript:`, `data:`, ...).
+ * The URL parser reads the scheme the way a browser does, so case, whitespace and
+ * control-character spellings are recognized. Relative references are never flagged.
+ */
+export function hasNonWebScheme(href: string): boolean {
+  try {
+    return !WEB_LINK_PROTOCOLS.includes(new URL(href).protocol)
   }
   catch {
     return false

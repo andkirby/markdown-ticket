@@ -3,7 +3,7 @@ import type { LinkContext, NormalizedLink } from './linkNormalization'
 import { PROJECT_CODE_PATTERN_BODY } from '@mdt/domain-contracts'
 import { buildTicketPath } from '../routes'
 import { createLinkContext, LinkNormalizer } from './linkNormalization'
-import { isExternalHref, isValidExternalHref, parseCrossProjectReference, parseTicketReference, splitLinkAnchor } from './linkTargetPolicy'
+import { hasNonWebScheme, isExternalHref, isValidExternalHref, parseCrossProjectReference, parseTicketReference, splitLinkAnchor } from './linkTargetPolicy'
 import { LINK_TICKET_KEY_PATTERN_BODY } from './ticketKeyPatterns'
 
 export enum LinkType {
@@ -37,6 +37,18 @@ export function classifyLink(href: string, currentProject: string): ParsedLink {
       href,
       text,
       isValid: isValidExternalHref(href),
+    }
+  }
+
+  // Any other absolute scheme is never a link target, whatever suffix it carries.
+  // Callers such as relationship badges pass frontmatter values here unsanitized,
+  // so `javascript:...//a.md` must not classify as a document or file.
+  if (hasNonWebScheme(href)) {
+    return {
+      type: LinkType.UNKNOWN,
+      href,
+      text,
+      isValid: false,
     }
   }
 
