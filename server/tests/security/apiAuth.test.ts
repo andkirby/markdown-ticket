@@ -306,6 +306,76 @@ describe('MDT-200 recovery real auth middleware boundary', () => {
   })
 })
 
+describe('loopback bypass cross-site mutation guard', () => {
+  let root: string
+  const allowedOrigin = 'http://localhost:3075'
+  const modes = [
+    ['auth disabled', { NODE_ENV: 'test', API_LOCAL_HOST_BYPASS: 'true' }],
+    ['auth enabled', { NODE_ENV: 'test', API_SECURITY_AUTH: 'true', API_AUTH_TOKEN: 'bypass-guard-owner', API_LOCAL_HOST_BYPASS: 'true' }],
+  ] as const
+
+  beforeAll(() => {
+    root = mkdtempSync(join(tmpdir(), 'bypass-origin-guard-'))
+  })
+  afterAll(() => rmSync(root, { recursive: true, force: true }))
+
+  function appWithBypass(env: Record<string, string>) {
+    const app = express()
+    app.use('/api', createApiAuthMiddleware(parseApiAuthConfig(env as NodeJS.ProcessEnv), {
+      configDir: root,
+      allowLocalReadSessionFallback: false,
+      readSessionSecret: 'bypass-origin-guard-secret',
+      originPolicy: { isAllowedOrigin: origin => !origin || origin === allowedOrigin },
+    }))
+    const admitted = jest.fn()
+    app.use((_req, res) => {
+      admitted()
+      res.json({ admitted: true })
+    })
+    return { app, admitted }
+  }
+
+  describe.each(modes)('%s', (_label, env) => {
+    it.each([
+      ['a foreign site', 'localhost:3001', 'https://evil.example'],
+      ['an opaque origin', 'localhost:3001', 'null'],
+      ['another local port', 'localhost:3001', 'http://localhost:9999'],
+      ['a lookalike host', 'localhost:3001', 'http://localhost.evil.example:3001'],
+      ['a different loopback name', '127.0.0.1:3001', 'http://localhost:3001'],
+    ])('rejects a mutation from %s before handler admission', async (_case, host, origin) => {
+      const { app, admitted } = appWithBypass(env)
+      for (const method of ['post', 'put', 'patch', 'delete'] as const) {
+        await request(app)[method]('/api/system/cache/clear').set({ Host: host, Origin: origin }).expect(403)
+      }
+      expect(admitted).not.toHaveBeenCalled()
+    })
+
+    it.each([
+      ['no Origin (CLI or curl)', 'localhost:3001', undefined],
+      ['an allowed origin calling the backend directly', 'localhost:3001', allowedOrigin],
+      ['the dev proxy on a custom port', 'localhost:4567', 'http://localhost:4567'],
+      ['the dev proxy reached by loopback address', '127.0.0.1:4567', 'http://127.0.0.1:4567'],
+      ['a reverse proxy that forwards Host without a port', 'localhost', 'http://localhost:8080'],
+    ])('admits a mutation from %s', async (_case, host, origin) => {
+      const { app, admitted } = appWithBypass(env)
+      await request(app).post('/api/system/cache/clear').set({ Host: host, ...(origin ? { Origin: origin } : {}) }).expect(200)
+      expect(admitted).toHaveBeenCalledTimes(1)
+    })
+
+    it('leaves reads to the existing CORS boundary', async () => {
+      const { app, admitted } = appWithBypass(env)
+      await request(app).get('/api/config').set({ Host: 'localhost:3001', Origin: 'https://evil.example' }).expect(200)
+      expect(admitted).toHaveBeenCalledTimes(1)
+    })
+  })
+
+  it('does not apply to a non-loopback Host, which never had the bypass', async () => {
+    const { app, admitted } = appWithBypass(modes[1][1])
+    await request(app).post('/api/system/cache/clear').set({ Host: 'tunnel.example', Origin: 'https://tunnel.example' }).expect(401)
+    expect(admitted).not.toHaveBeenCalled()
+  })
+})
+
 function mockRequest(headers: Record<string, string>): Request {
   return { headers } as unknown as Request
 }

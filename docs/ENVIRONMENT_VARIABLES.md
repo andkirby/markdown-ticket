@@ -199,7 +199,7 @@ Backend runtime variables are parsed by `server/config/runtimeConfig.ts`. The ca
 - **Usage**: `server/security/apiAuth.ts` (MDT-157 UAT 2026-08-06)
 
 #### API_LOCAL_HOST_BYPASS
-- **Description**: Master switch for the loopback-host no-auth carve-out. When on, a loopback `Host` gets owner access without a token (read-only sessions still take precedence — never escalated). When off, every host must authenticate.
+- **Description**: Master switch for the loopback-host no-auth carve-out. When on, a loopback `Host` gets owner access without a token (read-only sessions still take precedence — never escalated). When off, every host must authenticate. Browser mutations under the bypass must come from an allowed origin or the origin that served the request; see `docs/AUTH_SESSION_GUIDE.md`.
 - **Defaults**:
   - Native local dev (`NODE_ENV` unset / `development` / `local`): `true`
   - Production / test / Docker: `false`

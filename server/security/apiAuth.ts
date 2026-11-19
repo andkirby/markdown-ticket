@@ -239,6 +239,11 @@ export function createApiAuthMiddleware(
       // read-only/401 path instead of being granted owner (BR-1.8, closes
       // the pre-UAT hole where auth-disabled granted owner to every host).
       if (bypassEligible) {
+        if (isCrossSiteMutation(req, originPolicy)) {
+          res.status(403).json({ error: 'Forbidden' })
+          return
+        }
+
         if (config.migrationWarningRequired && !migrationWarningEmitted) {
           migrationWarningEmitted = true
           logger.warn('Backend API authentication is disabled. Set API_SECURITY_AUTH=true and API_AUTH_TOKEN to protect API routes.')
@@ -271,7 +276,7 @@ export function createApiAuthMiddleware(
 
     const hasOwnerSession = verifyOwnerSessionCookie(req, config.token)
 
-    if (hasOwnerSession && requiresCookieMutationIntent(req) && !hasCookieMutationIntent(req, originPolicy)) {
+    if (hasOwnerSession && isMutationRequest(req) && !hasCookieMutationIntent(req, originPolicy)) {
       res.status(403).json({ error: 'Forbidden' })
       return
     }
@@ -283,6 +288,11 @@ export function createApiAuthMiddleware(
     }
 
     if (bypassEligible) {
+      if (isCrossSiteMutation(req, originPolicy)) {
+        res.status(403).json({ error: 'Forbidden' })
+        return
+      }
+
       setRequestAccess(req, { canWrite: true, mode: 'no-auth-dev', projectRefs: [], shareIds: [] })
       next()
       return
@@ -424,7 +434,7 @@ function getRequestPath(req: Request): string {
   return req.originalUrl?.split('?')[0] || req.path || req.url.split('?')[0] || ''
 }
 
-function requiresCookieMutationIntent(req: Request): boolean {
+function isMutationRequest(req: Request): boolean {
   return !['GET', 'HEAD', 'OPTIONS'].includes(req.method.toUpperCase())
 }
 
@@ -435,6 +445,47 @@ function hasCookieMutationIntent(req: Request, originPolicy: OriginPolicyLike): 
   return typeof origin === 'string'
     && originPolicy.isAllowedOrigin(origin)
     && intent === '1'
+}
+
+/**
+ * The loopback bypass grants owner without a credential, so the `Host` header
+ * alone must not authorize a write: any web page the user visits can send a
+ * request to `localhost`. A browser mutation carries `Origin`; it is accepted
+ * only from an allowed origin or from the origin that served this request.
+ * Requests without `Origin` (CLI, curl, MCP) are not browser-driven and pass.
+ */
+function isCrossSiteMutation(req: Request, originPolicy: OriginPolicyLike): boolean {
+  if (!isMutationRequest(req)) {
+    return false
+  }
+
+  const origin = req.headers.origin
+  if (typeof origin !== 'string') {
+    return false
+  }
+
+  return !originPolicy.isAllowedOrigin(origin) && !originNamesRequestHost(origin, req.headers.host)
+}
+
+/**
+ * Same-origin test for a proxied request. The Vite proxy forwards the browser's
+ * `Host` with its port, so the ports must agree. nginx forwards `$host` without
+ * a port; then only the hostname can be compared.
+ */
+function originNamesRequestHost(origin: string, host: string | undefined): boolean {
+  if (!host) {
+    return false
+  }
+
+  try {
+    const originUrl = new URL(origin)
+    const hostUrl = new URL(`http://${host}`)
+    return originUrl.hostname === hostUrl.hostname
+      && (hostUrl.port === '' || originUrl.port === hostUrl.port)
+  }
+  catch {
+    return false
+  }
 }
 
 function setRequestAccess(req: Request, access: RequestAccessContext): void {

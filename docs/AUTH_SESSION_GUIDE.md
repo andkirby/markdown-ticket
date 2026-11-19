@@ -125,6 +125,8 @@ Master switch and tuning:
 
 Read-only precedence: a request carrying an existing read-only session (MDT-172 scoped read token) stays read-only even on a loopback host; the bypass never silently escalates it to owner. `GET /api/auth/session` reports `localExempt` only when no read-only session takes precedence.
 
+Cross-site mutations: a loopback `Host` proves where the request was sent, not which page sent it — any website open in the developer's browser can address `localhost`. A non-GET request under the bypass that carries an `Origin` header is therefore accepted only when that origin is allowed (`PUBLIC_ORIGIN`, `MDT_ALLOWED_ORIGINS`, the local defaults) or names the same host the request was sent to, which is what the Vite and nginx proxies produce. Anything else is `403`. Requests without `Origin` (CLI, curl, MCP) are unaffected, and `Origin` never grants the bypass — it can only withhold it.
+
 Do not combine `API_BIND_ADDRESS=0.0.0.0` with `API_LOCAL_HOST_BYPASS=true` on a hostile network — a LAN client could then forge `Host: localhost`. That is an operator decision; Docker defaults avoid it (`API_LOCAL_HOST_BYPASS=false`).
 
 If `API_AUTH_TOKEN` is set while `API_SECURITY_AUTH` is unset, backend auth is enabled. Remove the token or set `API_SECURITY_AUTH=false` when intentionally testing no-auth local mode.
