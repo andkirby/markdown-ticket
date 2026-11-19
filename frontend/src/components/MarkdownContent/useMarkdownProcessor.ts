@@ -10,6 +10,7 @@ import { classifyLink } from '../../utils/linkProcessor'
 import { markdownItWireframePlugin } from '../../utils/markdownItWireframePlugin'
 import { markdownItWireloomPlugin } from '../../utils/markdownItWireloomPlugin'
 import { preprocessMarkdown } from '../../utils/markdownPreprocessor'
+import { escapeHtml } from '../../utils/markdownProtection'
 import { processMermaidBlocks } from '../../utils/mermaid'
 import { slugify } from '../../utils/slugify'
 import { highlightCodeBlocks } from '../../utils/syntaxHighlight'
@@ -169,7 +170,8 @@ export function useMarkdownProcessor(
     }
     catch (error) {
       console.error('Markdown processing error:', error)
-      return `<div class="text-red-600 p-4 border border-red-200 rounded">Error processing markdown: ${error instanceof Error ? error.message : 'Unknown error'}</div>`
+      // This string skips the sanitizer above, so the message is escaped here.
+      return `<div class="text-red-600 p-4 border border-red-200 rounded">Error processing markdown: ${escapeHtml(error instanceof Error ? error.message : 'Unknown error')}</div>`
     }
   }, [markdown, currentProject, converter, linkConfig, sourcePath, ticketsPath, docIndexTick])
 }
