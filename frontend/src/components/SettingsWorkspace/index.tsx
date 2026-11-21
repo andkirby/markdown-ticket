@@ -1,6 +1,6 @@
 import type { Project } from '@mdt/shared/models/Project'
 import type { SettingEntry, SettingsCategory } from './catalog'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { PinnedDocumentsSettings } from '../SettingsModal/PinnedDocumentsSettings'
 import { Modal, ModalCloseButton } from '../ui/Modal'
 import {
@@ -12,7 +12,9 @@ import {
 import { trapTab } from './focusBoundary'
 import { FocusedEditor } from './FocusedEditor'
 import { SettingsNavigation } from './SettingsNavigation'
+import { SettingsSearchResults } from './SettingsSearchResults'
 import { useBrowserPreferences } from './useBrowserPreferences'
+import { useSettingsSearch } from './useSettingsSearch'
 import { useSettingsSession } from './useSettingsSession'
 import { useWorkspaceFocus } from './useWorkspaceFocus'
 import { WorkspaceContent } from './WorkspaceContent'
@@ -27,7 +29,7 @@ export interface SettingsWorkspaceProps {
   initialSection?: 'reader'
   category?: string | null
   target?: string | null
-  onCategoryChange?: (category: SettingsCategory, target?: string) => void
+  onCategoryChange?: (category: SettingsCategory | '', target?: string) => void
   onReturnToSetting?: (key: string) => void
   onEditProject?: (project: Project) => void
 }
@@ -53,10 +55,9 @@ export function SettingsWorkspace({
       ? (routeCategory as SettingsCategory)
       : rememberedCategory,
   )
-  const [query, setQuery] = useState('')
-  const [scope, setScope] = useState('')
   const [target, setTarget] = useState<string | null>(routeTarget ?? null)
   const [mobileIndex, setMobileIndex] = useState(true)
+  const searchOriginRef = useRef({ category, mobileIndex })
   const [pinsOpen, setPinsOpen] = useState(false)
   const [featureEditor, setFeatureEditor] = useState(false)
   const [projectCode, setProjectCode] = useState(
@@ -85,6 +86,8 @@ export function SettingsWorkspace({
     entries,
     !onCategoryChange,
   )
+  const search = useSettingsSearch(entries, contentRef, openTarget, !!target)
+  const query = search.query
 
   const closePins = useCallback(() => {
     setPinsOpen(false)
@@ -140,14 +143,16 @@ export function SettingsWorkspace({
     setProjectCode(current => destination.projectCode ?? current)
   }, [isOpen, routeTarget, entries])
 
-  function navigateCategory(next: SettingsCategory, key?: string) {
+  function navigateCategory(next: SettingsCategory, key?: string, showIndex = false) {
     if (editorOpen)
       return
     setCategory(next)
+    if (!key)
+      search.changeQuery('')
     rememberedCategory = next
     setTarget(key ?? null)
-    setMobileIndex(false)
-    onCategoryChange?.(next, key)
+    setMobileIndex(showIndex)
+    onCategoryChange?.(showIndex ? '' : next, key)
     contentRef.current?.scrollTo?.({ top: 0 })
   }
   function openTarget(entry: SettingEntry) {
@@ -157,12 +162,25 @@ export function SettingsWorkspace({
   }
   function dismiss() {
     if (query) {
-      setQuery('')
-      setTarget(null)
+      changeQuery('')
     }
     else {
       onClose()
     }
+  }
+  function changeQuery(value: string) {
+    if (!value && query) {
+      const origin = searchOriginRef.current
+      navigateCategory(origin.category, undefined, origin.mobileIndex)
+      search.inputRef.current?.focus({ preventScroll: true })
+      return
+    }
+    if (!query)
+      searchOriginRef.current = { category, mobileIndex }
+    search.changeQuery(value)
+    setTarget(null)
+    if (target)
+      onCategoryChange?.(category)
   }
   function editProject() {
     onClose()
@@ -197,9 +215,7 @@ export function SettingsWorkspace({
           ) {
             event.preventDefault()
             event.stopPropagation()
-            surfaceRef.current
-              ?.querySelector<HTMLElement>('[data-testid="settings-search"]')
-              ?.focus()
+            search.inputRef.current?.focus()
           }
           if (event.key === 'Tab')
             trapTab(event, surfaceRef.current)
@@ -208,8 +224,7 @@ export function SettingsWorkspace({
         <div
           ref={surfaceRef}
           className="settings-workspace__surface"
-          data-mobile-index={mobileIndex}
-          data-searching={!!query && !target}
+          data-mobile-index={mobileIndex && !search.showResults}
         >
           <header className="settings-workspace__header">
             <strong>
@@ -232,29 +247,30 @@ export function SettingsWorkspace({
           </header>
           <div className="settings-workspace__layout">
             <SettingsNavigation
-              entries={entries}
               category={category}
-              query={query}
-              onQuery={(value) => {
-                setQuery(value)
-                setTarget(null)
-                setMobileIndex(true)
-              }}
+              search={search}
+              onQuery={changeQuery}
               onCategory={next => navigateCategory(next)}
-              onTarget={openTarget}
-              resultsVisible={!target}
-              scope={scope}
-              onScope={setScope}
-              savedValue={entry =>
-                entry.descriptor
-                  ? String(
-                      scalar.states[entry.key]?.confirmed
-                      ?? entry.descriptor.value,
-                    )
-                  : browser.summary(entry.key)}
             />
             <WorkspaceContent
               contentRef={contentRef}
+              results={search.showResults
+                ? (
+                    <SettingsSearchResults
+                      search={search}
+                      entries={entries}
+                      onClear={() => changeQuery('')}
+                      savedValue={(entry) => {
+                        if (!entry.descriptor)
+                          return browser.summary(entry.key)
+                        const value = scalar.states[entry.key]?.confirmed ?? entry.descriptor.value
+                        if (typeof value === 'boolean')
+                          return value ? 'On' : 'Off'
+                        return String(value)
+                      }}
+                    />
+                  )
+                : undefined}
               entries={entries}
               category={category}
               query={query}
@@ -268,7 +284,9 @@ export function SettingsWorkspace({
               onBackToIndex={() => setMobileIndex(true)}
               onBackToResults={() => {
                 setTarget(null)
-                setMobileIndex(true)
+                setMobileIndex(false)
+                onCategoryChange?.(category)
+                search.inputRef.current?.focus({ preventScroll: true })
               }}
               onPins={() => setPinsOpen(true)}
               onAccess={() => navigateCategory('access')}

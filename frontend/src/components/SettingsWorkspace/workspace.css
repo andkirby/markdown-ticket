@@ -53,8 +53,7 @@
     padding: var(--gap-lg) var(--gap-md);
     min-inline-size: 0;
     min-block-size: 0;
-    overflow-y: auto;
-    overscroll-behavior: contain;
+    overflow: clip;
     background: var(--bg-subtle);
     border-inline-end: 1px solid oklch(var(--border));
   }
@@ -62,11 +61,24 @@
     font-size: var(--fs-ui);
     margin: 0;
   }
+  .settings-workspace__navigation > :is(h2, input) {
+    flex: none;
+  }
   .settings-workspace__categories,
   .settings-workspace__results {
     display: flex;
     flex-direction: column;
     gap: var(--gap-xs);
+  }
+  .settings-workspace__categories {
+    flex: 1;
+    min-block-size: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .settings-workspace__results {
+    gap: var(--gap-md);
+    min-inline-size: 0;
   }
   .settings-workspace__category,
   .settings-workspace__result {
@@ -84,26 +96,79 @@
   .settings-workspace__result {
     display: flex;
     flex-direction: column;
-    gap: var(--gap-xs);
+    gap: var(--gap-sm);
+    padding: var(--gap-md);
+    min-inline-size: 0;
+    border-inline-start: var(--gap-xs) solid transparent;
+    background: var(--bg-subtle);
+  }
+  .settings-workspace__result[data-active="true"] {
+    border-inline-start-color: var(--state-active-fg);
+  }
+  .settings-workspace__result-title {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--gap-md);
+    inline-size: 100%;
+    overflow-wrap: anywhere;
+  }
+  .settings-workspace__result-title svg {
+    flex: none;
+    inline-size: 1cap;
+    block-size: 1cap;
   }
   .settings-workspace__result span {
     color: var(--text-muted);
     font-size: var(--fs-ui-sm);
+    overflow-wrap: anywhere;
+  }
+  .settings-workspace__result-summary,
+  .settings-workspace__search-hints,
+  .settings-workspace__search-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--gap-md);
+  }
+  .settings-workspace__search-tools {
+    justify-content: space-between;
+  }
+  .settings-workspace__search-tools select {
+    max-inline-size: 100%;
+    min-inline-size: 0;
+  }
+  .settings-workspace__search-hints {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: var(--fs-ui-sm);
+  }
+  .settings-workspace__result-summary .settings-workspace__scope {
+    padding-block: var(--gap-xs);
+    padding-inline: var(--gap-sm);
+    border-radius: var(--radius-pill);
+    background: var(--bg-elevated);
   }
   .settings-workspace__content {
+    display: grid;
+    grid-template-columns:
+      [full-width-start] minmax(var(--settings-content-gutter), 1fr)
+      [content-start] min(100% - var(--settings-content-gutter) * 2, var(--settings-content-width)) [content-end]
+      minmax(var(--settings-content-gutter), 1fr) [full-width-end];
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-gutter: stable;
     min-inline-size: 0;
     min-block-size: 0;
-    padding: var(--gap-lg);
+    padding-block: var(--settings-content-gutter);
   }
   .settings-workspace__column {
+    grid-column: content;
     display: flex;
     flex-direction: column;
     gap: var(--gap-lg);
-    max-inline-size: var(--settings-content-width);
-    margin-inline: auto;
+    min-inline-size: 0;
+    align-self: start;
   }
   .settings-workspace__heading {
     display: flex;
@@ -117,6 +182,7 @@
   .settings-workspace__heading p {
     margin: 0;
     color: var(--text-muted);
+    overflow-wrap: anywhere;
   }
   .settings-workspace__heading > span {
     color: var(--text-subtle);
@@ -276,6 +342,9 @@
     outline: 2px solid oklch(var(--ring));
     outline-offset: 2px;
   }
+  .settings-workspace .settings-workspace__category:focus-visible {
+    outline-offset: -2px;
+  }
   .settings-workspace button:active,
   .settings-workspace .settings-action-btn:active,
   .settings-editor button:active,
@@ -310,9 +379,6 @@
     }
     .settings-workspace__navigation {
       border-inline-end: 0;
-    }
-    .settings-workspace__content {
-      padding: var(--gap-md);
     }
     .settings-workspace__surface[data-mobile-index="true"]
       .settings-workspace__content {

@@ -1,0 +1,266 @@
+{
+  "version": 1,
+  "ticket": {
+    "key": "MDT-278"
+  },
+  "requirements": [
+    {
+      "id": "BR-2.1",
+      "kind": "behavior",
+      "text": "WHEN a permitted Settings query is entered, the workspace SHALL show readable results with description, category, scope and confirmed summary in its bounded main content area while retaining desktop category navigation.",
+      "sourceRef": "docs/CRs/MDT-278/requirements.md",
+      "routePolicy": "bdd",
+      "tags": [
+        "timing:now"
+      ]
+    },
+    {
+      "id": "BR-2.3",
+      "kind": "behavior",
+      "text": "WHILE Settings is searched at narrow or short viewport sizes, the search input SHALL remain reachable above independently scrolling results without horizontal overflow.",
+      "sourceRef": "docs/CRs/MDT-278/requirements.md",
+      "routePolicy": "bdd",
+      "tags": [
+        "timing:now"
+      ]
+    },
+    {
+      "id": "C1",
+      "kind": "constraint",
+      "text": "The increment SHALL preserve capability filtering before indexing/counts, existing catalog ranking, canonical editors, storage writers and originating reader route/lifetime.",
+      "sourceRef": "docs/CRs/MDT-278/requirements.md",
+      "routePolicy": "tests",
+      "tags": [
+        "timing:now"
+      ]
+    },
+    {
+      "id": "C2",
+      "kind": "constraint",
+      "text": "Settings layout SHALL use existing semantic tokens, logical sizing/spacing, a bounded named content grid, contained native scrolling, focus-visible outlines and hover/press feedback in both themes without introducing dependencies.",
+      "sourceRef": "docs/CRs/MDT-278/requirements.md",
+      "routePolicy": "tests",
+      "tags": [
+        "timing:now"
+      ]
+    },
+    {
+      "id": "BR-2.2",
+      "kind": "behavior",
+      "text": "WHEN a result is opened and Back to results is activated, Settings SHALL restore query, scope, selected result and results scroll; explicit clear or Escape SHALL restore the browsing category captured before that query.",
+      "sourceRef": "docs/CRs/MDT-278/requirements.md",
+      "routePolicy": "bdd",
+      "tags": [
+        "timing:now"
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "settings_readable_results",
+      "title": "Results use the main reading area",
+      "covers": [
+        "BR-2.1"
+      ],
+      "given": "Settings is open with permitted entries",
+      "when": "a matching query is typed on desktop",
+      "then": "results show label, help, category, scope and confirmed summary in the main area and desktop category links remain visible",
+      "sourceRef": "docs/CRs/MDT-278/bdd.md"
+    },
+    {
+      "id": "settings_bounded_search",
+      "title": "Persistent search in narrow and short viewports",
+      "covers": [
+        "BR-2.3"
+      ],
+      "given": "Settings is open at narrow or short viewport dimensions",
+      "when": "a query is typed and results or category links are scrolled",
+      "then": "search stays in view and results remain readable without horizontal overflow in both themes",
+      "sourceRef": "docs/CRs/MDT-278/bdd.md"
+    },
+    {
+      "id": "settings_result_return",
+      "title": "Canonical result activation and return",
+      "covers": [
+        "BR-2.2"
+      ],
+      "given": "a query and scope are selected and results are scrolled",
+      "when": "a result is opened using keyboard or pointer and Back to results is activated, then search is explicitly cleared",
+      "then": "the canonical control is focused on open, query/scope/selection/scroll return with search focused, and explicit clear restores the category captured before searching",
+      "sourceRef": "docs/CRs/MDT-278/bdd.md"
+    }
+  ],
+  "obligations": [
+    {
+      "id": "OBL-settings-search",
+      "title": "Keep one catalog and feature-local search interaction owner while rendering readable results in main content.",
+      "derivedFrom": [
+        "BR-2.1",
+        "BR-2.2",
+        "C1"
+      ],
+      "artifactIds": [
+        "ART-settings-entry",
+        "ART-settings-navigation",
+        "ART-settings-content",
+        "ART-settings-search-state",
+        "ART-settings-search-results"
+      ],
+      "sourceRef": "docs/CRs/MDT-278/architecture.md"
+    },
+    {
+      "id": "OBL-settings-layout",
+      "title": "Use bounded named content tracks, logical token geometry and independent category/results scrolling with persistent search.",
+      "derivedFrom": [
+        "BR-2.3",
+        "C2"
+      ],
+      "artifactIds": [
+        "ART-settings-css",
+        "ART-settings-tokens",
+        "ART-settings-search-results",
+        "ART-settings-navigation"
+      ],
+      "sourceRef": "docs/CRs/MDT-278/architecture.md"
+    },
+    {
+      "id": "OBL-settings-proof",
+      "title": "Prove search placement, return and bounded layouts through the real browser and reconcile current surface owners.",
+      "derivedFrom": [
+        "BR-2.1",
+        "BR-2.2",
+        "BR-2.3",
+        "C1",
+        "C2"
+      ],
+      "artifactIds": [
+        "ART-settings-search-browser",
+        "ART-settings-spec",
+        "ART-settings-interactions"
+      ],
+      "sourceRef": "docs/CRs/MDT-278/architecture.md"
+    }
+  ],
+  "artifacts": [
+    {
+      "id": "ART-settings-entry",
+      "path": "frontend/src/components/SettingsWorkspace/index.tsx",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-278/architecture.md"
+    },
+    {
+      "id": "ART-settings-navigation",
+      "path": "frontend/src/components/SettingsWorkspace/SettingsNavigation.tsx",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-278/architecture.md"
+    },
+    {
+      "id": "ART-settings-content",
+      "path": "frontend/src/components/SettingsWorkspace/WorkspaceContent.tsx",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-278/architecture.md"
+    },
+    {
+      "id": "ART-settings-search-state",
+      "path": "frontend/src/components/SettingsWorkspace/useSettingsSearch.ts",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-278/architecture.md"
+    },
+    {
+      "id": "ART-settings-search-results",
+      "path": "frontend/src/components/SettingsWorkspace/SettingsSearchResults.tsx",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-278/architecture.md"
+    },
+    {
+      "id": "ART-settings-css",
+      "path": "frontend/src/components/SettingsWorkspace/workspace.css",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-278/architecture.md"
+    },
+    {
+      "id": "ART-settings-tokens",
+      "path": "frontend/src/styles/design-tokens.css",
+      "kind": "config",
+      "sourceRef": "docs/CRs/MDT-278/architecture.md"
+    },
+    {
+      "id": "ART-settings-search-browser",
+      "path": "tests/e2e/settings/search-layout.spec.ts",
+      "kind": "test",
+      "sourceRef": "docs/CRs/MDT-278/architecture.md"
+    },
+    {
+      "id": "ART-settings-spec",
+      "path": "docs/design/surfaces/settings.spec.md",
+      "kind": "doc",
+      "sourceRef": "docs/CRs/MDT-278/architecture.md"
+    },
+    {
+      "id": "ART-settings-interactions",
+      "path": "docs/design/surfaces/settings.interactions.md",
+      "kind": "doc",
+      "sourceRef": "docs/CRs/MDT-278/architecture.md"
+    }
+  ],
+  "testPlans": [
+    {
+      "id": "TEST-settings-search-layout",
+      "kind": "e2e",
+      "title": "Main-area search, prior category, canonical return, bounded scrolling and theme layout",
+      "covers": [
+        "BR-2.1",
+        "BR-2.2",
+        "BR-2.3",
+        "C1",
+        "C2",
+        "OBL-settings-search",
+        "OBL-settings-layout",
+        "OBL-settings-proof"
+      ],
+      "file": "tests/e2e/settings/search-layout.spec.ts",
+      "sourceRef": "docs/CRs/MDT-278/bdd.md"
+    },
+    {
+      "id": "TEST-settings-preservation",
+      "kind": "e2e",
+      "title": "Preserve autosave, capabilities, focused editors, reader route and styleguide",
+      "covers": [
+        "C1"
+      ],
+      "file": "tests/e2e/settings/workspace.spec.ts",
+      "sourceRef": "docs/CRs/MDT-278/assess.md"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "TASK-1",
+      "title": "Complete Settings main-area search and persistent navigation",
+      "ownsArtifactIds": [
+        "ART-settings-entry",
+        "ART-settings-navigation",
+        "ART-settings-content",
+        "ART-settings-search-state",
+        "ART-settings-search-results",
+        "ART-settings-css",
+        "ART-settings-tokens",
+        "ART-settings-search-browser",
+        "ART-settings-spec",
+        "ART-settings-interactions"
+      ],
+      "makesGreenIds": [
+        "TEST-settings-search-layout",
+        "TEST-settings-preservation",
+        "settings_readable_results",
+        "settings_result_return",
+        "settings_bounded_search"
+      ],
+      "skills": [
+        "mdt-frontend",
+        "good-css",
+        "playwright-cli"
+      ],
+      "sourceRef": "docs/CRs/MDT-278/tasks.md#task-1"
+    }
+  ]
+}

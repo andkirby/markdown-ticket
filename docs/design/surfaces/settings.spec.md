@@ -17,10 +17,10 @@ Configuration storage, authorization, domain validation, the future MDT-238 regi
 ```text
 SettingsWorkspace
 ├── AppContextHeader [MDT / Settings, contextual Back]
-├── SettingsNavigation [title, search, category links]
+├── SettingsNavigation [fixed title/search, scrolling category links]
 └── SettingsContentViewport
     └── BoundedContentColumn
-        ├── DestinationHeading
+        ├── SearchResults OR DestinationHeading
         └── SettingGroupCard × N
             ├── GroupHeading [task title, scope]
             └── SettingRow × N [label, help, value/control, local feedback]
@@ -63,6 +63,7 @@ Apply is local to a compound editor. It does not save other settings. Cancel dis
 - Use quiet outlined cards, internal dividers, static chrome typography, neutral hover and the existing active-surface tokens. Scope and save state must remain understandable without color.
 - Below 760px available workspace width: category index, then a single destination with labelled Back and persistent search. Controls stack when the label/control pair no longer fits. Full category labels remain available; no abbreviated tab strip.
 - Narrow reference width is 390px. Targets are at least 44px in the mobile layout; a small switch/checkbox graphic is inside its larger labelled target.
+- Search results occupy the bounded main content column, with descriptions, category/scope and confirmed values. Desktop category links remain visible. Narrow search replaces the destination below persistent search; it does not squeeze results into the sidebar. Choosing a category clears the query.
 - Header/navigation search stay accessible. Short-height navigation and content scroll intentionally; compound dialog actions stay outside the editor's scrolling body. Do not clip controls as a substitute for scrolling.
 - Light/Dark are inherited modes of the existing **MDT semantic** collection applied to each outer screen frame. Color-preset swatches are value fixtures and keep their actual colors in either theme.
 

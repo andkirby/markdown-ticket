@@ -39,8 +39,8 @@ Project switch with a dirty compound editor offers Keep editing or Discard befor
 - Build category browsing and search from the same presentation entries. Filter by current capability/exposure before indexing or counting; omit forbidden settings, identities, secret values and file-only fields.
 - Default is all permitted settings in the current context. Scope filters are explicit. Empty results never widen the project scope.
 - Rank exact label/key, label prefix, then descriptive/synonym matches; use stable category/entry order for ties.
-- Results show category breadcrumb, scope and saved value/availability. Select/Enter navigates to the one canonical control, focuses it and briefly highlights the row. A compound setting opens its canonical focused editor after orientation.
-- Back to results restores query, scope, selected result and scroll position. Clearing search restores the previous browsing category. Search does not switch projects or expose another project's metadata implicitly.
+- Results render in the main content viewport and show help, category breadcrumb, scope and saved value/availability. Desktop categories remain in navigation; category scrolling never scrolls search away. Select/Enter navigates to the one canonical control, focuses it and briefly highlights the row. A compound setting opens its canonical focused editor after orientation.
+- Back to results restores query, scope, selected result and main-content scroll position, then focuses search. Active selection follows a permitted stable setting key and falls back to the first match if that key disappears; no ARIA reference targets a removed result. Explicit Clear search, input clearing and Escape restore the category or narrow-screen category index where the query began, even after opening a result in another category. Choosing a category opens that destination and clears the query. Search does not switch projects or expose another project's metadata implicitly.
 
 ## Keyboard and focus precedence
 

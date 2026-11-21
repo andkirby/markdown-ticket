@@ -27,6 +27,7 @@
     /* MDT-278 workspace geometry (chrome; independent of card density). */
     --settings-navigation-width: 16.5rem;
     --settings-content-width: 55rem;
+    --settings-content-gutter: clamp(var(--gap-md), calc(0.8rem + 0.8vi), var(--gap-lg));
     --settings-description-width: 16rem;
     --settings-mobile-target: 2.75rem;
     --scrollbar-size: 10px;
@@ -165,6 +166,7 @@
     /* MDT-278 workspace geometry (chrome; independent of card density). */
     --settings-navigation-width: 16.5rem;
     --settings-content-width: 55rem;
+    --settings-content-gutter: clamp(var(--gap-md), calc(0.8rem + 0.8vi), var(--gap-lg));
     --settings-description-width: 16rem;
     --settings-mobile-target: 2.75rem;
     --scrollbar-size: 10px;

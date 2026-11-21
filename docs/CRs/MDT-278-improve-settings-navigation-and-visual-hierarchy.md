@@ -65,4 +65,5 @@ implementationDate: 2026-11-18
 
 - Design review traces finding a setting through editing, saving/cancelling and returning to the originating task.
 - Browser and focused automated regression checks verify approved flows and existing preference/configuration persistence.
+- The [Settings search follow-up](MDT-278/followup-result.md) records verification of the main-area layout, keyboard focus, and return to browsing.
 - User acceptance is recorded separately from automated test results.

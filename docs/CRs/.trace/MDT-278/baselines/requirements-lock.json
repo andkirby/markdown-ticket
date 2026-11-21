@@ -1,0 +1,26 @@
+{
+  "ticket": "MDT-278",
+  "generatedAt": "2026-11-21T09:48:14.787Z",
+  "requirements": [
+    {
+      "id": "BR-2.1",
+      "routePolicy": "bdd"
+    },
+    {
+      "id": "BR-2.2",
+      "routePolicy": "bdd"
+    },
+    {
+      "id": "BR-2.3",
+      "routePolicy": "bdd"
+    },
+    {
+      "id": "C1",
+      "routePolicy": "tests"
+    },
+    {
+      "id": "C2",
+      "routePolicy": "tests"
+    }
+  ]
+}
