@@ -1,0 +1,30 @@
+[
+  {
+    "slug": "assets-v2",
+    "name": "Settings v2 · shared navigation and search",
+    "page": "Settings · components & states",
+    "x": 2200,
+    "y": 500
+  },
+  {
+    "slug": "feedback-v2",
+    "name": "Settings v2 · autosave and compound-editor states",
+    "page": "Settings · components & states",
+    "x": 0,
+    "y": 500
+  },
+  {
+    "slug": "research-v2",
+    "name": "Settings · reference synthesis and accepted upgrade",
+    "page": "Settings · audit & directions",
+    "x": 0,
+    "y": 0
+  },
+  {
+    "slug": "architecture-v2",
+    "name": "Settings · architecture ownership and implementation gates",
+    "page": "Settings · audit & directions",
+    "x": 0,
+    "y": 1600
+  }
+]

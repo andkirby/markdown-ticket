@@ -1,0 +1,71 @@
+{
+  "Settings icon / text-muted / x / 20": {
+    "name": "Settings / Icon / text-muted / x / 20"
+  },
+  "Settings icon / text-muted / layout-dashboard / 16": {
+    "name": "Settings / Icon / text-muted / layout-dashboard / 16"
+  },
+  "Settings icon / text-muted / book-open / 16": {
+    "name": "Settings / Icon / text-muted / book-open / 16"
+  },
+  "Settings icon / text-muted / panels-top-left / 16": {
+    "name": "Settings / Icon / text-muted / panels-top-left / 16"
+  },
+  "Settings icon / text-muted / link / 16": {
+    "name": "Settings / Icon / text-muted / link / 16"
+  },
+  "Settings icon / text-muted / users / 16": {
+    "name": "Settings / Icon / text-muted / users / 16"
+  },
+  "Settings icon / text-muted / chevron-down / 16": {
+    "name": "Settings / Icon / text-muted / chevron-down / 16"
+  },
+  "Settings icon / text-muted / share-2 / 16": {
+    "name": "Settings / Icon / text-muted / share-2 / 16"
+  },
+  "Settings icon / text-muted / folder-search / 16": {
+    "name": "Settings / Icon / text-muted / folder-search / 16"
+  },
+  "Settings icon / text-muted / activity / 16": {
+    "name": "Settings / Icon / text-muted / activity / 16"
+  },
+  "Settings icon / text-subtle / shield-check / 14": {
+    "name": "Settings / Icon / text-subtle / shield-check / 14"
+  },
+  "Settings icon / text-muted / sun / 16": {
+    "name": "Settings / Icon / text-muted / sun / 16"
+  },
+  "Settings icon / text-muted / moon / 16": {
+    "name": "Settings / Icon / text-muted / moon / 16"
+  },
+  "Settings icon / primary-text / monitor / 16": {
+    "name": "Settings / Icon / primary-text / monitor / 16"
+  },
+  "Settings icon / text-muted / palette / 16": {
+    "name": "Settings / Icon / text-muted / palette / 16"
+  },
+  "Settings icon / primary-text / arrow-up-right / 16": {
+    "name": "Settings / Icon / primary-text / arrow-up-right / 16"
+  },
+  "Settings icon / text-muted / arrow-up-right / 16": {
+    "name": "Settings / Icon / text-muted / arrow-up-right / 16"
+  },
+  "Settings icon / text-muted / link / 18": {
+    "name": "Settings / Icon / text-muted / link / 18"
+  },
+  "Settings icon / primary-text / users / 18": {
+    "name": "Settings / Icon / primary-text / users / 18"
+  },
+  "Settings icon / primary-foreground / check / 12": {
+    "name": "Settings / Icon / primary-foreground / check / 12"
+  },
+  "Settings icon / primary-text / sliders-horizontal / 16": {
+    "name": "Settings / Icon / primary-text / sliders-horizontal / 16"
+  },
+  "Settings icon / text-muted / shield-check / 18": {
+    "name": "Settings / Icon / text-muted / shield-check / 18"
+  },
+  "Settings icon / text-subtle / chevron-right / 16": {
+    "name": "Settings / Icon / text-subtle / chevron-right / 16"
+  }
+}

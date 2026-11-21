@@ -1,0 +1,104 @@
+[
+  {
+    "slug": "01-general",
+    "name": "01 · General · autosave workspace",
+    "x": 0,
+    "y": 0
+  },
+  {
+    "slug": "02-appearance",
+    "name": "02 · Appearance · autosave workspace",
+    "x": 1520,
+    "y": 0
+  },
+  {
+    "slug": "03-board-reading",
+    "name": "03 · Board & reading · autosave workspace",
+    "x": 3040,
+    "y": 0
+  },
+  {
+    "slug": "04-links",
+    "name": "04 · Links & previews · autosave workspace",
+    "x": 0,
+    "y": 1080
+  },
+  {
+    "slug": "05-projects",
+    "name": "05 · Projects · autosave workspace",
+    "x": 1520,
+    "y": 1080
+  },
+  {
+    "slug": "06-access",
+    "name": "06 · Access · autosave workspace",
+    "x": 3040,
+    "y": 1080
+  },
+  {
+    "slug": "07-system",
+    "name": "07 · System · autosave workspace",
+    "x": 0,
+    "y": 2160
+  },
+  {
+    "slug": "08-search",
+    "name": "08 · Search · one canonical editor",
+    "x": 1520,
+    "y": 2160
+  },
+  {
+    "slug": "09-mobile-index",
+    "name": "09 · Mobile · settings index",
+    "x": 3040,
+    "y": 2160
+  },
+  {
+    "slug": "10-mobile-general",
+    "name": "10 · Mobile · inline autosave",
+    "x": 3490,
+    "y": 2160
+  },
+  {
+    "slug": "11-mobile-search",
+    "name": "11 · Mobile · search results",
+    "x": 3940,
+    "y": 2160
+  },
+  {
+    "slug": "12-color-popover",
+    "name": "12 · Project color · immediate popover",
+    "x": 0,
+    "y": 3360
+  },
+  {
+    "slug": "13-pins-dialog",
+    "name": "13 · Pinned documents · compound dialog",
+    "x": 1520,
+    "y": 3360
+  },
+  {
+    "slug": "14-sharing-dialog",
+    "name": "14 · Project visibility · explicit apply",
+    "x": 3040,
+    "y": 3360
+  },
+  {
+    "slug": "15-access-dialog",
+    "name": "15 · Named access · focused creation",
+    "x": 1520,
+    "y": 4440
+  },
+  {
+    "slug": "16-short-viewport",
+    "name": "16 · Short viewport · autosave validation",
+    "x": 0,
+    "y": 4440
+  },
+  {
+    "slug": "17-mobile-pins",
+    "name": "17 · Mobile · compound editor with fixed actions",
+    "x": 3040,
+    "y": 4440
+  }
+]

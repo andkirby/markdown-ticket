@@ -1,0 +1,185 @@
+{
+  "ticket": "MDT-278",
+  "revision": "workspace-autosave-upgrade",
+  "verified": "2026-11-10",
+  "file": "designs/mdt-current-project-scopes.fig",
+  "primaryPage": "Settings \u00b7 MDT-278 proposal",
+  "savedScreenCount": 17,
+  "savedNamesAndPositionsMatchManifest": true,
+  "screens": [
+    {
+      "name": "01 \u00b7 General \u00b7 autosave workspace",
+      "type": "FRAME",
+      "x": 0,
+      "y": 0,
+      "width": 1440,
+      "height": 1000
+    },
+    {
+      "name": "02 \u00b7 Appearance \u00b7 autosave workspace",
+      "type": "FRAME",
+      "x": 1520,
+      "y": 0,
+      "width": 1440,
+      "height": 1000
+    },
+    {
+      "name": "03 \u00b7 Board & reading \u00b7 autosave workspace",
+      "type": "FRAME",
+      "x": 3040,
+      "y": 0,
+      "width": 1440,
+      "height": 1000
+    },
+    {
+      "name": "04 \u00b7 Links & previews \u00b7 autosave workspace",
+      "type": "FRAME",
+      "x": 0,
+      "y": 1080,
+      "width": 1440,
+      "height": 1000
+    },
+    {
+      "name": "05 \u00b7 Projects \u00b7 autosave workspace",
+      "type": "FRAME",
+      "x": 1520,
+      "y": 1080,
+      "width": 1440,
+      "height": 1000
+    },
+    {
+      "name": "06 \u00b7 Access \u00b7 autosave workspace",
+      "type": "FRAME",
+      "x": 3040,
+      "y": 1080,
+      "width": 1440,
+      "height": 1000
+    },
+    {
+      "name": "07 \u00b7 System \u00b7 autosave workspace",
+      "type": "FRAME",
+      "x": 0,
+      "y": 2160,
+      "width": 1440,
+      "height": 1000
+    },
+    {
+      "name": "08 \u00b7 Search \u00b7 one canonical editor",
+      "type": "FRAME",
+      "x": 1520,
+      "y": 2160,
+      "width": 1440,
+      "height": 1000
+    },
+    {
+      "name": "09 \u00b7 Mobile \u00b7 settings index",
+      "type": "FRAME",
+      "x": 3040,
+      "y": 2160,
+      "width": 390,
+      "height": 844
+    },
+    {
+      "name": "10 \u00b7 Mobile \u00b7 inline autosave",
+      "type": "FRAME",
+      "x": 3490,
+      "y": 2160,
+      "width": 390,
+      "height": 844
+    },
+    {
+      "name": "11 \u00b7 Mobile \u00b7 search results",
+      "type": "FRAME",
+      "x": 3940,
+      "y": 2160,
+      "width": 390,
+      "height": 844
+    },
+    {
+      "name": "12 \u00b7 Project color \u00b7 immediate popover",
+      "type": "FRAME",
+      "x": 0,
+      "y": 3360,
+      "width": 1440,
+      "height": 1000
+    },
+    {
+      "name": "13 \u00b7 Pinned documents \u00b7 compound dialog",
+      "type": "FRAME",
+      "x": 1520,
+      "y": 3360,
+      "width": 1440,
+      "height": 1000
+    },
+    {
+      "name": "14 \u00b7 Project visibility \u00b7 explicit apply",
+      "type": "FRAME",
+      "x": 3040,
+      "y": 3360,
+      "width": 1440,
+      "height": 1000
+    },
+    {
+      "name": "15 \u00b7 Named access \u00b7 focused creation",
+      "type": "FRAME",
+      "x": 1520,
+      "y": 4440,
+      "width": 1440,
+      "height": 1000
+    },
+    {
+      "name": "16 \u00b7 Short viewport \u00b7 autosave validation",
+      "type": "FRAME",
+      "x": 0,
+      "y": 4440,
+      "width": 1440,
+      "height": 620
+    },
+    {
+      "name": "17 \u00b7 Mobile \u00b7 compound editor with fixed actions",
+      "type": "FRAME",
+      "x": 3040,
+      "y": 4440,
+      "width": 390,
+      "height": 844
+    }
+  ],
+  "theme": {
+    "collection": "MDT semantic",
+    "modes": [
+      "Light",
+      "Dark"
+    ],
+    "allSavedScenes": "Light",
+    "darkExport": "02-dark.png",
+    "method": "Applied existing semantic collection mode to the same frames, exported, restored Light before save."
+  },
+  "staticChecks": {
+    "pages": [
+      "Settings \u00b7 MDT-278 proposal",
+      "Settings \u00b7 components & states",
+      "Settings \u00b7 audit & directions"
+    ],
+    "focusedLintRules": [
+      "color-contrast",
+      "min-text-size"
+    ],
+    "light": {
+      "errors": 0,
+      "warnings": 0
+    },
+    "dark": {
+      "errors": 0,
+      "warnings": 0
+    },
+    "textParentOverflowFindings": 0,
+    "primaryTopLevelSiblingOverlapFindings": 0,
+    "brokenLocalLinksAcrossSixOwnerDocuments": 0
+  },
+  "runtimeImplemented": false,
+  "limits": [
+    "Static design checks only.",
+    "Executable search, scrolling, keyboard/focus, authorization and persistence require implementation verification.",
+    "Native node IDs are transient across imports; resolve by name."
+  ]
+}
