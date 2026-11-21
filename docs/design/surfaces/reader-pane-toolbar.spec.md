@@ -9,7 +9,9 @@ Canonical standard for both reader sides. Baseline r14–r19 is implemented; UAT
                 [other-ticket key when narrow] project-relative/source/path.md
 ```
 
-One grid in both panes: history, flexible document identity, trailing fixed actions. In comparison layouts the source path is the secondary line below the document name; single-pane reading places its copyable path beside the in-flow file date. Neither competes with action alignment. The pinned band is at least 52px, with 32px action hit targets. Both source rows use the same typography, spacing, ellipsis and ghost controls. Full paths remain accessible through tooltip and copy. Truncation cannot widen the reader or hide the trailing close.
+One grid in both panes: history, flexible document identity, trailing fixed actions. In comparison layouts the source path is the secondary line below the document name; single-pane reading places its copyable path beside the in-flow file date. Neither competes with action alignment. The pinned band is at least 52px when it carries a source path, with 32px action hit targets. Both panes use the same typography, spacing, ellipsis and ghost controls. Full paths remain accessible through tooltip and copy. Truncation cannot widen the reader or hide the trailing close.
+
+The shortcuts and compact Main / Reference switch use the same flat underline treatment as [Documents filename tabs](document-filename-tabs.spec.md). A square tab sits on a recessed band, with an accent underline and foreground label for the current selection. The family chevron flips while its dropdown is open. Toolbar actions keep their own button treatment, and the toolbar owns the continuous divider beneath the band.
 
 | Source | Document label | Owner marker | Documents action |
 | --- | --- | --- | --- |
@@ -91,7 +93,7 @@ Single-pane Main/subdocuments put the copyable full path beside the exact-file d
 
 ## UAT r24 — anchored family dropdowns
 
-A family tab opens a compact, non-modal dropdown anchored directly beneath that tab, using the existing Radix Popover interaction pattern. No backdrop, centred navigator shell, page-wide blocking, close button or footer. Show the family label and readable-file count, every matching document immediately in canonical source order, the current checkmark and a separate opposite-pane arrow on each row. Remove the redundant outer family folder; retain nested paths and disambiguate duplicate filenames visibly. Exact matching, grouping membership, pin order and saved settings are unchanged.
+A family tab opens a compact, non-modal dropdown anchored directly beneath that tab, using the existing Radix Popover interaction pattern. The panel owns the rounded outline and its rows run flush across the panel with square corners. Show the family label and readable-file count, every matching document immediately in canonical source order, the current checkmark and a separate opposite-pane arrow on each row. Retain nested paths and disambiguate duplicate filenames visibly.
 
 Small families (up to eight files) need no search field. Larger families add search and a bounded internal scroller; the dropdown grows only to its content and stays within available viewport space, flipping above or shifting at edges. Keyboard arrows/Home/End and letter navigation reach files; Tab reaches the opposite action; Escape/outside dismiss without hiding reference or closing the reader. Restore the invoking tab, or a safe live source control if it disappeared; outside clicks retain their destination focus. Opening another family or All documents closes the current dropdown.
 

@@ -52,7 +52,7 @@ DocumentsLayout
 ## Layout
 
 - Filename tabs sit above the markdown preview and below the Documents View shell.
-- The tabs row is horizontally scrollable and hides the scrollbar, matching ticket subdocument tabs.
+- The tabs row is horizontally scrollable and hides the scrollbar. Documents and the ticket reader share the underline treatment. The reader fits shortcuts to its toolbar and exposes overflow through All documents.
 - `main` appears first when present; variant tabs follow the shared alphanumeric sort.
 - Selecting a tab updates the active physical file path. URL/query state, recent documents, selected tree row, and preview content follow that file path.
 - `MarkdownViewer` always receives the active physical file path; it does not own grouping logic.
@@ -82,9 +82,9 @@ DocumentsLayout
 
 | Element | Token | Usage |
 |---------|-------|-------|
-| tab text | `--muted-foreground` | inactive tab labels |
+| tab text | `--text-muted` | inactive tab labels |
 | active tab text | `--foreground` | selected tab label |
-| active tab indicator | `--primary` | underline for active tab |
+| active tab indicator | `--state-active-fg` | underline for active tab |
 | divider | `--border` | existing tab list bottom border |
 | viewer background | `--background` | viewer panel behind tabs and content |
 
@@ -92,8 +92,8 @@ DocumentsLayout
 
 | Element | Class | Source |
 |---------|-------|--------|
-| tab list | `.tab__list` | shared Radix tabs pattern from `frontend/src/components/SettingsModal/settings.css` |
-| tab trigger | `.tab` | shared Radix tabs pattern from `frontend/src/components/SettingsModal/settings.css` |
+| tab list | `.tab__list` | `frontend/src/styles/components/tabs.css` |
+| tab trigger | `.tab` | `frontend/src/styles/components/tabs.css` |
 | horizontal overflow | `.scrollbar-hide` | `frontend/src/styles/utilities.css` |
 | filename tabs wrapper | `.documents-view__filename-tabs` | `frontend/src/components/DocumentsView/documents-view.css` |
 | viewer panel | `.documents-view__viewer-panel` | `frontend/src/components/DocumentsView/documents-view.css` |

@@ -84,9 +84,9 @@ export function PinnedDocumentsEditor({ commitLabel = 'Save pins', allowCancel =
         Add document
       </button>
       <div className="reader-pins__preview" aria-label="Pinned tab preview">
-        <span>Main</span>
+        <span className="tab" data-state="active">Main</span>
         {drag.rows.map(row => (
-          <span key={row.id} title={row.path}>
+          <span key={row.id} className="tab" title={row.path}>
             {row.label.trim() || readerPinLabel(row.path) || 'Document'}
             {row.path.includes('*') ? ' ▾' : ''}
           </span>

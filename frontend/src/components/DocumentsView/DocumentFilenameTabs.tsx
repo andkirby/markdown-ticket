@@ -35,7 +35,7 @@ export default function DocumentFilenameTabs({
             key={tab.key}
             value={tab.key}
             data-testid={`document-filename-tab-${tab.key}`}
-            className="tab mr-3 last:mr-0"
+            className="tab"
             onClick={() => onSelectTab(tab.filePath)}
           >
             {tab.label}

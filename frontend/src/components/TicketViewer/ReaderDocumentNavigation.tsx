@@ -83,7 +83,7 @@ function ReaderDocumentNavigationContent({ ownerKey, treeKnown = true, recentPat
       <ReaderFamilyMenu collection={menu.collection} ownerKey={ownerKey} pane={pane} open={menu.open} anchor={menu.triggerRef} restoreFocusRef={menu.restoreFocusRef} restoreFocus={menu.restoreFocus} setOpen={menu.setOpen} selectedPath={selectedPath} selectedFilePath={selectedFilePath} onSelect={onSelect} onOpenOpposite={onOpenOpposite} />
       <div ref={measureRef} className="reader-document-navigation__measure" aria-hidden="true">
         {shortcuts.flatMap(item => ['expanded', 'compact'].map(mode => (
-          <span key={`${item.row.path}:${mode}`} className="reader-document-navigation__tab" data-measure-path={item.row.path} data-mode={mode} data-compact={mode === 'compact' || undefined}>
+          <span key={`${item.row.path}:${mode}`} className="tab reader-document-navigation__tab" data-measure-path={item.row.path} data-mode={mode} data-compact={mode === 'compact' || undefined}>
             <span className="reader-document-navigation__tab-label">{item.label}</span>
             {(item.members?.length ?? 0) > 1 && <ChevronDown className="reader-document-navigation__chevron" aria-hidden="true" />}
           </span>

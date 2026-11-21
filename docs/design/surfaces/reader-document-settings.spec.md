@@ -42,7 +42,7 @@ Settings > Appearance > Ticket reader
 | Drag and hold | Use the whole row as the native drag image; dim the tentative insertion slot and preview sibling order before release. Keep the newly entered native target valid after preview moves rows beneath a stationary pointer, including release before another dragover. Drop stages the order; cancelled drag restores the prior draft without saving. |
 | Remove | Remove the row from the draft only |
 | Short label | Change shortcut presentation only; keep canonical path/full name accessible |
-| Preview | Render the staged order/labels; do not apply the draft to reader navigation |
+| Preview | Show the staged order and labels in the reader's flat tab style, with Main as the default. Apply saves the draft to reader navigation. |
 | Restore defaults | Stage the documented default rows; Save is still required |
 | Save | Validate all rows and atomically write the complete list; disable duplicate submission while pending |
 | Saved | Apply the returned effective value to both pane consumers, show success, retain selected sources/history/scroll |

@@ -505,27 +505,21 @@ Variants). When you extract a new shared primitive, add a row to PRIMITIVES.md.
 
 ### Shared Tabs
 
-The ONE underline-tab implementation is the shared object in
-[`styles/components/tabs.css`](styles/components/tabs.css) — every tab strip
-(Settings modal, ticket document tabs, filename tabs) consumes it, and
-`styleguide.html` demos the same classes (no parallel demo classes). It is pure
-CSS (no `@apply`) so it renders standalone in browser-served contexts. Canonical spacing pattern:
+The shared underline-tab object lives in [`styles/components/tabs.css`](styles/components/tabs.css). Documents filename tabs, reader shortcuts, and the narrow reader pane switch share its appearance. `styleguide.html` shows the same styles. The stylesheet uses plain CSS so it can render in browser-served previews.
 
 ```tsx
 <Tabs.List className="tab__list scrollbar-hide">
-  <Tabs.Trigger className="tab mr-3 last:mr-0">Main</Tabs.Trigger>
-  <Tabs.Trigger className="tab mr-3 last:mr-0">architecture.md</Tabs.Trigger>
+  <Tabs.Trigger className="tab">Main</Tabs.Trigger>
+  <Tabs.Trigger className="tab">architecture.md</Tabs.Trigger>
 </Tabs.List>
 ```
 
 Rules:
 
-- `.tab__list` owns row structure, bottom border, and overflow behavior.
-- `.tab` owns trigger typography, padding, and active state.
-- Horizontal spacing between tab triggers belongs on the trigger (`mr-3 last:mr-0`), not as `gap-*` on `.tab__list`.
-- Use `.tab--fill` only for equal-width modal-style tabs. It must not redefine padding or gaps.
-- Add surface-specific tab row styling with a second class, for example `settings-tab-list`.
-- Surface wrappers (`.documents-view__filename-tabs`, `.ticket-document-tabs`) must NOT duplicate `.tab__list`'s padding/bg/border — `.tab__list` is the single owner. A wrapper sets its own bg only when it groups multiple tab rows (`.ticket-document-tabs` → solid bg-subtle band); a single-row wrapper stays `flex-shrink-0` only.
+- `.tab__list` owns the gap, inset, divider, recessed background, and scrolling for standalone strips. A strip embedded in a toolbar takes its background and divider from that toolbar. Its local layout owns the gap and overflow policy.
+- `.tab` owns typography, padding, the square silhouette, and the current underline. The underline reserves space in every state so selection keeps labels level. Hover, press, and keyboard focus have distinct feedback.
+- Use the active attribute that fits the control. Radix tabs use `data-state`, reader shortcuts use `aria-current`, and the pane switch uses `aria-pressed`. A family trigger uses its chevron to signal expansion.
+- `.tab--fill` sets equal widths for modal tabs.
 
 ### Shared Checkbox
 

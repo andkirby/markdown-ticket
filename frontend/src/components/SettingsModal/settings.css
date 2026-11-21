@@ -90,8 +90,8 @@
   .reader-pins__drag:active { cursor: grabbing; }
   .reader-pins__icon:active:not(:disabled) { background: var(--bg-muted); }
   .reader-pins__input:focus-visible, .reader-pins__icon:focus-visible { outline: 2px solid oklch(var(--ring)); outline-offset: 2px; }
-  .reader-pins__preview { display: flex; flex-wrap: wrap; gap: var(--gap-sm); font-size: var(--fs-ui); color: var(--text-muted); }
-  .reader-pins__preview > span { padding: var(--gap-xs) var(--gap-sm); background: var(--bg-subtle); border-radius: var(--radius-input); overflow-wrap: anywhere; }
+  .reader-pins__preview { display: flex; flex-wrap: wrap; gap: var(--gap-sm); padding-inline: var(--gap-xs); border-block-end: 1px solid oklch(var(--border)); background: var(--bg-subtle); }
+  .reader-pins__preview > .tab { min-inline-size: 0; overflow-wrap: anywhere; white-space: normal; }
   .reader-pins__error { color: oklch(var(--destructive)); font-size: var(--fs-ui); }
   .reader-pins__save { margin-inline-start: auto; }
   .reader-pins .settings-action-btn:focus-visible { outline: 2px solid oklch(var(--ring)); outline-offset: 2px; }

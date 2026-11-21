@@ -14,7 +14,7 @@ export function ReaderShortcutButton({ item, active, expanded, pane, labelTestId
   return (
     <button
       type="button"
-      className="reader-document-navigation__tab"
+      className="tab reader-document-navigation__tab"
       data-shortcut-path={item.row.path}
       aria-current={active ? 'page' : undefined}
       title={`${item.fullLabel} · ${item.relativePath}`}

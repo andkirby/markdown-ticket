@@ -6,7 +6,7 @@
     inline-size: calc(var(--sz-control) * 9);
     max-inline-size: calc(100vw - var(--gap-md));
     max-block-size: min(calc(var(--sz-control) * 10), var(--radix-popover-content-available-height));
-    overflow: hidden;
+    overflow: clip;
     border: 1px solid oklch(var(--border));
     border-radius: var(--radius-input);
     background: oklch(var(--popover));
@@ -14,13 +14,13 @@
     @apply shadow-md;
   }
   .reader-family-menu__title { display: flex; justify-content: space-between; align-items: center; gap: var(--gap-sm); padding: var(--gap-sm) var(--gap-sm) var(--gap-xs); font-size: var(--fs-ui-sm); font-weight: 600; color: var(--text-muted); }
-  .reader-family-menu__title > span:first-child { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .reader-family-menu__title > span:first-child { min-inline-size: 0; overflow: clip; text-overflow: ellipsis; white-space: nowrap; }
   .reader-family-menu__count { flex: none; font-variant-numeric: tabular-nums; }
   .reader-family-menu__search-wrap { padding: var(--gap-xs) var(--gap-sm); }
   .reader-family-menu__search { inline-size: 100%; block-size: var(--sz-control); padding: var(--gap-xs) var(--gap-sm); border: 1px solid oklch(var(--border)); border-radius: var(--radius-input); background: oklch(var(--background)); color: oklch(var(--foreground)); font-size: var(--fs-ui); box-shadow: none; }
-  .reader-family-menu__list { min-block-size: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--gap-xs); margin: 0; list-style: none; }
-  .reader-family-menu__item { display: flex; align-items: center; border-radius: var(--radius-xs); }
-  .reader-family-menu__file { display: flex; flex: 1; align-items: center; min-inline-size: 0; min-block-size: var(--sz-control); gap: var(--gap-sm); padding: var(--gap-xs) var(--gap-sm); border: 0; border-radius: var(--radius-xs); text-align: start; font-size: var(--fs-ui); color: inherit; background: transparent; cursor: pointer; }
+  .reader-family-menu__list { min-block-size: 0; overflow-y: auto; overscroll-behavior: contain; padding-block: var(--gap-xs); margin: 0; list-style: none; }
+  .reader-family-menu__item { display: flex; align-items: center; }
+  .reader-family-menu__file { display: flex; flex: 1; align-items: center; min-inline-size: 0; min-block-size: var(--sz-control); gap: var(--gap-sm); padding: var(--gap-xs) var(--gap-sm); border: 0; text-align: start; font-size: var(--fs-ui); color: inherit; background: transparent; cursor: pointer; }
   .reader-family-menu__label { display: flex; flex: 1; flex-direction: column; min-inline-size: 0; overflow-wrap: anywhere; }
   .reader-family-menu__path { font-size: var(--fs-ui-xs); color: var(--text-subtle); }
   .reader-family-menu__file svg, .reader-family-menu__beside svg { flex: none; inline-size: var(--sz-icon); block-size: var(--sz-icon); }

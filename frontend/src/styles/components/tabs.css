@@ -4,29 +4,40 @@
    in browser-served contexts (src/styleguide.html links it directly next to
    design-tokens.css). Do not add @apply here.
 
-   Consumed by Radix Tabs (<Tabs.List className="tab__list">, trigger .tab,
-   content .tab__content). Active state = the interaction-state ramp's signal
-   token (--state-active-fg underline, no fill); state hierarchy: the active
-   rule is declared after :hover so active absorbs hover (STYLING.md
-   §Interaction-state ramp). */
+   Consumers retain their own interaction semantics. Radix Tabs uses data-state,
+   reader shortcuts use aria-current, and the narrow pane switch uses aria-pressed. */
 
 @layer components {
   .tab__list {
     display: flex;
     overflow-x: auto;
-    padding: 0 1rem;
+    gap: calc(var(--gap-sm) + var(--gap-xs));
+    padding-inline: var(--gap-md);
     background-color: var(--bg-subtle);
-    border-bottom: 1px solid oklch(var(--border));
+    border-block-end: 1px solid oklch(var(--border));
   }
 
   .tab {
-    padding: 0.375rem 0.5rem;
-    font-size: 0.875rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-block-size: var(--sz-control);
+    padding-block: var(--gap-xs);
+    padding-inline: var(--gap-sm);
+    border: 0;
+    border-block-end: 2px solid transparent;
+    border-radius: 0;
+    background: transparent;
+    font-size: var(--fs-ui);
     line-height: 1.25rem;
     font-weight: 500;
     white-space: nowrap;
-    transition: color 150ms cubic-bezier(0.4, 0, 0.2, 1);
     color: var(--text-muted);
+  }
+
+  .tab:is(button, a) {
+    cursor: pointer;
 
     @media (hover: hover) and (pointer: fine) {
       &:hover {
@@ -34,12 +45,19 @@
       }
     }
 
-    /* Active: underline-only signal from the state ramp. Declared after
-       &:hover so an active tab never demotes on hover. */
-    &[data-state='active'] {
-      border-bottom: 2px solid var(--state-active-fg);
-      color: oklch(var(--foreground));
+    &:active {
+      background: var(--state-press-bg);
     }
+
+    &:focus-visible {
+      outline: 2px solid oklch(var(--ring));
+      outline-offset: -2px;
+    }
+  }
+
+  .tab:is([data-state='active'], [aria-current='page'], [aria-pressed='true']) {
+    border-block-end-color: var(--state-active-fg);
+    color: oklch(var(--foreground));
   }
 
   .tab--fill {
@@ -47,7 +65,11 @@
   }
 
   .tab__content {
-    padding: 1rem;
-    outline: none;
+    padding: var(--gap-md);
+  }
+
+  .tab__content:focus-visible {
+    outline: 2px solid oklch(var(--ring));
+    outline-offset: -2px;
   }
 }
