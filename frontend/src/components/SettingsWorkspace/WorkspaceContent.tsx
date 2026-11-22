@@ -1,7 +1,9 @@
 import type { ComponentProps, ReactNode, RefObject } from 'react'
 import type { SettingEntry, SettingsCategory } from './catalog'
+import { AppearanceSettings } from './AppearanceSettings'
 import { settingsCategories } from './catalog'
 import { SettingControl } from './SettingRows'
+import { LinksPreview, MarkdownSizePreview } from './SettingsPreviews'
 
 type Props = Omit<ComponentProps<typeof SettingControl>, 'entry'> & {
   contentRef: RefObject<HTMLElement>
@@ -37,6 +39,48 @@ export function WorkspaceContent({
   onEditorChange,
 }: Props) {
   const heading = settingsCategories.find(item => item.id === category)!
+  const categoryEntries = entries.filter(entry => entry.category === category)
+  function renderSetting(entry: SettingEntry, control?: ReactNode) {
+    return (
+      <section
+        key={entry.key}
+        className="settings-workspace__card"
+        data-setting-key={entry.key}
+        data-highlighted={target === entry.key || undefined}
+        tabIndex={-1}
+        aria-labelledby={`label-${entry.key}`}
+      >
+        <div className="settings-workspace__card-heading">
+          <label className="settings-label" id={`label-${entry.key}`} htmlFor={`setting-${entry.key}`}>
+            {entry.label}
+          </label>
+          <span className="settings-workspace__scope">
+            {entry.scope === 'Project' ? `Project · ${project?.project.code}` : entry.scope}
+          </span>
+        </div>
+        <div className="settings-workspace__row">
+          <p className="settings-desc">{entry.help}</p>
+          {control ?? (
+            <SettingControl
+              entry={entry}
+              autoOpen={target === entry.key}
+              browser={browser}
+              scalar={scalar}
+              project={project}
+              projects={projects}
+              onPins={onPins}
+              onAccess={onAccess}
+              onEditProject={onEditProject}
+              onUpdated={onUpdated}
+              onEditorChange={onEditorChange}
+            />
+          )}
+        </div>
+        {entry.key === 'markdownDensity' && <MarkdownSizePreview density={browser.markdownDensity} />}
+      </section>
+    )
+  }
+  const settings = category === 'appearance' ? undefined : categoryEntries.map(entry => renderSetting(entry))
   return (
     <main ref={contentRef} className="settings-workspace__content">
       <div className="settings-workspace__column">
@@ -57,11 +101,10 @@ export function WorkspaceContent({
                   </button>
                 )}
             <div className="settings-workspace__heading">
-              <h1>{heading.label}</h1>
+              <h1 tabIndex={-1}>{heading.label}</h1>
               <p>{heading.help}</p>
-              <span>Choices save automatically. Compound editors use Apply.</span>
             </div>
-            {category === 'projects' && owner && (
+            {(category === 'projects' || category === 'access') && owner && project && (
               <label className="settings-workspace__project-target">
                 Project
                 <select
@@ -96,50 +139,17 @@ export function WorkspaceContent({
                 </button>
               </div>
             )}
-            {entries
-              .filter(entry => entry.category === category)
-              .map(entry => (
-                <section
-                  key={entry.key}
-                  className="settings-workspace__card"
-                  data-setting-key={entry.key}
-                  data-highlighted={target === entry.key || undefined}
-                  tabIndex={-1}
-                  aria-labelledby={`label-${entry.key}`}
-                >
-                  <div className="settings-workspace__card-heading">
-                    <label
-                      className="settings-label"
-                      id={`label-${entry.key}`}
-                      htmlFor={`setting-${entry.key}`}
-                    >
-                      {entry.label}
-                    </label>
-                    <span className="settings-workspace__scope">
-                      {entry.scope === 'Project'
-                        ? `Project · ${project?.project.code}`
-                        : entry.scope}
-                    </span>
-                  </div>
-                  <div className="settings-workspace__row">
-                    <p className="settings-desc">{entry.help}</p>
-                    <SettingControl
-                      entry={entry}
-                      autoOpen={target === entry.key}
-                      browser={browser}
-                      scalar={scalar}
-                      project={project}
-                      projects={projects}
-                      onPins={onPins}
-                      onAccess={onAccess}
-                      onEditProject={onEditProject}
-                      onUpdated={onUpdated}
-                      onEditorChange={onEditorChange}
-                    />
-                  </div>
-                </section>
-              ))}
-            {!entries.some(entry => entry.category === category) && (
+            {category === 'appearance'
+              ? <AppearanceSettings entries={categoryEntries} project={project} projects={projects} browser={browser} scalar={scalar} renderSetting={renderSetting} />
+              : category === 'links' && categoryEntries.length
+                ? (
+                    <div className="settings-workspace__preview-grid">
+                      <LinksPreview states={scalar.states} />
+                      <div className="settings-workspace__settings-stack">{settings}</div>
+                    </div>
+                  )
+                : settings}
+            {!categoryEntries.length && (
               <p>These settings are managed by the owner.</p>
             )}
           </>

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { useEffect, useRef } from 'react'
 import { Modal, ModalBody, ModalHeader } from '../ui/Modal'
-import { trapTab } from './focusBoundary'
+import { trapTab } from '../ui/modalFocus'
 
 /** Shared focus boundary only; drafts and commands belong to each feature. */
 export function FocusedEditor({

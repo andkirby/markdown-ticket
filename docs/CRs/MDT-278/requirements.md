@@ -17,3 +17,10 @@ Canonical requirements are in requirements.trace.md. Delivery timing is Now for 
 ## Constraint Carryover
 
 C1 preserves capability filtering, catalog ranking and current persistence/route/editor owners in architecture/tasks. C2 requires existing semantic tokens, logical properties, intrinsic content layout, hover/press/focus rules and explicit scroll ownership under good-css. Browser evidence covers themes and narrow/short layouts.
+
+## UAT refinements
+
+- BR-3.1 shows badge and ticket identity settings with a ticket card preview. Appearance gives project navigation its own card and chip previews that update from the same accent controls. The color target picker filters by project name or code and shows each color before selection. Board & reading previews the selected Markdown text size.
+- BR-3.2 gives Links & previews a testing area that responds to the current choices and uses safe sample references.
+- BR-3.3 provides one workspace close command and keeps the existing project editor above Settings, with captured project context and focus return.
+- BR-3.4 summarizes project visibility in Details and opens Access for the same project. Access presents project visibility alongside named access.

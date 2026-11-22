@@ -114,9 +114,11 @@ unchanged. See the implemented owner map in
 the current project URL. It preserves pathname, reader `doc`/view parameters,
 hash and return history. Its navigate adapter lets the existing default-view
 hook retain this intent without changing the four ordered route hooks. The
-reader remains mounted; its chrome is inert while Settings or a focused editor
-owns interaction. A captured optional project-edit target feeds the existing
-project overlay without changing reader/project selection.
+reader remains mounted and its chrome is inert while Settings owns interaction.
+The captured project-edit target opens the existing form above Settings. That
+form owns its draft and update command. Settings yields interaction to it and
+restores focus to the edit action on return. The board's project edit entry
+uses its own existing visibility state.
 
 `SettingsModal` is a compatibility export of `SettingsWorkspace`. Its bounded
 presentation catalog owns category/search/target metadata; backend descriptors,

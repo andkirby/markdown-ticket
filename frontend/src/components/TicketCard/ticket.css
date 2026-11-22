@@ -25,8 +25,11 @@
     padding-left: calc(var(--pad-x) - 3px);
     transition: border-color 150ms ease-out;
   }
+  .ticket-card[data-preview] {
+    cursor: default;
+  }
   @media (hover: hover) and (pointer: fine) {
-    .ticket-card:hover {
+    .ticket-card:not(:where([data-preview])):hover {
       border-color: var(--border-strong);
       border-left-color: var(--card-accent, var(--border-strong));
     }
@@ -59,21 +62,12 @@
     gap: 0.25rem;
     font-size: clamp(11px, var(--fs-xs, 11px), 2rem); /* MDT-236: 11px a11y floor */
   }
-  /* .ticket-key — canonical ticket key/number typography (mono, tabular, 600).
-     Color-agnostic: the context sets color, so a key in a gold epic badge reads
-     gold while TicketCode sets --primary-text. Applied by TicketCode
-     (.ticket-code) and by key renderings in badges/links. */
+  /* .ticket-key provides the monospace style for ticket identity. Reference
+     labels inherit badge typography. TicketCode adds --primary-text. */
   .ticket-key {
     font-family: 'JetBrains Mono', ui-monospace, monospace;
     font-variant-numeric: tabular-nums;
     font-weight: 600;
-  }
-  /* Ticket-key rendered as a link (SmartLink in badges) — underline on hover.
-     Scoped to <a> so non-link .ticket-key (TicketCode span, PinItem) is unaffected. */
-  @media (hover: hover) and (pointer: fine) {
-    a.ticket-key:hover {
-      text-decoration: underline;
-    }
   }
   /* TicketCode — glyph-before-key rendering; layers layout + primary-text color
      on top of .ticket-key typography (the component applies both classes). */

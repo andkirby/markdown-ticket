@@ -9,12 +9,12 @@ export const settingsCategories = [
   {
     id: 'appearance',
     label: 'Appearance',
-    help: 'Theme, project colors and ticket identity.',
+    help: 'Theme, ticket cards and project colors.',
   },
   {
     id: 'reading',
     label: 'Board & reading',
-    help: 'Cards, pinned documents and reading comfort.',
+    help: 'Pinned documents and reading comfort.',
   },
   {
     id: 'links',
@@ -24,9 +24,9 @@ export const settingsCategories = [
   {
     id: 'projects',
     label: 'Projects',
-    help: 'Details and sharing for a specific project.',
+    help: 'Details and current access for a specific project.',
   },
-  { id: 'access', label: 'Access', help: 'Named read access and invitations.' },
+  { id: 'access', label: 'Access', help: 'Project visibility, share links and named read access.' },
   {
     id: 'system',
     label: 'System',
@@ -86,7 +86,7 @@ const browserEntries = [
   browser(
     'accentRendering',
     'Project accent rendering',
-    'Choose how project colors appear in navigation.',
+    'Choose how colors appear on project cards and chips.',
     'appearance',
     'autocolor gradient flat plate',
   ),
@@ -100,7 +100,7 @@ const browserEntries = [
     'badges',
     'Visible card badges',
     'Choose the badges shown on ticket cards. Keep at least one.',
-    'reading',
+    'appearance',
     'status priority type phase relationships',
   ),
   browser(
@@ -246,14 +246,6 @@ export function permittedSettings(
       control: 'accent',
     },
     {
-      key: 'namedAccess',
-      label: 'Named read access',
-      help: 'Manage existing grants, create read access and generate invitations.',
-      category: 'access',
-      scope: 'Owner managed',
-      control: 'access',
-    },
-    {
       key: 'build',
       label: 'Build identity',
       help: 'Identify the running frontend and backend artifacts.',
@@ -281,7 +273,7 @@ export function permittedSettings(
       {
         key: 'projectDetails',
         label: 'Project details',
-        help: 'Open the existing project editor.',
+        help: 'Edit project metadata and review who can access it.',
         category: 'projects',
         scope: 'Project',
         control: 'project',
@@ -290,12 +282,20 @@ export function permittedSettings(
         key: 'sharing',
         label: 'Project access',
         help: 'Visibility, share links and named access.',
-        category: 'projects',
+        category: 'access',
         scope: 'Project',
         control: 'sharing',
       },
     )
   }
+  entries.push({
+    key: 'namedAccess',
+    label: 'Named read access',
+    help: 'Manage existing grants, create read access and generate invitations.',
+    category: 'access',
+    scope: 'Owner managed',
+    control: 'access',
+  })
   return entries
 }
 

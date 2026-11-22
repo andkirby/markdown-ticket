@@ -70,7 +70,7 @@ test("workspace search finds legacy selectors and autosaves complete choices wit
         entry.selector === "ui.projectSelector.visibleCount",
     ).value,
   ).toBe(8);
-  await page.locator(settings.back).click();
+  await page.locator(settings.close).click();
   await expect(page).toHaveURL(origin);
 });
 
@@ -172,7 +172,7 @@ test("focused pins and sharing use local Apply and Cancel", async ({
   await editor.getByRole("button", { name: "Apply", exact: true }).click();
   await expect(editor).toHaveCount(0);
   await expect(page.locator(sharingSelectors.settingsModal)).toBeVisible();
-  await page.locator(settings.category("projects")).click();
+  await page.locator(settings.category("access")).click();
   await page.locator(settings.changeSharing).click();
   const sharing = page.getByRole("dialog", {
     name: `Project access · ${scenario.projectCode}`,
@@ -198,7 +198,7 @@ test("narrow and short viewports keep category labels, search and editor actions
   await expect(page.locator(settings.category("reading"))).toBeVisible();
   await page.locator(settings.category('system')).focus();
   await page.keyboard.press('Tab');
-  await expect(page.locator(settings.back)).toBeFocused();
+  await expect(page.locator(settings.close)).toBeFocused();
   await page.keyboard.press('Shift+Tab');
   await expect(page.locator(settings.category('system'))).toBeFocused();
   await page.locator(settings.category("reading")).click();
@@ -223,7 +223,7 @@ test("narrow and short viewports keep category labels, search and editor actions
   await page.setViewportSize({ width: 1100, height: 420 });
   await page.locator(settings.category("general")).click();
   await expect(page.locator(settings.defaultView)).toBeVisible();
-  await expect(page.locator(settings.back)).toBeInViewport();
+  await expect(page.locator(settings.close)).toBeInViewport();
 });
 
 test("direct query intent and browser Back preserve the originating route", async ({
@@ -243,7 +243,7 @@ test("direct query intent and browser Back preserve the originating route", asyn
   await expect(
     page.getByRole("heading", { name: "System", exact: true }),
   ).toBeVisible();
-  await page.locator(settings.back).click();
+  await page.locator(settings.close).click();
   await expect(page).toHaveURL(origin);
 });
 

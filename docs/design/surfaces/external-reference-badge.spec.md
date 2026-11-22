@@ -18,7 +18,7 @@ ExternalReferenceBadges
     └── +N opens a bounded popover of hidden refs with full identities
 ```
 
-Use neutral `.badge` chrome and existing primary link-text color; vendor icons distinguish providers without provider-specific badge palettes. Unavailable refs use neutral text plus a visible unavailable marker. Preserve `.ticket-key` typography without routing through local TicketCode/SmartLink normalization.
+Use neutral `.badge` chrome and existing primary link-text color. Vendor icons distinguish providers. Unavailable refs use neutral text plus a visible unavailable marker. Reference labels inherit the badge's font and weight.
 
 Tracker glyphs, including Jira's SVG tile, use shared badge icon metrics without tracker-specific sizing or negative margins. The decorative Lucide `ExternalLink` uses the shared `badge__icon--indicator` modifier and belongs inside the last resolved inline anchor so it cannot wrap independently. Links and overflow controls inherit badge spacing and use underline-only feedback with visible keyboard focus.
 

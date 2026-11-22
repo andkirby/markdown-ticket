@@ -50,6 +50,7 @@ export interface ContextBadgeProps {
    * ticket attributes panel); board cards omit it and keep the compact badge.
    */
   'detail'?: boolean
+  'interactive'?: boolean
 }
 
 /**
@@ -75,9 +76,8 @@ const LINKABLE_TYPES: ReadonlySet<LinkType> = new Set([
  * <ContextBadge variant="assignee" value="john" />
  * <ContextBadge variant="worktree" worktreePath="/path/to/worktree" />
  */
-export function ContextBadge({ variant, value, worktreePath, className, detail }: ContextBadgeProps) {
+export function ContextBadge({ variant, value, worktreePath, className, detail, interactive = true }: ContextBadgeProps) {
   const { projectCode } = useParams<{ projectCode: string }>()
-  const navigate = useNavigate()
   const currentProject = projectCode || ''
   const displayValue = variant === 'worktree' ? 'worktree' : value
   const title = worktreePath || undefined
@@ -98,14 +98,14 @@ export function ContextBadge({ variant, value, worktreePath, className, detail }
   // MDT-246 split chip: detail surfaces only, and only when the epic key and
   // project route are resolvable (classifyLink normalizes `MDT-012.md` etc.).
   const epicKey = isEpic ? parsedLink?.ticketKey : undefined
-  const splitChip = detail === true && !!epicKey && currentProject !== ''
+  const splitChip = interactive && detail === true && !!epicKey && currentProject !== ''
 
   // Identity zone — identical content in compact and split renderings; the
   // split chip only wraps it and appends the action zone.
   const identityZone = (
     <>
       {isEpic && <Zap className="badge__icon" aria-hidden="true" />}
-      {isLinkable && parsedLink
+      {interactive && isLinkable && parsedLink
         ? (
             // Stop the parent card's viewer-open onClick from firing on navigation.
             <span
@@ -118,7 +118,6 @@ export function ContextBadge({ variant, value, worktreePath, className, detail }
                 link={parsedLink}
                 currentProject={currentProject}
                 showIcon={false}
-                className="ticket-key"
                 ariaLabel={splitChip ? `Open epic ${epicKey}` : undefined}
               >
                 {displayValue}
@@ -139,22 +138,29 @@ export function ContextBadge({ variant, value, worktreePath, className, detail }
         ? (
             <>
               <span className="badge__id">{identityZone}</span>
-              <button
-                type="button"
-                className="badge-action"
-                aria-label={`Show ${epicKey} on Epics board`}
-                title={`Show ${epicKey} on Epics board`}
-                onClick={(e) => {
-                  e.stopPropagation()
-                  navigate(buildEpicsFocusPath(currentProject, epicKey!))
-                }}
-                data-testid="epic-badge-action"
-              >
-                <Rows3 aria-hidden="true" size={12} />
-              </button>
+              <EpicBoardAction project={currentProject} epicKey={epicKey} />
             </>
           )
         : identityZone}
     </Badge>
+  )
+}
+
+function EpicBoardAction({ project, epicKey }: { project: string, epicKey: string }) {
+  const navigate = useNavigate()
+  return (
+    <button
+      type="button"
+      className="badge-action"
+      aria-label={`Show ${epicKey} on Epics board`}
+      title={`Show ${epicKey} on Epics board`}
+      onClick={(event) => {
+        event.stopPropagation()
+        navigate(buildEpicsFocusPath(project, epicKey))
+      }}
+      data-testid="epic-badge-action"
+    >
+      <Rows3 aria-hidden="true" size={12} />
+    </button>
   )
 }

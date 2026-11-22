@@ -48,6 +48,8 @@ export interface RelationshipBadgeProps {
   displayMode?: 'compact' | 'full'
   /** Additional CSS classes */
   className?: string
+  interactive?: boolean
+  projectCode?: string
 }
 
 /** Max links rendered inline before the rest collapse into a +N trigger. */
@@ -75,9 +77,11 @@ export function RelationshipBadge({
   links,
   displayMode = 'full',
   className,
+  interactive = true,
+  projectCode: displayProjectCode,
 }: RelationshipBadgeProps) {
   const { projectCode } = useParams<{ projectCode: string }>()
-  const currentProject = projectCode || ''
+  const currentProject = displayProjectCode ?? projectCode ?? ''
   const Icon = RELATIONSHIP_ICONS[variant]
   const [overflowOpen, setOverflowOpen] = useState(false)
 
@@ -121,20 +125,24 @@ export function RelationshipBadge({
           }}
           title={item.fullKey}
         >
-          <SmartLink
-            link={classifyLink(item.fullKey, currentProject)}
-            currentProject={currentProject}
-            showIcon={false}
-            className="ticket-key"
-          >
-            {item.display}
-          </SmartLink>
+          {interactive
+            ? (
+                <SmartLink
+                  link={classifyLink(item.fullKey, currentProject)}
+                  currentProject={currentProject}
+                  showIcon={false}
+                >
+                  {item.display}
+                </SmartLink>
+              )
+            : item.display}
           {showSeparator && index < inlineItems.length - 1 && (
             <span>{RELATIONSHIP_LINK_SEPARATOR}</span>
           )}
         </span>
       ))}
-      {hasOverflow && overflowItems.length > 0 && (
+      {!interactive && hasOverflow && <span>{`+${overflowItems.length}`}</span>}
+      {interactive && hasOverflow && overflowItems.length > 0 && (
         <Popover open={overflowOpen} onOpenChange={setOverflowOpen}>
           <PopoverTrigger asChild>
             <button
@@ -180,7 +188,7 @@ export function RelationshipBadge({
                     link={classifyLink(item.fullKey, currentProject)}
                     currentProject={currentProject}
                     showIcon={false}
-                    className="ticket-key relationship-badge__link"
+                    className="relationship-badge__link"
                   >
                     {item.fullKey}
                   </SmartLink>

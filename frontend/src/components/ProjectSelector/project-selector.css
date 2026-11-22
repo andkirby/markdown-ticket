@@ -32,7 +32,7 @@
   .project-card {
     /* MDT-236: browser-panel card = content (card-mimic) — density SPACE tokens.
        The --rail variant below resets to chrome sizing (header h-9 furniture). */
-    @apply relative flex items-center justify-center border cursor-pointer;
+    @apply relative flex items-center justify-center border;
     padding: calc(var(--pad-y) * 0.6) var(--pad-x);
     min-height: calc(var(--pad-y) * 1.2 + 1.5rem);
     border-radius: var(--radius-input);
@@ -42,9 +42,13 @@
     background-color: var(--bg-muted);
     border-color: transparent;
 
+    &[role] {
+      cursor: pointer;
+    }
+
     /* v3: hover = stronger border only — no lift, no shadow. */
     @media (hover: hover) and (pointer: fine) {
-      &:hover {
+      &[role]:hover {
         border-color: var(--border-strong);
       }
     }
@@ -172,6 +176,11 @@
     @apply relative flex items-center gap-1 sm:gap-2 w-full min-w-0;
 
     z-index: 1;
+  }
+  .project-card__text {
+    flex: 1;
+    min-inline-size: 0;
+    text-align: start;
   }
 
   /* MDT-239: keep the card's favorite star clickable — .project-card__content
@@ -444,14 +453,28 @@
 
 
   /* ── Hover-card preview (rail card + chip) — v3 text tiers ── */
+  .project-hovercard {
+    min-inline-size: theme('width.80');
+  }
+  .project-hovercard__heading {
+    display: flex;
+    align-items: center;
+    gap: var(--gap-sm);
+  }
   .project-hovercard__code {
+    @apply text-xs sm:text-sm font-medium;
     color: oklch(var(--foreground));
   }
   .project-hovercard__name {
+    @apply text-[10px] sm:text-xs font-bold leading-tight;
     color: var(--text-muted);
   }
   .project-hovercard__desc {
+    @apply text-xs leading-tight whitespace-pre-wrap;
     color: var(--text-subtle);
+  }
+  .project-hovercard > .project-hovercard__desc {
+    margin-block-start: var(--gap-sm);
   }
 
   /* ── Project browser panel (v3) — semantic chrome for ProjectBrowserPanel.

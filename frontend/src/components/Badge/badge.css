@@ -126,6 +126,7 @@
     text-decoration-line: underline;
   }
   @media (hover: hover) and (pointer: fine) {
+    .external-reference__link[href]:hover,
     .external-reference__more:hover,
     .relationship-badge__overflow:hover {
       text-decoration: underline;
@@ -325,10 +326,7 @@
 
   /* =====================================================
    * RELATIONSHIP BADGE PARTS
-   * The +N overflow trigger and its popover. Rules moved verbatim from
-   * RelationshipBadge.tsx, which now ships semantic classes only — the
-   * Badge dir is contracted (enforce-semantic-classes). Key rows reuse
-   * .ticket-key; a.ticket-key:hover (ticket.css) already underlines.
+   * Reference labels inherit the badge type. SmartLink adds hover underline.
    * ===================================================== */
 
   .relationship-badge__panel {
@@ -351,12 +349,12 @@
 
   /* =====================================================
    * LINKS INSIDE BADGES
-   * A ticket-key link rendered inside a badge adopts the badge's color — the
+   * A link rendered inside a badge adopts the badge's color — the
    * badge is the semantic color container, so the standalone smart-link purple
    * (smart-link.css) must not win. The standalone rule is .smart-link[data-link-type]
    * in light (0,2,0), but Tailwind's dark: variant makes it .dark .smart-link[…]
    * (0,3,0) — so the anchor selector bumps this to .badge a.smart-link[…] (0,3,1),
-   * winning in both modes. Mono typography comes from .ticket-key on the link.
+   * winning in both modes.
    * ===================================================== */
 
   .badge a.smart-link[data-link-type] {

@@ -1,4 +1,5 @@
 import type { Project } from '@mdt/shared/models/Project'
+import type { MouseEvent } from 'react'
 import type { SettingEntry, SettingsCategory } from './catalog'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { PinnedDocumentsSettings } from '../SettingsModal/PinnedDocumentsSettings'
@@ -9,7 +10,6 @@ import {
   resolveSettingTarget,
   scalarCategory,
 } from './catalog'
-import { trapTab } from './focusBoundary'
 import { FocusedEditor } from './FocusedEditor'
 import { SettingsNavigation } from './SettingsNavigation'
 import { SettingsSearchResults } from './SettingsSearchResults'
@@ -32,10 +32,11 @@ export interface SettingsWorkspaceProps {
   onCategoryChange?: (category: SettingsCategory | '', target?: string) => void
   onReturnToSetting?: (key: string) => void
   onEditProject?: (project: Project) => void
+  projectEditorOpen?: boolean
 }
 let rememberedCategory: SettingsCategory = 'general'
 
-/** @testid settings-modal — full-page compatibility entry. @testid settings-back — return to captured task. */
+/** @testid settings-modal — full-page compatibility entry. @testid settings-close — return to captured task. */
 export function SettingsWorkspace({
   isOpen,
   onClose,
@@ -49,6 +50,7 @@ export function SettingsWorkspace({
   onReturnToSetting,
   onProjectSharingUpdated,
   onEditProject,
+  projectEditorOpen = false,
 }: SettingsWorkspaceProps) {
   const [category, setCategory] = useState<SettingsCategory>(() =>
     isSettingsCategory(routeCategory ?? null)
@@ -77,13 +79,14 @@ export function SettingsWorkspace({
       permittedSettings(canUseOwnerEndpoints, scalar.descriptors, !!project),
     [canUseOwnerEndpoints, scalar.descriptors, project],
   )
-  const editorOpen = pinsOpen || featureEditor
-  const { surfaceRef, contentRef } = useWorkspaceFocus(
+  const editorOpen = pinsOpen || featureEditor || projectEditorOpen
+  const { surfaceRef, contentRef, editorTriggerRef, handleKeyDown } = useWorkspaceFocus(
     isOpen,
     editorOpen,
     target,
     category,
     entries,
+    dismiss,
     !onCategoryChange,
   )
   const search = useSettingsSearch(entries, contentRef, openTarget, !!target)
@@ -182,10 +185,15 @@ export function SettingsWorkspace({
     if (target)
       onCategoryChange?.(category)
   }
-  function editProject() {
-    onClose()
-    if (project)
-      onEditProject?.(project)
+  function editProject(event: MouseEvent<HTMLButtonElement>) {
+    if (project && onEditProject) {
+      editorTriggerRef.current = event.currentTarget
+      onEditProject(project)
+    }
+  }
+  function manageAccess() {
+    navigateCategory('access')
+    requestAnimationFrame(() => contentRef.current?.querySelector('h1')?.focus())
   }
 
   return (
@@ -202,24 +210,7 @@ export function SettingsWorkspace({
         aria-modal={!editorOpen}
         aria-hidden={editorOpen || undefined}
         aria-label="Settings"
-        onKeyDown={(event) => {
-          if (editorOpen || event.defaultPrevented)
-            return
-          if (event.key === 'Escape') {
-            event.stopPropagation()
-            dismiss()
-          }
-          if (
-            (event.metaKey || event.ctrlKey)
-            && event.key.toLowerCase() === 'k'
-          ) {
-            event.preventDefault()
-            event.stopPropagation()
-            search.inputRef.current?.focus()
-          }
-          if (event.key === 'Tab')
-            trapTab(event, surfaceRef.current)
-        }}
+        onKeyDown={handleKeyDown}
       >
         <div
           ref={surfaceRef}
@@ -231,13 +222,6 @@ export function SettingsWorkspace({
               MDT
               <span>/ Settings</span>
             </strong>
-            <button
-              className="settings-action-btn"
-              data-testid="settings-back"
-              onClick={onClose}
-            >
-              ← Back
-            </button>
             <ModalCloseButton
               className="settings-workspace__close"
               aria-label="Close Settings"
@@ -289,7 +273,7 @@ export function SettingsWorkspace({
                 search.inputRef.current?.focus({ preventScroll: true })
               }}
               onPins={() => setPinsOpen(true)}
-              onAccess={() => navigateCategory('access')}
+              onAccess={manageAccess}
               onEditProject={onEditProject ? editProject : undefined}
               onUpdated={onProjectSharingUpdated}
               onEditorChange={setFeatureEditor}

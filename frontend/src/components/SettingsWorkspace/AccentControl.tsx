@@ -7,30 +7,27 @@ import {
   expandShorthandHex,
   getFallbackAccent,
 } from '../../utils/accentColors'
+import { AccentProjectPicker } from './AccentProjectPicker'
 import { ScalarFeedback } from './ScalarField'
 
 export function AccentControl({
   projects,
-  defaultCode,
+  code,
+  onCodeChange,
   preferences,
 }: {
   projects: Project[]
-  defaultCode?: string
+  code: string
+  onCodeChange: (code: string) => void
   preferences: ReturnType<typeof useSettingsSession>
 }) {
-  const [code, setCode] = useState(
-    defaultCode ?? projects[0]?.project.code ?? '',
-  )
-  useEffect(() => {
-    if (defaultCode)
-      setCode(defaultCode)
-  }, [defaultCode])
   const [open, setOpen] = useState(false)
   const composingRef = useRef(false)
   const {
     session,
     states,
     bindAccent,
+    getProjectAccent,
     accentError,
     accentsLoaded,
     reloadAccents,
@@ -41,9 +38,7 @@ export function AccentControl({
     if (code && accentsLoaded && !accentError)
       bindAccent(code)
   }, [code, bindAccent, accentsLoaded, accentError])
-  const color = String(
-    state?.candidate ?? state?.confirmed ?? getFallbackAccent(code),
-  )
+  const color = getProjectAccent(code) ?? getFallbackAccent(code)
   function commit() {
     if (composingRef.current || state?.draft === undefined)
       return
@@ -72,26 +67,15 @@ export function AccentControl({
       className="settings-workspace__control"
       data-testid="project-accents-section"
     >
-      <select
-        aria-label="Project color target"
-        className="settings-select"
-        data-testid="accent-project-select"
-        value={code}
-        onChange={(event) => {
+      <AccentProjectPicker
+        projects={projects}
+        code={code}
+        getProjectAccent={getProjectAccent}
+        onSelect={(nextCode) => {
           setOpen(false)
-          setCode(event.target.value)
+          onCodeChange(nextCode)
         }}
-      >
-        {projects.map(project => (
-          <option key={project.project.code} value={project.project.code}>
-            {project.project.name}
-            {' '}
-            (
-            {project.project.code}
-            )
-          </option>
-        ))}
-      </select>
+      />
       {code && (
         <Popover.Root
           open={open}

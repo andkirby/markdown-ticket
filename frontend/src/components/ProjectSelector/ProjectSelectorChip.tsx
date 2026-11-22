@@ -28,7 +28,7 @@ interface ProjectSelectorChipProps {
   /** Whether to render in compact mode (unused, always compact) */
   compact?: boolean
   /** Callback when project is selected */
-  onSelect: (projectKey: string) => void
+  onSelect?: (projectKey: string) => void
   /** Whether accent coloring is enabled */
   accentEnabled?: boolean
   accentStyle?: 'gradient' | 'flat' | 'plate'
@@ -59,10 +59,10 @@ const ProjectSelectorChip: React.FC<ProjectSelectorChipProps> = ({
 }) => {
   const handleClick = (e: React.MouseEvent) => {
     e.stopPropagation()
-    onSelect(project.project.code || project.id)
+    onSelect?.(project.project.code || project.id)
   }
 
-  const chipClasses = cn('project-chip project-lift group h-9')
+  const chipClasses = cn('project-chip h-9', onSelect && 'project-lift group')
 
   const { style: chipStyle, accentBrightness } = getAccentStyle({
     project,
@@ -72,52 +72,54 @@ const ProjectSelectorChip: React.FC<ProjectSelectorChipProps> = ({
     hasAccent,
   })
 
+  const chip = (
+    <div
+      className={chipClasses}
+      onClick={onSelect ? handleClick : undefined}
+      style={chipStyle}
+      data-testid={`project-selector-chip-${project.project.code || project.id}`}
+      data-project-key={project.project.code || project.id}
+      data-accent-enabled={accentEnabled}
+      data-accent-style={accentStyle}
+      data-autocolor={autocolor}
+      {...(hasAccent && { 'data-has-accent': '' })}
+      {...(accentBrightness && { 'data-accent-brightness': accentBrightness })}
+    >
+      <span className="project-chip__surface" aria-hidden="true">
+        <span className="project-chip__accent-mark" />
+      </span>
+      <span className="project-chip__content">
+        <span className="project-chip__code">
+          {project.project.code || project.id}
+        </span>
+      </span>
+
+      {/* Favorite indicator - rotated star in top-right corner */}
+      {project.favorite && (
+        <Icon name="fav-star" className="fav-star fav-star--chip" aria-label="Favorited" />
+      )}
+    </div>
+  )
+  if (!onSelect)
+    return chip
+
   return (
     <HoverCard>
-      <HoverCardTrigger asChild>
-        <div
-          className={chipClasses}
-          onClick={handleClick}
-          style={chipStyle}
-          data-testid={`project-selector-chip-${project.project.code || project.id}`}
-          data-project-key={project.project.code || project.id}
-          data-accent-enabled={accentEnabled}
-          data-accent-style={accentStyle}
-          data-autocolor={autocolor}
-          {...(hasAccent && { 'data-has-accent': '' })}
-          {...(accentBrightness && { 'data-accent-brightness': accentBrightness })}
-        >
-          <span className="project-chip__surface" aria-hidden="true">
-            <span className="project-chip__accent-mark" />
-          </span>
-          <span className="project-chip__content">
-            <span className="project-chip__code">
-              {project.project.code || project.id}
-            </span>
-          </span>
-
-          {/* Favorite indicator - rotated star in top-right corner */}
-          {project.favorite && (
-            <Icon name="fav-star" className="fav-star fav-star--chip" aria-label="Favorited" />
-          )}
-        </div>
-      </HoverCardTrigger>
-      <HoverCardContent className="w-80 p-0">
-        <div className="p-4 space-y-2">
-          <div className="flex items-center gap-2">
-            <div className="text-xs sm:text-sm font-medium project-hovercard__code">
-              {project.project.code || project.id}
-            </div>
-            <div className="text-[10px] sm:text-xs font-bold project-hovercard__name leading-tight">
-              {project.project.name}
-            </div>
+      <HoverCardTrigger asChild>{chip}</HoverCardTrigger>
+      <HoverCardContent className="project-hovercard">
+        <div className="project-hovercard__heading">
+          <div className="project-hovercard__code">
+            {project.project.code || project.id}
           </div>
-          {project.project.description && (
-            <div className="text-xs project-hovercard__desc leading-tight mt-0.5 whitespace-pre-wrap">
-              {project.project.description}
-            </div>
-          )}
+          <div className="project-hovercard__name">
+            {project.project.name}
+          </div>
         </div>
+        {project.project.description && (
+          <div className="project-hovercard__desc">
+            {project.project.description}
+          </div>
+        )}
       </HoverCardContent>
     </HoverCard>
   )

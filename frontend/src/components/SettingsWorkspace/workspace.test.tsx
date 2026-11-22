@@ -252,7 +252,7 @@ describe('Settings workspace real controls', () => {
     expect(screen.getByText('0 settings')).toBeInTheDocument()
   })
   it('keeps sharing changes in a captured focused draft until Apply or Cancel', async () => {
-    mount({ category: 'projects' })
+    mount({ category: 'access' })
     fireEvent.click(screen.getByTestId('settings-change-sharing'))
     expect(
       screen.getByRole('dialog', { name: 'Project access · MDT' }),
@@ -434,7 +434,7 @@ it('retires an admitted sharing command when its project leaves Settings context
         })
       : transport(input, options),
   ) as unknown as typeof fetch
-  const view = mount({ category: 'projects', projects: [project, second] })
+  const view = mount({ category: 'access', projects: [project, second] })
   fireEvent.click(screen.getByTestId('settings-change-sharing'))
   fireEvent.change(screen.getByTestId('settings-sharing-mode'), {
     target: { value: 'public-readonly' },
@@ -444,7 +444,7 @@ it('retires an admitted sharing command when its project leaves Settings context
     <SettingsWorkspace
       isOpen
       onClose={mock()}
-      category="projects"
+      category="access"
       canUseOwnerEndpoints
       selectedProject={second}
       projects={[second]}

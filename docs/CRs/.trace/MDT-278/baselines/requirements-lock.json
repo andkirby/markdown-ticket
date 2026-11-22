@@ -1,6 +1,6 @@
 {
   "ticket": "MDT-278",
-  "generatedAt": "2026-11-21T09:48:14.787Z",
+  "generatedAt": "2026-11-21T16:19:19.875Z",
   "requirements": [
     {
       "id": "BR-2.1",
@@ -12,6 +12,22 @@
     },
     {
       "id": "BR-2.3",
+      "routePolicy": "bdd"
+    },
+    {
+      "id": "BR-3.1",
+      "routePolicy": "bdd"
+    },
+    {
+      "id": "BR-3.2",
+      "routePolicy": "bdd"
+    },
+    {
+      "id": "BR-3.3",
+      "routePolicy": "bdd"
+    },
+    {
+      "id": "BR-3.4",
       "routePolicy": "bdd"
     },
     {

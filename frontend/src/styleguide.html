@@ -522,9 +522,8 @@
   <style>
     /* ── Epic badge split chip ──────────────────────────────────────────
        Uses the REAL shared objects: badge.css (tint via [data-context="epic"],
-       radius, link color) and ticket.css (.ticket-key mono/600/underline-on-
-       hover) are linked in <head> — not copied. Badge base metrics and icons
-       are native CSS, shared with the app without standalone fallbacks. */
+       radius, link color) and shared badge typography. Badge base metrics
+       and icons are native CSS shared with the app. */
     /* ── MDT-246 ruled pattern: split-chip modifier + action zone.
        Production source of truth: badge.css (.badge--split, .badge__id,
        .badge-action). ── */
@@ -532,7 +531,7 @@
     .epic-demo > div { display: flex; flex-direction: column; gap: .35rem; align-items: flex-start; }
     .badge-action svg { width: 12px; height: 12px; pointer-events: none; }
     /* static state previews (same recipe as .state-row.is-hover) */
-    .badge.is-key-hover .ticket-key { text-decoration: underline; }
+    .badge.is-key-hover .smart-link { text-decoration: underline; }
     .badge.is-jump-hover .badge-action { background: var(--state-hover-bg); }
     /* the rejected bare-glyph variant = the production badge itself */
     .epic-demo .badge--x .badge__icon { cursor: pointer; }
@@ -563,28 +562,28 @@
     <div>
       <small class="src">split chip · default</small>
       <span class="badge badge--split" data-context="epic">
-        <span class="badge__id"><svg class="badge__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg><a class="ticket-key smart-link" data-link-type="ticket" href="#epic-badge" title="Open epic MDT-231">MDT-231</a></span>
+        <span class="badge__id"><svg class="badge__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg><a class="smart-link" data-link-type="ticket" href="#epic-badge" title="Open epic MDT-231">MDT-231</a></span>
         <button class="badge-action" type="button" title="Show MDT-231 on Epics board" aria-label="Show MDT-231 on Epics board"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M21 9H3"/><path d="M21 15H3"/></svg></button>
       </span>
     </div>
     <div>
       <small class="src">key hover — link affordance stays on the text</small>
       <span class="badge badge--split is-key-hover" data-context="epic">
-        <span class="badge__id"><svg class="badge__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg><a class="ticket-key smart-link" data-link-type="ticket" href="#epic-badge">MDT-231</a></span>
+        <span class="badge__id"><svg class="badge__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg><a class="smart-link" data-link-type="ticket" href="#epic-badge">MDT-231</a></span>
         <button class="badge-action" type="button" aria-label="Show MDT-231 on Epics board"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M21 9H3"/><path d="M21 15H3"/></svg></button>
       </span>
     </div>
     <div>
       <small class="src">action hover — neutral tier, zone-local</small>
       <span class="badge badge--split is-jump-hover" data-context="epic">
-        <span class="badge__id"><svg class="badge__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg><a class="ticket-key smart-link" data-link-type="ticket" href="#epic-badge">MDT-231</a></span>
+        <span class="badge__id"><svg class="badge__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg><a class="smart-link" data-link-type="ticket" href="#epic-badge">MDT-231</a></span>
         <button class="badge-action" type="button" aria-label="Show MDT-231 on Epics board"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M21 9H3"/><path d="M21 15H3"/></svg></button>
       </span>
     </div>
     <div>
       <small class="src">rejected · bare glyph target — the production badge</small>
       <div style="display:flex;align-items:center;gap:.6rem">
-        <span class="badge badge--x" data-context="epic"><svg class="badge__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg><a class="ticket-key smart-link" data-link-type="ticket" href="#epic-badge">MDT-231</a></span>
+        <span class="badge badge--x" data-context="epic"><svg class="badge__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg><a class="smart-link" data-link-type="ticket" href="#epic-badge">MDT-231</a></span>
         <span class="tag tag-bad">← 12×12 · 4px from the link · misroutes with no back</span>
       </div>
     </div>
@@ -787,7 +786,7 @@
         var references = '<span class="badge external-reference" data-external-reference role="group" aria-label="Jira references (work)"><img src="../public/icons/trackers/jira.svg" class="external-reference__icon" alt="" aria-hidden="true" draggable="false">' + owner.refs.map(function (key) {
           var identity = 'JRP-' + key;
           var url = 'https://jira.example.test/jira/browse/' + identity;
-          return '<a class="external-reference__link ticket-key" href="' + escape(url) + '" target="_blank" rel="noopener noreferrer" draggable="false" title="work:' + escape(identity) + ' — ' + escape(url) + '" aria-label="Open ' + escape(identity) + ' in jira (work), new tab"><span class="external-reference__key">' + escape(key) + '</span></a>';
+          return '<a class="external-reference__link" href="' + escape(url) + '" target="_blank" rel="noopener noreferrer" draggable="false" title="work:' + escape(identity) + ' — ' + escape(url) + '" aria-label="Open ' + escape(identity) + ' in jira (work), new tab"><span class="external-reference__key">' + escape(key) + '</span></a>';
         }).join('') + icon('arrow-up-right').replace('<svg ', '<svg class="external-reference__arrow" ') + '</span>';
         return '<div class="reader-demo__badges" id="reader-demo-badges-' + index + '"' + (expanded ? '' : ' hidden') + '>' + BADGE_SAMPLES.status[owner.status] + BADGE_SAMPLES.priority[owner.priority] + references + '</div>';
       }

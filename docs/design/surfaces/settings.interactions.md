@@ -33,6 +33,10 @@ Only one editor is active. Opening a pin editor from the reader first dismisses 
 
 Project switch with a dirty compound editor offers Keep editing or Discard before changing its target; it never applies the draft implicitly. Explicit Cancel/Close/Escape follows the editor's documented dismissal contract. The reused MDT-248 editor exposes Apply/Cancel in this workspace; its standalone Save pins contract and drag algorithm remain compatible.
 
+Edit project details opens the existing project form for the selected Settings project. Settings stays in view and yields interaction to the form and its confirmation dialogs. Closing the editor returns focus to Edit project details. Manage access carries that project to Access and focuses its heading.
+
+The Appearance color picker opens with the current project first and filters the loaded list by name or code. Each option shows its custom or automatic color. Arrow keys move through the options and Enter chooses the color target. Escape returns focus to the trigger. Selecting a target changes the two project previews and their color editor without issuing an accent write.
+
 ## Search
 
 - Search labels, descriptions, category names, existing configuration keys and bounded synonyms. Examples: `type`, `badge`, `hover`, `preview`, `Markdown density`, `pinned tabs`.
@@ -51,6 +55,8 @@ Project switch with a dirty compound editor offers Keep editing or Discard befor
 5. Validation/transport feedback is announced and associated with the field. Do not steal focus on a background failure. Apply may focus the first invalid compound field.
 
 Restoring Settings preserves the original route/subdocument, source pane, scroll and history. Return focus to the original trigger or a surviving equivalent. Honor reduced motion for search-target highlighting.
+
+Close Settings is the single workspace dismissal action. All categories and Back to results remain available as navigation within the workspace.
 
 ## Loading, empty and restricted states
 

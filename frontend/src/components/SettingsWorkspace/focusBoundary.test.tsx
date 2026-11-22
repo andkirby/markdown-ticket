@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, mock } from 'bun:test'
-import { trapTab } from './focusBoundary'
+import { trapTab } from '../ui/modalFocus'
 import { FocusedEditor } from './FocusedEditor'
 
 afterEach(cleanup)

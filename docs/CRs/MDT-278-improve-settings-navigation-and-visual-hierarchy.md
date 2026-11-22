@@ -67,3 +67,12 @@ implementationDate: 2026-11-18
 - Browser and focused automated regression checks verify approved flows and existing preference/configuration persistence.
 - The [Settings search follow-up](MDT-278/followup-result.md) records verification of the main-area layout, keyboard focus, and return to browsing.
 - User acceptance is recorded separately from automated test results.
+
+## 8. Clarifications
+
+### UAT Session 2026-11-21
+
+- Grouped card badges, ticket identity and project colors in Appearance with a live card and project chip. Added Markdown sizing and a link testing area.
+- Agreed one Close command. The project editor opens above Settings and returns to the selected project. Project details shows access level and links to the project's controls in Access.
+- Added BR-3.1 through BR-3.4 in the current requirements, scenarios, architecture, tests and tasks. The [UAT brief](MDT-278/uat.md) records the execution plan.
+- Refined BR-3.1 to separate Appearance by use. Ticket card controls have their own preview. The project card and chip show the same project accent alongside shared color controls.

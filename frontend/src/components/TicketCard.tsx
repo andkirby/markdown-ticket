@@ -7,21 +7,20 @@ import { RelativeTimestamp } from './shared/RelativeTimestamp'
 import TicketAttributeTags from './TicketAttributeTags'
 import { TicketCode } from './TicketCode'
 
-interface TicketCardProps {
+type TicketCardProps = {
   ticket: Ticket
   onMove?: (newStatus: string) => void // Used by DraggableTicketCard wrapper
   onClick?: () => void // Used for testing
   onDragStart?: (e: React.DragEvent) => void // Used for testing
-  onEdit: () => void
   canEdit?: boolean
   showBadges?: boolean
-}
+} & ({ preview?: false, onEdit: () => void } | { preview: true, onEdit?: never })
 
 /**
  * @testid ticket-card — Ticket card container
  * @testid ticket-{code} — Ticket card by code (e.g., ticket-MDT-001)
  */
-const TicketCard: React.FC<TicketCardProps> = ({ ticket, onMove: _onMove, onClick: _onClick, onDragStart: _onDragStart, onEdit, showBadges = true }) => {
+const TicketCard: React.FC<TicketCardProps> = ({ ticket, onMove: _onMove, onClick: _onClick, onDragStart: _onDragStart, onEdit, showBadges = true, preview = false }) => {
   const hasInvalidStatus = !VALID_STATUSES.includes(ticket.status as CRStatus)
 
   return (
@@ -29,8 +28,9 @@ const TicketCard: React.FC<TicketCardProps> = ({ ticket, onMove: _onMove, onClic
       className={`group ticket-card ${
         hasInvalidStatus ? 'ticket-card--invalid' : ''
       }`}
-      onClick={onEdit}
-      data-testid={`ticket-card ticket-${ticket.code}`}
+      onClick={preview ? undefined : onEdit}
+      data-testid={preview ? undefined : `ticket-card ticket-${ticket.code}`}
+      data-preview={preview || undefined}
       data-ticket-key={ticket.code}
       data-priority={ticket.priority ? formatDataAttr(ticket.priority) : undefined}
       data-invalid={hasInvalidStatus ? 'true' : undefined}
@@ -41,7 +41,7 @@ const TicketCard: React.FC<TicketCardProps> = ({ ticket, onMove: _onMove, onClic
         <span className="ticket-card__code">
           <TicketCode code={ticket.code} ticket={ticket} />
         </span>
-        <RelativeTimestamp createdAt={ticket.dateCreated} updatedAt={ticket.lastModified} className="ticket-card__time" />
+        <RelativeTimestamp createdAt={ticket.dateCreated} updatedAt={ticket.lastModified} className="ticket-card__time" fixed={preview} />
       </div>
 
       {/* Row 2: title */}
@@ -50,7 +50,7 @@ const TicketCard: React.FC<TicketCardProps> = ({ ticket, onMove: _onMove, onClic
       {showBadges && (
         <div className="ticket-card__row--top">
           <div className="ticket-card__body">
-            <TicketAttributeTags ticket={ticket} isInvalidStatus={hasInvalidStatus} />
+            <TicketAttributeTags ticket={ticket} isInvalidStatus={hasInvalidStatus} preview={preview} />
           </div>
         </div>
       )}

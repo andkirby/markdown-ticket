@@ -1,4 +1,5 @@
 import type { Project } from '@mdt/shared/models/Project'
+import type { MouseEventHandler } from 'react'
 import type {
   DefaultView,
   MarkdownDensity,
@@ -11,8 +12,8 @@ import { TicketCardBadgeOptions } from '../../config/ticketCardBadges'
 import { nuclearCacheClear } from '../../utils/cache'
 import { BuildIdentityInfo } from '../SettingsModal/BuildIdentityInfo'
 import { ReadAccessTokens } from '../SettingsModal/ReadAccessTokens'
-import { AccentControl } from './AccentControl'
 import { ScalarField } from './ScalarField'
+import { sharingModeLabels } from './sharingMode'
 import { SharingSettings } from './SharingSettings'
 
 function Toggle({
@@ -209,7 +210,7 @@ export function SettingControl({
   project?: Project | null
   onPins: () => void
   onAccess: () => void
-  onEditProject?: () => void
+  onEditProject?: MouseEventHandler<HTMLButtonElement>
   onUpdated?: () => void | Promise<void>
   onEditorChange: (open: boolean) => void
   autoOpen?: boolean
@@ -224,14 +225,6 @@ export function SettingControl({
           entry={entry}
           session={scalar.session}
           state={scalar.states[entry.key]}
-        />
-      )
-    case 'accent':
-      return (
-        <AccentControl
-          projects={projects}
-          defaultCode={project?.project.code}
-          preferences={scalar}
         />
       )
     case 'pins':
@@ -252,7 +245,6 @@ export function SettingControl({
             autoEdit={autoOpen}
             project={project}
             onUpdated={onUpdated}
-            onAccess={onAccess}
             onEditorChange={onEditorChange}
           />
         )
@@ -262,14 +254,21 @@ export function SettingControl({
         <AccessControl projects={projects} onEditorChange={onEditorChange} />
       )
     case 'project':
-      return (
-        <button
-          className="settings-action-btn"
-          disabled={!onEditProject}
-          onClick={onEditProject}
-        >
-          Edit project details
-        </button>
+      return project && (
+        <div className="settings-workspace__compound">
+          <dl className="settings-workspace__access-summary">
+            <dt>Access level</dt>
+            <dd>{sharingModeLabels[project.metadata?.sharing?.mode ?? 'private']}</dd>
+          </dl>
+          <div className="settings-action-row">
+            <button type="button" className="settings-action-btn" disabled={!onEditProject} onClick={onEditProject}>
+              Edit project details
+            </button>
+            <button type="button" className="settings-action-btn" onClick={onAccess}>
+              Manage access
+            </button>
+          </div>
+        </div>
       )
     case 'build':
       return <BuildIdentityInfo />

@@ -119,6 +119,7 @@ test('clearing search restores the mobile category index', async ({ page, e2eCon
   await expect(main).toBeHidden()
 
   await search.fill('type')
+  await expect(results.getByRole('button').first()).toContainText('Type icon beside ticket key')
   await search.press('Enter')
   await expect(page.locator(settings.scalar('ui.ticketKey.typeIconNearKey'))).toBeFocused()
   await main.getByRole('button', { name: '← Back to results', exact: true }).click()
@@ -143,6 +144,7 @@ for (const width of [320, 390, 1100]) {
     const main = workspace.getByRole('main')
     const results = main.getByRole('region', { name: 'Search results' })
     await expect(results).toBeVisible()
+    await expect(results.getByRole('button', { name: /pinned ticket documents/i })).toBeAttached()
     await search.press('ArrowUp')
     await expect(results.getByRole('button').last()).toBeInViewport()
     await expect(search).toBeInViewport()

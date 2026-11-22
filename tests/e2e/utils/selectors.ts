@@ -725,7 +725,7 @@ export const readerOutlineSelectors = {
 /** MDT-278 accepted Settings workspace and focused editor controls. */
 export const settingsWorkspaceSelectors = {
   search: '[data-testid="settings-search"]',
-  back: '[data-testid="settings-back"]',
+  close: '[data-testid="settings-close"]',
   category: (id: string) => `[data-testid="settings-category-${id}"]`,
   changeSharing: '[data-testid="settings-change-sharing"]',
   createAccess: '[data-testid="settings-create-access"]',

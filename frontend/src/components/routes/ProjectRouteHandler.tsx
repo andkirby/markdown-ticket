@@ -124,7 +124,10 @@ export function ProjectRouteHandler() {
 
   // Global keyboard shortcuts
   useGlobalKeyboard({
-    onQuickSearch: () => setShowQuickSearch(true),
+    onQuickSearch: () => {
+      if (!showSettings)
+        setShowQuickSearch(true)
+    },
   })
 
   // MDT-206: derive board layout from the URL so /epics is a deep-linkable route.
@@ -473,10 +476,7 @@ export function ProjectRouteHandler() {
         onSettingsCategoryChange={settingsIntent.open}
         onEditProjectFromSettings={
           canManageProjects
-            ? (project) => {
-                settingsIntent.captureProjectEditor(project)
-                setShowEditProjectModal(true)
-              }
+            ? settingsIntent.captureProjectEditor
             : undefined
         }
         editProjectTarget={settingsIntent.projectEditorTarget}

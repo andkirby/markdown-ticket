@@ -1,6 +1,7 @@
+import type { ProjectSharingModeValue } from '@mdt/shared/models/Project'
 import { FocusedEditor } from './FocusedEditor'
+import { sharingModeLabels } from './sharingMode'
 
-type Mode = 'private' | 'unlisted-readonly' | 'public-readonly'
 export function SharingEditor({
   code,
   rotation,
@@ -13,10 +14,10 @@ export function SharingEditor({
 }: {
   code: string
   rotation: boolean
-  mode: Mode
+  mode: ProjectSharingModeValue
   error: string | null
   saving: boolean
-  onChange: (mode: Mode) => void
+  onChange: (mode: ProjectSharingModeValue) => void
   onClose: () => void
   onApply: () => void
 }) {
@@ -53,11 +54,11 @@ export function SharingEditor({
                 className="settings-select"
                 value={mode}
                 disabled={saving}
-                onChange={event => onChange(event.target.value as Mode)}
+                onChange={event => onChange(event.target.value as ProjectSharingModeValue)}
               >
-                <option value="private">Private</option>
-                <option value="unlisted-readonly">Unlisted read-only</option>
-                <option value="public-readonly">Public read-only</option>
+                {Object.entries(sharingModeLabels).map(([value, label]) => (
+                  <option key={value} value={value}>{label}</option>
+                ))}
               </select>
             </>
           )}

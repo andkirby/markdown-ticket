@@ -26,6 +26,7 @@ interface TicketAttributeTagsProps {
    * default (the lead status tag IS the mobile status column).
    */
   excludeStatus?: boolean
+  preview?: boolean
 }
 
 const TicketAttributeTags: React.FC<TicketAttributeTagsProps> = ({
@@ -33,6 +34,7 @@ const TicketAttributeTags: React.FC<TicketAttributeTagsProps> = ({
   className = '',
   isInvalidStatus = false,
   excludeStatus = false,
+  preview = false,
 }) => {
   const [visibleBadgeIds, setVisibleBadgeIds] = useState(
     getVisibleTicketCardBadges,
@@ -59,6 +61,10 @@ const TicketAttributeTags: React.FC<TicketAttributeTagsProps> = ({
 
   const isVisible = (badgeId: TicketCardBadgeId) =>
     visibleBadgeIds.includes(badgeId)
+  const relationshipPresentation = {
+    interactive: !preview,
+    projectCode: preview ? ticket.code.replace(/-\d+$/u, '') : undefined,
+  }
 
   return (
     <div className={`flex flex-wrap gap-2 ${className}`}>
@@ -72,7 +78,7 @@ const TicketAttributeTags: React.FC<TicketAttributeTagsProps> = ({
         <TypeBadge type={ticket.type || 'Unknown'} />
       )}
       {isVisible(TicketCardBadge.PHASE) && ticket.phaseEpic && (
-        <ContextBadge variant="phase" value={ticket.phaseEpic} />
+        <ContextBadge variant="phase" value={ticket.phaseEpic} interactive={!preview} />
       )}
       {isVisible(TicketCardBadge.RELATED)
         && ticket.relatedTickets
@@ -81,6 +87,7 @@ const TicketAttributeTags: React.FC<TicketAttributeTagsProps> = ({
           variant="related"
           links={ticket.relatedTickets}
           displayMode="compact"
+          {...relationshipPresentation}
         />
       )}
       {isVisible(TicketCardBadge.DEPENDS)
@@ -90,6 +97,7 @@ const TicketAttributeTags: React.FC<TicketAttributeTagsProps> = ({
           variant="depends"
           links={ticket.dependsOn}
           displayMode="compact"
+          {...relationshipPresentation}
         />
       )}
       {isVisible(TicketCardBadge.BLOCKS)
@@ -99,11 +107,11 @@ const TicketAttributeTags: React.FC<TicketAttributeTagsProps> = ({
           variant="blocks"
           links={ticket.blocks}
           displayMode="compact"
+          {...relationshipPresentation}
         />
       )}
-      {/* MDT-095: Worktree Badge */}
       {isVisible(TicketCardBadge.EXTERNAL_REFS) && (
-        <ExternalReferenceBadges refs={ticket.refs} externalRefs={ticket.externalRefs} />
+        <ExternalReferenceBadges refs={ticket.refs} externalRefs={ticket.externalRefs} interactive={!preview} />
       )}
       {isVisible(TicketCardBadge.WORKTREE) && ticket.inWorktree === true && (
         <ContextBadge

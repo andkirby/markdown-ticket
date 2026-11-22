@@ -24,8 +24,16 @@ C2: logical properties, semantic tokens, content-grid tracks, min-block-size:0, 
 
 ## Structure and Extension
 
-All runtime mutations stay in components/SettingsWorkspace/ plus the shared token declaration. New browser verification goes in tests/e2e/settings/search-layout.spec.ts with existing semantic selectors/roles. Production styleguide mounts the same workspace. Add future settings to catalog.ts, not a parallel search list.
+Search presentation lives in SettingsWorkspace. The UAT changes also touch the production components and overlay host reused below. Browser verification lives in the Settings suites. The production styleguide mounts the same workspace, and future settings use the catalog.
 
 ## Migration and Rollback
 
-No storage migration. Keep input and canonical-control test IDs. Reverting this increment restores prior presentation without changing saved values. Do not revert the accepted implementation or MDT-248 tabs. Existing result.md records prior delivery; followup-result.md will own this increment's fresh verification.
+This round has no storage migration. Canonical setting keys remain stable when rows move. The project editor retains its existing update command.
+
+## UAT ownership
+
+Settings composes samples around the production ticket card, project card, project chip, reader density class and Markdown link recognizer. The project card and chip use the same accent target and settings. The picker uses the shared project matcher and reads accents through the same Settings session as the previews. Preview state is presentation state. The existing preference and scalar sessions remain the value and write authorities.
+
+The Settings-origin project editor is open when the existing route intent holds a captured project and Settings is open. The board entry retains the existing edit command and project selection. The overlay host renders the shared editor above Settings. The workspace suspends its own interaction and returns focus to the originating action when the editor closes.
+
+Project details and Access read the same project selection and sharing label. The Access tab mounts the existing sharing editor and the named grant owner.

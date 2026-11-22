@@ -13,6 +13,7 @@ import {
   bindProjectAccent,
   loadAccentState,
   loadScalarDescriptors,
+  resolveProjectAccent,
 } from './settingsPersistence'
 
 export function useSettingsSession(
@@ -183,5 +184,9 @@ export function useSettingsSession(
     accentsLoaded,
     reloadAccents,
     bindAccent,
+    getProjectAccent: (projectCode: string) => resolveProjectAccent(
+      states[`accent:${projectCode}`],
+      selectorState[projectCode]?.accent,
+    ),
   }
 }

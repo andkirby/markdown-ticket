@@ -27,8 +27,8 @@ interface ProjectSelectorCardProps {
   project: ProjectWithSelectorState
   /** Whether this is the currently active project */
   isActive: boolean
-  /** Callback when project is selected */
-  onSelect: (projectKey: string) => void
+  /** Callback when selected. Leave unset for a static preview. */
+  onSelect?: (projectKey: string) => void
   /** Whether to show project description (for panel view or active card) */
   showDescription?: boolean
   /** Callback when favorite star is clicked */
@@ -77,7 +77,7 @@ const ProjectSelectorCard: React.FC<ProjectSelectorCardProps> = ({
   const shouldShowDescription = showDescription || isActive
 
   const handleCardClick = () => {
-    onSelect(project.project.code || project.id)
+    onSelect?.(project.project.code || project.id)
   }
 
   const handleCardKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -85,7 +85,7 @@ const ProjectSelectorCard: React.FC<ProjectSelectorCardProps> = ({
       return
 
     e.preventDefault()
-    onSelect(project.project.code || project.id)
+    handleCardClick()
   }
 
   const handleFavoriteClick = (e: React.MouseEvent) => {
@@ -110,19 +110,20 @@ const ProjectSelectorCard: React.FC<ProjectSelectorCardProps> = ({
   })
 
   const cardClasses = cn(
-    'project-card project-lift group',
+    'project-card',
+    onSelect && 'project-lift group',
     useRailWidthConstraints && 'project-card--rail',
   )
 
   const cardContent = (
     <div
       className={cardClasses}
-      onClick={handleCardClick}
-      onKeyDown={isProjectBrowserCard ? undefined : handleCardKeyDown}
+      onClick={onSelect ? handleCardClick : undefined}
+      onKeyDown={onSelect && !isProjectBrowserCard ? handleCardKeyDown : undefined}
       style={cardStyle}
-      role={isProjectBrowserCard ? 'option' : 'button'}
-      tabIndex={isProjectBrowserCard ? -1 : 0}
-      aria-label={`Select project ${project.project.name || project.project.code || project.id}`}
+      role={onSelect && (isProjectBrowserCard ? 'option' : 'button')}
+      tabIndex={onSelect && (isProjectBrowserCard ? -1 : 0)}
+      aria-label={onSelect && `Select project ${project.project.name || project.project.code || project.id}`}
       aria-selected={isProjectBrowserCard ? highlighted : undefined}
       data-testid={`${testIdPrefix ?? 'project-selector-card'}-${project.project.code || project.id}`}
       data-project-key={project.project.code || project.id}
@@ -163,7 +164,7 @@ const ProjectSelectorCard: React.FC<ProjectSelectorCardProps> = ({
         <div className="project-card__code">
           {project.project.code || project.id}
         </div>
-        <div className="flex-1 text-left min-w-0">
+        <div className="project-card__text">
           <div className="project-card__title">
             {project.project.name}
           </div>
@@ -178,28 +179,26 @@ const ProjectSelectorCard: React.FC<ProjectSelectorCardProps> = ({
   )
 
   // Only add hover card if not showing description inline
-  if (!shouldShowDescription) {
+  if (onSelect && !shouldShowDescription) {
     return (
       <HoverCard>
         <HoverCardTrigger asChild>
           {cardContent}
         </HoverCardTrigger>
-        <HoverCardContent className="w-80 p-0">
-          <div className="p-4 space-y-2">
-            <div className="flex items-center gap-2">
-              <div className="text-xs sm:text-sm font-medium project-hovercard__code">
-                {project.project.code || project.id}
-              </div>
-              <div className="text-[10px] sm:text-xs font-bold project-hovercard__name leading-tight">
-                {project.project.name}
-              </div>
+        <HoverCardContent className="project-hovercard">
+          <div className="project-hovercard__heading">
+            <div className="project-hovercard__code">
+              {project.project.code || project.id}
             </div>
-            {project.project.description && (
-              <div className="text-xs project-hovercard__desc leading-tight mt-0.5 whitespace-pre-wrap">
-                {project.project.description}
-              </div>
-            )}
+            <div className="project-hovercard__name">
+              {project.project.name}
+            </div>
           </div>
+          {project.project.description && (
+            <div className="project-hovercard__desc">
+              {project.project.description}
+            </div>
+          )}
         </HoverCardContent>
       </HoverCard>
     )

@@ -1,5 +1,5 @@
 import type { SelectorState } from '../ProjectSelector/types'
-import type { ScalarSession } from './scalarSession'
+import type { ScalarSession, ScalarState } from './scalarSession'
 import { authFetch } from '../../auth/authFetch'
 import {
   applyConfig,
@@ -50,6 +50,12 @@ export async function loadAccentState(): Promise<
     selectorState?: Record<string, SelectorState>
   }
   return data.selectorState ?? {}
+}
+
+export function resolveProjectAccent(state: ScalarState | undefined, saved: string | undefined) {
+  // A pending reset is null and takes precedence over the saved color.
+  const accent = state ? (state.candidate !== undefined ? state.candidate : state.confirmed) : saved
+  return typeof accent === 'string' ? accent : undefined
 }
 
 export function bindProjectAccent(

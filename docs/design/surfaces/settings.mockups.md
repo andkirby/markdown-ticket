@@ -1,6 +1,6 @@
 # Settings workspace — review mockups
 
-Related: [spec](settings.spec.md), [interaction contract](settings.interactions.md). Revised MDT-278 target after the 2026-11-10 reference review. Runtime implementation is pending.
+Related: [spec](settings.spec.md), [interaction contract](settings.interactions.md). These OpenPencil frames record the 2026-11-10 design. The executable Settings workspace and current spec cover the later UAT previews, single Close action and project access layout.
 
 The requested visual authoring medium is OpenPencil. [Current editable file](../../../designs/mdt-current-project-scopes.fig) → **Settings · MDT-278 proposal**. [Preview index](../../../designs/settings-278/README.md).
 

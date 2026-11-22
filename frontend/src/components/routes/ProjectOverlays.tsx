@@ -114,7 +114,8 @@ export function ProjectOverlays({
   navigate,
   projectCode,
 }: ProjectOverlaysProps) {
-  const projectToEdit = editProjectTarget ?? selectedProject
+  const editFromSettings = Boolean(showSettings && canManageProjects && editProjectTarget)
+  const projectToEdit = editFromSettings ? editProjectTarget : selectedProject
   return (
     <>
       <TicketViewer
@@ -138,32 +139,6 @@ export function ProjectOverlays({
             if (refreshProjects) {
               await refreshProjects()
             }
-          }}
-        />
-      )}
-
-      {projectToEdit && canManageProjects && (
-        <AddProjectModal
-          isOpen={showEditProjectModal}
-          onClose={() => {
-            setShowEditProjectModal(false)
-            onProjectEditorClosed?.()
-          }}
-          onProjectCreated={async () => {
-            setShowEditProjectModal(false)
-            onProjectEditorClosed?.()
-            if (refreshProjects) {
-              await refreshProjects()
-            }
-          }}
-          editMode={true}
-          editProject={{
-            name: projectToEdit.project.name,
-            code: getProjectCode(projectToEdit),
-            path: projectToEdit.project.path,
-            crsPath: projectToEdit.project.ticketsPath || 'docs/CRs',
-            description: projectToEdit.project.description || '',
-            repositoryUrl: projectToEdit.project.repository || '',
           }}
         />
       )}
@@ -204,10 +179,39 @@ export function ProjectOverlays({
           target={settingsTarget}
           onCategoryChange={onSettingsCategoryChange}
           onEditProject={onEditProjectFromSettings}
+          projectEditorOpen={editFromSettings}
           selectedProject={selectedProject}
           projects={projects}
           onProjectSharingUpdated={refreshProjects}
           canUseOwnerEndpoints={canUseOwnerEndpoints}
+        />
+      )}
+
+      {projectToEdit && canManageProjects && (
+        <AddProjectModal
+          key={editFromSettings ? `settings-${getProjectCode(projectToEdit)}` : 'board-project-editor'}
+          isOpen={showEditProjectModal || editFromSettings}
+          focusWithin={editFromSettings}
+          onClose={() => {
+            setShowEditProjectModal(false)
+            onProjectEditorClosed?.()
+          }}
+          onProjectCreated={async () => {
+            setShowEditProjectModal(false)
+            onProjectEditorClosed?.()
+            if (refreshProjects) {
+              await refreshProjects()
+            }
+          }}
+          editMode={true}
+          editProject={{
+            name: projectToEdit.project.name,
+            code: getProjectCode(projectToEdit),
+            path: projectToEdit.project.path,
+            crsPath: projectToEdit.project.ticketsPath || 'docs/CRs',
+            description: projectToEdit.project.description || '',
+            repositoryUrl: projectToEdit.project.repository || '',
+          }}
         />
       )}
 

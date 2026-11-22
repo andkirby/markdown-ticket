@@ -18,6 +18,7 @@ interface AddProjectModalProps {
   onProjectCreated: () => void
   editMode?: boolean
   editProject?: ProjectEditFormData
+  focusWithin?: boolean
 }
 
 export const AddProjectModal: React.FC<AddProjectModalProps> = ({
@@ -26,6 +27,7 @@ export const AddProjectModal: React.FC<AddProjectModalProps> = ({
   onProjectCreated,
   editMode = false,
   editProject,
+  focusWithin,
 }) => {
   const { canManageProjects } = useAuthSession()
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -213,6 +215,8 @@ export const AddProjectModal: React.FC<AddProjectModalProps> = ({
   if (!isOpen || !canManageProjects)
     return null
 
+  const title = editMode ? 'Edit Project' : 'Add New Project'
+  const successTitle = editMode ? 'Project Updated Successfully!' : 'Project Created Successfully!'
   return (
     <>
       {/* Main form modal */}
@@ -221,10 +225,14 @@ export const AddProjectModal: React.FC<AddProjectModalProps> = ({
         onClose={handleSmartClose}
         closeOnOverlayClick={false}
         size="lg"
+        focusWithin={focusWithin}
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
         data-testid={editMode ? 'edit-project-modal' : 'add-project-modal'}
       >
         <ModalHeader
-          title={editMode ? 'Edit Project' : 'Add New Project'}
+          title={title}
           onClose={handleSmartClose}
         />
 
@@ -406,7 +414,7 @@ export const AddProjectModal: React.FC<AddProjectModalProps> = ({
       </Modal>
 
       {/* Confirm Close Dialog — Pattern C */}
-      <Modal isOpen={showConfirmClose} onClose={() => setShowConfirmClose(false)} size="sm" overlayClassName="modal--center">
+      <Modal isOpen={showConfirmClose} onClose={() => setShowConfirmClose(false)} size="sm" overlayClassName="modal--center" focusWithin={focusWithin} role="dialog" aria-modal="true" aria-label="Discard changes">
         <ModalBody>
           <h1 className="modal__headline mb-2">Discard Changes?</h1>
           <p className="text-gray-600 dark:text-gray-300 mb-4">
@@ -471,13 +479,13 @@ export const AddProjectModal: React.FC<AddProjectModalProps> = ({
       </Modal>
 
       {/* Success Dialog — Pattern C */}
-      <Modal isOpen={showSuccess} onClose={() => setShowSuccess(false)} size="sm" overlayClassName="modal--center" data-testid="success-dialog">
+      <Modal isOpen={showSuccess} onClose={() => setShowSuccess(false)} size="sm" overlayClassName="modal--center" focusWithin={focusWithin} role="dialog" aria-modal="true" aria-label={successTitle} data-testid="success-dialog">
         <ModalBody>
           <div className="w-12 h-12 bg-green-100 dark:bg-green-900 rounded-full flex items-center justify-center mx-auto mb-4">
             <Check className="w-6 h-6 text-green-600 dark:text-green-400" />
           </div>
           <h1 className="modal__headline mb-2 text-center">
-            {editMode ? 'Project Updated Successfully!' : 'Project Created Successfully!'}
+            {successTitle}
           </h1>
           {createdFiles.length > 0 && (
             <div className="mb-4 text-left">

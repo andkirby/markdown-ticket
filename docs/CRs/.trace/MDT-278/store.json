@@ -53,6 +53,46 @@
       "tags": [
         "timing:now"
       ]
+    },
+    {
+      "id": "BR-3.2",
+      "kind": "behavior",
+      "text": "WHEN trying a sample link, Settings SHALL demonstrate automatic recognition, validation and hover preview choices using local example data without navigating away.",
+      "sourceRef": "docs/CRs/MDT-278/requirements.md#uat-refinements",
+      "routePolicy": "bdd",
+      "tags": [
+        "timing:now"
+      ]
+    },
+    {
+      "id": "BR-3.3",
+      "kind": "behavior",
+      "text": "Settings SHALL offer one workspace close action and open the existing editor for the selected project above the workspace with focus retained and restored.",
+      "sourceRef": "docs/CRs/MDT-278/requirements.md#uat-refinements",
+      "routePolicy": "bdd",
+      "tags": [
+        "timing:now"
+      ]
+    },
+    {
+      "id": "BR-3.4",
+      "kind": "behavior",
+      "text": "Settings project details SHALL show project visibility and offer Manage access, which opens the Access tab for the same project with project sharing and named access controls.",
+      "sourceRef": "docs/CRs/MDT-278/requirements.md#uat-refinements",
+      "routePolicy": "bdd",
+      "tags": [
+        "timing:now"
+      ]
+    },
+    {
+      "id": "BR-3.1",
+      "kind": "behavior",
+      "text": "Appearance SHALL show a ticket card beside badge and ticket identity settings, offer a searchable project color picker with a swatch for each project, and show a project card and chip that reflect the selected project and the same accent controls. Board & reading SHALL preview the selected Markdown text size.",
+      "sourceRef": "docs/CRs/MDT-278/requirements.md#uat-refinements",
+      "routePolicy": "bdd",
+      "tags": [
+        "timing:now"
+      ]
     }
   ],
   "scenarios": [
@@ -87,6 +127,50 @@
       "given": "a query and scope are selected and results are scrolled",
       "when": "a result is opened using keyboard or pointer and Back to results is activated, then search is explicitly cleared",
       "then": "the canonical control is focused on open, query/scope/selection/scroll return with search focused, and explicit clear restores the category captured before searching",
+      "sourceRef": "docs/CRs/MDT-278/bdd.md"
+    },
+    {
+      "id": "uat_settings_links",
+      "title": "Try sample links safely",
+      "covers": [
+        "BR-3.2"
+      ],
+      "given": "Links & previews is open",
+      "when": "the owner tries a link example and changes linking options",
+      "then": "the local example reflects those options and Settings stays open",
+      "sourceRef": "docs/CRs/MDT-278/bdd.md"
+    },
+    {
+      "id": "uat_settings_editor",
+      "title": "Edit project above Settings",
+      "covers": [
+        "BR-3.3"
+      ],
+      "given": "a project is selected in Settings",
+      "when": "the owner opens the editor and dismisses it",
+      "then": "the editor uses that project and returns focus to Settings with a single workspace Close action",
+      "sourceRef": "docs/CRs/MDT-278/bdd.md"
+    },
+    {
+      "id": "uat_settings_access",
+      "title": "Manage selected project access",
+      "covers": [
+        "BR-3.4"
+      ],
+      "given": "project details shows the access level",
+      "when": "the owner selects Manage access",
+      "then": "Access shows project sharing and named access with the previously selected project",
+      "sourceRef": "docs/CRs/MDT-278/bdd.md"
+    },
+    {
+      "id": "uat_settings_samples",
+      "title": "See settings choices in context",
+      "covers": [
+        "BR-3.1"
+      ],
+      "given": "Appearance or Board & reading is open",
+      "when": "The owner changes a badge, searches and selects a color target and edits its accent, or changes text size",
+      "then": "The ticket card reflects the badge, both project navigation previews and the picker swatch reflect the same project and accent, or the Markdown sample reflects the text size",
       "sourceRef": "docs/CRs/MDT-278/bdd.md"
     }
   ],
@@ -139,6 +223,41 @@
         "ART-settings-interactions"
       ],
       "sourceRef": "docs/CRs/MDT-278/architecture.md"
+    },
+    {
+      "id": "OBL-settings-uat-context",
+      "title": "Retain captured project and workspace while using the existing editors",
+      "derivedFrom": [
+        "BR-3.3",
+        "BR-3.4",
+        "C1"
+      ],
+      "artifactIds": [
+        "ART-uat-actions",
+        "ART-uat-project-host",
+        "ART-uat-modal",
+        "ART-uat-catalog",
+        "ART-settings-entry"
+      ],
+      "sourceRef": "CR:MDT-278"
+    },
+    {
+      "id": "OBL-settings-uat-preview",
+      "title": "Reuse production rendering and Settings values in local samples",
+      "derivedFrom": [
+        "BR-3.1",
+        "BR-3.2",
+        "C2"
+      ],
+      "artifactIds": [
+        "ART-uat-appearance",
+        "ART-uat-previews",
+        "ART-uat-catalog",
+        "ART-settings-content",
+        "ART-settings-css",
+        "ART-uat-settings-browser"
+      ],
+      "sourceRef": "CR:MDT-278"
     }
   ],
   "artifacts": [
@@ -201,6 +320,48 @@
       "path": "docs/design/surfaces/settings.interactions.md",
       "kind": "doc",
       "sourceRef": "docs/CRs/MDT-278/architecture.md"
+    },
+    {
+      "id": "ART-uat-appearance",
+      "path": "frontend/src/components/SettingsWorkspace/AppearanceSettings.tsx",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-278/architecture.md#uat-ownership"
+    },
+    {
+      "id": "ART-uat-previews",
+      "path": "frontend/src/components/SettingsWorkspace/SettingsPreviews.tsx",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-278/architecture.md#uat-ownership"
+    },
+    {
+      "id": "ART-uat-catalog",
+      "path": "frontend/src/components/SettingsWorkspace/catalog.ts",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-278/architecture.md#uat-ownership"
+    },
+    {
+      "id": "ART-uat-actions",
+      "path": "frontend/src/components/SettingsWorkspace/SettingRows.tsx",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-278/architecture.md#uat-ownership"
+    },
+    {
+      "id": "ART-uat-project-host",
+      "path": "frontend/src/components/routes/ProjectOverlays.tsx",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-278/architecture.md#uat-ownership"
+    },
+    {
+      "id": "ART-uat-modal",
+      "path": "frontend/src/components/ui/Modal.tsx",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-278/architecture.md#uat-ownership"
+    },
+    {
+      "id": "ART-uat-settings-browser",
+      "path": "tests/e2e/settings/uat.spec.ts",
+      "kind": "test",
+      "sourceRef": "docs/CRs/MDT-278/architecture.md#uat-ownership"
     }
   ],
   "testPlans": [
@@ -230,6 +391,21 @@
       ],
       "file": "tests/e2e/settings/workspace.spec.ts",
       "sourceRef": "docs/CRs/MDT-278/assess.md"
+    },
+    {
+      "id": "TEST-settings-uat",
+      "kind": "e2e",
+      "title": "Play through Settings samples, editor and project access",
+      "covers": [
+        "BR-3.1",
+        "BR-3.2",
+        "BR-3.3",
+        "BR-3.4",
+        "OBL-settings-uat-preview",
+        "OBL-settings-uat-context"
+      ],
+      "file": "tests/e2e/settings/uat.spec.ts",
+      "sourceRef": "docs/CRs/MDT-278/tests.md"
     }
   ],
   "tasks": [
@@ -261,6 +437,32 @@
         "playwright-cli"
       ],
       "sourceRef": "docs/CRs/MDT-278/tasks.md#task-1"
+    },
+    {
+      "id": "TASK-2",
+      "title": "Settings UAT previews and project context",
+      "ownsArtifactIds": [
+        "ART-uat-appearance",
+        "ART-uat-previews",
+        "ART-uat-catalog",
+        "ART-uat-actions",
+        "ART-uat-project-host",
+        "ART-uat-modal",
+        "ART-uat-settings-browser"
+      ],
+      "makesGreenIds": [
+        "TEST-settings-uat",
+        "uat_settings_samples",
+        "uat_settings_links",
+        "uat_settings_editor",
+        "uat_settings_access"
+      ],
+      "skills": [
+        "mdt-frontend",
+        "good-css",
+        "playwright-cli"
+      ],
+      "sourceRef": "docs/CRs/MDT-278/tasks.md#task-2"
     }
   ]
 }

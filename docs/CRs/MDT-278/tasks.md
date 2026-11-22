@@ -68,3 +68,14 @@ Expected: results in bounded main area, categories retained on desktop, persiste
 - [x] Named-grid, logical/token/hover/press/focus and text-wrapping review passes
 - [x] Actual create/modify/delete paths match mutation intent
 - [x] Scope, no-results, clearing, stale active identity and launcher focus cases pass
+
+### Task 2: Settings UAT previews and project context
+
+**Canonical ID**: TASK-2
+
+Compose samples around existing renderers and setting owners. Group badges with the ticket card and colors with the project card and chip in Appearance. Keep the project editor in the shared overlay host with an opt-in keyboard boundary and Settings as its retained parent. Move sharing controls to Access and preserve the selected project.
+
+**Verify**: `bun run test:e2e -- tests/e2e/settings`, `bun run fe:test`, `bun run check:frontend:modules`, `bun run validate:ts` and `bun run build:all`.
+
+- [x] UAT and existing Settings journeys pass.
+- [x] Preview, catalog and overlay changes preserve writer and capability ownership.

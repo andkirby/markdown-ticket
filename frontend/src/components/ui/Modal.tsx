@@ -2,6 +2,7 @@ import * as React from 'react'
 import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { cn } from '../../lib/utils'
+import { useModalFocus } from './modalFocus'
 import { useModalLayerDismissal } from './useModalLayerDismissal'
 
 /* Width tiers own their CSS in modal.css (.modal-content--*); `size` just
@@ -27,6 +28,7 @@ interface ModalProps extends React.HTMLAttributes<HTMLDivElement> {
   closeOnEscape?: boolean
   showCloseButton?: boolean
   overlayClassName?: string
+  focusWithin?: boolean
   size?: ModalSize
   children: React.ReactNode
 }
@@ -40,11 +42,14 @@ const Modal = React.forwardRef<HTMLDivElement, ModalProps>(
     closeOnOverlayClick = true,
     closeOnEscape = true,
     overlayClassName,
+    focusWithin = false,
+    onKeyDown,
     children,
     ...props
   }, _ref) => { // ref not used
     const modalRef = useRef<HTMLDivElement>(null)
     const closeOverlay = useModalLayerDismissal(isOpen, onClose)
+    const handleKeyDown = useModalFocus(isOpen, focusWithin, modalRef, onKeyDown)
 
     useEffect(() => {
       if (!isOpen)
@@ -125,6 +130,8 @@ const Modal = React.forwardRef<HTMLDivElement, ModalProps>(
           <div
             ref={modalRef}
             className={cn('modal-content', size && MODAL_SIZE_CLASS[size], className)}
+            tabIndex={focusWithin ? -1 : undefined}
+            onKeyDown={handleKeyDown}
             {...props}
           >
             {children}

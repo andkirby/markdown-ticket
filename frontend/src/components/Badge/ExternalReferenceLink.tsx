@@ -13,15 +13,16 @@ function isolateKeyboard(event: KeyboardEvent) {
     event.stopPropagation()
 }
 
-export function ExternalReferenceLink({ reference, renderLabel = label => label, expanded = false, indicator = false }: {
+export function ExternalReferenceLink({ reference, renderLabel = label => label, expanded = false, indicator = false, interactive = true }: {
   reference: ExternalReference
   renderLabel?: (label: string) => ReactNode
   expanded?: boolean
   indicator?: boolean
+  interactive?: boolean
 }) {
   const repository = !expanded && splitRepositoryLabel(reference)
   const content = (
-    <span className="external-reference__key ticket-key">
+    <span className="external-reference__key">
       {repository
         ? (
             <>
@@ -35,10 +36,19 @@ export function ExternalReferenceLink({ reference, renderLabel = label => label,
         : renderLabel(expanded ? reference.ref : reference.displayKey)}
     </span>
   )
+  const linkIndicator = indicator && <ExternalLink className="badge__icon badge__icon--indicator external-reference__arrow" aria-hidden="true" />
+  if (!interactive) {
+    return (
+      <span className="external-reference__link" data-reference-state={reference.url ? undefined : 'unavailable'} title={reference.ref}>
+        {content}
+        {linkIndicator}
+      </span>
+    )
+  }
   if (!reference.url) {
     const reason = reference.unavailableReason ?? 'This reference cannot be opened.'
     if (expanded) {
-      return <span className="external-reference__link ticket-key" data-reference-state="unavailable" data-testid="external-reference-unavailable">{content}</span>
+      return <span className="external-reference__link" data-reference-state="unavailable" data-testid="external-reference-unavailable">{content}</span>
     }
     return (
       <ExternalReferencePopover
@@ -54,9 +64,9 @@ export function ExternalReferenceLink({ reference, renderLabel = label => label,
     )
   }
   return (
-    <a className="external-reference__link ticket-key" data-testid="external-reference-link" href={reference.url} target="_blank" rel="noopener noreferrer" draggable={false} title={`${reference.ref} — ${reference.url}`} aria-label={`Open ${reference.key} in ${reference.kind} (${reference.instance}), new tab`} onClick={isolate} onPointerDown={isolate} onMouseDown={isolate} onKeyDown={isolateKeyboard}>
+    <a className="external-reference__link" data-testid="external-reference-link" href={reference.url} target="_blank" rel="noopener noreferrer" draggable={false} title={`${reference.ref} — ${reference.url}`} aria-label={`Open ${reference.key} in ${reference.kind} (${reference.instance}), new tab`} onClick={isolate} onPointerDown={isolate} onMouseDown={isolate} onKeyDown={isolateKeyboard}>
       {content}
-      {indicator && <ExternalLink className="badge__icon badge__icon--indicator external-reference__arrow" aria-hidden="true" />}
+      {linkIndicator}
     </a>
   )
 }

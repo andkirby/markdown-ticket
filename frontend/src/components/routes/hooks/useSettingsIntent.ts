@@ -26,9 +26,9 @@ export function useSettingsIntent(allowed = true) {
   const previousOpenRef = useRef(isOpen)
 
   useEffect(() => {
-    if (!allowed)
+    if (!isOpen)
       setProjectEditorTarget(null)
-  }, [allowed])
+  }, [isOpen])
 
   useEffect(() => {
     if (previousOpenRef.current && !isOpen) {

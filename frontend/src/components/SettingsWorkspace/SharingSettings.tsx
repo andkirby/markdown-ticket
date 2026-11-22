@@ -1,15 +1,9 @@
-import type { Project } from '@mdt/shared/models/Project'
+import type { Project, ProjectSharingModeValue } from '@mdt/shared/models/Project'
 import { useEffect, useRef, useState } from 'react'
 import { authFetch } from '../../auth/authFetch'
 import { getProjectCode } from '../../utils/projectUtils'
 import { SharingEditor } from './SharingEditor'
-
-type SharingMode = 'private' | 'unlisted-readonly' | 'public-readonly'
-const modes: Array<{ value: SharingMode, label: string }> = [
-  { value: 'private', label: 'Private' },
-  { value: 'unlisted-readonly', label: 'Unlisted read-only' },
-  { value: 'public-readonly', label: 'Public read-only' },
-]
+import { sharingModeLabels } from './sharingMode'
 
 async function sharingFailure(response: Response, code: string) {
   const status = `${response.status} ${response.statusText || 'Error'}`
@@ -23,20 +17,18 @@ async function sharingFailure(response: Response, code: string) {
 export function SharingSettings({
   project,
   onUpdated,
-  onAccess,
   onEditorChange,
   autoEdit = false,
 }: {
   project: Project
   onUpdated?: () => void | Promise<void>
-  onAccess: () => void
   onEditorChange: (open: boolean) => void
   autoEdit?: boolean
 }) {
   const [saved, setSaved] = useState(project)
   const [editing, setEditing] = useState(false)
   const [rotating, setRotating] = useState(false)
-  const [mode, setMode] = useState<SharingMode>('private')
+  const [mode, setMode] = useState<ProjectSharingModeValue>('private')
   const [status, setStatus] = useState<
     'idle' | 'saving' | 'saved' | 'error' | 'refresh-error'
   >('idle')
@@ -74,7 +66,7 @@ export function SharingSettings({
   }, [])
   useEffect(() => {
     if (autoEdit) {
-      setMode((project.metadata?.sharing?.mode ?? 'private') as SharingMode)
+      setMode(project.metadata?.sharing?.mode ?? 'private')
       setEditing(true)
       onEditorChange(true)
     }
@@ -148,7 +140,7 @@ export function SharingSettings({
   return (
     <div className="settings-workspace__compound">
       <p data-testid="settings-sharing-summary">
-        {modes.find(item => item.value === savedMode)?.label}
+        {sharingModeLabels[savedMode]}
       </p>
       {savedMode !== 'private' && (
         <>
@@ -186,16 +178,13 @@ export function SharingSettings({
           className="settings-action-btn"
           data-testid="settings-change-sharing"
           onClick={() => {
-            setMode(savedMode as SharingMode)
+            setMode(savedMode)
             setEditing(true)
             setError(null)
             onEditorChange(true)
           }}
         >
           Change
-        </button>
-        <button className="settings-action-btn" onClick={onAccess}>
-          Manage named access
         </button>
       </div>
       {!editing && !rotating && error && <p role="alert">{error}</p>}

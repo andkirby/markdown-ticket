@@ -60,7 +60,7 @@ drift out of sync (QuickSearch rendered a bare `{ticket.code}` with no glyph
 until it was routed through `<TicketCode>`). Adding a surface? Use `<TicketCode>`;
 the glyph comes for free and can never be forgotten.
 
-**Ticket-key typography** lives in `.ticket-key` (mono / tabular-nums / 600, color-agnostic). `.ticket-code` (TicketCode) layers primary-text color + glyph layout on top. Use `.ticket-key` for key renderings that need their own color — e.g. a key inside a gold epic badge inherits the badge color (`text-inherit`) instead of forcing primary-text. Never redeclare the JetBrains Mono family per-surface.
+**Ticket identity typography** lives in `.ticket-key` (mono / tabular-nums / 600, color-agnostic). `.ticket-code` (TicketCode) adds primary-text color and glyph layout. Relationship, epic and external-reference labels inherit the standard badge font and weight.
 
 ---
 

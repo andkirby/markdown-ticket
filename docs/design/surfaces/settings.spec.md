@@ -16,7 +16,7 @@ Configuration storage, authorization, domain validation, the future MDT-238 regi
 
 ```text
 SettingsWorkspace
-├── AppContextHeader [MDT / Settings, contextual Back]
+├── AppContextHeader [MDT / Settings, Close Settings]
 ├── SettingsNavigation [fixed title/search, scrolling category links]
 └── SettingsContentViewport
     └── BoundedContentColumn
@@ -33,11 +33,11 @@ Focused popovers/dialogs are transient children of this workspace. Only the uppe
 | Category | Contents |
 | --- | --- |
 | General | Browser default project view; owner-wide project selector preferences |
-| Appearance | Browser theme/accent rendering; personal installation-wide custom project colors; owner-wide ticket identity options |
-| Board & reading | Browser pin rail, card badge selection, Markdown text size; entry to the owner-wide pinned-document editor |
-| Links & previews | Existing owner-managed automatic linking and preview controls |
-| Projects | Explicit project selector; project details entry; current sharing summary and share-link actions |
-| Access | Existing named read grants first; focused creation/invite/revoke actions |
+| Appearance | Theme, Project navigation, and Ticket cards. Project navigation shows a project card and a chip beside their shared color controls. Ticket cards has its own preview for badge and ticket identity settings. |
+| Board & reading | Pin rail, Markdown text size with a reading sample, and the existing pinned-document editor. |
+| Links & previews | Owner-managed link choices alongside ticket, document and missing-document examples. |
+| Projects | Project selector, details editor and current access level. Manage access carries the selection to Access. |
+| Access | Project visibility and share-link actions, followed by named read grants and invitations. |
 | System | Discovery, stable release checks, browser troubleshooting tools and owner-only build identity |
 
 Navigation groups tasks, not storage files. Show the actual effect at each card or row: **This browser**, **Personal · this installation**, **All projects**, **Project · CODE**, or **Owner managed**. Do not imply account synchronization. Separate controls with different scopes into separate cards or visibly label their individual scope. Selecting a project never changes a browser or owner-wide setting's scope.
@@ -73,12 +73,14 @@ The existing menu Settings entry remains recognizable. Normal entry opens the la
 
 | Task | Returning-user path |
 | --- | --- |
-| Theme/default view | Settings → Appearance/General → inline choice → contextual Back |
+| Theme/default view | Settings → Appearance/General → inline choice → Close Settings |
 | Existing Advanced type/link setting | Search the old selector or its plain-language label → relevant Appearance/Links row → automatic commit |
-| Badge visibility | Settings → Board & reading → badge choices; at least one valid badge remains |
+| Badge visibility | Settings → Appearance → Ticket cards. Change badge choices next to the preview. At least one badge remains. |
+| Project colors | Settings → Appearance → Project navigation. Find the color target by project name or code. Options show the custom or automatic color. Compare the card and chip with the same project color and accent style. |
 | Configure reader pins | All documents → Configure pinned tabs → same focused editor inside Settings; close returns to the source pane's surviving trigger and preserves reading position |
-| Change project visibility | Projects identifies the target project → Change → Apply → summary/share URL reflects server response |
-| Manage named access | Access shows existing grants first; Projects links to Access for multi-project grants |
+| Edit project details | Projects → Edit project details → shared editor above Settings → return to the same details view. |
+| Change project visibility | Projects → Manage access, or open Access directly → select project → Change → Apply. |
+| Manage named access | Access → Named read access below the Project access block. |
 
 Workspace presentation must keep the originating reader owner mounted, inert and unchanged while Settings is active. The routing mechanism is owned by the architecture proposal; search, popover and dialog state must not retarget a reader source.
 
@@ -86,7 +88,7 @@ Workspace presentation must keep the originating reader owner mounted, inert and
 
 The existing project route mounts Settings only with its Settings/sharing capability. Owner-managed rows, search metadata, build details and feature commands require `canUseOwnerEndpoints`; browser preferences never call owner endpoints. Scalar rows additionally require a readable permitted backend descriptor; guarded and file-only selectors are omitted. A capability downgrade invalidates privileged candidates and late results.
 
-`useSettingsIntent` owns `settings` and optional `setting` query keys on the current project pathname. It preserves unrelated search/hash values and uses one pushed entry, with category changes replacing that entry. Contextual Back or browser Back restores the originating URL; a direct Settings URL removes only Settings intent. Reader state stays with its mounted owner. The explicitly chosen Settings project is captured for sharing/color/project-edit actions and never retargets the reader.
+`useSettingsIntent` owns `settings` and optional `setting` query keys on the current project pathname. It preserves unrelated search/hash values and uses one pushed entry, with category changes replacing that entry. Close Settings and browser Back restore the originating URL. A direct Settings URL removes the Settings query keys on close. Reader state stays with its mounted owner. Sharing and project editing capture the selected Settings project. Appearance uses its own color target.
 
 ## Source and verification anchors
 

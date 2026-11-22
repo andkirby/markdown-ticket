@@ -1,5 +1,11 @@
+import type { KeyboardEvent } from 'react'
 import type { SettingEntry, SettingsCategory } from './catalog'
 import { useEffect, useRef } from 'react'
+import { trapTab } from '../ui/modalFocus'
+
+function focusSearch(surface: HTMLElement | null) {
+  surface?.querySelector<HTMLElement>('[data-testid="settings-search"]')?.focus()
+}
 
 export function useWorkspaceFocus(
   open: boolean,
@@ -7,18 +13,18 @@ export function useWorkspaceFocus(
   target: string | null,
   category: SettingsCategory,
   entries: SettingEntry[],
+  onDismiss: () => void,
   restoreOnClose = true,
 ) {
   const surfaceRef = useRef<HTMLDivElement>(null)
   const contentRef = useRef<HTMLElement>(null)
   const triggerRef = useRef<HTMLElement | null>(null)
+  const editorTriggerRef = useRef<HTMLElement | null>(null)
   useEffect(() => {
     if (!open)
       return
     triggerRef.current = document.activeElement as HTMLElement
-    surfaceRef.current
-      ?.querySelector<HTMLElement>('[data-testid="settings-search"]')
-      ?.focus()
+    focusSearch(surfaceRef.current)
     return () => {
       if (!restoreOnClose)
         return
@@ -32,7 +38,13 @@ export function useWorkspaceFocus(
   useEffect(() => {
     if (surfaceRef.current)
       surfaceRef.current.inert = editorOpen
-  }, [editorOpen])
+    if (!editorOpen || !open) {
+      const trigger = editorTriggerRef.current
+      editorTriggerRef.current = null
+      if (open && trigger?.isConnected)
+        trigger.focus()
+    }
+  }, [editorOpen, open])
   useEffect(() => {
     if (!target || !open || editorOpen)
       return
@@ -50,5 +62,20 @@ export function useWorkspaceFocus(
     )
     return () => clearTimeout(timer)
   }, [target, open, editorOpen, category, entries])
-  return { surfaceRef, contentRef }
+  function handleKeyDown(event: KeyboardEvent) {
+    if (editorOpen || event.defaultPrevented)
+      return
+    if (event.key === 'Escape') {
+      event.stopPropagation()
+      onDismiss()
+    }
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+      event.preventDefault()
+      event.stopPropagation()
+      focusSearch(surfaceRef.current)
+    }
+    if (event.key === 'Tab')
+      trapTab(event, surfaceRef.current)
+  }
+  return { surfaceRef, contentRef, editorTriggerRef, handleKeyDown }
 }

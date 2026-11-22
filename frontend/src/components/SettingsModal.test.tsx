@@ -148,7 +148,7 @@ describe('SettingsModal', () => {
     render(
       <SettingsModal isOpen={true} onClose={onClose} category="general" />,
     )
-    selectTab('settings-category-reading')
+    selectTab('settings-category-appearance')
 
     // Read-only/default sessions must never probe owner-only config endpoints.
     expect(fetchMock).not.toHaveBeenCalled()
@@ -208,10 +208,10 @@ describe('SettingsModal', () => {
         onClose={onClose}
         selectedProject={createProject()}
         canUseOwnerEndpoints
-        category="projects"
+        category="access"
       />,
     )
-    selectTab('settings-category-projects')
+    selectTab('settings-category-access')
     fireEvent.click(screen.getByTestId('settings-change-sharing'))
 
     await waitFor(() => {
@@ -243,10 +243,10 @@ describe('SettingsModal', () => {
         onClose={onClose}
         selectedProject={createProject()}
         canUseOwnerEndpoints
-        category="projects"
+        category="access"
       />,
     )
-    selectTab('settings-category-projects')
+    selectTab('settings-category-access')
     fireEvent.click(screen.getByTestId('settings-change-sharing'))
 
     fireEvent.change(screen.getByTestId('settings-sharing-mode'), {

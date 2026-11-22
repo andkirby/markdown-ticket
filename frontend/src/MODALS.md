@@ -77,7 +77,9 @@ breakpoint, index and destination replace each other while search stays visible.
 Focused compound editors use the same Modal with fixed header and bounded body;
 their local Apply/Cancel actions remain reachable. Parent Settings is inert
 while a child editor is active, and keyboard trapping excludes hidden/inert
-controls. Close uses `ModalCloseButton`. Route-backed return focus belongs to
+controls. The existing project editor is portaled after Settings and uses
+the base Modal's opt-in `focusWithin` boundary for this entry. Close uses
+`ModalCloseButton`. Route-backed return focus belongs to
 `useSettingsIntent`; standalone workspace/editor focus remains local. See
 [Settings interactions](../../docs/design/surfaces/settings.interactions.md).
 
