@@ -178,6 +178,63 @@ export function assertUnambiguousTicket(inventory: TicketIdentityInventory, code
     throw new TicketIdentityConflictError(code, matches.map(file => file.relativePath).sort())
 }
 
+/** Local detail/status routing only. Never use this exception as cloud creation evidence. */
+export async function assertRoutedTicket(inventory: TicketIdentityInventory, code: string, projectRoot: string): Promise<void> {
+  try {
+    assertUnambiguousTicket(inventory, code)
+  }
+  catch (error) {
+    if (!(error instanceof TicketIdentityConflictError) || !await hasInheritedCopy(inventory, code, projectRoot))
+      throw error
+  }
+}
+
+async function hasInheritedCopy(inventory: TicketIdentityInventory, key: string, projectRoot: string): Promise<boolean> {
+  const code = key.toUpperCase()
+  const claims = inventory.files.filter(file => file.code === code || file.claimedCode === code)
+  if (inventory.diagnostics.length || claims.length !== 2 || claims.some(file => !file.valid || file.code !== code || file.creationId)
+    || claims[0].root === claims[1].root || !claims.some(file => file.root === inventory.roots[0])) {
+    return false
+  }
+
+  try {
+    const root = await realpath(projectRoot)
+    const target = claims.find(file => file.root === root)
+    const copy = claims.find(file => file !== target)
+    if (!target || !copy)
+      return false
+    const relative = path.relative(target.root, target.absolutePath)
+    if (!relative || path.isAbsolute(relative) || relative === '..' || relative.startsWith(`..${path.sep}`) || relative !== path.relative(copy.root, copy.absolutePath))
+      return false
+    const gitPath = relative.split(path.sep).join('/')
+
+    const run = async (cwd: string, ...args: string[]) => (await git('git', ['--literal-pathspecs', ...args], { cwd, timeout: 2000 })).stdout.trim()
+    const [head, copyHead] = await Promise.all([run(target.root, 'rev-parse', 'HEAD'), run(copy.root, 'rev-parse', 'HEAD')])
+    const base = await run(target.root, 'merge-base', '--all', head, copyHead)
+    if (!/^[\da-f]{40}(?:[\da-f]{24})?$/.test(base))
+      return false
+
+    // Only the non-target file must still have its original bytes after a write.
+    const [changes, entry] = await Promise.all([
+      run(target.root, 'rev-list', '-1', '--full-history', head, copyHead, `^${base}`, '--', gitPath),
+      run(target.root, 'ls-tree', '-z', base, '--', gitPath),
+      run(target.root, 'diff-index', '--cached', '--quiet', head, '--', gitPath),
+      run(copy.root, 'diff-index', '--cached', '--quiet', copyHead, '--', gitPath),
+    ])
+    const blob = /^100(?:644|755) blob ([\da-f]+)\t/.exec(entry)?.[1]
+    if (changes || !blob)
+      return false
+    const [original, current] = await Promise.all([
+      git('git', ['cat-file', 'blob', blob], { cwd: target.root, encoding: 'buffer', timeout: 2000 }),
+      readFile(copy.absolutePath),
+    ])
+    return original.stdout.equals(current)
+  }
+  catch {
+    return false
+  }
+}
+
 export function assertSafeTicketInventory(inventory: TicketIdentityInventory): void {
   if (inventory.diagnostics.length)
     throw new CoordinatorError('reservation_state_conflict', { message: `Canonical ticket inventory is incomplete or invalid: ${inventory.diagnostics.slice(0, 4).map(item => `${item.filePath} (${item.cause ?? 'invalid_ticket'}): ${item.nextAction ?? item.message}`).join('; ')}` })

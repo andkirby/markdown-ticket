@@ -24,7 +24,7 @@ interface ReaderSourceSessionOptions {
 /** Source acquisition and session lifetimes; the host applies navigation and scroll. */
 export function useReaderSourceSession({ ticket, isOpen, projectCode, projectId, routeTicketKey, readerDocPath }: ReaderSourceSessionOptions) {
   const sourceTicket = routeTicketKey && ticket?.code !== normalizeTicketKey(routeTicketKey) ? null : ticket
-  const { currentTicket, refreshTicket } = useTicketRealtime(sourceTicket, isOpen, projectCode, projectId)
+  const { currentTicket, ticketLoadError, refreshTicket } = useTicketRealtime(sourceTicket, isOpen, projectCode, projectId)
 
   // A same-project main transition keeps the independent reference mounted.
   // A project transition waits for its own qualified main source.
@@ -99,6 +99,7 @@ export function useReaderSourceSession({ ticket, isOpen, projectCode, projectId,
 
   return {
     currentTicket,
+    ticketLoadError,
     refreshTicket,
     referenceSourceReady,
     docModeActive,

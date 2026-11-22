@@ -18,6 +18,7 @@ import {
 } from '@mdt/shared/models/Ticket'
 import { authFetch } from '../auth/authFetch'
 import { readTicketCreationResponse } from './ticketCreationResponse'
+import { ticketFileConflict } from './ticketFileConflict'
 
 type CreateTicketData = TicketData & {
   status?: Status
@@ -195,7 +196,8 @@ class DataLayer {
         if (response.status === 404) {
           return null
         }
-        throw new Error(`Failed to fetch ticket: ${response.statusText}`)
+        const conflict = response.status === 409 && ticketFileConflict(response.status, await response.json().catch(() => null))
+        throw conflict || new Error(`Failed to fetch ticket: ${response.statusText}`)
       }
 
       const data = await response.json()

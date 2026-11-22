@@ -66,6 +66,7 @@ const TicketViewer: React.FC<TicketViewerProps> = ({ ticket, isOpen, onClose, ti
   const navigate = useNavigate()
   const {
     currentTicket,
+    ticketLoadError,
     refreshTicket,
     referenceSourceReady,
     docModeActive,
@@ -358,6 +359,7 @@ const TicketViewer: React.FC<TicketViewerProps> = ({ ticket, isOpen, onClose, ti
     onContentLoaded: confirmPathSwitch,
   })
 
+  const mainContentError = selectedPath === ROOT_DOCUMENT_PATH ? ticketLoadError : subdocError
   const parsedSubdocContent = useMemo(() => extractDocumentFrontmatter(subdocContent), [subdocContent])
 
   useMainPaneRestoration(mainViewport, {
@@ -553,7 +555,7 @@ const TicketViewer: React.FC<TicketViewerProps> = ({ ticket, isOpen, onClose, ti
                   >
                     <ReaderMainToolbar
                       showSourcePath={paneVisible || Boolean(subdocError) || (docModeActive && !docContent)}
-                      source={{ kind: docModeActive ? 'repository' : 'ticket', key: `${projectCode}:${docModeActive ? readerDocPath : mainCopyPath}`, path: docModeActive ? readerDocPath ?? '' : mainCopyPath, label: docModeActive ? docContent?.title ?? humanizePaneTitle(readerDocPath ?? '') : mainDocLabel, title: docContent?.title, outlineLabel: docModeActive ? docContent?.title ?? 'Document' : mainDocLabel, outlineEnabled: docModeActive ? Boolean(docContent && !docContent.isHtml && !docLoading) : !isHtmlSubdoc && !subdocLoading && !pendingPath && !subdocError }}
+                      source={{ kind: docModeActive ? 'repository' : 'ticket', key: `${projectCode}:${docModeActive ? readerDocPath : mainCopyPath}`, path: docModeActive ? readerDocPath ?? '' : mainCopyPath, label: docModeActive ? docContent?.title ?? humanizePaneTitle(readerDocPath ?? '') : mainDocLabel, title: docContent?.title, outlineLabel: docModeActive ? docContent?.title ?? 'Document' : mainDocLabel, outlineEnabled: docModeActive ? Boolean(docContent && !docContent.isHtml && !docLoading) : !isHtmlSubdoc && !subdocLoading && !pendingPath && !mainContentError }}
                       history={{ canBack: mainHistory.canBack, canFwd: mainHistory.canFwd, back: handleMainBack, forward: handleMainForward }}
                       toolbarRef={mainToolbarRef}
                       scrollContainer={getMainScrollContainer}
@@ -583,7 +585,7 @@ const TicketViewer: React.FC<TicketViewerProps> = ({ ticket, isOpen, onClose, ti
                       markdownDensity={markdownDensity}
                       source={docModeActive
                         ? { kind: 'repository', readerDocPath, docContent, docLoading, repositoryDates }
-                        : { kind: 'ticket', currentTicket, isOpen, selectedPath, pendingPath, subdocLoading, subdocError, isHtmlSubdoc: Boolean(isHtmlSubdoc), selectedSubdoc, markdownSourcePath, mainCopyPath, activeTimestamps, parsedSubdocContent }}
+                        : { kind: 'ticket', currentTicket, isOpen, selectedPath, pendingPath, subdocLoading, subdocError: mainContentError, isHtmlSubdoc: Boolean(isHtmlSubdoc), selectedSubdoc, markdownSourcePath, mainCopyPath, activeTimestamps, parsedSubdocContent }}
                     />
                   </div>
                 )}

@@ -22,7 +22,7 @@ import { resolveExternalReferences } from '../externalReferences.js'
 import { ServiceError } from '../ServiceError.js'
 import { ticketSearchProvenance } from '../ticket/referenceSearch.js'
 
-import { assertUnambiguousTicket, TicketIdentityConflictError } from '../ticket/TicketIdentityService.js'
+import { assertRoutedTicket, assertUnambiguousTicket, TicketIdentityConflictError } from '../ticket/TicketIdentityService.js'
 
 function fuzzyMatch(haystack: string, needle: string): boolean {
   if (!needle)
@@ -112,11 +112,14 @@ export class TicketQueryService {
     }
   }
 
-  async getCR(project: Project, key: string): Promise<Ticket | null> {
+  async getCR(project: Project, key: string, options?: { allowInheritedCopy: boolean }): Promise<Ticket | null> {
     try {
       const inventory = await this.repository.inventory(project)
-      assertUnambiguousTicket(inventory, key)
+      if (!options?.allowInheritedCopy)
+        assertUnambiguousTicket(inventory, key)
       const location = await this.ticketLocationResolver.resolve(project, key)
+      if (options?.allowInheritedCopy)
+        await assertRoutedTicket(inventory, key, location.projectRoot)
 
       // Read the exact inventoried file. A second first-match directory scan
       // could select a foreign file added between verification and lookup.

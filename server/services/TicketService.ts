@@ -255,7 +255,7 @@ export class TicketService {
    */
   async getCR(projectId: string, crId: string): Promise<Ticket> {
     const project = await this.getProject(projectId)
-    const cr = await this.sharedTicketService.getCR(project, crId)
+    const cr = await this.sharedTicketService.getCR(project, crId, { allowInheritedCopy: true })
 
     if (!cr) {
       throw new Error('CR not found')

@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -13,6 +14,7 @@ import { createMockProjectService, mockCR, mockProject } from '../utils/setupTes
 jest.mock('@mdt/shared/services/TicketService.js', () => jest.requireActual('../../../shared/services/TicketService.ts'))
 const { DISTRIBUTION_CLOUD_SYNC_ORIGINS } = jest.requireActual<typeof import('@mdt/shared/services/cloud-sync/config.js')>('../../../shared/services/cloud-sync/config.ts')
 const { ProjectStateStore } = jest.requireActual<typeof import('@mdt/shared/services/cloud-sync/project-state-store.js')>('../../../shared/services/cloud-sync/project-state-store.ts')
+const { assertSafeTicketInventory, scanTicketIdentities } = jest.requireActual<typeof import('@mdt/shared/services/ticket/TicketIdentityService.js')>('../../../shared/services/ticket/TicketIdentityService.ts')
 const { resolveTrustedServiceProfile } = jest.requireActual<typeof import('@mdt/shared/services/cloud-sync/trusted-service-profile.js')>('../../../shared/services/cloud-sync/trusted-service-profile.ts')
 
 const project = {
@@ -76,6 +78,86 @@ describe('MDT-200 actual shared-service ambiguity through HTTP', () => {
       }
       expect(readFileSync(first, 'utf8')).toBe(content('Original'))
       expect(readFileSync(second, 'utf8')).toBe(content('Manual'))
+    }
+    finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  })
+})
+
+describe('MDT-292 legacy worktree detail and status through HTTP', () => {
+  it.each(['unrelated', 'TEST-258'])('routes status edits with an inherited copy in %s', async (branch) => {
+    const root = mkdtempSync(join(tmpdir(), 'mdt292-http-identity-'))
+    try {
+      const base = join(root, 'base')
+      const linked = join(root, 'linked')
+      const relativePath = 'docs/CRs/TEST-258-legacy.md'
+      const initial = '---\ncode: TEST-258\nstatus: Proposed\ntype: Research\npriority: Medium\n---\n# Legacy\n'
+      mkdirSync(join(base, 'docs/CRs'), { recursive: true })
+      writeFileSync(join(base, relativePath), initial)
+      const git = (cwd: string, ...args: string[]) => execFileSync('git', ['-C', cwd, '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', ...args], { stdio: 'pipe' })
+      git(base, 'init', '-b', 'main')
+      git(base, 'add', relativePath)
+      git(base, 'commit', '-m', 'original')
+      git(base, 'worktree', 'add', '-b', branch, linked)
+      git(linked, 'commit', '--allow-empty', '-m', 'unrelated change')
+      const fixture = { ...project, id: 'legacy-http', project: { ...project.project, path: base, code: 'TEST', active: true } }
+      const service = new TicketService({ getAllProjects: async () => [fixture] })
+      const discovery = {
+        ...createMockProjectService(),
+        getProjectCRsMetadata: jest.fn(),
+        projectDiscovery: { getAllProjects: jest.fn(), autoDiscoverProjects: jest.fn(), getRegisteredProjects: jest.fn(), registerProject: jest.fn() },
+      }
+      discovery.getAllProjects.mockResolvedValue([fixture])
+      const controller = new TicketController(discovery, service)
+      const app = express()
+      app.use(express.json())
+      app.use((req, _res, next) => {
+        Object.assign(req, { mdtAccess: { canWrite: true, mode: 'owner-admin', projectRefs: [], shareIds: [] } })
+        next()
+      })
+      const url = '/:projectId/crs/:crId'
+      app.get(url, (req, res) => controller.getCR(req, res))
+      app.patch(url, (req, res) => controller.patchCR(req, res))
+      app.delete(url, (req, res) => controller.deleteCR(req, res))
+      const target = branch === 'unrelated' ? base : linked
+      const inherited = branch === 'unrelated' ? linked : base
+      const endpoint = '/legacy-http/crs/TEST-258'
+      await request(app).get(endpoint).expect(200)
+      const inventory = await scanTicketIdentities(base, 'docs/CRs', 'TEST')
+      expect(() => assertSafeTicketInventory(inventory)).toThrow(/ambiguous/)
+      for (const status of ['In Progress', 'On Hold']) {
+        await request(app).patch(endpoint).send({ status }).expect(200)
+        const detail = await request(app).get(endpoint).expect(200)
+        expect(detail.body.status).toBe(status)
+        expect(readFileSync(join(target, relativePath), 'utf8')).toContain(`status: ${status}`)
+        expect(readFileSync(join(inherited, relativePath), 'utf8')).toBe(initial)
+      }
+      await request(app).delete(endpoint).expect(409)
+      await request(app).patch(endpoint).send({ priority: 'High' }).expect(409)
+      const targetBytes = readFileSync(join(target, relativePath), 'utf8')
+      const missing = join(root, 'missing')
+      git(base, 'worktree', 'add', '--detach', missing)
+      rmSync(missing, { recursive: true })
+      await request(app).patch(endpoint).send({ status: 'Proposed' }).expect(409)
+      expect(readFileSync(join(target, relativePath), 'utf8')).toBe(targetBytes)
+      git(base, 'worktree', 'prune', '--expire', 'now')
+
+      writeFileSync(join(inherited, relativePath), `${initial}\nChanged copy\n`)
+      const conflict = await request(app).patch(endpoint).send({ status: 'Proposed' }).expect(409)
+      expect(conflict.body.code).toBe('ticket_key_ambiguous')
+      expect(readFileSync(join(target, relativePath), 'utf8')).toBe(targetBytes)
+
+      git(inherited, 'rm', '-f', relativePath)
+      git(inherited, 'commit', '-m', 'delete')
+      mkdirSync(join(inherited, 'docs/CRs'), { recursive: true })
+      writeFileSync(join(inherited, relativePath), initial)
+      git(inherited, 'add', relativePath)
+      git(inherited, 'commit', '-m', 'reintroduce identical bytes')
+      await request(app).get(endpoint).expect(409)
+      await request(app).patch(endpoint).send({ status: 'Proposed' }).expect(409)
+      expect(readFileSync(join(target, relativePath), 'utf8')).toBe(targetBytes)
+      expect(readFileSync(join(inherited, relativePath), 'utf8')).toBe(initial)
     }
     finally {
       rmSync(root, { recursive: true, force: true })

@@ -3,9 +3,12 @@ import type { ComponentProps } from 'react'
 import type { SortPreferences } from '../config/sorting'
 import type { Ticket } from '../types'
 import { act, cleanup, render, screen } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, mock } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, it, mock, spyOn } from 'bun:test'
+import { useState } from 'react'
+import * as auth from '../auth/authFetch'
 import { BoardLayoutMode } from '../config/boardLayoutMode'
 import { getSortPreferences } from '../config/sorting'
+import { useTicketOperations } from '../hooks/useTicketOperations'
 
 const project = { id: 'alpha', project: { code: 'A', name: 'Alpha' } } as Project
 function ticket(code: string, title = code, status = 'Proposed'): Ticket {
@@ -135,6 +138,30 @@ describe('Board characterization', () => {
     expect(screen.getByLabelText('Backlog').textContent).toBe('A-001A-002')
     expect(screen.getByLabelText('In Progress').textContent).toBe('')
     expect(showError).toHaveBeenCalledWith('Write denied', { description: '' })
+  })
+
+  it('keeps both cards on the board when the real PATCH handler rejects a move', async () => {
+    const fetch = spyOn(auth, 'authFetch').mockResolvedValue(Response.json({
+      error: 'Conflict',
+      code: 'ticket_key_ambiguous',
+      paths: ['docs/A-001.md', 'worktree-1/docs/A-001.md'],
+    }, { status: 409 }))
+    function LiveBoard() {
+      const [tickets, setTickets] = useState([first, second])
+      const operations = useTicketOperations(project, setTickets, () => ({ isCurrent: () => true, finish: () => {} }))
+      return controlled({ tickets, error: operations.error, onTicketUpdate: operations.updateTicket })
+    }
+    try {
+      render(<LiveBoard />)
+      await drop('In Progress')
+      expect(screen.getByLabelText('Backlog').textContent).toBe('A-001A-002')
+      expect(screen.getByLabelText('In Progress').textContent).toBe('')
+      expect(screen.queryByText('Error loading tickets')).toBeNull()
+      expect(showError).toHaveBeenCalledWith('Couldn\'t move A-001', { description: expect.stringContaining('worktree-1/docs/A-001.md') })
+    }
+    finally {
+      fetch.mockRestore()
+    }
   })
 
   it('does not mutate unchanged tickets or read-only boards', async () => {

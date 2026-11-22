@@ -191,7 +191,8 @@ export class TicketMutationService {
     status: CRStatus,
   ): Promise<boolean> {
     try {
-      const cr = await this.query.getCR(project, key)
+      const options = { allowInheritedCopy: true }
+      const cr = await this.query.getCR(project, key, options)
       if (!cr) {
         throw new Error(`CR '${key}' not found in project '${project.id}'`)
       }
@@ -211,7 +212,7 @@ export class TicketMutationService {
 
       // Write back to file
       await this.repository.writeContent(cr.filePath, updatedContent)
-      const updated = await this.query.getCR(project, key)
+      const updated = await this.query.getCR(project, key, options)
       if (updated) {
         await this.publish(
           project,

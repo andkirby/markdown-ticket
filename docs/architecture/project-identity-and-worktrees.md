@@ -152,6 +152,8 @@ Expected behavior:
 
 This separation lets Codex work on a ticket in a linked worktree without making that worktree the project.
 
+Web detail reads and status-only updates can accept one inherited legacy copy when the identity inventory is complete. The existing route still picks the target. Both checkouts must track the same path without committed changes since a common base or staged changes; the non-target file must still match that base byte-for-byte. The target can have unstaged edits. Unresolved conflicts still fail closed. This rule does not change cloud identity or allocation, or allow other mutations to bypass the strict guard.
+
 ## Document Discovery
 
 Documents view resolves from the canonical project path.

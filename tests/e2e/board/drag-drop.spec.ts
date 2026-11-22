@@ -12,9 +12,32 @@
 
 import { expect, test } from '../fixtures/test-fixtures.js'
 import { buildScenario } from '../setup/index.js'
-import { boardSelectors } from '../utils/selectors.js'
 import { dragTicketToColumn, getTicketStatus, waitForBoardReady } from '../utils/helpers.js'
+import { boardSelectors, ticketSelectors } from '../utils/selectors.js'
 import { waitForSSEEvent } from '../utils/sse-helpers.js'
+
+test('a ticket-file conflict stays on the affected move and reader', async ({ page, e2eContext }) => {
+  const scenario = await buildScenario(e2eContext.projectFactory, 'simple')
+  const [other, , code] = scenario.crCodes
+  const path = `worktree-1/docs/CRs/${code}.md`
+  await page.route(`**/api/projects/*/crs/${code}`, route => route.fulfill({
+    status: 409, json: { error: 'Conflict', code: 'ticket_key_ambiguous', paths: [`docs/CRs/${code}.md`, path] },
+  }))
+  await page.goto(`/prj/${scenario.projectCode}`)
+  await waitForBoardReady(page)
+
+  await dragTicketToColumn(page, code, 'In Progress')
+  await expect(page.getByText(`Couldn't move ${code}`)).toBeVisible()
+  await expect(page.getByText('Error loading tickets')).toHaveCount(0)
+  await expect(page.locator(boardSelectors.columnByStatus('Proposed')).locator(boardSelectors.ticketByCode(code))).toBeVisible()
+  await expect(page.locator(boardSelectors.ticketByCode(other))).toBeVisible()
+
+  await page.locator(boardSelectors.ticketByCode(code)).click()
+  const reader = page.locator(ticketSelectors.detailPanel)
+  await expect(reader.locator(ticketSelectors.title)).toContainText('Fix Navigation Bug')
+  const bodyError = reader.getByRole('alert').filter({ hasText: `Couldn't open ${code}` })
+  await expect(bodyError).toContainText(path)
+})
 
 test.describe('Board Drag-Drop', () => {
   test.describe.configure({ mode: 'serial' })

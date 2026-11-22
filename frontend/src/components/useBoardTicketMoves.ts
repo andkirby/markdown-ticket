@@ -2,6 +2,7 @@ import type { Status, Ticket } from '../types'
 import { CRStatus } from '@mdt/domain-contracts'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useToast } from '../hooks/useToast'
+import { TicketFileConflictError } from '../services/ticketFileConflict'
 import { useTicketPosition } from './Column/useTicketPosition'
 
 interface Move { status: Status }
@@ -79,8 +80,13 @@ export function useBoardTicketMoves(baseTickets: Ticket[], updateTicket: UpdateT
       })
       if (storesPosition)
         clearTicketPosition(ticket.code)
-      const { message, description } = moveError(error)
-      showError(message, { description })
+      if (error instanceof TicketFileConflictError) {
+        showError(`Couldn't move ${ticket.code}`, { description: error.message })
+      }
+      else {
+        const { message, description } = moveError(error)
+        showError(message, { description })
+      }
       console.error('Ticket update failed:', ticket.code, error)
     }
   }, [canWrite, updateTicket, storeTicketPosition, clearTicketPosition, showError])

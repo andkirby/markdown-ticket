@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { authFetch } from '../auth/authFetch'
 import { useTicketPosition } from '../components/Column/useTicketPosition'
 import { readTicketCreationResponse } from '../services/ticketCreationResponse'
+import { ticketFileConflict, TicketFileConflictError } from '../services/ticketFileConflict'
 
 export function useTicketOperations(
   selectedProject: Project | null,
@@ -78,9 +79,8 @@ export function useTicketOperations(
       throw new Error('No project selected')
     }
 
+    // Board moves own their optimistic overlay; keep this snapshot available for rollback.
     const mutation = beginMutation(currentProject)
-    if (mutation.isCurrent())
-      setTickets(prev => prev.map(t => t.code === ticketCode ? { ...t, ...updates } : t))
     try {
       const response = await authFetch(`/api/projects/${currentProject.id}/crs/${ticketCode}`, {
         method: 'PATCH',
@@ -90,24 +90,22 @@ export function useTicketOperations(
 
       if (!response.ok) {
         const errorData = await response.json()
-        throw new Error(errorData.error || `HTTP ${response.status}`)
+        throw ticketFileConflict(response.status, errorData) ?? new Error(errorData.error || `HTTP ${response.status}`)
       }
 
-      const updatedTicket = await response.json()
-
       // Reconcile after settlement; an older PATCH response is not a snapshot.
-
-      return updatedTicket
+      return await response.json()
     }
     catch (error) {
       console.error('Failed to update ticket:', error)
-      setError(error as Error)
+      if (!(error instanceof TicketFileConflictError))
+        setError(error as Error)
       throw error
     }
     finally {
       mutation.finish()
     }
-  }, [setTickets, beginMutation]) // Removed selectedProject from deps - using ref instead
+  }, [beginMutation]) // Removed selectedProject from deps - using ref instead
 
   // Optimistic update for immediate UI feedback
   const updateTicketOptimistic = useCallback(async (ticketCode: string, updates: Partial<Ticket>, _trackingKey?: string, currentColumnIndex?: number, currentTicketIndex?: number): Promise<Ticket> => {

@@ -143,7 +143,7 @@ export class TicketService {
     const configLookup = { getProjectConfig: (p: string) => this.projectService.getProjectConfig(p) }
     this.repository = new MarkdownTicketRepository(configLookup, { getTemplate: type => this.templateService.getTemplate(type) })
     this.queries = new TicketQueryService({ ...configLookup, getProject: ref => this.projectService.getProject(ref), getProjectCRs: project => this.projectService.getProjectCRs(project) }, this.ticketLocationResolver, this.repository)
-    this.mutations = new TicketMutationService({ ...configLookup, getProject: ref => this.projectService.getProject(ref), getProjectByCodeOrId: ref => this.projectService.getProjectByCodeOrId(ref) }, { getCR: (project, key) => this.getCR(project, key) }, this.ticketLocationResolver, this.repository, (...args) => this.syncTicketProjectionBestEffort(...args))
+    this.mutations = new TicketMutationService({ ...configLookup, getProject: ref => this.projectService.getProject(ref), getProjectByCodeOrId: ref => this.projectService.getProjectByCodeOrId(ref) }, { getCR: (...args) => this.getCR(...args) }, this.ticketLocationResolver, this.repository, (...args) => this.syncTicketProjectionBestEffort(...args))
   }
 
   async pollCloudProjections(
