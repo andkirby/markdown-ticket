@@ -40,7 +40,7 @@ function ReaderToolbarCase({ sample }: { sample: ToolbarCase }) {
 
   return (
     <ReaderNavigatorContext.Provider value={navigator}>
-      <article className="reader-toolbar-cases__case" data-toolbar-case={sample.id}>
+      <article id={`reader-toolbar-${sample.id}`} className="reader-toolbar-cases__case" data-toolbar-case={sample.id}>
         <h3>{sample.title}</h3>
         <div className={sample.narrow ? 'reader-toolbar-cases__pair reader-toolbar-cases__pair--narrow' : 'reader-toolbar-cases__pair'} data-reader-surface data-active-pane={sessions.reference ? activePane : 'main'}>
           {sample.narrow && sessions.reference && (
@@ -74,7 +74,7 @@ export function ReaderToolbarCases() {
         <button type="button" className="settings-action-btn" onClick={() => setReaderPinnedDocuments([])}>No optional pins</button>
         <button type="button" className="settings-action-btn" onClick={() => setReaderPinnedDocuments([{ path: 'requirements.md', label: 'Acceptance requirements' }, { path: 'tasks.md', label: 'Implementation tasks' }, { path: 'uat.md', label: 'User acceptance' }])}>Long labels</button>
       </div>
-      <p className="reader-toolbar-cases__status">Family tabs open compact anchored dropdowns; All documents opens the full navigator. Preview only; these controls change this page's shared store without reading or saving owner configuration. The production editor lives in Settings → Board & reading → Pinned ticket documents.</p>
+      <p className="reader-toolbar-cases__status">These buttons change the preview’s pins. Edit your saved pins in Settings → Board &amp; reading → Pinned ticket documents.</p>
       <ReaderPinsEditorCase />
       {cases.map(sample => <ReaderToolbarCase key={sample.id} sample={sample} />)}
     </div>

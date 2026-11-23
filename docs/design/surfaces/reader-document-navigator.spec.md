@@ -19,7 +19,8 @@ All documents [file count when space permits]
 ```
 
 - Open from the labelled All documents control of a multi-document ticket pane. The current name is not a second hidden trigger. One-file tickets have no navigator; their static toolbar retains direct current-file comparison. Repository sources have no ticket navigator.
-- Desktop opens beneath the invoking All documents control, at 560–640px wide within the reader. It grows with the results up to the space below the trigger. Search, bulk controls and Close share the first row. Only the list scrolls. The transparent desktop backdrop preserves the reading context and still handles dismissal.
+- Desktop opens beneath the invoking All documents control, at 560–640px wide within the reader. The panel grows to fit its contents up to the space below the trigger. Search, bulk controls and Close share the first row. The transparent backdrop leaves the reader visible and handles dismissal.
+- Only the list scrolls. When it fits, the row background reaches the panel’s inner edge. Longer lists use the shared native scrollbar, with search and the footer still visible.
 - The available reader rectangle determines when to use a full-height sheet. Use it when the desktop width or usable space below the trigger would be too small. The sheet shows the owning ticket and pane in its footer. Fullscreen and the compact pane switch preserve navigation state.
 - Reuse the base Modal/sheet focus/body-lock conventions and one overlay owner. The background reader is inert while this navigator is open. Escape consumes only this active layer, without hiding reference or closing the reader. No extra permanent toolbar band or file sidebar.
 
@@ -57,6 +58,7 @@ Keyboard focus starts in search. Retain the established tree movement/expand/col
 - ReaderPaneToolbar plus planned ReaderDocumentNavigation/readerDocumentShortcuts: entry/shortcut composition and pane-qualified callbacks.
 - Existing main/reference delivery/history authorities; no global search or route owner is duplicated.
 - reader-document-navigation browser/model tests, existing picker/toolbar/history tests and production styleguide; MDT-248 TASK-25–TASK-26 gates.
+- In the [live style guide](../../../frontend/src/styleguide.html#reader-toolbar-cases), follow the desktop picker link and open All documents. Search for UAT to check the short-list edge. The narrow example shows the sheet.
 
 
 R21 idempotence: activating the current file in the rail or navigator is a no-op. It does not reset scroll/history/URL or enter another pending state. During an original load, repeated activation preserves that load and lets its existing completion clear pending. Apply equally to main and reference.

@@ -1,6 +1,6 @@
 # Reader document navigation — mockups
 
-MDT-248 reader navigation review states; the r22 sections below refine the earlier r20 states. Current verification is tracked in uat.md. [Toolbar contract](reader-pane-toolbar.spec.md), [navigator](reader-document-navigator.spec.md), [settings](reader-document-settings.spec.md). These schematic navigation fragments replace older title-trigger dropdown drawings. Existing shared header, ghost icon slots and source-qualified histories remain owned by their current specs.
+MDT-248 reader navigation examples. The [live style guide](../../../frontend/src/styleguide.html#reader-toolbar-cases) shows the production controls. [Toolbar contract](reader-pane-toolbar.spec.md), [navigator](reader-document-navigator.spec.md), [settings](reader-document-settings.spec.md).
 
 Wireloom button text names the action for review; runtime Contents/Copy/Close stay icon-only. No PNG is a canonical implementation dependency.
 
@@ -25,50 +25,47 @@ window "Ticket reader — document navigation":
     text "UAT Refinement Brief" bold
 ```
 
-Reqs is an optional configured short label for requirements.md, not an automatic abbreviation. The toolbar remains the existing two-line band. Outline/copy/close slots are retained by the toolbar spec.
+Reqs is a saved short label for requirements.md. This example shows the path line used in split view. In single-pane view, the path sits beside the date above the document.
 
 ## Full collection, opened from the left pane
 
 ```wireloom
-window "Documents · ABC-003 · Left pane":
-  header:
-    row:
-      text "Documents · ABC-003 · Left pane" bold
-      spacer
-      button "Close documents"
+window "All documents dropdown":
   panel:
-    input placeholder="Find a document…" type=search
-    section "Pinned":
-      row:
-        button "Reqs"
-        button "Tasks"
-        button "UAT"
-    section "All documents · 18":
-      row:
-        button "Main"
-        spacer
-        button "Open Main in right pane"
-      row:
-        button "Requirements"
-        spacer
-        button "Open requirements in right pane"
-      row:
-        button "Requirements / Trace"
-        spacer
-        button "Open requirements trace in right pane"
-      row:
-        button "Review follow-up"
-        spacer
-        button "Open review follow-up in right pane"
-      row:
-        button "UAT" primary
-        text "Left pane" muted
-        spacer
-        button "Open UAT in right pane"
+    row:
+      input placeholder="Find a document…" type=search
+      button "Expand all"
+      button "Collapse all"
+      button "Close documents"
+    row:
+      text "📌"
+      button "Tasks"
+    row:
+      button "Main"
+      spacer
+      button "Open Main in right pane"
+    row:
+      button "Expand Requirements"
+      button "Requirements"
+      spacer
+      text "2" muted
+      button "Open requirements in right pane"
+    row:
+      button "Review follow-up"
+      spacer
+      button "Open review follow-up in right pane"
+    row:
+      button "UAT" primary
+      text "Main pane" muted
+      spacer
+      button "Open UAT in right pane"
+  footer:
+    text "18 documents" muted
+    spacer
     button "Configure pinned tabs"
 ```
 
-Real hierarchy/search keeps disclosure and file activation distinct. Names activate their source pane; directional actions open opposite. Header/search/footer stay pinned and selected rows remain fully visible below search. Right-pane invocation names its owner and Right pane, and uses left-directed actions.
+The dropdown opens below All documents. Search and Close share one row. The pin strip shows Tasks because it did not fit in the toolbar. Short lists fill the panel width, and longer lists scroll between search and the footer. The accessible name identifies the ticket and pane.
 
 ## Narrow split: leading pins yield, single-file owner has no selector
 
@@ -99,14 +96,13 @@ The fragment omits unchanged trailing icon controls to show the width priority c
 ## Constrained navigator uses the available reader height
 
 ```wireloom
-window "Documents · ABC-003 · Right pane":
-  header:
-    row:
-      text "Documents · ABC-003 · Right pane" bold
-      spacer
-      button "Close documents"
+window "All documents sheet":
   panel:
-    input placeholder="Find a document…" type=search
+    row:
+      input placeholder="Find a document…" type=search
+      button "Expand all"
+      button "Collapse all"
+      button "Close documents"
     row:
       button "Requirements / Trace" primary
       spacer
@@ -115,10 +111,13 @@ window "Documents · ABC-003 · Right pane":
       button "UAT"
       spacer
       button "Open UAT in left pane"
+  footer:
+    text "ABC-003 · Right pane · 18 documents" muted
+    spacer
     button "Configure pinned tabs"
 ```
 
-This is the full-height constrained presentation, not a second navigation model. Search and Close remain visible; the collection fills and scrolls in the remaining space. A repository source does not expose this ticket navigator.
+The sheet fills the available reader height. Search and Close stay visible, and the footer identifies the ticket and pane.
 
 ## R22 single-pane source and stable navigation
 
@@ -144,7 +143,7 @@ window "Ticket reader — frequent documents":
     text "Review follow-up" bold
 ```
 
-Configured tabs remain in saved order. Recent unpinned sources follow them, capped at two; narrow widths remove recents before optional configured tabs. Split/compact modes retain pinned source paths. Path button copies the canonical path; full date tooltip names Updated at or Created at.
+Configured pins stay in saved order. In a crowded toolbar, up to two recent unpinned documents follow them in document order. A tab keeps its position when revisited. Narrow widths remove recents first. The path copies on activation, and the date tooltip shows when the file was updated or created.
 
 ## R22 collection fragment
 
@@ -155,6 +154,7 @@ window "Documents · ABC-029 · Left pane":
       input placeholder="Find a document…" type=search
       button "Expand all"
       button "Collapse all"
+      button "Close documents"
     row:
       button "Expand Requirements"
       button "Requirements"
@@ -183,4 +183,4 @@ A family tab opens a compact, non-modal dropdown anchored directly beneath that 
 
 Small families (up to eight files) need no search field. Larger families add search and a bounded internal scroller; the dropdown grows only to its content and stays within available viewport space, flipping above or shifting at edges. Keyboard arrows/Home/End and letter navigation reach files; Tab reaches the opposite action; Escape/outside dismiss without hiding reference or closing the reader. Restore the invoking tab, or a safe live source control if it disappeared; outside clicks retain their destination focus. Opening another family or All documents closes the current dropdown.
 
-All documents retains the roomy searchable navigator and full hierarchy. Its pinned-family shortcuts may scope that existing navigator; they do not create a second layer. No redundant root expansion is required in the tab dropdown.
+In All documents, an overflowed family shortcut narrows the picker to that family. Use All documents in the footer to return to the full list.

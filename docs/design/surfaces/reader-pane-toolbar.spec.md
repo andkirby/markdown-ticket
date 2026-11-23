@@ -77,7 +77,7 @@ Normal same-project ticket links follow within their source pane, including Main
 
 When one main document is visible, the toolbar uses one navigation line and the source path moves into the document metadata row beside its date. Split/compact comparison retains pinned source paths. Fixed toolbar copy/outline/history/close access remains. The shared metadata option renders the full path as a truncating copy action; unknown dates omit only the date.
 
-After the unchanged configured pin prefix, show at most two recently visited unpinned documents in latest-visit order. This is temporary pane/owner/viewer state, cleared on owner/project change; pins never reorder. Remove recent shortcuts before compressing/removing the configured prefix; retain the current source as the sole required exception. No persistent or closable open-tab list.
+After the configured pins, show up to two recently visited unpinned documents when the full collection cannot fit. Prefer the latest visits when choosing which documents to show. Display unpinned tabs in document order so revisiting a tab keeps it among the same neighbors. Clear recents when the owner or project changes. Remove recent shortcuts before compressing or removing configured pins, and keep the current source reachable.
 
 Reference hide/reveal preserves the transient recent list and order within the same viewer/project/ticket owner. The stable pane host owns it above any visibility-dependent content. Owner change and viewer close/reopen reset recents; persisted reference history remains independent.
 
@@ -88,7 +88,7 @@ Family-tab presentation in this section is superseded by r24 below.
 
 A pin with several available unclaimed members is one labelled ghost tab with a visible chevron; click opens its source-owned collection. One member remains a direct tab, none omit it. The selected member highlights its family. Recents do not duplicate group members; existing leading-prefix overflow keeps the active group reachable. Tooltip/accessible names disambiguate equal short labels.
 
-Single-pane Main/subdocuments put the copyable full path beside the exact-file date in content. Split comparison retains pinned toolbar paths. Group menus and All documents share the existing navigator; [navigator rules](reader-document-navigator.spec.md#uat-r23--grouped-pinned-document-families) own counts, selection and dismissal.
+Single-pane Main and subdocuments show the copyable full path beside the file date. Split comparison keeps the path in the toolbar. The [navigator spec](reader-document-navigator.spec.md) owns counts, selection and dismissal for family dropdowns and All documents.
 
 
 ## UAT r24 — anchored family dropdowns
@@ -97,4 +97,4 @@ A family tab opens a compact, non-modal dropdown anchored directly beneath that 
 
 Small families (up to eight files) need no search field. Larger families add search and a bounded internal scroller; the dropdown grows only to its content and stays within available viewport space, flipping above or shifting at edges. Keyboard arrows/Home/End and letter navigation reach files; Tab reaches the opposite action; Escape/outside dismiss without hiding reference or closing the reader. Restore the invoking tab, or a safe live source control if it disappeared; outside clicks retain their destination focus. Opening another family or All documents closes the current dropdown.
 
-All documents retains the roomy searchable navigator and full hierarchy. Its pinned-family shortcuts may scope that existing navigator; they do not create a second layer. No redundant root expansion is required in the tab dropdown.
+All documents shows the full hierarchy. An overflowed family shortcut narrows the existing picker to that family. The footer’s All documents action returns to the full list.

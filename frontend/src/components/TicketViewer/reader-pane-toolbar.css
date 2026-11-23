@@ -129,7 +129,7 @@
     min-block-size: 0;
   }
   .reader-doc-navigator[data-sheet] .reader-doc-navigator__content { block-size: 100%; }
-  .reader-doc-navigator__scroll { flex: 1; min-block-size: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+  .reader-doc-navigator__scroll { flex: 1; min-block-size: 0; overflow-y: auto; overscroll-behavior: contain; }
   .reader-doc-navigator__footer { display: flex; align-items: center; justify-content: space-between; flex: none; gap: var(--gap-sm); padding: var(--gap-xs) var(--gap-sm); border-block-start: 1px solid oklch(var(--border)); font-size: var(--fs-ui-sm); color: var(--text-muted); }
   .reader-doc-navigator__pinned { display: flex; align-items: flex-start; gap: var(--gap-xs); padding: var(--gap-xs) var(--gap-sm); border-block-end: 1px solid oklch(var(--border)); }
   .reader-doc-navigator__pin-icon { flex: none; inline-size: var(--sz-icon); block-size: var(--sz-icon); margin-block-start: calc((var(--sz-control) - var(--sz-icon)) / 2); color: var(--text-muted); }

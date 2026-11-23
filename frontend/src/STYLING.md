@@ -577,6 +577,8 @@ The parent must have a constrained height (explicit height or bounded flex layou
 
 Existing ScrollArea consumers include board columns, Project Browser, Quick Search, Add/Edit Project, Folder Browser and Documents navigation/content. The ticket reader deliberately retains native scroll roots for its per-source history/outline restoration; these now use the same visual tokens.
 
+The reader’s All documents picker uses a native scrollbar when the list overflows. Short lists use the full panel width. See the [picker spec](../../docs/design/surfaces/reader-document-navigator.spec.md) and [live example](styleguide.html#reader-toolbar-cases).
+
 ## SVG Icons
 
 **Standard glyphs come from `lucide-react`** — import the icon, render it inline. Tree-shaking ships only the imported icons (~1 KB gz for a six-glyph set), inline rendering costs zero network requests and never blanks the first paint, and `currentColor` inherits the consumer's color. Themed sets driven by a `data-*` attribute follow the Badge pattern: value→glyph map in a plain `<thing>Icons.ts` module beside the icon component (see `components/Badge/priorityIcons.ts`, `components/Badge/typeIcons.ts`), keeping the component file Fast-Refresh-clean (`react-refresh/only-export-components`). Reference set: the ticket-type icons (see the styleguide, `styleguide.html#type-icons`).

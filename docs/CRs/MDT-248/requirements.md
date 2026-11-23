@@ -165,3 +165,5 @@ All documents retains the roomy searchable navigator and full hierarchy. Its pin
 Refine BR-1.15. Use the same tab component and appearance as Documents. In the single-pane metadata row, the muted source path and copy icon stay visually unchanged on hover and show no copy tooltip. Copy stays available by pointer and keyboard, with visible focus and copied feedback. The date keeps its own tooltip.
 
 Refine BR-1.13. Anchor All documents to its trigger where the reader has enough room and keep the sheet fallback. Put Close beside search and retain the source in the dialog's accessible name. Show an icon-led strip only for configured shortcuts hidden from the toolbar, while keeping search aliases for all configured pins.
+
+Refine BR-1.30. Use recency to choose which unpinned files appear in a crowded toolbar. Keep the visible tabs in document order when a user revisits a file.

@@ -42,15 +42,24 @@ test('reader_recent_tabs_supplement_pins without displacing or reordering config
   const fixed = ['main', 'requirements.main', 'bdd.main', 'architecture.main', 'uat', 'tasks.main']
   await expect.poll(paths).toEqual(fixed)
   for (const name of ['one', 'two', 'three']) await openTicketDocument(detail, name, { path: `notes/${name}` })
-  await expect.poll(paths).toEqual([...fixed, 'notes/three', 'notes/two'])
+  const expected = [...fixed, 'notes/three', 'notes/two']
+  await expect.poll(paths).toEqual(expected)
+  for (const path of ['notes/two', 'notes/three']) {
+    const tab = rail.locator(`[data-shortcut-path="${path}"]`)
+    const before = (await tab.boundingBox())!
+    await tab.click()
+    await expect(tab).toHaveAttribute('aria-current', 'page')
+    await expect.poll(paths).toEqual(expected)
+    expect((await tab.boundingBox())!.x).toBeCloseTo(before.x, 0)
+  }
   await rail.locator('[data-shortcut-path="main"]').click()
-  await expect.poll(paths).toEqual([...fixed, 'notes/three', 'notes/two'])
+  await expect.poll(paths).toEqual(expected)
   await page.setViewportSize({ width: 560, height: 800 })
   await expect.poll(async () => (await paths()).filter(path => path?.startsWith('notes/'))).toEqual([])
   const prefix = await paths()
   expect(prefix).toEqual(fixed.slice(0, prefix.length))
   await page.setViewportSize({ width: 1600, height: 1000 })
-  await expect.poll(paths).toEqual([...fixed, 'notes/three', 'notes/two'])
+  await expect.poll(paths).toEqual(expected)
   await page.locator(main.toolbar).screenshot({ path: testInfo.outputPath('r22-stable-pins-and-recents.png') })
   const saved = await page.request.get('/api/config/selector')
   expect((await saved.json()).readerOptions.pinnedDocuments).toEqual(pins)
@@ -104,12 +113,12 @@ test('reader_reference_recents_survive_hide but reset on owner changes and viewe
   }
   await selectReference('notes/two')
   await selectReference('requirements.main')
-  await expect.poll(recentPaths).toEqual(['notes/two', 'notes/one'])
+  await expect.poll(recentPaths).toEqual(['notes/one', 'notes/two'])
   const url = page.url()
   await page.keyboard.press('Escape')
   await expect(page.locator(reference.pane)).toHaveCount(0)
   await page.locator(reference.pill).click()
-  await expect.poll(recentPaths).toEqual(['notes/two', 'notes/one'])
+  await expect.poll(recentPaths).toEqual(['notes/one', 'notes/two'])
   await expect(page).toHaveURL(url)
   await expect(page.locator(reference.path)).toContainText(`${code}/requirements.md`)
 
@@ -123,7 +132,7 @@ test('reader_reference_recents_survive_hide but reset on owner changes and viewe
   await selectReference('notes/one')
   await selectReference('notes/two')
   await selectReference('requirements.main')
-  await expect.poll(recentPaths).toEqual(['notes/two', 'notes/one'])
+  await expect.poll(recentPaths).toEqual(['notes/one', 'notes/two'])
   await page.keyboard.press('Escape')
   await expect(page.locator(reference.pill)).toBeVisible()
   await page.keyboard.press('Escape')

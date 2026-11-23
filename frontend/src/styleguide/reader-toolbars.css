@@ -2,8 +2,10 @@
 /* Case layout only: every control and popup uses the production component CSS. */
 .reader-toolbar-cases { display: grid; gap: var(--gap-lg); margin-block-start: var(--gap-md); }
 .reader-toolbar-cases__presets { display: flex; flex-wrap: wrap; gap: var(--gap-sm); }
+.reader-toolbar-cases__case { scroll-margin-block-start: var(--gap-md); }
 .reader-toolbar-cases__case h3 { margin: 0 0 var(--gap-sm); color: oklch(var(--foreground)); font-size: var(--fs-ui); }
 .reader-toolbar-cases__pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); overflow: clip; border: 1px solid oklch(var(--border)); border-radius: var(--radius-input); }
+#reader-toolbar-same-ticket:target .reader-toolbar-cases__pair { min-block-size: min(36rem, 84dvh); }
 .reader-toolbar-cases__pair--narrow { inline-size: min(340px, 100%); grid-template-columns: minmax(0, 1fr); }
 .reader-toolbar-cases__pair--narrow[data-active-pane='main'] > [data-case-pane='reference'],
 .reader-toolbar-cases__pair--narrow[data-active-pane='reference'] > [data-case-pane='main'] { display: none; }

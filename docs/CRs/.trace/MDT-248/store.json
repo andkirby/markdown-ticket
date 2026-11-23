@@ -354,13 +354,6 @@
       "routePolicy": "tests"
     },
     {
-      "id": "BR-1.30",
-      "kind": "behavior",
-      "text": "WHEN a pane successfully selects a ticket document during its current viewer-open and owner context, remember a bounded local recent list and show up to two distinct recent unpinned documents after the configured pins when space permits. Initial selection is eligible; reactivating current is idempotent. Exclude Main, configured pins, absent files and duplicates, prefer latest visits, and clear recents on owner/project or viewer lifetime change. Recents are navigation shortcuts, not closable tabs, persistent preferences or a second history authority; Back/Forward, ordinary following and explicit opposite-pane delivery retain existing source ownership. Hiding and revealing reference retains the same recent list and order; visibility is not an owner/viewer transition. State therefore belongs above visibility-dependent content. Owner changes and closing/reopening the viewer reset recents independently of the persisted reference history.",
-      "sourceRef": "requirements.md#uat-r22-navigation-density",
-      "routePolicy": "bdd"
-    },
-    {
       "id": "BR-1.28",
       "kind": "behavior",
       "text": "WHEN a ticket pane renders document shortcuts, resolve configured paths against its own ticket and retain configured order, omitting absent files without placeholders. Keep Main first when space permits; keep the selected document and All documents reachable. Use an optional configured short label or ellipsize bounded labels without reducing standard font size; then remove complete trailing optional tabs until the leading prefix fits. A selected document outside that prefix gets one temporary current slot, not a growing open-tab list. Hidden tabs remain in the navigator. Resizing, zoom, density and saved-setting changes recompute from available pane width without wrapping, horizontal navigation scrolling, reordered preferences or navigation side effects. Activating the already selected file is idempotent, including while its original fetch is pending: do not create a second pending state, fetch, URL/history transition or reading-position reset. UAT r22: bounded recently visited unpinned shortcuts supplement the stable configured prefix; remove recent shortcuts before any pins during overflow, retaining the active source as the sole required exception. Configured order is never changed by visits. A family pin represents its available unclaimed members as one tab, opening the existing source-scoped navigator when plural and directly selecting its sole file when singular. First configured match claims each file; group members count as pinned for active identity and recent deduplication.",
@@ -399,6 +392,13 @@
       "id": "BR-1.13",
       "kind": "behavior",
       "text": "WHEN All documents is opened for a multi-document ticket pane, show a searchable navigator scoped to that pane's owning ticket and anchored below the invoking control on desktop. Put Close in the search row and include the ticket and pane in the accessible name. Show an icon-led strip only for configured shortcuts hidden from the toolbar and preserve search aliases for all configured pins. Include the complete hierarchy, recognisable filename/namespace labels, actual ancestry, selected/other-pane markers and a fully visible selected row below pinned search. File selection changes only that pane; a separately labelled directional action targets the opposite pane. Preserve keyboard, empty/Clear search, outside/Escape focus and stale-source rules. Use a full-height sheet when available reader space cannot support the desktop navigator. UAT r22: provide labelled icon-only Expand all and Collapse all beside search, disabled during filtering; show muted right-aligned recursive readable-file counts. A virtual document family opens its canonical primary file directly through its name, with separate disclosure for companions. Collapse a subtree containing one readable file into one actionable file row with its ancestry retained. Presentation never changes canonical paths, selected/other-pane identity, search ancestry or opposite-pane delivery.",
+      "sourceRef": "requirements.md#reader-chrome-refinement",
+      "routePolicy": "bdd"
+    },
+    {
+      "id": "BR-1.30",
+      "kind": "behavior",
+      "text": "WHEN a pane successfully selects a ticket document during its current viewer-open and owner context, remember a bounded local recent list and show up to two distinct recent unpinned documents after the configured pins when space permits. Initial selection is eligible; reactivating current is idempotent. Exclude Main, configured pins, absent files and duplicates. Prefer the latest visits when choosing which files to show and display those tabs in document order. Revisiting a tab leaves it among the same neighbors. Clear recents on owner, project or viewer lifetime change. Recents are navigation shortcuts, not closable tabs, persistent preferences or a second history authority; Back/Forward, ordinary following and explicit opposite-pane delivery retain existing source ownership. Hiding and revealing reference retains the same recent list and order; visibility is not an owner/viewer transition. State therefore belongs above visibility-dependent content. Owner changes and closing/reopening the viewer reset recents independently of the persisted reference history.",
       "sourceRef": "requirements.md#reader-chrome-refinement",
       "routePolicy": "bdd"
     }
@@ -949,18 +949,6 @@
       "sourceRef": "docs/CRs/MDT-248/bdd.md#uat-r21--acceptance-corrections"
     },
     {
-      "id": "reader_recent_tabs_supplement_pins",
-      "title": "Recent documents supplement stable pins",
-      "covers": [
-        "BR-1.28",
-        "BR-1.30"
-      ],
-      "given": "a multi-document ticket reader with configured pins",
-      "when": "unpinned documents are visited, repeated or opened in the other pane and space changes",
-      "then": "up to two source-local recent files follow stable pins; recents yield first, current remains accessible and source changes reset recents",
-      "sourceRef": "bdd.md#uat-r22"
-    },
-    {
       "id": "reader_navigator_document_families",
       "title": "Direct document families, compact singleton folders and bulk tree controls",
       "covers": [
@@ -1063,6 +1051,18 @@
       "when": "The user opens the family tab in either pane, selects a member or uses its opposite-pane action",
       "then": "A compact anchored non-modal dropdown shows every canonical member and count immediately; selection stays source-owned, current identity remains clear and opposite delivery preserves the source",
       "sourceRef": "docs/CRs/MDT-248/bdd.md#uat-r24--anchored-family-dropdowns"
+    },
+    {
+      "id": "reader_recent_tabs_supplement_pins",
+      "title": "Recent documents supplement stable pins",
+      "covers": [
+        "BR-1.28",
+        "BR-1.30"
+      ],
+      "given": "a multi-document ticket reader with configured pins",
+      "when": "unpinned documents are visited, revisited or opened in the other pane and space changes",
+      "then": "up to two source-local recent files follow stable pins in document order. Revisiting a visible tab leaves it in place. Recents yield first, current remains accessible and source changes reset recents.",
+      "sourceRef": "bdd.md#uat-r22"
     }
   ],
   "obligations": [

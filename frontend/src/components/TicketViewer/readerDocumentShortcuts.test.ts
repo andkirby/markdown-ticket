@@ -47,4 +47,12 @@ describe('reader shortcut model', () => {
     })
     expect(labels(fitReaderShortcuts(shortcuts, 'main', 155, widths, 4).visible)).toEqual(['main'])
   })
+
+  it('uses recent visits to choose tabs and source order to place them', () => {
+    const shortcuts = readerDocumentShortcuts(rows, pins.slice(0, 2), 'ABC-003', ['uat.md', 'notes/review.md'])
+    const widths = new Map(shortcuts.map(item => [item.row.path, { expanded: 60, compact: 60 }]))
+    expect(labels(fitReaderShortcuts(shortcuts, 'uat', 360, widths, 0).visible)).toEqual(['main', 'requirements', 'tasks', 'review', 'uat'])
+    expect(labels(fitReaderShortcuts(shortcuts, 'main', 240, widths, 0).visible)).toEqual(['main', 'requirements', 'tasks', 'uat'])
+    expect(labels(fitReaderShortcuts(shortcuts, 'review', 240, widths, 0).visible)).toEqual(['main', 'requirements', 'tasks', 'review'])
+  })
 })
