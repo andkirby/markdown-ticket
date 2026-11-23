@@ -64,7 +64,7 @@ Header (nav.header)
 
 1. **header__left-section** — `flex-shrink-0`, contains MobileLogo only
 2. **centerSection** (inline in header__left after left-section)
-   - **ViewModeSwitcher** — icon-only peer group for Board, Swimlanes, List, and Docs; height matches the header input controls
+   - **ViewModeSwitcher** — icon-only peer group for Board, Epics, List, and Docs; height matches the header input controls. Use the shared tooltip on hover and keyboard focus, not native `title`.
    - **ProjectSelector** — `min-w-0 flex-1`, fills remaining space
 
 ### Header__right slot (flex, items-center)

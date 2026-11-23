@@ -75,6 +75,37 @@ test.describe('MDT-131: View Mode Switcher', () => {
         await expect(page.locator(selector)).toBeVisible()
     })
 
+    test('MDT-293: view labels appear promptly on first hover and after a click', async ({ page }) => {
+      const board = page.locator(navSelectors.boardModeFlatToggle)
+      const epics = page.locator(navSelectors.boardModeEpicsToggle)
+      const tooltip = page.getByRole('tooltip')
+      const boardBox = (await board.boundingBox())!
+      const epicsBox = (await epics.boundingBox())!
+
+      await page.clock.install()
+      await page.clock.pauseAt(new Date(Date.now() + 1000))
+      await page.mouse.move(boardBox.x + boardBox.width / 2, boardBox.y + boardBox.height / 2)
+      await page.clock.runFor(150)
+      await expect(tooltip).toHaveText('Board')
+      await expect(tooltip).toBeInViewport()
+
+      await page.mouse.move(epicsBox.x + epicsBox.width / 2, epicsBox.y + epicsBox.height / 2, { steps: 12 })
+      await page.clock.runFor(150)
+      await expect(tooltip).toHaveText('Epics')
+
+      await page.mouse.click(0, 0)
+      await page.clock.runFor(1000) // let the shared tooltip's skip-delay window expire
+      await expect(tooltip).toHaveCount(0)
+      await page.mouse.move(boardBox.x + boardBox.width / 2, boardBox.y + boardBox.height / 2)
+      await page.clock.runFor(150)
+      await expect(tooltip).toHaveText('Board')
+
+      await epics.focus()
+      await expect(tooltip).toHaveText('Epics')
+      await page.keyboard.press('Escape')
+      await expect(tooltip).toHaveCount(0)
+    })
+
     test('switches from Board to List and back via dedicated buttons', async ({ page }) => {
       await page.click(navSelectors.viewModeListToggle)
       await page.waitForURL(`/prj/${scenario.projectCode}/list`)
