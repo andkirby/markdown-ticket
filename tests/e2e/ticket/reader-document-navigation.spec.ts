@@ -214,6 +214,20 @@ test('toolbar_styleguide_cases expose hybrid navigation and a static Main-only c
   await expect(only.locator('.ticket-doc-picker__trigger')).toHaveCount(0)
   await expect(only.getByRole('button', { name: /Open ABC-001 Main in right pane/ })).toBeVisible()
   const same = matrix.locator('[data-toolbar-case="same-ticket"]')
+  const readerTab = matrix.locator('[data-toolbar-case="single"] [data-shortcut-path][aria-current="page"]')
+  const filenameTab = page.locator('[data-filename-tab-demo]').getByRole('tab', { name: 'mockups', exact: true })
+  await expect(readerTab).toBeVisible()
+  await expect(filenameTab).toBeVisible()
+  const tabAppearance = (tab: typeof readerTab) => tab.evaluate((node) => {
+    const { paddingInline, blockSize, borderBlockEnd, borderRadius, fontSize, fontWeight, backgroundColor, color } = getComputedStyle(node)
+    return { paddingInline, blockSize, borderBlockEnd, borderRadius, fontSize, fontWeight, backgroundColor, color, gap: getComputedStyle(node.parentElement!).columnGap }
+  })
+  expect(await tabAppearance(readerTab)).toEqual(await tabAppearance(filenameTab))
+  const { tabBottom, toolbarDivider } = await readerTab.evaluate(node => ({
+    tabBottom: node.getBoundingClientRect().bottom,
+    toolbarDivider: node.closest('.reader-pane-toolbar')!.getBoundingClientRect().bottom - 1,
+  }))
+  expect(tabBottom).toBeCloseTo(toolbarDivider, 0)
   await same.locator('[data-case-pane="main"] .ticket-doc-picker__trigger').click()
   await expect(page.locator(nav.navigator)).toHaveAccessibleName(/ABC-003.*Left pane/)
   await expect(page.locator(nav.navigator).getByRole('tree')).toContainText('Requirements')
@@ -254,6 +268,8 @@ test('reader_shortcuts_keep_order_on_overflow and navigator adapts to actual ava
   await expect(page.locator(mainPaneSelectors.pickerTrigger)).toBeFocused()
   await expect(page.locator(sidePaneSelectors.pane)).toBeVisible()
   await page.setViewportSize({ width: 1500, height: 900 })
+  const divider = page.locator(sidePaneSelectors.divider)
+  for (let step = 0; step < 4; step++) await divider.press('ArrowRight')
   await expect.poll(paths).toEqual(['main', 'requirements', 'tasks', 'uat', 'notes/review-14'])
 
   await page.setViewportSize({ width: 560, height: 440 })
@@ -314,7 +330,7 @@ test('toolbar_styleguide editor exercises empty, error and long-label states wit
     expect(await narrow.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true)
     await expect(narrow.locator('.ticket-doc-picker__trigger')).toBeVisible()
     await expect(narrow.getByRole('button', { name: 'Close right pane', exact: true })).toBeVisible()
-    await expect(narrow.locator('.reader-document-navigation__tab-label').first()).toHaveCSS('font-size', '14px')
+    await expect(narrow.locator('[data-shortcut-path]').first()).toHaveCSS('font-size', '14px')
   }
   expect(configReads).toEqual([])
 })

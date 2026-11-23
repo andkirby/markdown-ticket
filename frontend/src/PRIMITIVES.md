@@ -109,7 +109,7 @@ human-owned preserves the annotations a script can't author.
 |-------|---------|------|
 | `.settings-workspace__*`, `.settings-editor*` | Settings viewport workspace and focused editors | `components/SettingsWorkspace/workspace.css` |
 | `.settings-*` | Shared setting controls and compatibility feature editors | `components/SettingsModal/settings.css` |
-| `.tab`, `.tab__*`, `.tab--*` | Shared underline-tab object (every tab strip; also consumed by styleguide.html) | `styles/components/tabs.css` |
+| `Tab`, `TabRow` (`.tab`, `.tab__*`) | Shared underline tabs and row layouts | `components/ui/Tab.tsx`, `styles/components/tabs.css` |
 | `.checkbox` | Shared checkbox object — custom-drawn 16px, `--radius-xs` corner, primary checked fill (every checkbox input + prose task lists; also consumed by styleguide.html) | `styles/components/checkbox.css` |
 | `.column-merge-checkbox` | Documented deviation — warning accent on merge-mode checkbox | `components/Column/column.css` |
 
@@ -121,13 +121,13 @@ Inline reader references: `ReferenceLink` owns native navigation plus a zero-flo
 
 ## Document metadata
 
-Single-pane readers opt into `DocumentMetadata showSourcePath`: a full-width, truncating `CopyPathButton variant="path"` shares the in-flow timestamp row. Full path copying and ghost hover/focus/press/copied feedback reuse the shared control; split readers retain pinned toolbar paths. Unknown timestamps omit only the date when this option is active.
+Single-pane readers opt into `DocumentMetadata showSourcePath`. A compact, truncating `CopyPathButton variant="path"` shares the in-flow timestamp row. The path and glyph stay muted on hover and the control offers keyboard focus, press and copied feedback. Split readers retain pinned toolbar paths. Unknown timestamps omit only the date when this option is active.
 
 `DocumentMetadata` in `components/shared/` owns the in-flow right-aligned timestamp/sync block used by main reader, reference and Documents view. It composes `RelativeTimestamp`, whose Radix and native tooltips identify Updated at / Created at. Pass exact source dates and path; no parent-ticket fallback. `useDocumentFileTimestamps` reads repository metadata from the existing project document index. Unknown dates omit the block. Contract: [document metadata](../../docs/design/surfaces/document-metadata.spec.md).
 
 ## Reader pane switching and document outline (MDT-248 r19)
 
-ReaderPaneSwitch is the shared compact Main / Reference control with aria-pressed state and document subtitles; it uses reader-pane-switch.css and the toolbar ghost action for Use reference as main. Runtime switching is based on measured reader-body width (689px floor), not browser breakpoints. ReaderDocumentOutline supplies an icon-only ListTree/Contents action in both pane headers. useDocumentOutline reads source-local rendered heading IDs and live changes; a transient searchable Popover closes on section selection and scrolls only that source. No floating ToC is mounted in the reader. Default Documents ToC keeps its separate owner. Contract: docs/design/surfaces/reader-document-outline.spec.md.
+ReaderPaneSwitch uses `TabRow` and `Tab` for the compact Main / Reference control with aria-pressed state and document subtitles. It uses the toolbar ghost action for Use reference as main. Runtime switching is based on measured reader-body width (689px floor). ReaderDocumentOutline supplies an icon-only ListTree/Contents action in both pane headers. useDocumentOutline reads source-local rendered heading IDs and live changes; a transient searchable Popover closes on section selection and scrolls only that source. No floating ToC is mounted in the reader. Default Documents ToC keeps its separate owner. Contract: docs/design/surfaces/reader-document-outline.spec.md.
 
 ## Scrollbar presentation
 

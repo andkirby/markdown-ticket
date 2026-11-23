@@ -1,6 +1,4 @@
-/* Settings modal styles.
-   Shared tab object (.tab/.tab__list/.tab__content) lives in
-   styles/components/tabs.css — do not redeclare tab styles here. */
+/* Settings modal styles. */
 
 @layer components {
   .modal-content.settings-modal {
@@ -11,10 +9,6 @@
     overflow: hidden;
   }
   .settings-modal .settings-modal-body { min-block-size: 0; overflow-y: auto; }
-  /* Settings surface variant layered on .tab__list */
-  .settings-tab-list {
-    background-color: var(--bg-subtle);
-  }
 
   /* TW→semantic migrations (see src/ITCSS-migration-map.md) */
   .settings-input--compact {
@@ -90,8 +84,6 @@
   .reader-pins__drag:active { cursor: grabbing; }
   .reader-pins__icon:active:not(:disabled) { background: var(--bg-muted); }
   .reader-pins__input:focus-visible, .reader-pins__icon:focus-visible { outline: 2px solid oklch(var(--ring)); outline-offset: 2px; }
-  .reader-pins__preview { display: flex; flex-wrap: wrap; gap: var(--gap-sm); padding-inline: var(--gap-xs); border-block-end: 1px solid oklch(var(--border)); background: var(--bg-subtle); }
-  .reader-pins__preview > .tab { min-inline-size: 0; overflow-wrap: anywhere; white-space: normal; }
   .reader-pins__error { color: oklch(var(--destructive)); font-size: var(--fs-ui); }
   .reader-pins__save { margin-inline-start: auto; }
   .reader-pins .settings-action-btn:focus-visible { outline: 2px solid oklch(var(--ring)); outline-offset: 2px; }

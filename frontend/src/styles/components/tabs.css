@@ -1,15 +1,10 @@
-/* Shared tab object (underline tabs) — the ONE implementation for every
-   underline-tab strip (Settings modal, ticket document tabs, filename tabs,
-   styleguide demo). Pure CSS (no @apply) so this file also renders standalone
-   in browser-served contexts (src/styleguide.html links it directly next to
-   design-tokens.css). Do not add @apply here.
-
-   Consumers retain their own interaction semantics. Radix Tabs uses data-state,
-   reader shortcuts use aria-current, and the narrow pane switch uses aria-pressed. */
+/* Tab and TabRow own the common visuals. Callers own selection and navigation. */
 
 @layer components {
   .tab__list {
     display: flex;
+    align-items: center;
+    min-inline-size: 0;
     overflow-x: auto;
     gap: calc(var(--gap-sm) + var(--gap-xs));
     padding-inline: var(--gap-md);
@@ -17,11 +12,25 @@
     border-block-end: 1px solid oklch(var(--border));
   }
 
+  .tab__list[data-tab-embedded] {
+    padding-inline: 0;
+    border: 0;
+    background: transparent;
+  }
+
+  .tab__list[data-tab-flow='fit'] { overflow: clip; }
+  .tab__list[data-tab-flow='wrap'] { flex-wrap: wrap; overflow: clip; }
+  .tab__list[data-tab-fill] > .tab { flex: 1; justify-content: flex-start; }
+
   .tab {
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    flex: none;
+    gap: var(--gap-xs);
     box-sizing: border-box;
+    min-inline-size: 0;
+    max-inline-size: 100%;
     min-block-size: var(--sz-control);
     padding-block: var(--gap-xs);
     padding-inline: var(--gap-sm);
@@ -35,6 +44,17 @@
     white-space: nowrap;
     color: var(--text-muted);
   }
+
+  .tab[data-tab-limit='regular'] { max-inline-size: calc(12ch + 2 * var(--gap-sm)); }
+  .tab[data-tab-limit='short'] { max-inline-size: calc(6ch + 2 * var(--gap-sm)); }
+  .tab__list[data-tab-flow='fit'] > .tab[aria-current='page'] { flex-shrink: 1; }
+  .tab__label, .tab__detail { min-inline-size: 0; overflow: clip; text-overflow: ellipsis; }
+  .tab__detail { font-size: var(--fs-ui-sm); color: var(--text-muted); }
+  .tab__list[data-tab-fill] .tab__label { flex: none; }
+  .tab__list[data-tab-flow='wrap'] .tab__label { white-space: normal; overflow-wrap: anywhere; }
+  .tab__suffix { display: inline-flex; flex: none; }
+  .tab__suffix svg { inline-size: var(--sz-icon); block-size: var(--sz-icon); }
+  .tab[aria-expanded='true'] .tab__suffix { rotate: 180deg; }
 
   .tab:is(button, a) {
     cursor: pointer;
@@ -55,21 +75,8 @@
     }
   }
 
-  .tab:is([data-state='active'], [aria-current='page'], [aria-pressed='true']) {
+  .tab:is([data-state='active'], [aria-selected='true'], [aria-current='page'], [aria-pressed='true']) {
     border-block-end-color: var(--state-active-fg);
     color: oklch(var(--foreground));
-  }
-
-  .tab--fill {
-    flex: 1 1 0%;
-  }
-
-  .tab__content {
-    padding: var(--gap-md);
-  }
-
-  .tab__content:focus-visible {
-    outline: 2px solid oklch(var(--ring));
-    outline-offset: -2px;
   }
 }

@@ -1,5 +1,6 @@
 import type { DocumentFilenameTab } from './documentFilenameTabModel'
 import * as Tabs from '@radix-ui/react-tabs'
+import { Tab, TabRow } from '../ui/Tab'
 
 interface DocumentFilenameTabsProps {
   tabs: DocumentFilenameTab[]
@@ -26,21 +27,14 @@ export default function DocumentFilenameTabs({
         }
       }}
     >
-      <Tabs.List
-        data-testid="document-filename-tabs"
-        className="tab__list scrollbar-hide"
-      >
-        {tabs.map(tab => (
-          <Tabs.Trigger
-            key={tab.key}
-            value={tab.key}
-            data-testid={`document-filename-tab-${tab.key}`}
-            className="tab"
-            onClick={() => onSelectTab(tab.filePath)}
-          >
-            {tab.label}
-          </Tabs.Trigger>
-        ))}
+      <Tabs.List asChild>
+        <TabRow aria-label="Document files" data-testid="document-filename-tabs">
+          {tabs.map(tab => (
+            <Tabs.Trigger key={tab.key} value={tab.key} asChild>
+              <Tab data-testid={`document-filename-tab-${tab.key}`} onClick={() => onSelectTab(tab.filePath)}>{tab.label}</Tab>
+            </Tabs.Trigger>
+          ))}
+        </TabRow>
       </Tabs.List>
     </Tabs.Root>
   )

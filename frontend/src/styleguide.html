@@ -401,11 +401,6 @@
     .state-row small { margin-left: auto; white-space: nowrap; }
     .state-side { display: flex; flex-direction: column; gap: .35rem; }
     .state-side > label { font-size: .7rem; color: var(--text-subtle); }
-    .state-pills { display: flex; align-items: center; gap: .35rem; padding: .5rem .6rem; background: var(--bg-subtle); border-radius: var(--radius-input); }
-    /* pills demo mirrors .search-scope-bar__tab (QuickSearch) — feature-local there */
-    .state-pill { padding: .25rem .7rem; border-radius: var(--radius-input); font-size: .78rem; font-weight: 500; color: var(--text-muted); cursor: pointer; }
-    .state-pill:hover { background: var(--state-hover-bg); }
-    .state-pill.is-active { background: oklch(var(--primary)); color: oklch(var(--primary-foreground)); }
   </style>
 
   <h2>interaction-state ramp · hover vs active/selected</h2>
@@ -417,18 +412,8 @@
       <li class="state-row is-selected"><code>MDT-220</code><span>Interaction-state ramp</span><small class="src">← selected · fill + ring</small></li>
     </ul>
     <div class="state-side">
-      <label>scope pills · fill + text</label>
-      <div class="state-pills">
-        <span class="state-pill">All</span>
-        <span class="state-pill is-active">Open</span>
-        <span class="state-pill">Done</span>
-      </div>
-      <label>tabs · shared by Documents and the ticket reader</label>
-      <div class="tab__list">
-        <span class="tab">Overview</span>
-        <span class="tab" data-state="active">Comments</span>
-        <span class="tab">Activity</span>
-      </div>
+      <label>tabs · shared by Documents, the ticket reader, and Quick Search</label>
+      <div data-filename-tab-demo></div>
     </div>
   </div>
   <p class="note" style="margin-top:.5rem"><b>Rule — one menu idiom, everywhere:</b> dropdown menus (SortMenu popover, Hamburger Menu lists, design3 reference) use <b>flush full-width rows</b> — the panel owns border/radius and vertical padding; rows have no rounding of their own. Hover = neutral tier. Selected = <b>surface strength</b> of the ramp: full-width <code>--state-active-bg</code> tint + trailing check in <code>--state-active-fg</code> (design3's signal — the check <i>is</i> the fg signal; the inset ring belongs to in-content lists like quick-search results, not chrome menus). Solid primary full-row fill and rounded/ringed rows in a padded panel are both rejected drifts.</p>

@@ -3,6 +3,7 @@ import { resolveExternalReferences } from '@mdt/shared/services/externalReferenc
 import { createRoot } from 'react-dom/client'
 import { MemoryRouter } from 'react-router-dom'
 import { ExternalReferenceBadges } from '../components/Badge/ExternalReferenceBadges'
+import { FilenameTabExample } from './filenameTabs'
 import { ReaderToolbarCases } from './readerToolbars'
 import { ScrollbarCases } from './scrollbarCases'
 import { SettingsCases } from './settingsCases'
@@ -36,6 +37,10 @@ for (const element of document.querySelectorAll<HTMLElement>('[data-reference-de
 
 for (const element of document.querySelectorAll('[data-reader-toolbar-cases]')) {
   createRoot(element).render(<MemoryRouter><ReaderToolbarCases /></MemoryRouter>)
+}
+
+for (const element of document.querySelectorAll('[data-filename-tab-demo]')) {
+  createRoot(element).render(<FilenameTabExample />)
 }
 
 for (const element of document.querySelectorAll('[data-scrollbar-cases]')) {

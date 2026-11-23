@@ -28,11 +28,13 @@ test('reader_family_dropdown_is_anchored stays compact and non-modal with immedi
   await expect(page.locator(nav.navigator)).toHaveCount(0)
   await expect(page.locator('.reader-doc-navigator-overlay')).toHaveCount(0)
   expect(await page.locator(main.toolbar).evaluate(node => Boolean(node.closest('[inert]')))).toBe(false)
-  const anchor = (await tab.boundingBox())!
+  await expect.poll(async () => {
+    const anchor = (await tab.boundingBox())!
+    const box = (await panel.boundingBox())!
+    const offsetBelow = box.y - anchor.y - anchor.height
+    return Math.abs(box.x - anchor.x) < 10 && offsetBelow >= 0 && offsetBelow < 12
+  }).toBe(true)
   const box = (await panel.boundingBox())!
-  expect(Math.abs(box.x - anchor.x)).toBeLessThan(10)
-  expect(box.y - anchor.y - anchor.height).toBeGreaterThanOrEqual(0)
-  expect(box.y - anchor.y - anchor.height).toBeLessThan(12)
   expect(box.width).toBeLessThan(400)
   expect(box.height).toBeLessThan(220)
   await panel.screenshot({ path: testInfo.outputPath('r24-compact-family-dropdown.png') })

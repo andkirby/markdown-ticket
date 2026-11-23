@@ -386,7 +386,7 @@ Measured (light): `--bg-muted` `#e3e8ef` on `--card` `#fff` = **1.23:1** (ghost)
 |---|---|---|---|
 | hover / pointing | `--state-hover-bg` fill | any hover | result rows, icon buttons, facet options |
 | active — **surface** | `--state-active-bg` tint **+ `--state-active-fg` signal** (ring/border — or a trailing check on flush menu rows — carries the state) | large surfaces | search result `[data-selected]` (2px inset ring), project card active (accent border), drag-over targets, `.tab[data-state=active]` (underline only), dropdown menu rows (SortMenu popover, Hamburger sort list: tint + check) |
-| active — **solid** | `oklch(var(--primary))` fill + `oklch(var(--primary-foreground))` text | compact controls | scope-bar pills, mode badge (same as `.settings-theme-btn--active`) |
+| active — **solid** | `oklch(var(--primary))` fill + `oklch(var(--primary-foreground))` text | compact controls | mode badge, active theme button |
 
 Rules:
 
@@ -505,21 +505,22 @@ Variants). When you extract a new shared primitive, add a row to PRIMITIVES.md.
 
 ### Shared Tabs
 
-The shared underline-tab object lives in [`styles/components/tabs.css`](styles/components/tabs.css). Documents filename tabs, reader shortcuts, and the narrow reader pane switch share its appearance. `styleguide.html` shows the same styles. The stylesheet uses plain CSS so it can render in browser-served previews.
+[`Tab` and `TabRow`](components/ui/Tab.tsx) own tab markup and [`tabs.css`](styles/components/tabs.css) owns its appearance. Documents filename tabs, reader shortcuts, the narrow reader pane switch, Quick Search scopes, and the pin preview all use these components. The styleguide mounts the production controls.
 
 ```tsx
-<Tabs.List className="tab__list scrollbar-hide">
-  <Tabs.Trigger className="tab">Main</Tabs.Trigger>
-  <Tabs.Trigger className="tab">architecture.md</Tabs.Trigger>
+<Tabs.List asChild>
+  <TabRow>
+    <Tabs.Trigger value="main" asChild><Tab>Main</Tab></Tabs.Trigger>
+    <Tabs.Trigger value="architecture" asChild><Tab>Architecture</Tab></Tabs.Trigger>
+  </TabRow>
 </Tabs.List>
 ```
 
 Rules:
 
-- `.tab__list` owns the gap, inset, divider, recessed background, and scrolling for standalone strips. A strip embedded in a toolbar takes its background and divider from that toolbar. Its local layout owns the gap and overflow policy.
-- `.tab` owns typography, padding, the square silhouette, and the current underline. The underline reserves space in every state so selection keeps labels level. Hover, press, and keyboard focus have distinct feedback.
-- Use the active attribute that fits the control. Radix tabs use `data-state`, reader shortcuts use `aria-current`, and the pane switch uses `aria-pressed`. A family trigger uses its chevron to signal expansion.
-- `.tab--fill` sets equal widths for modal tabs.
+- `TabRow` owns the gap and supports scroll, fit, or wrap. The `embedded` option leaves the band and divider to the parent. The `fill` option lets triggers share the available width.
+- `Tab` owns typography, padding, the square silhouette, and the current underline. The underline reserves space in every state so selection keeps labels level. Use its label limit and suffix options for short labels and family chevrons.
+- Consumers supply selection and keyboard behavior. Radix uses `data-state`, reader shortcuts use `aria-current`, the pane switch uses `aria-pressed`, and scope tabs use `aria-selected`. The settings preview uses the same markup as static text.
 
 ### Shared Checkbox
 

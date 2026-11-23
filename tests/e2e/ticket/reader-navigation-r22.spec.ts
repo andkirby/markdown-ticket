@@ -93,6 +93,8 @@ test('reader_reference_recents_survive_hide but reset on owner changes and viewe
   const { detail, code, crCodes } = await prepare(page, e2eContext.projectFactory)
   await page.setViewportSize({ width: 2200, height: 1000 })
   await openTicketDocument(detail, 'one', { path: 'notes/one', beside: true })
+  const divider = page.locator(reference.divider)
+  for (let step = 0; step < 4; step++) await divider.press('ArrowLeft')
   const rail = page.locator(nav.referenceShortcuts)
   const recentPaths = () => rail.locator('[data-shortcut-path^="notes/"]').evaluateAll(nodes => nodes.map(node => node.getAttribute('data-shortcut-path')))
   const selectReference = async (path: string) => {
@@ -154,9 +156,16 @@ test('reader_single_pane_metadata_row shares path and date, copies the full sour
   expect(Math.abs((dateBox!.y + dateBox!.height / 2) - (pathBox!.y + pathBox!.height / 2))).toBeLessThan(3)
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
   const copy = source.locator('..')
-  const idle = await copy.evaluate(node => getComputedStyle(node).backgroundColor)
+  const appearance = () => copy.evaluate((node) => {
+    const { backgroundColor, color } = getComputedStyle(node)
+    return { backgroundColor, color }
+  })
+  const idle = await appearance()
+  await expect(copy.locator('[title]')).toHaveCount(0)
+  expect(await copy.getAttribute('title')).toBeNull()
+  expect((await copy.boundingBox())!.width).toBeLessThan((await metadata.boundingBox())!.width)
   await copy.hover()
-  await expect.poll(() => copy.evaluate(node => getComputedStyle(node).backgroundColor)).not.toBe(idle)
+  await expect.poll(appearance).toEqual(idle)
   await source.click()
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(`docs/CRs/${code}/requirements.md`)
   await expect(source.locator('..')).toHaveAttribute('data-copied', '')

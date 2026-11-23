@@ -7,16 +7,16 @@
     margin-block-end: var(--gap-sm);
     min-inline-size: 0;
   }
+  .document-metadata:has(> .copy-path-btn--path) { margin-block-end: var(--gap-xs); }
   .document-metadata .copy-path-btn--path {
     display: inline-flex;
     align-items: center;
     gap: var(--gap-xs);
     justify-content: flex-start;
-    flex: 1;
+    flex: 0 1 auto;
     min-inline-size: 0;
-    min-block-size: var(--sz-control);
-    padding-inline: var(--gap-xs);
-    border-radius: var(--radius-input);
+    min-block-size: var(--sz-target-min);
+    margin-inline-end: auto;
     opacity: 1;
     color: var(--text-muted);
     text-align: start;
@@ -26,16 +26,13 @@
     overflow: clip;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-family: ui-monospace, monospace;
-    font-size: var(--fs-ui-sm);
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: var(--fs-ui-xs);
   }
-  .document-metadata .copy-path-btn--path svg { flex: none; inline-size: var(--sz-icon); block-size: var(--sz-icon); }
+  .document-metadata .copy-path-btn--path[data-copied] { color: var(--primary-text); }
   .document-metadata .relative-timestamp { flex: none; white-space: nowrap; }
   .copy-path-btn.copy-path-btn--path:focus-visible { box-shadow: none; outline: 2px solid oklch(var(--ring)); outline-offset: -2px; }
-  .copy-path-btn.copy-path-btn--path:active { transform: none; background: var(--state-press-bg); }
-  @media (hover: hover) and (pointer: fine) {
-    .document-metadata .copy-path-btn--path:hover { background: var(--state-hover-bg); color: oklch(var(--foreground)); }
-  }
+  .document-metadata .copy-path-btn--path:active { transform: none; color: var(--primary-text); }
 
   .relative-timestamp {
     @apply text-xs opacity-60 transition-[color,opacity];

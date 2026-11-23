@@ -169,6 +169,8 @@ test('reader_family_pin_menu works in the executable styleguide with one dialog 
   await page.goto('/src/styleguide.html#reader-toolbar-cases')
   await page.getByRole('button', { name: 'Family pins', exact: true }).click()
   const sample = page.locator('[data-toolbar-case="same-ticket"]')
+  await sample.locator('[data-case-pane="main"] .ticket-doc-picker__trigger').click()
+  await page.locator('[data-doc-path="requirements.main"] .ticket-doc-picker__file').click()
   await sample.getByRole('button', { name: /^Requirements documents in left pane/ }).click()
   await expect(page.locator('[role="dialog"]')).toHaveCount(1)
   await expect(page.locator(nav.familyPanel).locator('.reader-family-menu__count')).toHaveText('2')

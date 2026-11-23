@@ -1,5 +1,6 @@
-import { ArrowDown, ArrowUp, GripVertical, Plus, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChevronDown, GripVertical, Plus, Trash2 } from 'lucide-react'
 import { readerPinLabel } from '../TicketViewer/readerPinMatches'
+import { Tab, TabRow } from '../ui/Tab'
 import { usePinnedDocumentDrag } from './usePinnedDocumentDrag'
 
 export interface DraftRow { id: number, path: string, label: string }
@@ -83,15 +84,14 @@ export function PinnedDocumentsEditor({ commitLabel = 'Save pins', allowCancel =
         <Plus className="settings-icon" aria-hidden="true" />
         Add document
       </button>
-      <div className="reader-pins__preview" aria-label="Pinned tab preview">
-        <span className="tab" data-state="active">Main</span>
+      <TabRow flow="wrap" aria-label="Pinned tab preview">
+        <Tab preview data-state="active">Main</Tab>
         {drag.rows.map(row => (
-          <span key={row.id} className="tab" title={row.path}>
+          <Tab key={row.id} preview title={row.path} suffix={row.path.includes('*') && <ChevronDown />}>
             {row.label.trim() || readerPinLabel(row.path) || 'Document'}
-            {row.path.includes('*') ? ' ▾' : ''}
-          </span>
+          </Tab>
         ))}
-      </div>
+      </TabRow>
       {error && <p role="alert" className="reader-pins__error">{error}</p>}
       {message && <p role="status" className="settings-desc">{message}</p>}
       <div className="reader-pins__actions">

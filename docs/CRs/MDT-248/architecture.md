@@ -263,6 +263,8 @@ Only single-pane main presentation moves the path into DocumentMetadata. ReaderP
 
 R22 implementation guard: source transitions return one stable empty recent-list reference until the passive state synchronization completes, preventing the layout measurement effect from retriggering itself. CopyPathButton uses explicit variant class strings so Tailwind retains the toolbar/path interaction rules.
 
+Reader shortcuts and the compact pane switch compose the shared `Tab` and `TabRow` from `frontend/src/components/ui/Tab.tsx`. `tabs.css` owns tab spacing, type and state across the app. `useReaderShortcutLayout` measures the live tab row and the same tab markup used by the reader. Reader navigation still owns fitting, selection and family menus. `DocumentMetadata` and the path variant of `CopyPathButton` own the compact source-path row. Toolbar copy controls and date tooltips retain their existing behavior.
+
 
 ## UAT r23 — grouped pinned document families
 

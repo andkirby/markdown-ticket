@@ -2,6 +2,7 @@ import type { TicketDocumentPickerProps } from './TicketDocumentPicker'
 import { ArrowLeftToLine, ArrowRightToLine, ChevronDown } from 'lucide-react'
 import { useContext, useMemo, useRef } from 'react'
 import { useReaderPinnedDocuments } from '../../config/readerPinnedDocuments'
+import { Tab, TabRow } from '../ui/Tab'
 import { readerDocumentShortcuts, selectedReaderShortcut } from './readerDocumentShortcuts'
 import { ReaderFamilyMenu } from './ReaderFamilyMenu'
 import { ReaderNavigatorContext, useReaderNavigatorController } from './readerNavigatorContext'
@@ -44,7 +45,8 @@ function ReaderDocumentNavigationContent({ ownerKey, treeKnown = true, recentPat
     }
   }
   const measureRef = useRef<HTMLDivElement>(null)
-  const layout = useReaderShortcutLayout(shortcuts, selectedPath, rootRef, measureRef)
+  const railRef = useRef<HTMLDivElement>(null)
+  const layout = useReaderShortcutLayout(shortcuts, selectedPath, railRef, measureRef, treeKnown)
   const Transfer = pane === 'main' ? ArrowRightToLine : ArrowLeftToLine
   const destination = pane === 'main' ? 'right' : 'left'
   if (treeKnown && shortcuts.length === 1) {
@@ -59,7 +61,7 @@ function ReaderDocumentNavigationContent({ ownerKey, treeKnown = true, recentPat
     <div className="reader-document-navigation" ref={rootRef} data-testid={`${testIdPrefix}-navigation`}>
       {treeKnown
         ? (
-            <div className="reader-document-navigation__rail" role="group" aria-label="Ticket document shortcuts" data-compact={layout.compact || undefined} data-testid={`${testIdPrefix}-shortcuts`}>
+            <TabRow ref={railRef} className="reader-document-navigation__rail" flow="fit" embedded role="group" aria-label="Ticket document shortcuts" data-testid={`${testIdPrefix}-shortcuts`}>
               {layout.visible.map(item => (
                 <ReaderShortcutButton
                   key={item.relativePath}
@@ -67,11 +69,12 @@ function ReaderDocumentNavigationContent({ ownerKey, treeKnown = true, recentPat
                   active={item === current}
                   pane={pane}
                   labelTestId={labelTestId}
+                  labelLimit={layout.compact ? 'short' : 'regular'}
                   expanded={menu.open && menu.collection === item}
                   onActivate={target => activate(item, target)}
                 />
               ))}
-            </div>
+            </TabRow>
           )
         : <span className="reader-pane-toolbar__label reader-document-navigation__pending" data-testid={labelTestId}>{props.label}</span>}
       <TicketDocumentPicker
@@ -83,10 +86,9 @@ function ReaderDocumentNavigationContent({ ownerKey, treeKnown = true, recentPat
       <ReaderFamilyMenu collection={menu.collection} ownerKey={ownerKey} pane={pane} open={menu.open} anchor={menu.triggerRef} restoreFocusRef={menu.restoreFocusRef} restoreFocus={menu.restoreFocus} setOpen={menu.setOpen} selectedPath={selectedPath} selectedFilePath={selectedFilePath} onSelect={onSelect} onOpenOpposite={onOpenOpposite} />
       <div ref={measureRef} className="reader-document-navigation__measure" aria-hidden="true">
         {shortcuts.flatMap(item => ['expanded', 'compact'].map(mode => (
-          <span key={`${item.row.path}:${mode}`} className="tab reader-document-navigation__tab" data-measure-path={item.row.path} data-mode={mode} data-compact={mode === 'compact' || undefined}>
-            <span className="reader-document-navigation__tab-label">{item.label}</span>
-            {(item.members?.length ?? 0) > 1 && <ChevronDown className="reader-document-navigation__chevron" aria-hidden="true" />}
-          </span>
+          <Tab key={`${item.row.path}:${mode}`} preview labelLimit={mode === 'compact' ? 'short' : 'regular'} suffix={(item.members?.length ?? 0) > 1 && <ChevronDown />} data-measure-path={item.row.path} data-mode={mode}>
+            {item.label}
+          </Tab>
         )))}
       </div>
     </div>

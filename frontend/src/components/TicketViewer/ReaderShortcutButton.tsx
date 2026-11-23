@@ -1,20 +1,23 @@
 import type { ReaderShortcut } from './readerDocumentShortcuts'
 import type { PickerRow } from './ticketDocumentPickerRows'
 import { ChevronDown } from 'lucide-react'
+import { Tab, TabRow } from '../ui/Tab'
 
-export function ReaderShortcutButton({ item, active, expanded, pane, labelTestId, onActivate }: {
+export function ReaderShortcutButton({ item, active, expanded, pane, labelTestId, labelLimit, onActivate }: {
   item: ReaderShortcut
   active: boolean
   expanded?: boolean
   pane: 'main' | 'reference'
   labelTestId?: string
+  labelLimit?: 'regular' | 'short'
   onActivate: (target: HTMLButtonElement) => void
 }) {
   const grouped = (item.members?.length ?? 0) > 1
   return (
-    <button
-      type="button"
-      className="tab reader-document-navigation__tab"
+    <Tab
+      labelLimit={labelLimit}
+      labelTestId={active ? labelTestId : undefined}
+      suffix={grouped && <ChevronDown />}
       data-shortcut-path={item.row.path}
       aria-current={active ? 'page' : undefined}
       title={`${item.fullLabel} · ${item.relativePath}`}
@@ -23,9 +26,8 @@ export function ReaderShortcutButton({ item, active, expanded, pane, labelTestId
       aria-expanded={grouped ? Boolean(expanded) : undefined}
       onClick={event => onActivate(event.currentTarget)}
     >
-      <span className="reader-document-navigation__tab-label" data-testid={active ? labelTestId : undefined}>{item.label}</span>
-      {grouped && <ChevronDown className="reader-document-navigation__chevron" aria-hidden="true" />}
-    </button>
+      {item.label}
+    </Tab>
   )
 }
 
@@ -40,7 +42,7 @@ export function ReaderPinnedShortcuts({ items, selectedPath, pane, onGroup, onSe
   return (
     <section className="reader-doc-navigator__pinned" aria-label="Pinned documents">
       <h3>Pinned</h3>
-      <div>
+      <TabRow flow="wrap" embedded>
         {items.map(item => (
           <ReaderShortcutButton
             key={item.relativePath}
@@ -55,7 +57,7 @@ export function ReaderPinnedShortcuts({ items, selectedPath, pane, onGroup, onSe
             }}
           />
         ))}
-      </div>
+      </TabRow>
     </section>
   )
 }

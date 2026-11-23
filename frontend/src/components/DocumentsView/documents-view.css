@@ -354,7 +354,7 @@
   }
 
   @media (hover: hover) and (pointer: fine) {
-    .copy-path-btn:hover .copy-path-btn__icon {
+    .copy-path-btn:not(.copy-path-btn--path):hover .copy-path-btn__icon {
       @apply text-foreground;
     }
   }

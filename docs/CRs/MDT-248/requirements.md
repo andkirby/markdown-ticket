@@ -159,3 +159,7 @@ A family tab opens a compact, non-modal dropdown anchored directly beneath that 
 Small families (up to eight files) need no search field. Larger families add search and a bounded internal scroller; the dropdown grows only to its content and stays within available viewport space, flipping above or shifting at edges. Keyboard arrows/Home/End and letter navigation reach files; Tab reaches the opposite action; Escape/outside dismiss without hiding reference or closing the reader. Restore the invoking tab, or a safe live source control if it disappeared; outside clicks retain their destination focus. Opening another family or All documents closes the current dropdown.
 
 All documents retains the roomy searchable navigator and full hierarchy. Its pinned-family shortcuts may scope that existing navigator; they do not create a second layer. No redundant root expansion is required in the tab dropdown.
+
+## Reader chrome refinement
+
+Refine BR-1.15. Use the same tab component and appearance as Documents. In the single-pane metadata row, the muted source path and copy icon stay visually unchanged on hover and show no copy tooltip. Copy stays available by pointer and keyboard, with visible focus and copied feedback. The date keeps its own tooltip.

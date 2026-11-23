@@ -1,4 +1,5 @@
 import { ArrowUpToLine } from 'lucide-react'
+import { Tab, TabRow } from '../ui/Tab'
 
 interface ReaderPaneSwitchProps {
   activePane: 'main' | 'reference'
@@ -17,18 +18,12 @@ interface ReaderPaneSwitchProps {
  */
 export function ReaderPaneSwitch({ activePane, mainLabel, referenceLabel, onMain, onReference, onPromote }: ReaderPaneSwitchProps) {
   return (
-    <div className="reader-pane-switch" role="group" aria-label="Reader panes" data-testid="reader-pane-switch">
-      <button type="button" className="tab reader-pane-switch__choice" aria-pressed={activePane === 'main'} aria-label="Show main document" title={`Main: ${mainLabel}`} data-testid="ticket-side-pane-back-to-ticket" onClick={onMain}>
-        <span>Main</span>
-        <span className="reader-pane-switch__source">{mainLabel}</span>
-      </button>
-      <button type="button" className="tab reader-pane-switch__choice" aria-pressed={activePane === 'reference'} aria-label="Show reference document" title={`Reference: ${referenceLabel}`} data-testid="reader-reference-switch" onClick={onReference}>
-        <span>Reference</span>
-        <span className="reader-pane-switch__source">{referenceLabel}</span>
-      </button>
+    <TabRow fill role="group" aria-label="Reader panes" data-testid="reader-pane-switch">
+      <Tab detail={mainLabel} aria-pressed={activePane === 'main'} aria-label="Show main document" title={`Main: ${mainLabel}`} data-testid="ticket-side-pane-back-to-ticket" onClick={onMain}>Main</Tab>
+      <Tab detail={referenceLabel} aria-pressed={activePane === 'reference'} aria-label="Show reference document" title={`Reference: ${referenceLabel}`} data-testid="reader-reference-switch" onClick={onReference}>Reference</Tab>
       {activePane === 'reference' && (
         <button type="button" className="reader-pane-toolbar__button" aria-label="Use reference as main" title="Use reference as main" data-testid="reader-use-reference-main" onClick={onPromote}><ArrowUpToLine aria-hidden="true" /></button>
       )}
-    </div>
+    </TabRow>
   )
 }

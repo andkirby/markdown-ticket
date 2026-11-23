@@ -361,13 +361,6 @@
       "routePolicy": "bdd"
     },
     {
-      "id": "BR-1.15",
-      "kind": "behavior",
-      "text": "WHILE reading in single, split or fullscreen mode, the system shall keep a compact shared identity header and aligned pane toolbars visible, place priority before the main ticket key, expose visible Copy path ghost controls for both documents, label ticket documents by filename/namespace rather than Markdown H1 or external keys, put the source path below the document label, show a separate owner key only for another ticket, keep actions and standard Close aligned trailing, and offer Documents hand-off only for repository documents and Trace Graph only when available. Both reader panes and Documents view shall reuse an in-flow document metadata block above content, showing only the exact displayed file's known Created/Updated dates with no parent-ticket fallback. Tooltip/native title says Created at or Updated at plus the full localized date/time; existing toggling and sync states remain. Repository dates reuse the existing project document index; unknown dates stay absent. UAT r20 replaces the title-triggered picker with an ordered shortcut area and All documents in the same toolbar band; other-ticket ownership may move to the secondary path line at narrow widths so fixed actions remain visible. UAT r22: in single-pane mode move the source path from the toolbar secondary line to the same in-flow row as the exact document timestamp; the complete path is a keyboard-operable Copy path action with hover, focus and copied feedback and remains visible when dates are unknown. Single-pane chrome becomes one navigation line. Split/compact comparison retains pinned source-path identity in each pane toolbar. Keep the existing toolbar copy control and source-safe pending/error behavior.",
-      "sourceRef": "requirements.md#uat-r22-navigation-density",
-      "routePolicy": "bdd"
-    },
-    {
       "id": "BR-1.30",
       "kind": "behavior",
       "text": "WHEN a pane successfully selects a ticket document during its current viewer-open and owner context, remember a bounded local recent list and show up to two distinct recent unpinned documents after the configured pins when space permits. Initial selection is eligible; reactivating current is idempotent. Exclude Main, configured pins, absent files and duplicates, prefer latest visits, and clear recents on owner/project or viewer lifetime change. Recents are navigation shortcuts, not closable tabs, persistent preferences or a second history authority; Back/Forward, ordinary following and explicit opposite-pane delivery retain existing source ownership. Hiding and revealing reference retains the same recent list and order; visibility is not an owner/viewer transition. State therefore belongs above visibility-dependent content. Owner changes and closing/reopening the viewer reset recents independently of the persisted reference history.",
@@ -400,6 +393,13 @@
       "kind": "behavior",
       "text": "WHEN a configured family selector stem* or stem*.md is resolved, preserve existing discovered canonical membership, case-sensitive dot/slash boundaries, source order, first-pin overlap ownership and Markdown filtering. Several members produce a labelled chevron tab that opens a compact non-modal dropdown anchored to that tab, not the centred navigator. Show all members immediately without a redundant family folder, readable-file count, current check and separate opposite-pane action. Preserve nested/duplicate path identity; small families need no search, more than eight files add search and bounded scrolling. Escape/outside/same-tab dismissal, keyboard navigation, collision/flip bounds and source/deletion-safe focus must preserve the live reader without backdrop or inertness. One member remains a direct tab; none omit it. All documents remains the complete roomy navigator, with its own internal pinned-family scoping. Group-label aliases cover every member. Patterns never become fetch/URL targets; settings, history and discovery are unchanged.",
       "sourceRef": "requirements.md#uat-r24--anchored-family-dropdowns",
+      "routePolicy": "bdd"
+    },
+    {
+      "id": "BR-1.15",
+      "kind": "behavior",
+      "text": "WHILE reading in single, split or fullscreen mode, the system shall keep a compact shared identity header and aligned pane toolbars visible, place priority before the main ticket key, expose visible Copy path ghost controls for both documents, label ticket documents by filename/namespace rather than Markdown H1 or external keys, put the source path below the document label, show a separate owner key only for another ticket, keep actions and standard Close aligned trailing, and offer Documents hand-off only for repository documents and Trace Graph only when available. Both reader panes and Documents view shall reuse an in-flow document metadata block above content, showing only the exact displayed file's known Created/Updated dates with no parent-ticket fallback. Tooltip/native title says Created at or Updated at plus the full localized date/time; existing toggling and sync states remain. Repository dates reuse the existing project document index; unknown dates stay absent. UAT r20 replaces the title-triggered picker with an ordered shortcut area and All documents in the same toolbar band; other-ticket ownership may move to the secondary path line at narrow widths so fixed actions remain visible. UAT r22: in single-pane mode move the source path from the toolbar secondary line to the same in-flow row as the exact document timestamp; the muted path and copy icon form a compact keyboard-operable Copy path action with no hover styling or copy tooltip. Keep focus and copied feedback, and keep the path visible when dates are unknown. Single-pane chrome uses one navigation line. Reader shortcuts and the compact pane switch reuse the same tab components and styling as Documents filename tabs. Split/compact comparison retains pinned source-path identity in each pane toolbar. Keep the existing toolbar copy control and source-safe pending/error behavior.",
+      "sourceRef": "requirements.md#reader-chrome-refinement",
       "routePolicy": "bdd"
     }
   ],
@@ -2379,12 +2379,6 @@
       "sourceRef": "docs/CRs/MDT-248/architecture.md"
     },
     {
-      "id": "ART-reader-pane-switch-css",
-      "path": "frontend/src/components/TicketViewer/reader-pane-switch.css",
-      "kind": "runtime",
-      "sourceRef": "docs/CRs/MDT-248/architecture.md"
-    },
-    {
       "id": "ART-reader-split-layout",
       "path": "frontend/src/components/TicketViewer/splitLayout.ts",
       "kind": "runtime",
@@ -2959,6 +2953,12 @@
       "path": "frontend/src/MODALS.md",
       "kind": "doc",
       "sourceRef": "docs/CRs/MDT-248/architecture.md#uat-r24--anchored-family-dropdowns"
+    },
+    {
+      "id": "ART-reader-pane-switch-css",
+      "path": "frontend/src/styles/components/tabs.css",
+      "kind": "runtime",
+      "sourceRef": "docs/CRs/MDT-248/architecture.md#uat-r22-navigation-density"
     }
   ],
   "testPlans": [

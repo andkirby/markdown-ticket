@@ -70,7 +70,7 @@ These refs are drift anchors, not a code inventory. Keep them short and update t
 
 - Quick Search uses the shared `Modal` with `size="xl"` and `ModalBody` using `modal__body--constrained`.
 - The search input occupies the first modal section.
-- The scope bar sits directly below the input and above all results.
+- The scope bar uses the shared underline tabs directly below the input and above all results.
 - Results scroll inside `QuickSearchResults`; the modal shell does not grow as results change.
 - Section headers are compact, uppercase labels above each visible result group.
 - Result rows use the shared `.search-result` styling and must keep keyboard-selected and hover states visually distinct.
@@ -140,7 +140,7 @@ Only keep class names that express durable composition or state. Exact token val
 | Modal shell | `Modal`, `ModalBody`, `modal__body--constrained` | shared modal owns backdrop/Escape/scroll lock; Quick Search keyboard hook owns Tab boundaries and opener restoration |
 | Result row | `.search-result` | one row pattern covers hover, focus-visible, and keyboard-selected states |
 | Result group label | `.search-section-header` | keeps ticket, project, and future document groups visually separate |
-| Scope bar | `.search-scope-bar`, `.search-scope-bar__tab` | visible tab state is the source of truth for active scope |
+| Scope bar | `TabRow`, `Tab`, `.search-scope-bar` | the shared tabs show the active scope via `aria-selected` |
 | Mode badge | `.search-mode-badge` | query syntax context stays secondary to the visible scope tabs |
 | Remote state | `.search-skeleton-bar`, `.search-error-text`, `.search-retry-link` | loading, error, and retry are scoped to remote ticket lookup |
 

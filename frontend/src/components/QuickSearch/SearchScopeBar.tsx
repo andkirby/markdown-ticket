@@ -10,6 +10,7 @@
 import type { SearchScopeValue } from '@mdt/domain-contracts'
 import { SearchScope, SearchScopes } from '@mdt/domain-contracts'
 import { cn } from '@/lib/utils'
+import { Tab, TabRow } from '../ui/Tab'
 
 export interface SearchScopeBarProps {
   activeScope: SearchScopeValue
@@ -28,22 +29,18 @@ const VISIBLE_SCOPES = SearchScopes
 
 export function SearchScopeBar({ activeScope, onScopeChange, className }: SearchScopeBarProps): React.ReactElement {
   return (
-    <div
+    <TabRow
+      embedded
       className={cn('search-scope-bar', className)}
       data-testid="search-scope-bar"
       role="tablist"
       aria-label="Search scope"
     >
       {VISIBLE_SCOPES.map(scope => (
-        <button
+        <Tab
           key={scope}
-          type="button"
           role="tab"
           data-testid={`search-scope-tab-${scope}`}
-          className={cn(
-            'search-scope-bar__tab',
-            scope === activeScope && 'search-scope-bar__tab--active',
-          )}
           aria-selected={scope === activeScope}
           tabIndex={scope === activeScope ? 0 : -1}
           onKeyDown={(event) => {
@@ -59,8 +56,8 @@ export function SearchScopeBar({ activeScope, onScopeChange, className }: Search
           onClick={() => onScopeChange(scope)}
         >
           {SCOPE_LABELS[scope]}
-        </button>
+        </Tab>
       ))}
-    </div>
+    </TabRow>
   )
 }

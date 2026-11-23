@@ -87,6 +87,8 @@ Primary document-family names open their canonical file directly; separate discl
 
 Grouped pin selectors use the same source-owned navigator, retaining its grouping, counts, search and bilateral delivery. Multi-file pins have a visible chevron; single-file pins remain direct actions. Surface owners: reader-pane-toolbar.spec.md, reader-document-navigator.spec.md and reader-document-settings.spec.md. Single-pane Main path/date placement remains the r22 standard.
 
+Reader shortcuts, the compact pane switch and the settings preview use the same `Tab` and `TabRow` as Documents filename tabs. In a single pane the underline meets the toolbar divider. The path beside the date stays muted on hover and copies on click or keyboard activation. [Toolbar contract](../../design/surfaces/reader-pane-toolbar.spec.md) and [metadata contract](../../design/surfaces/document-metadata.spec.md).
+
 
 ## UAT r24 — anchored family dropdowns
 

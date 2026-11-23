@@ -100,19 +100,7 @@
   }
 }
 
-/* Ticket-detail tab strip — a solid bg-subtle band (the recessed-soft chrome
-   tier, same surface as the DocumentsView filename-tabs), so the tab block
-   carries a clear background signal against the base-tier reading pane. The
-   translucent backdrop utility was removed from the component; this rule is the
-   single bg source on the wrapper. .tab__list owns its own border-bottom
-   (settings.css), so no duplicate here. Sticky positioning keeps the tab row
-   pinned above the reading pane on scroll. */
 @layer components {
-  .ticket-document-tabs {
-    @apply sticky top-0 z-10;
-    background-color: var(--bg-subtle);
-  }
-
   /* Ticket-detail stays a centered MODAL (not a full-screen pane) on the base
      reading tier (--background) for maximum text contrast — same surface as the
      DocumentsView reader. A base-tier fill has no step above the canvas, and modal
@@ -157,6 +145,15 @@
      300x150 default (BR-1.12 parity). */
   .ticket-html-preview {
     @apply flex h-[70vh] min-h-0 w-full flex-col;
+  }
+
+  .ticket-viewer__section:has(> .document-metadata > .copy-path-btn--path) {
+    padding-block-start: var(--gap-xs);
+  }
+
+  .ticket-html-preview > .document-metadata:has(> .copy-path-btn--path) {
+    padding-block-start: var(--gap-xs);
+    padding-inline: var(--gap-md);
   }
 
   /* Semantic-class migration of the ticket-viewer markup (pre-existing

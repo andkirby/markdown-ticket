@@ -9,9 +9,9 @@ Canonical standard for both reader sides. Baseline r14–r19 is implemented; UAT
                 [other-ticket key when narrow] project-relative/source/path.md
 ```
 
-One grid in both panes: history, flexible document identity, trailing fixed actions. In comparison layouts the source path is the secondary line below the document name; single-pane reading places its copyable path beside the in-flow file date. Neither competes with action alignment. The pinned band is at least 52px when it carries a source path, with 32px action hit targets. Both panes use the same typography, spacing, ellipsis and ghost controls. Full paths remain accessible through tooltip and copy. Truncation cannot widen the reader or hide the trailing close.
+One grid in both panes: history, flexible document identity, trailing fixed actions. In comparison layouts the source path is the secondary line below the document name and keeps its tooltip. Single-pane reading places its quieter copyable path beside the in-flow file date. The pinned band is at least 52px when it carries a source path. A single-pane toolbar fits one 32px control row and its divider. Both panes use the same typography, spacing, ellipsis and ghost actions. Truncation cannot widen the reader or hide the trailing close.
 
-The shortcuts and compact Main / Reference switch use the same flat underline treatment as [Documents filename tabs](document-filename-tabs.spec.md). A square tab sits on a recessed band, with an accent underline and foreground label for the current selection. The family chevron flips while its dropdown is open. Toolbar actions keep their own button treatment, and the toolbar owns the continuous divider beneath the band.
+The shortcuts and compact Main / Reference switch use the same `TabRow` and `Tab` as [Documents filename tabs](document-filename-tabs.spec.md), including tab padding, gap, type and the accent underline. The single-pane selection underline meets the toolbar divider. The family chevron flips while its dropdown is open. The toolbar owns the continuous divider and the placement of its actions.
 
 | Source | Document label | Owner marker | Documents action |
 | --- | --- | --- | --- |

@@ -18,4 +18,4 @@ The production reader styleguide matrix mounts DocumentMetadata in every sample 
 
 ## Single-pane reader path option (r22)
 
-The single-pane main reader opts into a source-path copy action leading this same row, timestamp trailing. The path is source-owned, mono, truncating, keyboard-operable and shows hover/focus/copied feedback; full path remains accessible. Unknown dates keep the path. Split reader paths remain in their pinned toolbars, and the Documents workspace keeps its existing metadata presentation.
+The single-pane main reader places a muted mono path and copy icon at the start of the row, with the timestamp at the end. The copy target follows the text width and truncates as space runs out. It has a 24px minimum hit area, an accessible name with the full path, keyboard focus, and copied feedback. Hover leaves the text and background unchanged and opens no copy tooltip. The date retains its own tooltip. Unknown dates keep the path. Split reader paths remain in their pinned toolbars, and the Documents workspace keeps its existing metadata presentation.

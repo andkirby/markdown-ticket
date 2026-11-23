@@ -10,7 +10,7 @@ DocumentsLayout
 │   ├── Shared filename namespace parser
 │   └── Active grouped tab model
 ├── DocumentFilenameTabs
-│   └── Radix Tabs list
+│   └── Radix Tabs with shared TabRow and Tab
 └── MarkdownViewer
 ```
 
@@ -32,7 +32,7 @@ DocumentsLayout
 | Layout integration | `frontend/src/components/DocumentsView/DocumentsLayout.tsx` |
 | Shared parser | `shared/services/filenameNamespace.ts` |
 | Ticket namespace adapter | `shared/services/ticket/subdocuments/namespace.ts` |
-| CSS | `frontend/src/components/DocumentsView/documents-view.css` |
+| Shared tab markup and CSS | `frontend/src/components/ui/Tab.tsx`, `frontend/src/styles/components/tabs.css` |
 | Component tests | `frontend/src/components/DocumentsView/DocumentFilenameTabs.test.tsx` |
 | Resolver tests | `frontend/src/components/DocumentsView/documentFilenameTabs.test.ts` |
 | E2E tests | `tests/e2e/documents/filename-tabs.spec.ts` |
@@ -52,7 +52,7 @@ DocumentsLayout
 ## Layout
 
 - Filename tabs sit above the markdown preview and below the Documents View shell.
-- The tabs row is horizontally scrollable and hides the scrollbar. Documents and the ticket reader share the underline treatment. The reader fits shortcuts to its toolbar and exposes overflow through All documents.
+- The tabs row is horizontally scrollable and hides the scrollbar. Documents and the ticket reader use the same tab height, typography, spacing, focus and underline. The reader fits shortcuts to its toolbar and exposes overflow through All documents.
 - `main` appears first when present; variant tabs follow the shared alphanumeric sort.
 - Selecting a tab updates the active physical file path. URL/query state, recent documents, selected tree row, and preview content follow that file path.
 - `MarkdownViewer` always receives the active physical file path; it does not own grouping logic.
@@ -102,4 +102,4 @@ DocumentsLayout
 
 - Extend `shared/services/filenameNamespace.ts` before adding any new filename-derived grouping behavior.
 - Keep the Documents View tree physical. Logical grouping belongs only in the viewer tab layer.
-- Reuse the shared Radix tabs pattern; do not create a second document-only tab visual language.
+- Compose Radix selection and keyboard behavior with the shared `TabRow` and `Tab` via `asChild`.

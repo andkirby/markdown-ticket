@@ -106,38 +106,6 @@
     border-top: 1px solid oklch(var(--border));
   }
 
-  /* ── Scope bar tab strip (MDT-179) ── */
-
-  .search-scope-bar {
-    @apply flex items-center gap-1 px-4 py-1;
-    background: var(--bg-subtle);
-    border-bottom: 1px solid oklch(var(--border));
-  }
-
-  .search-scope-bar__tab {
-    @apply px-2.5 py-1 text-xs font-medium transition-colors;
-    border-radius: var(--radius-input);
-    color: var(--text-muted);
-    background: transparent;
-
-    @media (hover: hover) and (pointer: fine) {
-      &:hover {
-        background: var(--state-hover-bg);
-      }
-    }
-
-    /* Compact control → SOLID active (tints cap at ~1.1:1 on the bg-subtle bar
-       in light mode; solid primary is unmistakable in both themes).
-       State hierarchy: the modifier is nested AFTER :hover at equal specificity
-       so an active pill never demotes to the neutral hover tier on hover —
-       a BEM modifier is ONE class (0,1,0) and would otherwise lose to :hover
-       (0,2,0), orphaning the white text on the light hover fill. */
-    &.search-scope-bar__tab--active {
-      background: oklch(var(--primary));
-      color: oklch(var(--primary-foreground));
-    }
-  }
-
   /* ── Mode indicator badge ── */
 
   .search-mode-badge {
@@ -291,13 +259,11 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--gap-sm);
-    padding-inline-end: var(--gap-md);
-    padding-block: var(--gap-xs);
+    padding-inline: var(--gap-md);
     flex: none;
     background: var(--bg-subtle);
     border-block-end: 1px solid oklch(var(--border));
   }
-  .search-toolbar > .search-scope-bar { border: 0; }
   .search-location-toggle {
     flex: none;
     margin-inline-start: auto;

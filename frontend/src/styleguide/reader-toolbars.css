@@ -10,6 +10,7 @@
 .reader-toolbar-cases__pane { min-inline-size: 0; background: oklch(var(--background)); container: reader-pane / inline-size; }
 .reader-toolbar-cases__pair:not(.reader-toolbar-cases__pair--narrow) > .reader-toolbar-cases__pane + .reader-toolbar-cases__pane { border-inline-start: 1px solid oklch(var(--border)); }
 .reader-toolbar-cases__document { scroll-padding-block-start: var(--gap-md); overflow: auto; padding: var(--gap-md); margin: 0; color: var(--text-muted); font-size: var(--fs-ui); }
+.reader-toolbar-cases__document:has(> .document-metadata > .copy-path-btn--path) { padding-block-start: var(--gap-xs); }
 .reader-toolbar-cases__document p { margin: 0; }
 .reader-toolbar-cases__document h2, .reader-toolbar-cases__document h3 { font-size: var(--fs-ui); line-height: 1.5; margin: 0 0 var(--gap-sm); }
 .reader-toolbar-cases__document p + p { margin-block-start: var(--gap-sm); }

@@ -46,7 +46,7 @@ export default function CopyPathButton({ path, variant = 'inline', pathTestId }:
       className={variantClasses[variant]}
       data-copied={copied ? '' : undefined}
       onClick={handleClick}
-      title={`Copy path: ${path}`}
+      title={variant === 'path' ? undefined : `Copy path: ${path}`}
       aria-label={`Copy path to clipboard: ${path}`}
       data-testid="copy-path-btn"
     >
