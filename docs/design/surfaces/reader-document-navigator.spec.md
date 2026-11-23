@@ -11,24 +11,23 @@ Owns the All documents dialog/sheet, source/pane orientation, pinned choices, hi
 ```text
 All documents [file count when space permits]
 └── Shared navigator: one active instance
-    ├── Documents · owning ticket key · Left/Right pane · Close
-    ├── Find a document
-    ├── Pinned shortcuts in saved order
+    ├── Find a document · Expand all · Collapse all · Close
+    ├── Pin icon + overflowed saved shortcuts, when present
     ├── Full hierarchy / filtered matches
     │   └── Name / optional disambiguating path / pane marker / directional action
     └── Configure pinned tabs (owner only)
 ```
 
 - Open from the labelled All documents control of a multi-document ticket pane. The current name is not a second hidden trigger. One-file tickets have no navigator; their static toolbar retains direct current-file comparison. Repository sources have no ticket navigator.
-- Desktop target: reader-centred dialog about 560–640px wide, bounded by the available reader rectangle and standard edge spacing. Search/header/footer stay pinned; only the list scrolls. At constrained sizes use a full-height sheet in the available reader rectangle, with its own visible Close and search. Never substitute the old small dropdown merely because the originating pane is narrow.
-- Presentation depends on the available reader rectangle, not just browser width. Initial review targets for switching are insufficient space for a 560px-wide, roughly 480px-tall useful dialog; validate final geometry on actual narrow and short readers rather than treating these targets as shipped breakpoints. Fullscreen and the existing compact pane switch preserve navigation state.
+- Desktop opens beneath the invoking All documents control, at 560–640px wide within the reader. It grows with the results up to the space below the trigger. Search, bulk controls and Close share the first row. Only the list scrolls. The transparent desktop backdrop preserves the reading context and still handles dismissal.
+- The available reader rectangle determines when to use a full-height sheet. Use it when the desktop width or usable space below the trigger would be too small. The sheet shows the owning ticket and pane in its footer. Fullscreen and the compact pane switch preserve navigation state.
 - Reuse the base Modal/sheet focus/body-lock conventions and one overlay owner. The background reader is inert while this navigator is open. Escape consumes only this active layer, without hiding reference or closing the reader. No extra permanent toolbar band or file sidebar.
 
 ## Source identity and labels
 
-- Heading identifies the owning ticket and source pane even if main and reference share the same ticket. The open navigator is bound to that source generation; a conflicting source/project transition closes it and invalidates old results.
+- The dialog's accessible name identifies the owning ticket and source pane. The active trigger or sheet footer supplies visible source context. A conflicting source/project transition closes the navigator and invalidates old results.
 - Use the full existing document tree/read policy. Main remains a real root destination; semantic filenames use labels such as Requirements and Requirements / Trace rather than unqualified main children. Folder-only activation expands/collapses; a document-bearing family has separately understandable disclosure and file activation.
-- The Pinned section resolves the same canonical sources as the hierarchy; it is not another file collection. Optional saved short labels can appear here; names, aliases and relative paths are searchable. Missing files have no placeholder.
+- Show the pin strip only when saved shortcuts are absent from the invoking toolbar, in saved order. A pin icon serves as the visible label and the group has an accessible name. Hide the strip while searching. Names, paths and aliases from every saved pin remain searchable. Missing files have no placeholder.
 - Show extra paths only where ancestry or equal labels need disambiguation. Do not repeat the identical ticket-folder prefix for every simple row. Full canonical relative path remains available to accessibility/tooltips and Copy in the owning toolbar.
 - Selected/other-pane markers compare complete project/file/owner identity. User-entered short labels never affect equality, history, routes, copy or fetches.
 
@@ -84,4 +83,4 @@ A family tab opens a compact, non-modal dropdown anchored directly beneath that 
 
 Small families (up to eight files) need no search field. Larger families add search and a bounded internal scroller; the dropdown grows only to its content and stays within available viewport space, flipping above or shifting at edges. Keyboard arrows/Home/End and letter navigation reach files; Tab reaches the opposite action; Escape/outside dismiss without hiding reference or closing the reader. Restore the invoking tab, or a safe live source control if it disappeared; outside clicks retain their destination focus. Opening another family or All documents closes the current dropdown.
 
-All documents retains the roomy searchable navigator and full hierarchy. Its pinned-family shortcuts may scope that existing navigator; they do not create a second layer. No redundant root expansion is required in the tab dropdown.
+All documents retains the roomy searchable navigator and full hierarchy. An overflowed family shortcut scopes the same navigator, focuses its search, and shows the family in the placeholder and footer. Use All documents in the footer to return to the full hierarchy. No redundant root expansion is required in the tab dropdown.

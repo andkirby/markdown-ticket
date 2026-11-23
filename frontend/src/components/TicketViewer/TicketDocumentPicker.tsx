@@ -1,10 +1,10 @@
 import type { ReaderShortcut } from './readerDocumentShortcuts'
 import type { PickerRow } from './ticketDocumentPickerRows'
 import { ChevronsDownUp, ChevronsUpDown } from 'lucide-react'
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Modal, ModalCloseButton } from '../ui/Modal'
 import { useReaderNavigator } from './readerNavigatorContext'
-import { ReaderPinnedShortcuts } from './ReaderShortcutButton'
+import { ReaderOverflowPins } from './ReaderShortcutButton'
 import { navigateDocumentPicker, trapDocumentPickerTab } from './ticketDocumentPickerNavigation'
 import { TicketDocumentPickerRow } from './TicketDocumentPickerRow'
 import { MAIN_ROW } from './ticketDocumentPickerRows'
@@ -31,6 +31,7 @@ export interface TicketDocumentPickerProps {
   onRetry?: () => void
   treeKnown?: boolean
   pinShortcuts?: ReaderShortcut[]
+  overflowPins?: ReaderShortcut[]
   onConfigure?: (returnTarget: HTMLElement | null) => void
 }
 
@@ -39,7 +40,7 @@ export interface TicketDocumentPickerProps {
  * @testid main-doc-picker-trigger / ref-doc-picker-trigger — All documents.
  * @testid main-doc-picker-panel / ref-doc-picker-panel — dialog content.
  */
-export function TicketDocumentPicker({ sourceLabel, sourceKey, rows, selectedPath, currentTagPath, otherTagPath, onSelect, onOpenOpposite, onOpen, testIdPrefix, pane = 'main', loading = false, loadError, onRetry, treeKnown = true, pinShortcuts = [], onConfigure }: TicketDocumentPickerProps) {
+export function TicketDocumentPicker({ sourceLabel, sourceKey, rows, selectedPath, currentTagPath, otherTagPath, onSelect, onOpenOpposite, onOpen, testIdPrefix, pane = 'main', loading = false, loadError, onRetry, treeKnown = true, pinShortcuts = [], overflowPins = [], onConfigure }: TicketDocumentPickerProps) {
   const { open, setOpen } = useReaderNavigator(pane)
   const [needle, setNeedle] = useState('')
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -57,8 +58,9 @@ export function TicketDocumentPicker({ sourceLabel, sourceKey, rows, selectedPat
     setNeedle('')
   }, [setOpen])
   const { collection, setCollectionKey } = useReaderNavigatorCollection(pinShortcuts, open, close)
-  const titleId = useId()
   const layout = useReaderNavigatorLayout(open, triggerRef)
+  const paneLabel = pane === 'main' ? 'Left pane' : 'Right pane'
+  const sourceTitle = `${sourceLabel ?? 'Ticket'} · ${paneLabel}`
   const allRows = useMemo(() => collection?.collectionRows ?? [MAIN_ROW, ...rows], [rows, collection])
   const aliasedRows = useMemo(() => {
     const aliases = new Map(pinShortcuts.flatMap(item => (item.members ?? [item.row]).map(row => [row.path, item.label] as const)))
@@ -105,7 +107,7 @@ export function TicketDocumentPicker({ sourceLabel, sourceKey, rows, selectedPat
       scroll.scrollTop -= listBox.top - rowBox.top
     else if (rowBox.bottom > listBox.bottom)
       scroll.scrollTop += rowBox.bottom - listBox.bottom
-  }, [open, displayRows])
+  }, [open, displayRows, layout])
 
   function tag(row: PickerRow): 'current' | 'other' | null {
     if (row.path === (currentTagPath ?? selectedPath))
@@ -133,6 +135,13 @@ export function TicketDocumentPicker({ sourceLabel, sourceKey, rows, selectedPat
     revealSelection()
   }
 
+  function changeCollection(key: string | null) {
+    setNeedle('')
+    reset()
+    setCollectionKey(key)
+    searchRef.current?.focus()
+  }
+
   return (
     <div className="ticket-doc-picker" data-testid={`${testIdPrefix}-picker`}>
       <button
@@ -154,7 +163,7 @@ export function TicketDocumentPicker({ sourceLabel, sourceKey, rows, selectedPat
         All documents
         {treeKnown && <span className="ticket-doc-picker__count" aria-hidden="true">{rows.filter(row => row.kind === 'file').length + 1}</span>}
       </button>
-      <Modal isOpen={open} onClose={close} closeOnEscape={false} size="lg" className="reader-doc-navigator" overlayClassName="reader-doc-navigator-overlay" style={layout.style} data-sheet={layout.sheet || undefined} role="dialog" aria-modal="true" aria-labelledby={titleId}>
+      <Modal isOpen={open} onClose={close} closeOnEscape={false} size="lg" className="reader-doc-navigator" overlayClassName="reader-doc-navigator-overlay" style={layout.style} data-sheet={layout.sheet || undefined} role="dialog" aria-modal="true" aria-label={`${collection ? `${collection.fullLabel} documents` : 'Documents'} · ${sourceTitle}`}>
         <div
           ref={panelRef}
           className="reader-doc-navigator__content"
@@ -165,22 +174,11 @@ export function TicketDocumentPicker({ sourceLabel, sourceKey, rows, selectedPat
             navigateDocumentPicker(event, { panel: panelRef.current, open, needle, close })
           }}
         >
-          <header className="reader-doc-navigator__header">
-            <h2 id={titleId}>
-              {collection ? `${collection.fullLabel} documents` : 'Documents'}
-              {' '}
-              ·
-              {' '}
-              <span className="ticket-key">{sourceLabel ?? 'Ticket'}</span>
-              {' · '}
-              {pane === 'main' ? 'Left pane' : 'Right pane'}
-            </h2>
-            <ModalCloseButton onClose={close} aria-label="Close documents" data-testid={`${testIdPrefix}-picker-close`} />
-          </header>
           <div className="ticket-doc-picker__search-wrap">
-            <input ref={searchRef} type="text" className="ticket-doc-picker__search" data-testid={`${testIdPrefix}-picker-search`} placeholder="Find a document…" aria-label="Find a ticket document" value={needle} onChange={event => setNeedle(event.target.value)} />
+            <input ref={searchRef} type="text" className="ticket-doc-picker__search" data-testid={`${testIdPrefix}-picker-search`} placeholder={collection ? `Find in ${collection.label}…` : 'Find a document…'} aria-label="Find a ticket document" value={needle} onChange={event => setNeedle(event.target.value)} />
             <button type="button" className="reader-pane-toolbar__button" title="Expand all folders" aria-label="Expand all folders" disabled={bulkDisabled} onClick={() => setAllExpanded(true)}><ChevronsUpDown aria-hidden="true" /></button>
             <button type="button" className="reader-pane-toolbar__button" title="Collapse all folders" aria-label="Collapse all folders" disabled={bulkDisabled} onClick={() => setAllExpanded(false)}><ChevronsDownUp aria-hidden="true" /></button>
+            <ModalCloseButton onClose={close} aria-label="Close documents" data-testid={`${testIdPrefix}-picker-close`} />
           </div>
           <div className="reader-doc-navigator__scroll" ref={scrollRef}>
             {loading && <p className="reader-doc-navigator__status" role="status">Loading documents…</p>}
@@ -192,17 +190,12 @@ export function TicketDocumentPicker({ sourceLabel, sourceKey, rows, selectedPat
             )}
             {treeKnown && (
               <>
-                {!collection && !needle.trim() && pinShortcuts.length > 0 && (
-                  <ReaderPinnedShortcuts
-                    items={pinShortcuts}
-                    selectedPath={selectedPath}
+                {!collection && !needle.trim() && overflowPins.length > 0 && (
+                  <ReaderOverflowPins
+                    items={overflowPins}
                     pane={pane}
                     onSelect={select}
-                    onGroup={(item) => {
-                      setNeedle('')
-                      reset()
-                      setCollectionKey(item.relativePath)
-                    }}
+                    onGroup={item => changeCollection(item.relativePath)}
                   />
                 )}
                 {visibleRows.length === 0 && (
@@ -232,16 +225,16 @@ export function TicketDocumentPicker({ sourceLabel, sourceKey, rows, selectedPat
             )}
           </div>
           <footer className="reader-doc-navigator__footer">
-            <span>{treeKnown ? `${allRows.filter(row => row.kind === 'file').length} documents` : 'Ticket documents'}</span>
+            <span>
+              {layout.sheet && `${sourceTitle} · `}
+              {collection && `${collection.fullLabel} · `}
+              {treeKnown ? `${allRows.filter(row => row.kind === 'file').length} documents` : 'Ticket documents'}
+            </span>
             {collection && (
               <button
                 type="button"
                 className="ticket-doc-picker__clear"
-                onClick={() => {
-                  setNeedle('')
-                  reset()
-                  setCollectionKey(null)
-                }}
+                onClick={() => changeCollection(null)}
               >
                 All documents
               </button>

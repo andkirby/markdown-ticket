@@ -97,39 +97,47 @@
   .reader-document-navigation__measure { position: absolute; inset-inline-start: 0; inset-block-start: 0; inline-size: 0; block-size: 0; contain: strict; visibility: hidden; pointer-events: none; overflow: clip; }
   .reader-document-navigation .ticket-doc-picker { flex: none; }
   .reader-document-navigation .ticket-doc-picker__trigger { min-block-size: var(--sz-control); white-space: nowrap; }
+  .reader-document-navigation .ticket-doc-picker__trigger[aria-expanded='true'] { background: var(--state-press-bg); }
   .ticket-doc-picker__count { font-size: var(--fs-ui-sm); color: var(--text-subtle); }
   @container reader-documents (max-width: 360px) {
     .ticket-doc-picker__count { display: none; }
   }
 
   .reader-doc-navigator-overlay { z-index: 60; }
+  .reader-doc-navigator-overlay:has(.reader-doc-navigator:not([data-sheet])) .modal-overlay {
+    background: transparent;
+    backdrop-filter: none;
+  }
   .modal-content.reader-doc-navigator {
     position: fixed;
     inset-inline-start: var(--navigator-x, var(--gap-md));
     inset-block-start: var(--navigator-y, var(--gap-md));
     inline-size: var(--navigator-width, min(40rem, calc(100vw - 2 * var(--gap-md))));
     max-inline-size: none;
-    block-size: var(--navigator-height, calc(100dvh - 2 * var(--gap-md)));
-    max-block-size: var(--navigator-height, calc(100dvh - 2 * var(--gap-md)));
+    block-size: auto;
     margin: 0;
     transition-property: opacity;
     border: 1px solid oklch(var(--border));
     border-radius: var(--radius-input);
     overflow: clip;
   }
-  .reader-doc-navigator[data-sheet] { border-radius: 0; }
-  .reader-doc-navigator__content { display: flex; flex-direction: column; block-size: 100%; min-block-size: 0; }
-  .reader-doc-navigator__header, .reader-doc-navigator__footer { display: flex; align-items: center; justify-content: space-between; flex: none; gap: var(--gap-sm); padding: var(--gap-sm) var(--gap-md); }
-  .reader-doc-navigator__header { border-block-end: 1px solid oklch(var(--border)); }
-  .reader-doc-navigator__header h2 { font-size: var(--fs-ui); font-weight: 600; min-inline-size: 0; }
+  .reader-doc-navigator[data-sheet] { block-size: var(--navigator-height); border-radius: 0; }
+  .reader-doc-navigator__content {
+    display: flex;
+    flex-direction: column;
+    max-block-size: calc(var(--navigator-height, 100dvh) - 2px);
+    min-block-size: 0;
+  }
+  .reader-doc-navigator[data-sheet] .reader-doc-navigator__content { block-size: 100%; }
   .reader-doc-navigator__scroll { flex: 1; min-block-size: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
-  .reader-doc-navigator__footer { border-block-start: 1px solid oklch(var(--border)); font-size: var(--fs-ui-sm); color: var(--text-muted); }
-  .reader-doc-navigator__pinned { padding: var(--gap-sm) var(--gap-md); border-block-end: 1px solid oklch(var(--border)); }
-  .reader-doc-navigator__pinned h3 { font-size: var(--fs-ui-sm); color: var(--text-muted); }
+  .reader-doc-navigator__footer { display: flex; align-items: center; justify-content: space-between; flex: none; gap: var(--gap-sm); padding: var(--gap-xs) var(--gap-sm); border-block-start: 1px solid oklch(var(--border)); font-size: var(--fs-ui-sm); color: var(--text-muted); }
+  .reader-doc-navigator__pinned { display: flex; align-items: flex-start; gap: var(--gap-xs); padding: var(--gap-xs) var(--gap-sm); border-block-end: 1px solid oklch(var(--border)); }
+  .reader-doc-navigator__pin-icon { flex: none; inline-size: var(--sz-icon); block-size: var(--sz-icon); margin-block-start: calc((var(--sz-control) - var(--sz-icon)) / 2); color: var(--text-muted); }
   .reader-doc-navigator__status { padding: var(--gap-sm) var(--gap-md); font-size: var(--fs-ui); color: var(--text-muted); }
   .reader-doc-navigator .ticket-doc-picker__clear { min-block-size: var(--sz-control); padding-inline: var(--gap-xs); }
   .reader-doc-navigator .ticket-doc-picker__search-wrap { position: static; flex: none; display: flex; align-items: center; gap: var(--gap-xs); }
   .reader-doc-navigator .ticket-doc-picker__search { flex: 1; min-inline-size: 0; }
+  .reader-doc-navigator .modal__close { flex: none; }
   .reader-doc-navigator .ticket-doc-picker__disclosure { flex: none; inline-size: var(--sz-control); padding-inline: var(--gap-xs); }
   .reader-doc-navigator .ticket-doc-picker__folder .ticket-doc-picker__name { flex: 1; text-align: start; }
   .reader-doc-navigator .ticket-doc-picker__count { flex: none; font-variant-numeric: tabular-nums; }

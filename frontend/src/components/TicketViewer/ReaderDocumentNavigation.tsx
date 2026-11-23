@@ -47,6 +47,7 @@ function ReaderDocumentNavigationContent({ ownerKey, treeKnown = true, recentPat
   const measureRef = useRef<HTMLDivElement>(null)
   const railRef = useRef<HTMLDivElement>(null)
   const layout = useReaderShortcutLayout(shortcuts, selectedPath, railRef, measureRef, treeKnown)
+  const pinShortcuts = shortcuts.filter(item => item.pinned)
   const Transfer = pane === 'main' ? ArrowRightToLine : ArrowLeftToLine
   const destination = pane === 'main' ? 'right' : 'left'
   if (treeKnown && shortcuts.length === 1) {
@@ -81,7 +82,8 @@ function ReaderDocumentNavigationContent({ ownerKey, treeKnown = true, recentPat
         {...props}
         sourceLabel={ownerKey}
         treeKnown={treeKnown}
-        pinShortcuts={shortcuts.filter(item => item.pinned)}
+        pinShortcuts={pinShortcuts}
+        overflowPins={pinShortcuts.filter(item => !layout.visible.includes(item))}
       />
       <ReaderFamilyMenu collection={menu.collection} ownerKey={ownerKey} pane={pane} open={menu.open} anchor={menu.triggerRef} restoreFocusRef={menu.restoreFocusRef} restoreFocus={menu.restoreFocus} setOpen={menu.setOpen} selectedPath={selectedPath} selectedFilePath={selectedFilePath} onSelect={onSelect} onOpenOpposite={onOpenOpposite} />
       <div ref={measureRef} className="reader-document-navigation__measure" aria-hidden="true">

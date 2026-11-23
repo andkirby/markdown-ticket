@@ -1,6 +1,6 @@
 import type { ReaderShortcut } from './readerDocumentShortcuts'
 import type { PickerRow } from './ticketDocumentPickerRows'
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, Pin } from 'lucide-react'
 import { Tab, TabRow } from '../ui/Tab'
 
 export function ReaderShortcutButton({ item, active, expanded, pane, labelTestId, labelLimit, onActivate }: {
@@ -22,8 +22,8 @@ export function ReaderShortcutButton({ item, active, expanded, pane, labelTestId
       aria-current={active ? 'page' : undefined}
       title={`${item.fullLabel} · ${item.relativePath}`}
       aria-label={grouped ? `${item.fullLabel} documents in ${pane === 'main' ? 'left' : 'right'} pane · ${item.label}` : `Open ${item.fullLabel} (${item.relativePath}) in ${pane === 'main' ? 'left' : 'right'} pane`}
-      aria-haspopup={grouped ? 'dialog' : undefined}
-      aria-expanded={grouped ? Boolean(expanded) : undefined}
+      aria-haspopup={grouped && expanded !== undefined ? 'dialog' : undefined}
+      aria-expanded={grouped ? expanded : undefined}
       onClick={event => onActivate(event.currentTarget)}
     >
       {item.label}
@@ -31,27 +31,26 @@ export function ReaderShortcutButton({ item, active, expanded, pane, labelTestId
   )
 }
 
-/** Pinned entry points in the full collection; family activation keeps one dialog. */
-export function ReaderPinnedShortcuts({ items, selectedPath, pane, onGroup, onSelect }: {
+/** Recover saved shortcuts that did not fit in the invoking toolbar. */
+export function ReaderOverflowPins({ items, pane, onGroup, onSelect }: {
   items: ReaderShortcut[]
-  selectedPath: string | null
   pane: 'main' | 'reference'
-  onGroup: (item: ReaderShortcut, target: HTMLElement) => void
+  onGroup: (item: ReaderShortcut) => void
   onSelect: (row: PickerRow) => void
 }) {
   return (
     <section className="reader-doc-navigator__pinned" aria-label="Pinned documents">
-      <h3>Pinned</h3>
+      <Pin className="reader-doc-navigator__pin-icon" aria-hidden="true" />
       <TabRow flow="wrap" embedded>
         {items.map(item => (
           <ReaderShortcutButton
             key={item.relativePath}
             item={item}
             pane={pane}
-            active={(item.members ?? [item.row]).some(row => row.path === selectedPath || row.alternatePath === selectedPath)}
-            onActivate={(target) => {
+            active={false}
+            onActivate={() => {
               if ((item.members?.length ?? 0) > 1)
-                onGroup(item, target)
+                onGroup(item)
               else
                 onSelect(item.row)
             }}
