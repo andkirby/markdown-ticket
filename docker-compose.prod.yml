@@ -8,6 +8,8 @@ services:
   frontend:
     build:
       target: production # Use production stage from Dockerfile
+    healthcheck:
+      test: [CMD, wget, --quiet, --tries=1, --spider, 'http://127.0.0.1/health']
     environment:
       - NODE_ENV=production
     # Resource limits

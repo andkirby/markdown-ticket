@@ -36,11 +36,20 @@ see [DOCKER_GUIDE.md](DOCKER_GUIDE.md).
 
 **Production Mode:**
 
-- Runtime: Nginx alpine
+- Runtime: NGINX 1.31.10 on Alpine, pinned in the root Dockerfile. This release includes the
+  [NGINX2Root fixes](https://nginx.org/en/security_advisories.html).
 - Port: 80 (container) → 80 (host)
 - Build: Optimized static files from `bun run build`
 - Proxy: `/api/*` → backend:3001
 - User: Non-root `nginx` user
+
+To apply a runtime image update to an existing production Compose deployment, rebuild and recreate the frontend:
+
+```bash
+MDT_DOCKER_MODE=prod ./bin/dc build --pull frontend
+MDT_DOCKER_MODE=prod ./bin/dc up -d --no-deps frontend
+MDT_DOCKER_MODE=prod ./bin/dc exec frontend nginx -v
+```
 
 ### Backend (`mdt-backend`)
 

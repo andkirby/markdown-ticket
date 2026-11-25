@@ -6,20 +6,21 @@ FROM oven/bun:alpine AS base
 WORKDIR /app
 
 # Install dependencies for shared code and frontend (workspace monorepo)
-COPY package*.json ./
+COPY package.json bun.lock ./
 COPY tsconfig.shared.json ./
-# Shared build verifies generated ticket templates against the catalog.
-COPY scripts/generate-ticket-templates.ts ./scripts/generate-ticket-templates.ts
+COPY scripts/generate-ticket-templates.ts scripts/build-styleguide.ts ./scripts/
 COPY shared ./shared
 COPY domain-contracts ./domain-contracts
 COPY server/package*.json ./server/
 COPY mcp-server/package*.json ./mcp-server/
+COPY cli/package.json ./cli/
+COPY cloud/package.json ./cloud/
+
+# The Docker build context has no Git metadata for the postinstall hook.
+RUN bun install --frozen-lockfile --ignore-scripts
 
 # Development stage
 FROM base AS development
-
-# Install all dependencies (including devDependencies)
-RUN bun install --frozen-lockfile
 
 # Copy the frontend area (app source + vite/tailwind/tsconfig configs).
 # The build script needs tsconfig.shared.json (copied in base) and runs the
@@ -42,21 +43,18 @@ CMD ["bun", "run", "dev", "--", "--host", "0.0.0.0"]
 # Production build stage
 FROM base AS build
 
-# Install all dependencies for build (including devDependencies for compilation)
-RUN bun install --frozen-lockfile
-
 # Copy the frontend area (app source + vite/tailwind/tsconfig configs).
 # The build script needs tsconfig.shared.json (copied in base) and runs the
 # frontend typecheck/build via `bun run --cwd frontend`.
 COPY frontend ./frontend
-COPY domain-contracts ./domain-contracts
 
 # Build domain-contracts, shared code, and frontend
 RUN bun run build:domain-contracts
+RUN bun run build:shared
 RUN bun run build
 
 # Production stage
-FROM nginx:alpine AS production
+FROM nginx:1.31.10-alpine AS production
 
 # Copy custom nginx config
 COPY nginx.conf /etc/nginx/nginx.conf
@@ -72,7 +70,7 @@ EXPOSE 80
 
 # Health check
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-  CMD wget --quiet --tries=1 --spider http://localhost/ || exit 1
+  CMD wget --quiet --tries=1 --spider http://127.0.0.1/health || exit 1
 
 # Start nginx
 CMD ["nginx", "-g", "daemon off;"]
