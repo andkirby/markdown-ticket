@@ -4,7 +4,7 @@ import { normalizeTicket } from '../../models/Ticket.js'
 import { resolveExternalReferences } from '../../services/externalReferences.js'
 import { MarkdownService } from '../../services/MarkdownService.js'
 
-import { writeReferenceFrontmatter } from '../../services/ticket/referenceFrontmatter.js'
+import { updateFrontmatter } from '../../services/ticket/frontmatterCodec.js'
 import { mutateReferences } from '../../services/ticket/referenceMutations.js'
 import { referenceMatchScore, ticketSearchProvenance } from '../../services/ticket/referenceSearch.js'
 
@@ -28,8 +28,8 @@ describe('MDT-252 reference frontmatter preservation', () => {
     // The display parser removes H1 and trims outer whitespace on each read.
     expect(reread).toMatchObject({ refs, priority: 'High' })
     expect(reread?.content.trim()).toBe(ticket.content.trim())
-    expect(writeReferenceFrontmatter(source, refs).split('---\n\n')[1]).toBe(source.split('---\n\n')[1])
-    expect(await MarkdownService.parseMarkdownContent(writeReferenceFrontmatter(source, refs))).toMatchObject({ refs, status: 'Proposed', priority: 'Medium' })
+    expect(updateFrontmatter(source, { refs }).split('---\n\n')[1]).toBe(source.split('---\n\n')[1])
+    expect(await MarkdownService.parseMarkdownContent(updateFrontmatter(source, { refs }))).toMatchObject({ refs, status: 'Proposed', priority: 'Medium' })
   })
 
   it('does not normalize raw refs during DTO normalization', () => {
@@ -88,6 +88,6 @@ describe('MDT-252 configured identity policy', () => {
   })
   it('preserves body bytes, newlines and neighbouring comments during explicit refs replacement', () => {
     const source = '---\r\ncode: MDT-001\r\nrefs:\r\n  - "gh:#42"\r\n\r\n# keep this comment\r\npriority: High\r\n---\r\n\r\n# Title\r\n\r\nBody  \r\n'
-    expect(writeReferenceFrontmatter(source, ['gh:acme/widgets#42'])).toBe(source.replace('refs:\r\n  - "gh:#42"', 'refs: ["gh:acme/widgets#42"]'))
+    expect(updateFrontmatter(source, { refs: ['gh:acme/widgets#42'] })).toBe(source.replace('refs:\r\n  - "gh:#42"', 'refs: ["gh:acme/widgets#42"]'))
   })
 })

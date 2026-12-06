@@ -1,11 +1,15 @@
 import type { Ticket, TicketMetadata } from '../models/Ticket.js'
+import type { FrontmatterFieldValue } from './ticket/frontmatterCodec.js'
 import * as fs from 'node:fs'
 import * as path from 'node:path'
 import { PersistedTicketFrontmatterSchema } from '@mdt/domain-contracts'
 import { normalizeTicket, normalizeTicketMetadata } from '../models/Ticket.js'
 import { PATTERNS } from '../utils/constants.js'
 import { CRService } from './CRService.js'
-import { readReferenceFrontmatter } from './ticket/referenceFrontmatter.js'
+import { readFrontmatter, renderFrontmatter } from './ticket/frontmatterCodec.js'
+
+// One report per file and problem keeps list/get scans readable in long-lived processes.
+const reportedFrontmatterDiagnostics = new Set<string>()
 
 /**
  * Unified Markdown Processing Service
@@ -69,8 +73,8 @@ export class MarkdownService {
       const yamlContent = frontmatterMatch[1]
       const markdownContent = frontmatterMatch[2]
 
-      // Parse YAML frontmatter (using simple parsing for now)
-      const metadata = PersistedTicketFrontmatterSchema.parse(this.parseYamlFrontmatter(yamlContent))
+      // MDT-298: strict YAML first, legacy line reader with a diagnostic otherwise
+      const metadata = PersistedTicketFrontmatterSchema.parse(this.parseYamlFrontmatter(yamlContent, filePath))
 
       if (!metadata) {
         return null
@@ -184,117 +188,73 @@ export class MarkdownService {
   }
 
   /**
-   * Simple YAML frontmatter parser
+   * MDT-298: decode frontmatter through the shared codec. Invalid legacy
+   * frontmatter stays readable and is reported once per file and problem.
    */
   private static parseYamlFrontmatter(
     yamlContent: string,
-  ): Record<string, unknown> | null {
-    try {
-      const result: Record<string, unknown> = {}
-      const lines = yamlContent.split('\n')
-
-      for (const line of lines) {
-        const trimmed = line.trim()
-        if (!trimmed || trimmed.startsWith('#'))
-          continue
-
-        const colonIndex = trimmed.indexOf(':')
-        if (colonIndex === -1)
-          continue
-
-        const key = trimmed.substring(0, colonIndex).trim()
-        let value = trimmed.substring(colonIndex + 1).trim()
-
-        // Remove quotes if present
-        if (
-          (value.startsWith('"') && value.endsWith('"'))
-          || (value.startsWith('\'') && value.endsWith('\''))
-        ) {
-          value = value.slice(1, -1)
-        }
-
-        // Parse dates
-        if (
-          key.includes('Date')
-          || key.includes('Modified')
-          || key.includes('Created')
-        ) {
-          const dateValue = new Date(value)
-          result[key] = Number.isNaN(dateValue.getTime()) ? value : dateValue
-        }
-        else {
-          result[key] = value
-        }
+    filePath?: string,
+  ): Record<string, unknown> {
+    const { data, diagnostics } = readFrontmatter(yamlContent)
+    for (const diagnostic of diagnostics) {
+      const message = `[frontmatter] ${filePath || 'ticket content'}: ${diagnostic}`
+      if (!reportedFrontmatterDiagnostics.has(message)) {
+        reportedFrontmatterDiagnostics.add(message)
+        console.warn(message)
       }
-
-      const refs = readReferenceFrontmatter(yamlContent)
-      if (refs !== undefined)
-        result.refs = refs
-      return result
     }
-    catch (error) {
-      console.error('Error parsing YAML frontmatter:', error)
-      return null
-    }
+    return data
   }
 
   /**
    * Generate YAML frontmatter from ticket
    */
   private static generateYamlFrontmatter(ticket: Ticket): string {
-    const lines: string[] = []
+    const fields: Record<string, FrontmatterFieldValue> = {}
     if (ticket.refs !== undefined)
-      lines.push(`refs: ${JSON.stringify(ticket.refs)}`)
+      fields.refs = ticket.refs
 
     // Core fields
     if (ticket.creationId)
-      lines.push(`creationId: ${ticket.creationId}`)
+      fields.creationId = ticket.creationId
     if (ticket.code)
-      lines.push(`code: ${ticket.code}`)
+      fields.code = ticket.code
     if (ticket.status)
-      lines.push(`status: ${ticket.status}`)
+      fields.status = ticket.status
     if (ticket.type)
-      lines.push(`type: ${ticket.type}`)
+      fields.type = ticket.type
     if (ticket.priority)
-      lines.push(`priority: ${ticket.priority}`)
+      fields.priority = ticket.priority
     if (ticket.level)
-      lines.push(`level: ${ticket.level}`)
+      fields.level = ticket.level
 
     // Dates
-    if (ticket.dateCreated) {
-      lines.push(`dateCreated: ${ticket.dateCreated.toISOString()}`)
-    }
-    if (ticket.lastModified) {
-      lines.push(`lastModified: ${ticket.lastModified.toISOString()}`)
-    }
-    if (ticket.implementationDate) {
-      lines.push(
-        `implementationDate: ${ticket.implementationDate.toISOString()}`,
-      )
-    }
+    if (ticket.dateCreated)
+      fields.dateCreated = ticket.dateCreated.toISOString()
+    if (ticket.lastModified)
+      fields.lastModified = ticket.lastModified.toISOString()
+    if (ticket.implementationDate)
+      fields.implementationDate = ticket.implementationDate.toISOString()
 
     // Optional fields
     if (ticket.phaseEpic)
-      lines.push(`phaseEpic: ${ticket.phaseEpic}`)
+      fields.phaseEpic = ticket.phaseEpic
     if (ticket.assignee)
-      lines.push(`assignee: ${ticket.assignee}`)
+      fields.assignee = ticket.assignee
     if (ticket.component)
-      lines.push(`component: ${ticket.component}`)
+      fields.component = ticket.component
     if (ticket.implementationNotes)
-      lines.push(`implementationNotes: ${ticket.implementationNotes}`)
+      fields.implementationNotes = ticket.implementationNotes
 
     // Relationship fields
-    if (ticket.relatedTickets.length > 0) {
-      lines.push(`relatedTickets: ${ticket.relatedTickets.join(', ')}`)
-    }
-    if (ticket.dependsOn.length > 0) {
-      lines.push(`dependsOn: ${ticket.dependsOn.join(', ')}`)
-    }
-    if (ticket.blocks.length > 0) {
-      lines.push(`blocks: ${ticket.blocks.join(', ')}`)
-    }
+    if (ticket.relatedTickets.length > 0)
+      fields.relatedTickets = ticket.relatedTickets.join(', ')
+    if (ticket.dependsOn.length > 0)
+      fields.dependsOn = ticket.dependsOn.join(', ')
+    if (ticket.blocks.length > 0)
+      fields.blocks = ticket.blocks.join(', ')
 
-    return lines.join('\n')
+    return renderFrontmatter(fields)
   }
 
   /**
@@ -422,7 +382,7 @@ export class MarkdownService {
       const markdownBody = frontmatterMatch[2]
 
       // Parse YAML frontmatter
-      const parsedYaml = PersistedTicketFrontmatterSchema.parse(this.parseYamlFrontmatter(yamlContent))
+      const parsedYaml = PersistedTicketFrontmatterSchema.parse(this.parseYamlFrontmatter(yamlContent, filePath))
 
       if (!parsedYaml) {
         // Invalid YAML - return null (graceful handling)

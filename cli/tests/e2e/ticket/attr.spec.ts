@@ -276,6 +276,39 @@ describe('Ticket Attr', () => {
     expect(viewResult.stdout).toContain('Value with $pecial and "quotes"')
   })
 
+  // MDT-298: a colon-space value used to persist unquoted and break the ticket.
+  test('should persist a colon-space value as valid YAML with and without refs', async () => {
+    const observed = 'OBSERVED: attr writes "a: b" # not a comment'
+    // YAML single-quoted scalar: the only escape is '' and this value has none.
+    const quoted = `'${observed}'`
+    const cr = await projectFactory.createTestCR(projectCode, {
+      title: 'Colon space attr value',
+      type: 'Bug Fix',
+      status: 'Proposed',
+      priority: 'Medium',
+      content: 'Body stays unchanged.',
+    })
+    const key = cr.crCode!
+    const filePath = cr.filePath!
+    const body = (text: string) => text.slice(text.indexOf('\n---', 3))
+    const bodyBefore = body(readFileSync(filePath, 'utf8'))
+
+    const plain = await runCli(['ticket', 'attr', key, `impl-notes=${observed}`], { cwd: projectDir })
+    expect(plain.exitCode).toBe(0)
+    expect(readFrontmatter(filePath)).toContain(`implementationNotes: ${quoted}`)
+
+    const withRefs = await runCli(['ticket', 'attr', key, 'refs+=gh:acme/widgets#42', `phase=${observed}`], { cwd: projectDir })
+    expect(withRefs.exitCode).toBe(0)
+    const frontmatter = readFrontmatter(filePath)
+    expect(frontmatter).toContain('refs: ["gh:acme/widgets#42"]')
+    expect(frontmatter).toContain(`phaseEpic: ${quoted}`)
+    expect(body(readFileSync(filePath, 'utf8'))).toBe(bodyBefore)
+
+    const view = await runCli(['ticket', 'get', key], { cwd: projectDir })
+    expect(view.exitCode).toBe(0)
+    expect(view.stdout).toContain(observed)
+  })
+
   test('should print one confirmation response with the applied changes', async () => {
     const result = await runCli(['attr', ticketKey, 'phase=Phase A'], {
       cwd: projectDir,

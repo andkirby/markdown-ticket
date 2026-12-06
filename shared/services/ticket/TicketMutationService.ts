@@ -7,6 +7,7 @@ import type {
 import type { CRStatus } from '../../models/Types.js'
 import type { RuleTicket } from '../epicRules.js'
 import type { ProjectService } from '../ProjectService.js'
+import type { FrontmatterFields, FrontmatterFieldValue } from '../ticket/frontmatterCodec.js'
 import type { TicketLocationResolver } from '../ticket/TicketLocationResolver.js'
 import type {
   AttrOperation,
@@ -33,7 +34,7 @@ import {
 } from '../epicRules.js'
 import { ServiceError } from '../ServiceError.js'
 import { assertNotDerivedField } from '../ticket/derivedFields.js'
-import { writeReferenceFrontmatter } from '../ticket/referenceFrontmatter.js'
+import { FrontmatterError } from '../ticket/frontmatterCodec.js'
 
 import { mutateReferences, referenceOperands } from '../ticket/referenceMutations.js'
 import { TicketIdentityConflictError } from '../ticket/TicketIdentityService.js'
@@ -203,15 +204,8 @@ export class TicketMutationService {
       // Note: Status transition validation removed to allow free movement
       // This accommodates legacy/unknown status values in existing tickets
 
-      // Read current file content
-      const content = await this.repository.readContent(cr.filePath)
-
-      // Update status in YAML frontmatter
-      const updatedContent = this.repository.updateField(content, 'status', status)
-      // lastModified will be automatically set from file modification time
-
-      // Write back to file
-      await this.repository.writeContent(cr.filePath, updatedContent)
+      // MDT-298: validated edit, then atomic replace (lastModified comes from the file mtime)
+      await this.writeFrontmatter(key, cr.filePath, { status })
       const updated = await this.query.getCR(project, key, options)
       if (updated) {
         await this.publish(
@@ -319,35 +313,23 @@ export class TicketMutationService {
           await this.assertEpicCloseAllowed(project, candidate, status)
       }
 
-      // Read current file content
-      const content = await this.repository.readContent(cr.filePath)
-      let updatedContent = content
+      // MDT-298: collect every change, validate the edited document, and only
+      // then replace the file atomically. A rejected update leaves it untouched.
+      const fields: Record<string, FrontmatterFieldValue> = {}
       if (status !== undefined)
-        updatedContent = this.repository.updateField(updatedContent, 'status', status)
-
-      // Update each attribute in YAML frontmatter
+        fields.status = status
       for (const [field, value] of Object.entries(attributes)) {
-        if (value !== undefined && value !== null) {
-          if (field === 'refs') {
-            const operands = referenceOperands(value)
-            const refs = preserveRefs ? operands : mutateReferences(cr.refs ?? [], { field, op: 'replace', value: operands }, this.referenceTrackers(project))
-            updatedContent = writeReferenceFrontmatter(updatedContent, refs)
-            continue
-          }
-          // Convert arrays to comma-separated strings for YAML
-          const stringValue = Array.isArray(value)
-            ? value.join(',')
-            : String(value)
-          updatedContent = this.repository.updateField(
-            updatedContent,
-            field,
-            stringValue,
-          )
+        if (value === undefined || value === null)
+          continue
+        if (field === 'refs') {
+          const operands = referenceOperands(value)
+          fields.refs = preserveRefs ? operands : mutateReferences(cr.refs ?? [], { field, op: 'replace', value: operands }, this.referenceTrackers(project))
+          continue
         }
+        // Relationship arrays persist as comma-separated strings
+        fields[field] = Array.isArray(value) ? value.join(',') : String(value)
       }
-
-      // Write back to file
-      await this.repository.writeContent(cr.filePath, updatedContent)
+      await this.writeFrontmatter(key, cr.filePath, fields)
       const updated = await this.query.getCR(project, key)
       if (updated) {
         await this.publish(
@@ -390,6 +372,23 @@ export class TicketMutationService {
       }
       throw new Error(`Failed to update CR '${key}': Unknown error occurred`)
     }
+  }
+
+  /** Errors name the rejected field or write failure; nothing is written unless the edited frontmatter validates. */
+  private async writeFrontmatter(key: string, filePath: string, fields: FrontmatterFields): Promise<void> {
+    if (Object.keys(fields).length === 0)
+      return
+    const content = await this.repository.readContent(filePath)
+    let updatedContent: string
+    try {
+      updatedContent = this.repository.updateFrontmatter(content, fields)
+    }
+    catch (error) {
+      if (error instanceof FrontmatterError)
+        throw ServiceError.validationError(`Ticket ${key} was not changed: ${error.message}`, { ticketKey: key, fields: Object.keys(fields) })
+      throw error
+    }
+    await this.repository.writeContent(filePath, updatedContent)
   }
 
   private async resolvePhaseEpicTargetTicket(

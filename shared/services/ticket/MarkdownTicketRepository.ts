@@ -6,11 +6,14 @@ import type {
 import type { ProjectService } from '../ProjectService.js'
 import type { TemplateService } from '../TemplateService.js'
 
+import type { FrontmatterFields, FrontmatterFieldValue } from './frontmatterCodec.js'
 import type { TicketIdentityInventory } from './TicketIdentityService.js'
 import type { TicketRepository } from './TicketRepository.js'
 import type { ResolvedTicketLocation } from './types.js'
+import { randomBytes } from 'node:crypto'
 import { readFile, realpath } from 'node:fs/promises'
 import * as path from 'node:path'
+import process from 'node:process'
 import {
   CoordinatorError,
 } from '@mdt/domain-contracts'
@@ -21,6 +24,7 @@ import {
 import { DEFAULTS } from '../../utils/constants.js'
 
 import { scanTicketIdentities, TicketIdentityConflictError } from '../ticket/TicketIdentityService.js'
+import { renderFrontmatter, updateFrontmatter } from './frontmatterCodec.js'
 
 export class MarkdownTicketRepository implements TicketRepository {
   constructor(private config: Pick<ProjectService, 'getProjectConfig'>, private templateService: Pick<TemplateService, 'getTemplate'>) {}
@@ -50,7 +54,30 @@ export class MarkdownTicketRepository implements TicketRepository {
   }
 
   readContent(filePath: string): Promise<string> { return readFile(filePath, 'utf-8') }
-  async writeContent(filePath: string, content: string): Promise<void> { await fs.outputFile(filePath, content, 'utf-8') }
+  /**
+   * MDT-298: write a temp file beside the ticket, then rename it over the
+   * original, so the ticket is either fully replaced or left unchanged. A
+   * symlinked ticket keeps its link and the target keeps its permissions.
+   */
+  async writeContent(filePath: string, content: string): Promise<void> {
+    const target = await realpath(filePath).catch(() => filePath)
+    const temp = `${target}.${process.pid}.${randomBytes(6).toString('hex')}.tmp`
+    try {
+      const mode = await fs.stat(target).then(stats => stats.mode & 0o7777, () => undefined)
+      await fs.outputFile(temp, content, 'utf-8')
+      if (mode !== undefined)
+        await fs.chmod(temp, mode)
+      await fs.rename(temp, target)
+    }
+    catch (error) {
+      await fs.remove(temp).catch(() => {})
+      // Keep the fs reason and code visible to callers that map EACCES/EBUSY by message.
+      const reason = error && typeof error === 'object' && 'message' in error ? String(error.message) : String(error)
+      const code = error && typeof error === 'object' && 'code' in error ? error.code : undefined
+      throw Object.assign(new Error(`Failed to write ${target}: ${reason}`, { cause: error }), { code })
+    }
+  }
+
   async remove(filePath: string): Promise<void> { await fs.remove(filePath) }
   async scan(directory: string, root: string): Promise<Ticket[]> {
     const { MarkdownService } = await import('../MarkdownService.js')
@@ -125,42 +152,38 @@ export class MarkdownTicketRepository implements TicketRepository {
     const sections: string[] = []
 
     // YAML frontmatter - only mandatory fields + optional fields with values
-    sections.push('---')
-    sections.push(`code: ${ticket.code}`)
+    const fields: Record<string, FrontmatterFieldValue> = { code: ticket.code }
     if (ticket.refs !== undefined)
-      sections.push(`refs: ${JSON.stringify(ticket.refs)}`)
+      fields.refs = ticket.refs
     if (ticket.creationId)
-      sections.push(`creationId: ${ticket.creationId}`)
-    sections.push(`status: ${ticket.status}`)
-    sections.push(
-      `dateCreated: ${ticket.dateCreated?.toISOString() || new Date().toISOString()}`,
-    )
-    sections.push(`type: ${ticket.type}`)
-    sections.push(`priority: ${ticket.priority}`)
+      fields.creationId = ticket.creationId
+    fields.status = ticket.status
+    fields.dateCreated = ticket.dateCreated?.toISOString() || new Date().toISOString()
+    fields.type = ticket.type
+    fields.priority = ticket.priority
     if (ticket.level)
-      sections.push(`level: ${ticket.level}`)
+      fields.level = ticket.level
 
     // Optional fields - only include if they have values
     if (ticket.phaseEpic)
-      sections.push(`phaseEpic: ${ticket.phaseEpic}`)
+      fields.phaseEpic = ticket.phaseEpic
     if (ticket.relatedTickets && ticket.relatedTickets.length > 0)
-      sections.push(`relatedTickets: ${arrayToString(ticket.relatedTickets)}`)
+      fields.relatedTickets = arrayToString(ticket.relatedTickets)
     if (ticket.dependsOn && ticket.dependsOn.length > 0)
-      sections.push(`dependsOn: ${arrayToString(ticket.dependsOn)}`)
+      fields.dependsOn = arrayToString(ticket.dependsOn)
     if (ticket.blocks && ticket.blocks.length > 0)
-      sections.push(`blocks: ${arrayToString(ticket.blocks)}`)
+      fields.blocks = arrayToString(ticket.blocks)
     if (ticket.assignee)
-      sections.push(`assignee: ${ticket.assignee}`)
+      fields.assignee = ticket.assignee
     if (ticket.component)
-      sections.push(`component: ${ticket.component}`)
-    if (ticket.implementationDate) {
-      sections.push(
-        `implementationDate: ${ticket.implementationDate.toISOString()}`,
-      )
-    }
+      fields.component = ticket.component
+    if (ticket.implementationDate)
+      fields.implementationDate = ticket.implementationDate.toISOString()
     if (ticket.implementationNotes)
-      sections.push(`implementationNotes: ${ticket.implementationNotes}`)
+      fields.implementationNotes = ticket.implementationNotes
 
+    sections.push('---')
+    sections.push(renderFrontmatter(fields))
     sections.push('---')
     sections.push('')
 
@@ -203,43 +226,9 @@ export class MarkdownTicketRepository implements TicketRepository {
     return sections.join('\n')
   }
 
-  updateField(
-    content: string,
-    field: string,
-    value: string,
-  ): string {
-    const lines = content.split('\n')
-
-    // Find the YAML frontmatter section
-    let inFrontmatter = false
-    let frontmatterStart = -1
-    let frontmatterEnd = -1
-
-    for (let i = 0; i < lines.length; i++) {
-      if (lines[i]?.trim() === '---') {
-        if (!inFrontmatter) {
-          inFrontmatter = true
-          frontmatterStart = i
-        }
-        else {
-          frontmatterEnd = i
-          break
-        }
-      }
-      else if (inFrontmatter && lines[i]?.startsWith(`${field}:`)) {
-        // Update existing field
-        lines[i] = `${field}: ${value}`
-        return lines.join('\n')
-      }
-    }
-
-    // If field doesn't exist, add it before the closing ---
-    if (frontmatterStart !== -1 && frontmatterEnd !== -1) {
-      lines.splice(frontmatterEnd, 0, `${field}: ${value}`)
-      return lines.join('\n')
-    }
-
-    return content
+  /** MDT-298: edit through the shared codec; throws FrontmatterError instead of returning invalid content. */
+  updateFrontmatter(content: string, fields: FrontmatterFields): string {
+    return updateFrontmatter(content, fields)
   }
 
   slug(title: string): string {

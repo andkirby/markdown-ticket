@@ -1,0 +1,269 @@
+import type { Pair } from 'yaml'
+import { isDeepStrictEqual } from 'node:util'
+import { PersistedTicketFrontmatterSchema } from '@mdt/domain-contracts'
+import { Document, isMap, isNode, isScalar, parseDocument, Scalar, YAMLSeq } from 'yaml'
+
+/**
+ * MDT-298: the single ticket frontmatter codec.
+ *
+ * Reads with the `yaml` Document API and writes by editing the parsed
+ * document, so values are quoted or emitted as block scalars as needed while
+ * field order, comments, unknown fields and the `refs: ["..."]` style survive.
+ * Every write is re-parsed and validated before it is returned.
+ *
+ * Frontmatter that fails strict YAML or the persisted ticket schema is read
+ * with the legacy line reader and reported as a diagnostic, so existing files
+ * stay readable. That reader is a read-only migration aid: the next write
+ * emits the recovered values as valid YAML through this codec.
+ */
+
+const FRONTMATTER_BLOCK = /^(\uFEFF?---[ \t]*\r?\n)([\s\S]*?)(\r?\n---[ \t]*(?:\r?\n|$))/
+const SERIALIZE_OPTIONS = { lineWidth: 0, flowCollectionPadding: false } as const
+const COMMENT_OR_BLANK = /^\s*(?:#|$)/
+
+export type FrontmatterFieldValue = string | readonly string[]
+/** New fields are appended in insertion order. */
+export type FrontmatterFields = Readonly<Record<string, FrontmatterFieldValue>>
+
+export interface FrontmatterReadResult {
+  data: Record<string, unknown>
+  diagnostics: string[]
+}
+
+export class FrontmatterError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'FrontmatterError'
+  }
+}
+
+interface SchemaField { safeParse: (value: unknown) => { data?: unknown } }
+const SCHEMA_FIELDS: Readonly<Record<string, SchemaField>> = PersistedTicketFrontmatterSchema.shape
+
+// Field types come from the persisted schema: a field "expects a string" when
+// its schema keeps a string unchanged (text, date and relationship fields).
+const STRING_PROBE = 'mdt-frontmatter-string-probe'
+const STRING_FIELDS = new Set(Object.entries(SCHEMA_FIELDS)
+  .filter(([, schema]) => schema.safeParse(STRING_PROBE).data === STRING_PROBE)
+  .map(([key]) => key))
+
+function keyName(pair: Pair): string {
+  return String(isScalar(pair.key) ? pair.key.value : pair.key)
+}
+
+/** Legacy unquoted values such as `phaseEpic: 2025` keep their source text. */
+function fieldValue(key: string, node: unknown, document: Document): unknown {
+  if (isScalar(node) && STRING_FIELDS.has(key) && ['number', 'bigint', 'boolean'].includes(typeof node.value))
+    return node.source ?? String(node.value)
+  return isNode(node) ? node.toJS(document) : (node ?? null)
+}
+
+function documentData(document: Document): Record<string, unknown> {
+  const data: Record<string, unknown> = {}
+  if (!isMap(document.contents))
+    return data
+  for (const pair of document.contents.items) {
+    const key = keyName(pair)
+    Object.defineProperty(data, key, { value: fieldValue(key, pair.value, document), enumerable: true, configurable: true, writable: true })
+  }
+  return data
+}
+
+/** The persisted schema catches invalid fields as undefined; report those instead of dropping them. */
+function rejectedFields(data: Record<string, unknown>): string[] {
+  const parsed: Record<string, unknown> = PersistedTicketFrontmatterSchema.parse(data)
+  return Object.keys(SCHEMA_FIELDS).filter(key => data[key] !== undefined && data[key] !== null && parsed[key] === undefined)
+}
+
+function documentProblem(document: Document): string | undefined {
+  const error = document.errors[0]
+  if (error)
+    return `is not valid YAML: ${error.message.split('\n')[0]?.replace(/:$/, '')}`
+  if (document.contents !== null && !isMap(document.contents))
+    return 'is not a YAML mapping'
+  const rejected = rejectedFields(documentData(document))
+  if (rejected.length)
+    return `has ${rejected.map(key => `'${key}'`).join(', ')} not matching the ticket schema`
+  return undefined
+}
+
+interface LegacyEntry {
+  key: string
+  lines: string[]
+  keyLine: number
+}
+
+function startsEntry(line: string): boolean {
+  return /^[^\s#]/.test(line) && !/^-(?:\s|$)/.test(line) && line.includes(':')
+}
+
+/** Top-level `key:` lines start entries; indented lines continue them; comments attach to the next key. */
+function legacyEntries(yamlText: string): { entries: LegacyEntry[], trailing: string[] } {
+  const entries: LegacyEntry[] = []
+  let pending: string[] = []
+  for (const line of yamlText.split(/\r?\n/)) {
+    const current = entries[entries.length - 1]
+    if (startsEntry(line)) {
+      entries.push({ key: line.slice(0, line.indexOf(':')).trim(), lines: [...pending, line], keyLine: pending.length })
+      pending = []
+    }
+    else if (!current || COMMENT_OR_BLANK.test(line)) {
+      pending.push(line)
+    }
+    else {
+      current.lines.push(...pending, line)
+      pending = []
+    }
+  }
+  return { entries, trailing: pending }
+}
+
+function commentText(lines: readonly string[]): string {
+  return lines.filter(line => line.trim().startsWith('#')).map(line => line.trim().slice(1)).join('\n')
+}
+
+/** The legacy line reading: text after the first colon, continuation lines folded, matching quotes removed. */
+function legacyValue(entry: LegacyEntry): string {
+  const keyLine = entry.lines[entry.keyLine] ?? ''
+  const continuation = entry.lines.slice(entry.keyLine + 1).filter(line => !COMMENT_OR_BLANK.test(line)).map(line => line.trim())
+  const value = [keyLine.slice(keyLine.indexOf(':') + 1).trim(), ...continuation].filter(Boolean).join(' ')
+  const quote = value[0]
+  return value.length >= 2 && (quote === '"' || quote === '\'') && value.endsWith(quote) ? value.slice(1, -1) : value
+}
+
+/** An entry that is valid YAML and schema-valid on its own keeps its parsed node and comments. */
+function strictEntry(entry: LegacyEntry): Pair | undefined {
+  const document = parseDocument(entry.lines.join('\n'))
+  if (document.errors.length || !isMap(document.contents) || document.contents.items.length !== 1 || rejectedFields(documentData(document)).length)
+    return undefined
+  const pair = document.contents.items[0]
+  if (pair && document.commentBefore && isScalar(pair.key))
+    pair.key.commentBefore = [document.commentBefore, pair.key.commentBefore].filter(Boolean).join('\n')
+  return pair
+}
+
+function recoverDocument(yamlText: string): Document {
+  const document = new Document({})
+  const map = document.contents
+  if (!isMap(map))
+    throw new FrontmatterError('Unable to create a frontmatter mapping')
+  const { entries, trailing } = legacyEntries(yamlText)
+  for (const entry of entries) {
+    let pair = strictEntry(entry)
+    if (!pair) {
+      pair = document.createPair(entry.key, legacyValue(entry))
+      const comment = commentText(entry.lines.slice(0, entry.keyLine))
+      if (comment && isScalar(pair.key))
+        pair.key.commentBefore = comment
+    }
+    const name = keyName(pair)
+    const index = map.items.findIndex(item => keyName(item) === name)
+    if (index === -1)
+      map.items.push(pair)
+    else map.items[index] = pair
+  }
+  const comment = commentText(trailing)
+  if (comment)
+    document.comment = comment
+  return document
+}
+
+function loadDocument(yamlText: string): { document: Document, diagnostics: string[] } {
+  const strict = parseDocument(yamlText)
+  const problem = documentProblem(strict)
+  if (problem) {
+    return {
+      document: recoverDocument(yamlText),
+      diagnostics: [`Frontmatter ${problem}; read with the legacy line reader. The next attribute write rewrites it as valid YAML.`],
+    }
+  }
+  if (isMap(strict.contents))
+    return { document: strict, diagnostics: [] }
+  const empty = new Document({})
+  empty.commentBefore = strict.commentBefore
+  empty.comment = strict.comment
+  return { document: empty, diagnostics: [] }
+}
+
+function stringNode(value: string, previous: unknown): Scalar<string> {
+  const node = new Scalar(value)
+  if (value.includes('\n'))
+    node.type = Scalar.BLOCK_LITERAL
+  else if (isScalar(previous) && typeof previous.value === 'string' && (previous.type === Scalar.QUOTE_DOUBLE || previous.type === Scalar.QUOTE_SINGLE))
+    node.type = previous.type
+  return node
+}
+
+function sequenceNode(values: readonly string[]): YAMLSeq<Scalar<string>> {
+  const node = new YAMLSeq<Scalar<string>>()
+  node.flow = true
+  for (const value of values) {
+    const item = new Scalar(value)
+    item.type = Scalar.QUOTE_DOUBLE
+    node.items.push(item)
+  }
+  return node
+}
+
+function setField(document: Document, field: string, value: FrontmatterFieldValue): void {
+  const previous = document.get(field, true)
+  const node = typeof value === 'string' ? stringNode(value, previous) : sequenceNode(value)
+  if (isNode(previous)) {
+    node.comment = previous.comment
+    node.commentBefore = previous.commentBefore
+    node.spaceBefore = previous.spaceBefore
+  }
+  document.set(field, node)
+}
+
+/** Serialize, then prove the exact output re-parses strictly and changes only the requested fields. */
+function serialize(document: Document, before: Record<string, unknown>, fields: FrontmatterFields, newline: string): string {
+  const yamlText = document.toString(SERIALIZE_OPTIONS).replace(/\n$/, '').replace(/\n/g, newline)
+  const reparsed = parseDocument(yamlText)
+  const problem = documentProblem(reparsed)
+  if (problem)
+    throw new FrontmatterError(`Updated frontmatter ${problem}`)
+  const after = documentData(reparsed)
+  const expected: Record<string, unknown> = { ...before }
+  for (const [field, value] of Object.entries(fields))
+    Object.defineProperty(expected, field, { value, enumerable: true, configurable: true, writable: true })
+  for (const key of new Set([...Object.keys(expected), ...Object.keys(after)])) {
+    if (!isDeepStrictEqual(after[key], expected[key])) {
+      throw new FrontmatterError(Object.hasOwn(fields, key)
+        ? `Frontmatter field '${key}' did not round-trip through YAML`
+        : `Frontmatter field '${key}' would change unexpectedly`)
+    }
+  }
+  return yamlText
+}
+
+export function readFrontmatter(yamlText: string): FrontmatterReadResult {
+  const { document, diagnostics } = loadDocument(yamlText)
+  return { data: documentData(document), diagnostics }
+}
+
+/** Frontmatter YAML (without fences) for a new ticket. */
+export function renderFrontmatter(fields: FrontmatterFields): string {
+  const document = new Document({})
+  for (const [field, value] of Object.entries(fields))
+    setField(document, field, value)
+  return serialize(document, {}, fields, '\n')
+}
+
+/**
+ * Set frontmatter fields in a complete markdown file. Body bytes, the fence
+ * lines and the file's newline style are preserved. Throws FrontmatterError
+ * instead of returning content that does not validate.
+ */
+export function updateFrontmatter(markdown: string, fields: FrontmatterFields): string {
+  const match = FRONTMATTER_BLOCK.exec(markdown)
+  const [block, open, yamlText, close] = match ?? []
+  if (block === undefined || open === undefined || yamlText === undefined || close === undefined)
+    throw new FrontmatterError('Ticket frontmatter is missing')
+  const { document } = loadDocument(yamlText)
+  const before = documentData(document)
+  for (const [field, value] of Object.entries(fields))
+    setField(document, field, value)
+  const newline = open.includes('\r\n') ? '\r\n' : '\n'
+  return open + serialize(document, before, fields, newline) + close + markdown.slice(block.length)
+}
