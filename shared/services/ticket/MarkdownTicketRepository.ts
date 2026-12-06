@@ -57,16 +57,19 @@ export class MarkdownTicketRepository implements TicketRepository {
   /**
    * MDT-298: write a temp file beside the ticket, then rename it over the
    * original, so the ticket is either fully replaced or left unchanged. A
-   * symlinked ticket keeps its link and the target keeps its permissions.
+   * symlinked ticket keeps its link; the target keeps its permissions and, where
+   * the process may set it (for example root on a bind mount), its owner.
    */
   async writeContent(filePath: string, content: string): Promise<void> {
     const target = await realpath(filePath).catch(() => filePath)
     const temp = `${target}.${process.pid}.${randomBytes(6).toString('hex')}.tmp`
     try {
-      const mode = await fs.stat(target).then(stats => stats.mode & 0o7777, () => undefined)
+      const stats = await fs.stat(target).catch(() => undefined)
       await fs.outputFile(temp, content, 'utf-8')
-      if (mode !== undefined)
-        await fs.chmod(temp, mode)
+      if (stats) {
+        await fs.chown(temp, stats.uid, stats.gid).catch(() => {})
+        await fs.chmod(temp, stats.mode & 0o7777)
+      }
       await fs.rename(temp, target)
     }
     catch (error) {

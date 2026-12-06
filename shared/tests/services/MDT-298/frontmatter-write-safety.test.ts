@@ -8,6 +8,7 @@
 
 import type { Project } from '../../../models/Project.js'
 import type { TicketData, TicketUpdateAttrs } from '../../../models/Ticket.js'
+import type { FrontmatterFields } from '../../../services/ticket/frontmatterCodec.js'
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
@@ -91,14 +92,14 @@ describe.each([
 
 describe('MDT-298 codec preservation', () => {
   it('keeps order, comments, unknown fields, refs style and body; quotes only the changed value', () => {
-    const source = '---\n# owner note\ncode: MDT-001\nstatus: Proposed # inline\ncustomField: keep me\nrefs: ["a:1", "b:2"]\npriority: Medium\n---\n\n# T\n'
+    const source = '---\n# owner note\ncode: MDT-001\nstatus: Proposed\ncustomField: keep me # inline\nrefs: ["a:1", "b:2"]\npriority: Medium\n---\n\n# T\n'
     const updated = updateFrontmatter(source, { priority: 'High', implementationNotes: OBSERVED })
 
     expect(frontmatterOf(updated)).toBe([
       '# owner note',
       'code: MDT-001',
-      'status: Proposed # inline',
-      'customField: keep me',
+      'status: Proposed',
+      'customField: keep me # inline',
       'refs: ["a:1", "b:2"]',
       'priority: High',
       `implementationNotes: "${OBSERVED}"`,
@@ -156,6 +157,46 @@ describe('MDT-298 legacy frontmatter reads', () => {
     expect(result.diagnostics).toEqual([])
     expect(result.data).toMatchObject({ relatedTickets: '210', phaseEpic: '2025', component: 'true', implementationNotes: '1.10' })
     expect(await MarkdownService.parseMarkdownContent(source)).toMatchObject({ relatedTickets: ['210'], phaseEpic: '2025', component: 'true' })
+  })
+
+  // The old writer emitted text unquoted; strict YAML would cut `PR #1115` at the comment marker.
+  it('reads unquoted text that strict YAML reads differently as written, then quotes it on the next write', () => {
+    const source = `---\n${HEADER}implementationNotes: Fixed issue #42 see PR\nassignee: &team lead\nphaseEpic: null\n---\n${BODY}`
+    const result = readFrontmatter(frontmatterOf(source))
+
+    expect(result.diagnostics).toEqual([expect.stringMatching(/'implementationNotes', 'assignee', 'phaseEpic' hold unquoted text that strict YAML reads differently/)])
+    expect(result.data).toMatchObject({ implementationNotes: 'Fixed issue #42 see PR', assignee: '&team lead', phaseEpic: 'null' })
+
+    const updated = updateFrontmatter(source, { status: 'Implemented' })
+
+    expect(strictData(updated)).toMatchObject({ status: 'Implemented', implementationNotes: 'Fixed issue #42 see PR', assignee: '&team lead', phaseEpic: 'null' })
+    expect(readFrontmatter(frontmatterOf(updated)).diagnostics).toEqual([])
+  })
+
+  it('keeps untouched number-like legacy values exactly when another field is written', () => {
+    const source = `---\n${HEADER}creationId: 12345678901234567890\nphaseEpic: 007\nimplementationNotes: 1e3\n---\n${BODY}`
+    expect(readFrontmatter(frontmatterOf(source))).toMatchObject({ diagnostics: [], data: { creationId: '12345678901234567890', phaseEpic: '007', implementationNotes: '1e3' } })
+
+    const updated = updateFrontmatter(source, { status: 'Implemented' })
+
+    expect(strictData(updated)).toMatchObject({ status: 'Implemented', creationId: '12345678901234567890', phaseEpic: '007', implementationNotes: '1e3' })
+  })
+
+  it.each([
+    ['a repeated key', `${HEADER}implementationNotes: one\nstatus: Implemented\n`, /repeated key 'status'/, { status: 'Implemented' }],
+    ['text outside any field', `stray line\n${HEADER}`, /text outside any field \('stray line'\)/, { code: 'MDT-001' }],
+    ['a non-mapping document', '- a\n- b\n', /text outside any field \('- a'\)/, {}],
+    ['refs that are still invalid', `${HEADER}refs: gh:#42\n`, /'refs' not matching the ticket schema/, { code: 'MDT-001' }],
+  ])('keeps %s readable but refuses writes that would drop or guess data', (_label, frontmatter, reason, data) => {
+    const source = `---\n${frontmatter}---\n${BODY}`
+    const result = readFrontmatter(frontmatterOf(source))
+
+    expect(result.data).toMatchObject(data)
+    expect(result.diagnostics).toEqual([expect.stringMatching(/Attribute writes are refused until .* fixed by hand/)])
+    expect(result.diagnostics[0]).toMatch(reason)
+    const writes: FrontmatterFields[] = [{ priority: 'High' }, { refs: ['gh:acme/widgets#42'] }]
+    for (const fields of writes)
+      expect(() => updateFrontmatter(source, fields)).toThrow(new RegExp(`must be fixed by hand.*${reason.source}`))
   })
 
   it('the next write rewrites legacy frontmatter as valid YAML and keeps every value and comment', () => {
@@ -253,7 +294,7 @@ describe('MDT-298 safe attribute writes (TicketService)', () => {
   })
 
   it('a rejected update leaves the ticket bytes unchanged and reports the real validation failure', async () => {
-    // refs must be a YAML string array; the codec cannot repair a scalar safely.
+    // refs must be a YAML string array; the codec refuses to guess a repair.
     const filePath = writeTicket(`${HEADER}refs: gh:#42\n`)
     const before = readFileSync(filePath)
 

@@ -8,8 +8,9 @@ import { PATTERNS } from '../utils/constants.js'
 import { CRService } from './CRService.js'
 import { readFrontmatter, renderFrontmatter } from './ticket/frontmatterCodec.js'
 
-// One report per file and problem keeps list/get scans readable in long-lived processes.
-const reportedFrontmatterDiagnostics = new Set<string>()
+// Last diagnostics reported per file: repeated scans stay quiet, and a file
+// that reads cleanly again is forgotten, so long-lived processes stay bounded.
+const reportedFrontmatterDiagnostics = new Map<string, string>()
 
 /**
  * Unified Markdown Processing Service
@@ -189,19 +190,22 @@ export class MarkdownService {
 
   /**
    * MDT-298: decode frontmatter through the shared codec. Invalid legacy
-   * frontmatter stays readable and is reported once per file and problem.
+   * frontmatter stays readable and is reported once until its problem changes.
    */
   private static parseYamlFrontmatter(
     yamlContent: string,
     filePath?: string,
   ): Record<string, unknown> {
     const { data, diagnostics } = readFrontmatter(yamlContent)
-    for (const diagnostic of diagnostics) {
-      const message = `[frontmatter] ${filePath || 'ticket content'}: ${diagnostic}`
-      if (!reportedFrontmatterDiagnostics.has(message)) {
-        reportedFrontmatterDiagnostics.add(message)
-        console.warn(message)
-      }
+    const source = filePath || 'ticket content'
+    const report = diagnostics.join('\n')
+    if (!report) {
+      reportedFrontmatterDiagnostics.delete(source)
+    }
+    else if (reportedFrontmatterDiagnostics.get(source) !== report) {
+      reportedFrontmatterDiagnostics.set(source, report)
+      for (const diagnostic of diagnostics)
+        console.warn(`[frontmatter] ${source}: ${diagnostic}`)
     }
     return data
   }

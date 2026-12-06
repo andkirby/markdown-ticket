@@ -61,6 +61,7 @@ import { ProjectService } from './ProjectService.js'
 import { ServiceError } from './ServiceError.js'
 import { TemplateService } from './TemplateService.js'
 import { buildCreationDiagnostics } from './ticket/content-inspection.js'
+import { FrontmatterError } from './ticket/frontmatterCodec.js'
 import { MarkdownTicketRepository } from './ticket/MarkdownTicketRepository.js'
 import { mutateReferences } from './ticket/referenceMutations.js'
 import { assertSafeTicketInventory, assertUnambiguousTicket, classifyTicketIdentity, repositoryRoots, TicketIdentityConflictError } from './ticket/TicketIdentityService.js'
@@ -414,7 +415,14 @@ export class TicketService {
       ticket.dateCreated = stableCreatedAt
       ticket.lastModified = stableCreatedAt
     }
-    await this.repository.create(ticket, data, exclusive, onBodySource)
+    try {
+      await this.repository.create(ticket, data, exclusive, onBodySource)
+    }
+    catch (error) {
+      if (error instanceof FrontmatterError)
+        throw ServiceError.validationError(`Ticket ${crKey} was not created: ${error.message}`, { ticketKey: crKey })
+      throw error
+    }
 
     return {
       ...ticket,
