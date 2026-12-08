@@ -16,7 +16,7 @@
     "build": "rm -rf dist && tsc -p tsconfig.build.json && bun ../scripts/write-build-identity.ts mcp dist/build-identity.json",
     "start": "node dist/index.js",
     "dev:bun": "bun src/index.ts",
-    "dev": "bunx tsx src/index.ts",
+    "dev": "bunx tsx --env-file-if-exists=../.env.local src/index.ts",
     "lint": "eslint \"**/*.{ts,tsx}\" --config eslint.config.ts --report-unused-disable-directives --max-warnings 0",
     "lint:fix": "eslint \"**/*.{ts,tsx}\" --config eslint.config.ts --fix",
     "test": "jest",

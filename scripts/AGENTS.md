@@ -14,6 +14,7 @@ Guidance for agents working in this directory.
 | Entry | Purpose | Referenced by |
 |---|---|---|
 | `e2e/` | E2E wrapper + out-of-process backend + temp-dir cleanup (MDT-239) — design rationale in [e2e/AGENTS.md](e2e/AGENTS.md) | `package.json` `test:e2e*` |
+| `worktree-ports.ts` | Automatic dev ports for linked git worktrees: a random per-worktree port group in 31100-39999 (frontend = base, backend +1, MCP HTTP +2) written to the gitignored `.env.local`; no-op in the main checkout; fail-open | `worktree:ports`, `dev*` scripts, `.bb-env-setup.sh`, `DEBUG.md` |
 | `validate-ts.sh`, `validate-changed-ts.sh` | tsc per project / changed files | `validate:ts*` |
 | `lint-changed.sh` | eslint on changed files | `lint:changed*` |
 | `smart-server.sh` | Dev server lifecycle | `smart-server*`, `DEBUG.md` |
