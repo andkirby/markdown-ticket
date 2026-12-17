@@ -1,3 +1,7 @@
+---
+description: Plan verifiable implementation increments for a ticket.
+---
+
 # MDT Task Breakdown Workflow (v11)
 
 Generate tasks from architecture + tests + bdd. Tasks include **constraints** (scope boundaries, exclusions, anti-duplication), not just actions.
@@ -304,9 +308,9 @@ If ANY row has `Gap > 0`:
 - [ ] Smoke test passes (feature works with real execution)
 - [ ] Fallback/absence paths match requirements (if applicable)
 
-## Post-Verify Fixes (appended by implement-agentic)
+## Follow-up fixes from review
 
-- Added only if `/mdt:verify-complete` finds CRITICAL/HIGH issues
+- Add fixes for blockers reported by `/mdt:review`
 - Each fix references issue evidence and required action
 ```
 

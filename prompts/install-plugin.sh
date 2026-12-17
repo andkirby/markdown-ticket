@@ -36,10 +36,15 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
 
 # Read marketplace and plugin names from config files
+if ! command -v jq &>/dev/null; then
+  echo "Install jq before running this installer." >&2
+  exit 1
+fi
 MARKETPLACE_NAME=$(cat "$SCRIPT_DIR/.claude-plugin/marketplace.json" 2>/dev/null | jq -r '.name // "markdown-ticket"')
 PLUGIN_NAME_BASE=$(cat "$SCRIPT_DIR/mdt/.claude-plugin/plugin.json" 2>/dev/null | jq -r '.name // "mdt"')
 PLUGIN_VERSION=$(cat "$SCRIPT_DIR/mdt/.claude-plugin/plugin.json" 2>/dev/null | jq -r '.version // "0.10.0"')
 PLUGIN_ID="${PLUGIN_NAME_BASE}@${MARKETPLACE_NAME}"
+TARGET_PROJECT_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd -P)"
 
 MCP_JSON_FILE="$SCRIPT_DIR/mdt/.mcp.json"
 
@@ -147,18 +152,13 @@ list_commands() {
 
 # Get current plugin status
 get_plugin_status() {
-  if command -v claude &>/dev/null && command -v jq &>/dev/null; then
-    claude plugin list --json 2>/dev/null | jq -r "
-      .[] |
-      select(.id == \"$PLUGIN_ID\") |
-      {
-        scope: .scope,
-        enabled: .enabled,
-        version: .version // \"unknown\",
-        mcpType: (if .mcpServers.all.command then \"stdio\" elif .mcpServers.all.url then \"http\" else \"unknown\" end)
-      }
-    "
-  fi
+  claude plugin list --json 2>/dev/null | jq -c --arg id "$PLUGIN_ID" --arg root "$TARGET_PROJECT_ROOT" --arg scope "${1:-}" '
+    [.[] | select(.id == $id and (.scope == "user" or (.scope == "local" and .projectPath == $root)))]
+    | (map(select(.scope == $scope)) + map(select(.scope == "local")) + map(select(.scope == "user")))
+    | first // empty
+    | {scope, enabled, version: (.version // "unknown"),
+       mcpType: (if .mcpServers.all.command then "stdio" elif .mcpServers.all.url then "http" else "unknown" end)}
+  '
 }
 
 # Check if marketplace is already installed
@@ -220,23 +220,6 @@ if [[ $# -lt 1 ]]; then
   show_error "Missing required argument. Specify --local, --docker, or --update."
 fi
 
-# Expand combined short flags (e.g., -uy -> -u -y)
-# Done inline to avoid mapfile compatibility issues (bash 3.2 vs 4+)
-set -- $(for arg in "$@"; do
-  if [[ "$arg" =~ ^-[a-zA-Z]+$ && ! "$arg" =~ ^--[a-zA-Z] ]]; then
-    # This is a combined short flag (like -uy), not a long option (like --update)
-    # Split into individual flags
-    flags="${arg#-}"  # Remove leading dash
-    i=0
-    while [[ $i -lt ${#flags} ]]; do
-      echo "-${flags:$i:1}"
-      ((i++))
-    done
-  else
-    echo "$arg"
-  fi
-done)
-
 MODE=""
 SCOPE=""
 UPDATE_MODE=false
@@ -248,6 +231,11 @@ while [[ $# -gt 0 ]]; do
       ;;
     --update|-u)
       UPDATE_MODE=true
+      shift
+      ;;
+    -uy|-yu)
+      UPDATE_MODE=true
+      AUTO_YES=true
       shift
       ;;
     -y)
@@ -266,8 +254,11 @@ while [[ $# -gt 0 ]]; do
       if [[ -z "${2:-}" || "${2:-}" == "" ]]; then
         show_error "--mdt requires a path (e.g., --mdt ~/home/markdown-ticket)"
       fi
-      # Expand ~ to $HOME and resolve path
-      MDT_ROOT="$(eval echo "$2")"
+      mdt_path="$2"
+      if [[ "$mdt_path" == "~/"* ]]; then
+        mdt_path="$HOME/${mdt_path#\~/}"
+      fi
+      MDT_ROOT="$(cd -- "$mdt_path" && pwd -P)" || show_error "Markdown Ticket directory not found: $mdt_path"
       MCP_SERVER_LOCAL="$MDT_ROOT/mcp-server/dist/index.js"
       shift 2
       ;;
@@ -308,180 +299,41 @@ Valid options are: --local, --docker, --update, -y, --scope, --mdt, --mcp-env"
   esac
 done
 
-# Generate .mcp.json config after all arguments parsed (so --mdt can update MDT_ROOT first)
-if [[ "$MODE" = "local" ]]; then
-  if [[ ! -f "$MCP_SERVER_LOCAL" ]]; then
-    show_error "MCP server not found at: $MCP_SERVER_LOCAL
-
-Run 'npm run build' in the mcp-server directory first."
-  fi
-
-  # Build JSON with optional env vars using heredoc (handles escapes properly)
-  if [[ ${#MCP_ENV_VARS[@]} -gt 0 ]]; then
-    # Build env entries line by line with commas between
-    env_lines=""
-    count=0
-    total=${#MCP_ENV_VARS[@]}
-    for pair in "${MCP_ENV_VARS[@]}"; do
-      key="${pair%%=*}"
-      value="${pair#*=}"
-      # Escape backslashes and double quotes in value
-      value_escaped="${value//\\/\\\\}"
-      value_escaped="${value_escaped//\"/\\\"}"
-      env_lines+="      \"$key\": \"$value_escaped\""
-      count=$((count + 1))
-      if [[ $count -lt $total ]]; then
-        env_lines+=","
-      fi
-      env_lines+=$'\n'
-    done
-
-    cat > "$MCP_JSON_FILE" <<EOF
-{
-  "mcpServers": {
-    "all": {
-      "command": "node",
-      "args": ["$MCP_SERVER_LOCAL"],
-      "env": {
-${env_lines}
-      }
-    }
-  }
-}
-EOF
-  else
-    cat > "$MCP_JSON_FILE" <<EOF
-{
-  "mcpServers": {
-    "all": {
-      "command": "node",
-      "args": ["$MCP_SERVER_LOCAL"]
-    }
-  }
-}
-EOF
-  fi
-elif [[ "$MODE" = "docker" ]]; then
-  cat > "$MCP_JSON_FILE" <<EOF
-{
-  "mcpServers": {
-    "all": {
-      "type": "http",
-      "url": "$MCP_SERVER_DOCKER_URL"
-    }
-  }
-}
-EOF
+if ! command -v claude &>/dev/null; then
+  print_error "Install the Claude Code CLI before running this installer."
+  exit 1
 fi
 
-# In update mode, MODE will be detected from current installation
-if [[ "$UPDATE_MODE" = true ]]; then
-  # Check for required commands first (needed for status check)
-  for cmd in claude jq; do
-    if ! command -v "$cmd" &>/dev/null; then
-      print_error "Required command not found: $cmd"
-      echo ""
-      print_log "Please install Claude Code CLI and jq."
-      exit 1
-    fi
-  done
-
-  # Check if plugin is already installed
-  CURRENT_STATUS_CHECK=$(get_plugin_status)
+if [[ "$UPDATE_MODE" = true && -z "$MODE" ]]; then
+  CURRENT_STATUS_CHECK=$(get_plugin_status "$SCOPE")
   if [[ -z "$CURRENT_STATUS_CHECK" ]]; then
-    print_error "Plugin is not installed. Use --local or --docker to install first."
-    echo ""
-    echo "Run: $0 --local"
-    exit 1
+    show_error "Plugin is not installed. Use --local or --docker to install it first."
   fi
-
-  # Detect mode from current MCP type
-  CURRENT_MCP_TYPE_CHECK=$(echo "$CURRENT_STATUS_CHECK" | jq -r '.mcpType')
-  case "$CURRENT_MCP_TYPE_CHECK" in
-    stdio)
-      MODE="local"
-      if [[ ! -f "$MCP_SERVER_LOCAL" ]]; then
-        show_error "MCP server not found at: $MCP_SERVER_LOCAL
-
-Run 'npm run build' in the mcp-server directory first."
-      fi
-
-      # Build JSON with optional env vars using heredoc (handles escapes properly)
-      if [[ ${#MCP_ENV_VARS[@]} -gt 0 ]]; then
-        env_lines=""
-        count=0
-        total=${#MCP_ENV_VARS[@]}
-        for pair in "${MCP_ENV_VARS[@]}"; do
-          key="${pair%%=*}"
-          value="${pair#*=}"
-          value_escaped="${value//\\/\\\\}"
-          value_escaped="${value_escaped//\"/\\\"}"
-          env_lines+="      \"$key\": \"$value_escaped\""
-          ((count++))
-          if [[ $count -lt $total ]]; then
-            env_lines+=","
-          fi
-          env_lines+=$(printf '\n')
-        done
-
-        cat > "$MCP_JSON_FILE" <<EOF
-{
-  "mcpServers": {
-    "all": {
-      "command": "node",
-      "args": ["$MCP_SERVER_LOCAL"],
-      "env": {
-${env_lines}
-      }
-    }
-  }
-}
-EOF
-      else
-        cat > "$MCP_JSON_FILE" <<EOF
-{
-  "mcpServers": {
-    "all": {
-      "command": "node",
-      "args": ["$MCP_SERVER_LOCAL"]
-    }
-  }
-}
-EOF
-      fi
-      ;;
-    http)
-      MODE="docker"
-      cat > "$MCP_JSON_FILE" <<EOF
-{
-  "mcpServers": {
-    "all": {
-      "type": "http",
-      "url": "$MCP_SERVER_DOCKER_URL"
-    }
-  }
-}
-EOF
-      ;;
-    *)
-      print_error "Could not detect current MCP server type."
-      echo "Please specify --local or --docker explicitly."
-      exit 1
-      ;;
+  case "$(jq -r '.mcpType' <<< "$CURRENT_STATUS_CHECK")" in
+    stdio) MODE="local" ;;
+    http) MODE="docker" ;;
+    *) show_error "Could not detect the current MCP transport. Specify --local or --docker." ;;
   esac
-elif [[ -z "$MODE" ]]; then
-  show_error "Missing required argument. Specify --local, --docker, or --update."
 fi
 
-# Check for required commands
-for cmd in claude jq; do
-  if ! command -v "$cmd" &>/dev/null; then
-    print_error "Required command not found: $cmd"
-    echo ""
-    print_log "Please install Claude Code CLI and jq."
-    exit 1
-  fi
-done
+case "$MODE" in
+  local)
+    if [[ ! -f "$MCP_SERVER_LOCAL" ]]; then
+      show_error "MCP server not found at: $MCP_SERVER_LOCAL. Build it from the Markdown Ticket checkout."
+    fi
+    mcp_environment="{}"
+    for pair in "${MCP_ENV_VARS[@]+"${MCP_ENV_VARS[@]}"}"; do
+      mcp_environment=$(jq -c --arg key "${pair%%=*}" --arg value "${pair#*=}" '. + {($key): $value}' <<< "$mcp_environment")
+    done
+    jq -n --arg server "$MCP_SERVER_LOCAL" --argjson env "$mcp_environment" '
+      {mcpServers: {all: ({command: "node", args: [$server]} + (if $env == {} then {} else {env: $env} end))}}
+    ' > "$MCP_JSON_FILE"
+    ;;
+  docker)
+    jq -n --arg url "$MCP_SERVER_DOCKER_URL" '{mcpServers: {all: {type: "http", url: $url}}}' > "$MCP_JSON_FILE"
+    ;;
+  *) show_error "Missing required argument. Specify --local, --docker, or --update." ;;
+esac
 
 print_highlight "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 if [[ "$UPDATE_MODE" = true ]]; then
@@ -495,7 +347,7 @@ echo ""
 # Get current status (marketplace + plugin)
 echo -n "Checking current installation... "
 MARKETPLACE_STATUS=$(get_marketplace_status)
-CURRENT_STATUS=$(get_plugin_status)
+CURRENT_STATUS=$(get_plugin_status "$SCOPE")
 echo -e "${GREEN}✓${NC}"
 
 # Parse marketplace path (initialize to empty for nounset safety)
@@ -612,29 +464,12 @@ fi
 echo ""
 print_highlight "Marketplace Setup"
 
-if [[ -n "$MARKETPLACE_STATUS" ]]; then
-  echo -n "Updating marketplace... "
-  if claude plugin marketplace update "$MARKETPLACE_NAME" &>/dev/null; then
-    echo -e "${GREEN}✓${NC}"
-  else
-    echo -e "${YELLOW}!${NC}"
-    echo -n "Re-installing marketplace... "
-    claude plugin marketplace remove "$MARKETPLACE_NAME" &>/dev/null || true
-    if claude plugin marketplace add "$SCRIPT_DIR" &>/dev/null; then
-      echo -e "${GREEN}✓${NC}"
-    else
-      echo -e "${RED}✗${NC}"
-      exit 1
-    fi
-  fi
+if [[ "$MARKETPLACE_PATH" == "$SCRIPT_DIR" ]] &&
+   claude plugin marketplace update "$MARKETPLACE_NAME"; then
+  print_success "Marketplace refreshed."
 else
-  echo -n "Adding marketplace... "
-  if claude plugin marketplace add "$SCRIPT_DIR" &>/dev/null; then
-    echo -e "${GREEN}✓${NC}"
-  else
-    echo -e "${RED}✗${NC}"
-    exit 1
-  fi
+  # Re-adding a directory marketplace with the same name switches its source.
+  claude plugin marketplace add "$SCRIPT_DIR"
 fi
 
 # Prompt for scope selection (skip if --scope was provided or in update mode)
@@ -643,7 +478,7 @@ if [[ -z "$SCOPE" ]]; then
   if [[ "$UPDATE_MODE" = true && -n "$CURRENT_STATUS" ]]; then
     SCOPE="$CURRENT_SCOPE"
   # In skip-prompts mode with no current installation, default to user scope
-  elif [[ "$SKIP_PROMPTS" = true ]]; then
+  elif [[ "$AUTO_YES" = true ]]; then
     SCOPE="${CURRENT_SCOPE:-user}"
   else
     echo ""
@@ -701,7 +536,7 @@ if [[ "$SCOPE_CHANGED" = true ]]; then
 fi
 
 # Check if plugin is already installed in the selected scope
-INSTALLED_IN_SCOPE=$(claude plugin list --json 2>/dev/null | jq -r ".[] | select(.id == \"$PLUGIN_ID\" and .scope == \"$SCOPE\") | .id")
+INSTALLED_IN_SCOPE=$(get_plugin_status "$SCOPE" | jq -r --arg scope "$SCOPE" 'select(.scope == $scope) | .scope')
 
 if [[ "$SCOPE_CHANGED" = true ]]; then
   echo -n "Reinstalling plugin in ${SCOPE} scope... "
@@ -713,8 +548,7 @@ if [[ "$SCOPE_CHANGED" = true ]]; then
   fi
 elif [[ -n "$INSTALLED_IN_SCOPE" ]]; then
   echo -n "Updating plugin in ${SCOPE} scope... "
-  if claude plugin install "$PLUGIN_ID" --scope "$SCOPE" --reinstall &>/dev/null || \
-     claude plugin install "$PLUGIN_ID" --scope "$SCOPE" &>/dev/null; then
+  if claude plugin update "$PLUGIN_ID" --scope "$SCOPE"; then
     echo -e "${GREEN}✓${NC}"
   else
     echo -e "${RED}✗${NC}"
@@ -766,7 +600,7 @@ fi
 echo ""
 print_success "Installation complete!"
 
-FINAL_STATUS=$(get_plugin_status)
+FINAL_STATUS=$(get_plugin_status "$SCOPE")
 if [[ -n "$FINAL_STATUS" ]]; then
   FINAL_SCOPE=$(echo "$FINAL_STATUS" | jq -r '.scope')
   FINAL_ENABLED=$(echo "$FINAL_STATUS" | jq -r '.enabled')

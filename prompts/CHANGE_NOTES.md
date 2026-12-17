@@ -2,6 +2,16 @@
 
 ## Recent Updates
 
+### 2026-12-17 — Versioned legacy workflow archive
+
+The bundled review command checks the exact candidate and replays acceptance after repairs. Explicit legacy pipeline requests resolve the recorded state against a pinned release. The archive retains the previous stage contracts, agents, and hooks.
+
+The router offers actions for an empty request and summarizes a ticket when given its key alone. Ticket creation passes the selected project through when creating outside the current checkout. The developer walkthrough covers setup, ticket creation, implementation, review, and handoff. [Developer walkthrough](GUIDE.md)
+
+### 2026-12-12 — Bundled lean ticket delivery
+
+Ordinary ticket work reads the ticket, implements the change, and verifies it with the project's checks. Planning commands are selected individually. The implementation and resume prompts work with existing plans, and the Claude plugin runs without a task-enforcement Stop hook. Both installers use the prompt package in this checkout.
+
 ### 2026-02-28 - Reflection Workflow: Document-Aware Updates
 
 **Problem**: The reflection workflow only updated the CR ticket, leaving workflow documents (requirements.md, architecture.md, tests.md, debt.md) to drift from actual implementation. Learnings that should have updated source specifications were only recorded as CR notes.

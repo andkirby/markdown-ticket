@@ -1,8 +1,8 @@
 # Markdown Ticket (MDT)
 
-**Spec-Driven Development framework with AI-powered workflow commands**
+**A Git-backed ticket board with tools and prompts for AI-assisted delivery**
 
-Transform how you build software with AI: write specifications first, generate tests, then implement with automated verification. The Kanban board keeps everything organized and version-controlled.
+Keep work in Markdown tickets. Agents can read a ticket, implement it under the project's conventions, and verify the change with project checks.
 
 ---
 
@@ -13,21 +13,21 @@ Transform how you build software with AI: write specifications first, generate t
 
 ## Quick Start
 
-### 1. Install SDD Commands
+### 1. Install the bundled prompts (optional)
 
 ```bash
-# Clone and install workflow commands
+# Clone Markdown Ticket
 git clone https://github.com/andkirby/markdown-ticket.git
 cd markdown-ticket
 
-# Claude Code (recommended)
+# Claude Code, after building the local MCP server
 ./prompts/install-plugin.sh --local
 
 # Other AI assistants (Cursor, Copilot, etc.)
 ./prompts/install-agents-skill.sh
 ```
 
-See **[prompts/README.md](prompts/README.md)** for detailed installation options.
+See [prompt installation](prompts/INSTALL.md) for the local MCP build and installation options.
 
 ### 2. Start the Application
 
@@ -62,29 +62,9 @@ claude mcp add --scope user mdt-all node $PWD/mcp-server/dist/index.js
 
 ## What You Get
 
-### SDD Workflow Commands
+### Ticket delivery prompts
 
-AI-powered commands for the entire development lifecycle:
-
-```text
-/mdt:ticket-creation → /mdt:requirements → /mdt:bdd → /mdt:architecture
-    → /mdt:tests → /mdt:tasks → /mdt:implement → /mdt:tech-debt → /mdt:reflection
-```
-
-| Command | Purpose |
-|---------|---------|
-| `/mdt:ticket-creation` | Create CR with flexible depth |
-| `/mdt:requirements` | Generate EARS behavioral specs |
-| `/mdt:bdd` | E2E acceptance tests (Playwright/Cypress) |
-| `/mdt:architecture` | Design with scope boundaries |
-| `/mdt:tests` | Module tests (Jest/Vitest/Pytest) |
-| `/mdt:tasks` | Constrained task breakdown |
-| `/mdt:implement` | Execute with TDD verification |
-| `/mdt:tech-debt` | Detect debt patterns |
-| `/mdt:assess` | Evaluate code fitness |
-| `/mdt:poc` | Validate uncertain decisions |
-
-**Full reference**: [prompts/QUICKREF.md](prompts/QUICKREF.md)
+Ask the assistant to **implement MDT-123**, or run `/mdt:implement MDT-123` in Claude Code. The assistant reads the ticket, implements the change, and verifies it against the project. Named prompts such as `/mdt:architecture` and `/mdt:tests` are available for focused work. [Developer walkthrough](prompts/GUIDE.md) · [Command reference](prompts/QUICKREF.md)
 
 ### Visual Kanban Board
 
@@ -131,41 +111,9 @@ AI assistants can directly:
 
 ---
 
-## How SDD Works
+## Delivering a ticket
 
-### 1. Specification First
-
-```text
-Requirements (WHAT) → Architecture (HOW) → Tests (verify) → Implementation
-```
-
-- `/mdt:requirements` writes EARS-format specs
-- `/mdt:architecture` defines modules and scope boundaries
-- `/mdt:bdd` + `/mdt:tests` generate tests before code
-
-### 2. Test-Driven Implementation
-
-```text
-Tests (RED) → Write Code → Tests (GREEN) → Refactor
-```
-
-- `/mdt:tests` creates failing tests
-- `/mdt:implement` writes minimal code
-- Verification after each task
-
-### 3. Debt Prevention Chain
-
-```text
-Architecture → defines scope boundaries
-    ↓
-Tasks → inherits constraints
-    ↓
-Implement → verifies OK/FLAG/STOP
-    ↓
-Tech-Debt → catches violations
-```
-
-See **[prompts/CONCEPTS.md](prompts/CONCEPTS.md)** for design principles.
+Use the ticket as the agreement on behavior. Read the project instructions, implement the change, and exercise the real entry points that changed. Add a dedicated planning or review step when it resolves a decision or provides useful verification. [Choose a workflow](prompts/WORKFLOWS.md)
 
 ---
 
@@ -194,7 +142,7 @@ bash /path/to/install-agents-skill.sh --scope local
 
 ### MCP Configuration
 
-Required for AI assistants to read/write tickets:
+Configure MCP when your assistant uses it for ticket operations. Native tools and `mdt-cli` also provide ticket access.
 
 ```bash
 # HTTP transport (Docker)
@@ -235,7 +183,7 @@ bun run lint               # Code quality
 
 ```text
 markdown-ticket/
-├── prompts/          # SDD workflow commands (install this!)
+├── prompts/          # Optional ticket delivery and planning prompts
 ├── frontend/src/      # React frontend
 ├── server/           # Express backend + SSE
 ├── mcp-server/       # MCP server for AI
@@ -280,10 +228,10 @@ See **[RELEASE_NOTES.md](RELEASE_NOTES.md)** for full history. Maintainers publi
 
 | Resource | Purpose |
 |----------|---------|
-| [prompts/README.md](prompts/README.md) | SDD installation guide |
+| [prompts/README.md](prompts/README.md) | Bundled prompts and installation |
 | [prompts/QUICKREF.md](prompts/QUICKREF.md) | Command reference |
-| [prompts/WORKFLOWS.md](prompts/WORKFLOWS.md) | Workflow decision trees |
-| [prompts/CONCEPTS.md](prompts/CONCEPTS.md) | TDD, prep, debt prevention |
+| [prompts/WORKFLOWS.md](prompts/WORKFLOWS.md) | When to use a named command |
+| [prompts/CONCEPTS.md](prompts/CONCEPTS.md) | Delivery and verification principles |
 | [docs/MCP_SERVER_GUIDE.md](docs/MCP_SERVER_GUIDE.md) | MCP setup details |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | System architecture |
 

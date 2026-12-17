@@ -205,8 +205,9 @@ When users ask "how to" questions, search and read the relevant documentation be
 
 ## Skills Reference
 
+**Ticket delivery:** For an ordinary MDT ticket request, use the bundled [implementation prompt](prompts/mdt/commands/implement.md). The [MDT router](prompts/mdt/SKILL.md) handles ticket creation and named commands.
+
 **See [docs/SKILLS.md](docs/SKILLS.md)** for recommended skills:
-- `mdt` - MDT CR/ADR workflows and ticket stages
 - `mdt-frontend` - frontend conventions for `frontend/src/`
 - `frontend-react-component` - React component design
 - `code-review` - verify-only reviews with evidence

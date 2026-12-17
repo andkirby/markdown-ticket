@@ -1,3 +1,7 @@
+---
+description: Design ownership, boundaries, and migration for a requested ticket.
+---
+
 # MDT Architecture Design Workflow (v11)
 
 Surface architectural decisions before implementation. Output is minimal but complete.

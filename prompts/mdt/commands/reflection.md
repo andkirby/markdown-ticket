@@ -1,3 +1,7 @@
+---
+description: Record implementation findings and reconcile affected documentation.
+---
+
 # MDT Ticket Reflection Workflow (v4)
 
 Capture post-implementation learnings from the conversation and selected workflow artifacts, then encode approved updates into the CR and any chosen MDT documents. Focus on **artifact-level insights** and **specification adjustments** only.

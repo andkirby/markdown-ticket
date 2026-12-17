@@ -1,0 +1,14 @@
+{
+  "0.11.1-beta": {
+    "sha256": "29aa429f5502ad7933f6e80f12108d678fcd2d849c79138448499a933b515456",
+    "source": "markdown-ticket cd51ccf82ed67589a3684ee832bc1b4446476b32, bundled prompts and repository pipeline"
+  },
+  "0.13.0-alpha": {
+    "sha256": "a1c423ed4c4a04ca30e97cc2e55cc6f758cfe82425ef0a8108fc79e4caef7cd3",
+    "source": "research/mdt-workflow-experiments/mdt-296-experiment/skills-a"
+  },
+  "0.13.0-alpha.1": {
+    "sha256": "ccfc9b825f1eb321cf20e78d8f20e3e4af92271bf14dcb1f8dec9364daf3b795",
+    "source": "research/mdt-workflow-experiments/mdt-298-experiment/skills-a"
+  }
+}

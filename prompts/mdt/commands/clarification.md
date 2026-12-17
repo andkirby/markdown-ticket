@@ -1,3 +1,7 @@
+---
+description: Resolve consequential gaps in a ticket.
+---
+
 # MDT Ticket Clarification Workflow (v2)
 
 Interactive clarification workflow for MDT architectural decision records (ADRs) using MCP mdt-all ticket system. Identifies underspecified areas in CR tickets and encodes answers directly into the ticket content.

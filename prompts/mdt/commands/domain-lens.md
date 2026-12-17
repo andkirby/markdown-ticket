@@ -1,3 +1,7 @@
+---
+description: Identify domain constraints that matter to a design.
+---
+
 # MDT Domain Lens (v3)
 
 Surface strategic DDD constraints before architectural decisions. Output is intentionally minimal — principles only, not prescriptions.

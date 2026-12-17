@@ -12,7 +12,8 @@ machine only · `global` = user-level skill directory.
 
 | Skill | Lives | Use when |
 |-------|-------|----------|
-| `mdt` | global | The MDT workflow entry point: creating/updating CRs or ADRs, any single stage (requirements, BDD, architecture, tests, tasks, UAT, implement), and end-to-end lifecycle orchestration via its bundled `mdt:pipeline-e2e` — subsumes the retired standalone `mdt-pipeline*` skills |
+| [`mdt`](../prompts/mdt/SKILL.md) | bundled in `prompts/` | Ticket delivery, review, ticket creation, and individually requested MDT commands |
+| [`mdt-pipeline-e2e`](../.agents/skills/mdt-pipeline-e2e/SKILL.md) | repo | Entry point for the [versioned legacy lifecycle](../prompts/mdt/legacy/README.md) and recorded pipeline resume |
 | `mdt-tools` | BB plugin | Native `mdt_*` / `spec_trace_*` tool selection and usage; loaded on demand from the installed plugin; see [plugin guide](../plugins/README.md) |
 | `mdt-cli` | global | Terminal ticket/project operations when native tools are unavailable; cloud management remains CLI-only |
 | `rename-cr` | local | Renaming a ticket key with validation and reference updates |
@@ -45,7 +46,7 @@ machine only · `global` = user-level skill directory.
 | `test-all` | local | "Run all tests" / monorepo-wide pass-fail report |
 | `fix-eslint` | local | Lint failures or rule cleanup across MDT packages |
 | `playwright-cli` | global | Writing E2E tests, browser automation |
-| `spec-trace-cli` | global | Ticket traceability: scenarios, BR coverage, stage validation |
+| `spec-trace-cli` | global | Explicit traceability work and existing trace records |
 | `debug-mermaid` | global | A Mermaid diagram shows "Syntax error in text" in the UI |
 | `validation-protocol` | global | Recording proven runtime workflows into DEBUG.md |
 | `web-perf` | global | Core Web Vitals / rendering performance audits |

@@ -1,55 +1,23 @@
 ---
 name: mdt
-description: MDT command workflows and ticket/ADR generation for the mdt-all MCP system. Use when asked to create or update MDT CRs/ADRs or to run `/mdt:*` workflows (ticket creation, requirements, BDD, assess, PoC, domain lens/audit, architecture, tests, clarification, tasks, implement, tech-debt, reflection), including selecting modes like `--prep` and organizing outputs under `{TICKETS_PATH}`.
+description: Deliver or review work from a Markdown Ticket, create a ticket, or run one explicitly named MDT command.
 ---
 
-# Mdt
+# Markdown Ticket
 
-## Overview
+Read the target project's instructions first. Use the project's configured ticket source and verification commands.
 
-Execute the MDT workflow system and generate CR artifacts exactly as specified by the MDT prompt set. Use the references in this skill for authoritative formats, steps, and file locations.
+Choose the action from the request and its conversation context.
 
-## Quick Start
+| Request | Action |
+| --- | --- |
+| No task yet | Offer the available actions and wait for the user to choose one. |
+| Only a ticket key | Read the ticket and summarize its status and outcome. Use an action already requested for that ticket or ask which action the user wants. |
+| Implement, fix, or finish a ticket | Read [implement](commands/implement.md) and resolve the ticket. |
+| Review a ticket change | Read [review](commands/review.md). Use the requested diff or revision. |
+| Resume a recorded legacy pipeline or run one explicitly | Read [Archived MDT workflows](legacy/README.md). Select the archived release before loading stage instructions. |
+| Create a ticket | Read [ticket-creation](commands/ticket-creation.md). |
+| Update a ticket | Use the available MDT ticket tools or `mdt-cli` and follow project conventions. |
+| Run a named MDT command | Read the matching file under [commands/](commands/). Complete that command and report its result. |
 
-1. Identify the requested command (e.g., `/mdt:requirements`, `/mdt:architecture`, `/mdt:tasks`).
-2. Load the matching command file from `commands/`.
-3. Use `references/README.md` only when you need extra implementation guidance.
-4. Respect `{TICKETS_PATH}` from `.mdt-config.toml` if not provided by context.
-
-## Core Rules
-
-- Always follow the exact output locations and formats from the command file.
-- If a command supports `--prep` or `--part`, detect from user arguments; if unclear, ask.
-- Do not invent new sections or formats; mirror the referenced templates.
-
-## Runtime Compatibility
-
-- Use built-in Codex agents via `spawn_agent` (`default`, `worker`, `explorer`) when a command requires subagents.
-- Treat files in `agents/*.md` as prompt contracts/templates for those spawned agents.
-- Do not assume a skill-local `.mcp.json` is auto-loaded by the host session. Use MCP tools available in the active runtime.
-
-## Reference Map
-
-- `commands/*.md`: Authoritative prompt for each `/mdt:*` command.
-- `references/README.md`: Supplemental reference docs and templates.
-- `agents/*.md`: Subagent role contracts for orchestrated implementation flows.
-
-## Command Files
-
-Load only the file you need:
-
-- `/mdt:ticket-creation` → `commands/ticket-creation.md`
-- `/mdt:requirements` → `commands/requirements.md`
-- `/mdt:bdd` → `commands/bdd.md`
-- `/mdt:assess` → `commands/assess.md`
-- `/mdt:poc` → `commands/poc.md`
-- `/mdt:domain-lens` → `commands/domain-lens.md`
-- `/mdt:domain-audit` → `commands/domain-audit.md`
-- `/mdt:architecture` → `commands/architecture.md`
-- `/mdt:tests` → `commands/tests.md`
-- `/mdt:clarification` → `commands/clarification.md`
-- `/mdt:tasks` → `commands/tasks.md`
-- `/mdt:implement` → `commands/implement.md`
-- `/mdt:implement-agentic` → `commands/implement-agentic.md`
-- `/mdt:tech-debt` → `commands/tech-debt.md`
-- `/mdt:reflection` → `commands/reflection.md`
+Prefer the runtime's native MDT ticket tools. Use `mdt-cli` when they are unavailable. For read-only context, a ticket file provided by the project or user also works. Resolve a short key in the current project. Use the fully qualified key and explicit project when multiple projects could match.

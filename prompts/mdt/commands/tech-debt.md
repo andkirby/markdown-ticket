@@ -1,3 +1,7 @@
+---
+description: Inspect structural and maintenance risks in delivered code.
+---
+
 # MDT Technical Debt Detection Workflow (v2)
 
 On-demand detection of technical debt patterns in implemented code.

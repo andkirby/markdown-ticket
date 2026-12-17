@@ -1,3 +1,7 @@
+---
+description: Plan or write tests for a requested behavior or design.
+---
+
 # MDT Test Specification Workflow (v8)
 
 Generate unit/integration tests from architecture design. Tests written AFTER architecture, BEFORE implementation.

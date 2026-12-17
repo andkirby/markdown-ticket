@@ -1,4 +1,5 @@
 ---
+description: Inspect existing domain structure and identify concrete maintenance risks.
 allowed-tools: Read, Glob, Grep, mcp__mdt-all__get_cr, mcp__mdt-all__get_project_info, mcp__mdt-all__list_crs, mcp__mdt-all__list_projects, mcp__mdt-all__manage_cr_sections, mcp__mdt-all__suggest_cr_improvements, mcp__mdt-all__update_cr_attrs, mcp__mdt-all__update_cr_status
 ---
 

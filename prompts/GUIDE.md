@@ -1,396 +1,58 @@
-# MDT Workflow Guide
+# Deliver a change with Markdown Ticket
 
-This guide demonstrates practical strategies for using the MDT workflow prompts effectively. Each strategy shows when to use it, why it's effective, and the exact command sequence.
+Start with a ticket, implement it with the project's checks, then review the change when a regression would be costly or the team asks for review. The handoff tells the developer what changed, how it was verified, and what decision or action is still needed.
 
-## Full-Flow Strategy
+## Set up the project
 
-Use when you need complete traceability and rigorous development process. Ideal for complex features, regulatory compliance, or team projects requiring thorough documentation.
+Open the target checkout in your assistant and install the MDT skill or Claude Code plugin from this repository. Open a new assistant session after installing it. MDT uses the project's configured ticket source, status rules, and verification commands. The assistant can use native MDT tools or `mdt-cli` for ticket operations. [Installation](INSTALL.md)
 
-<details>
+If the checkout is new to MDT, initialize its ticket project once, choosing its project code and ticket directory. [Project setup](../cli/mdt-cli/SKILL.md#choose-the-command)
 
-<summary>🎯 When to Use</summary>
+Use plain language in any assistant with the skill installed. With the Claude Code plugin, use the named commands below or open the router with `/mdt:mdt`. With an installed `/mdt` skill, `/mdt` offers actions and `/mdt APP-104` shows the ticket so you can choose an action. [Quick reference](QUICKREF.md)
 
-- **Complex features** with multiple components and interactions
-- **Regulatory requirements** where you need to prove completeness
-- **Team projects** where knowledge transfer is critical
-- **Critical system changes** where failure has high impact
-- **Learning projects** to understand the full development lifecycle
+## 1. Create or pick a ticket
 
-</details>
+If work already has a ticket, start with its key. To create one, give the assistant the problem, desired behavior, and at least one observable acceptance example.
 
-<details>
-
-<summary>✅ Why It's Effective</summary>
-
-- **Complete traceability** from requirements to implementation
-- **Prevents scope creep** with explicit requirement mapping
-- **Catches issues early** through architecture assessment
-- **Ensures quality** with scope boundaries and duplication checks
-- **Documents decisions** for future reference and team onboarding
-
-</details>
-
-<details>
-
-<summary>🔄 Command Sequence</summary>
-
-```bash
-# 1. Create the CR with structured questioning
-/mdt:ticket-creation
-
-# 2. Generate formal requirements (EARS format)
-/mdt:requirements
-
-# 3. Generate BDD acceptance tests (E2E, user-visible)
-/mdt:bdd
-
-# 4. Assess code fitness before designing
-/mdt:assess
-
-# 5. Design architecture with constraints
-/mdt:architecture
-
-# 6. Generate module tests (unit/integration)
-/mdt:tests
-
-# 7. Fill any specification gaps
-/mdt:clarification
-
-# 8. Break down into constrained tasks
-/mdt:tasks
-
-# 9. Execute with verification
-/mdt:implement
-
-# 10. Detect any technical debt created
-/mdt:tech-debt
-
-# 11. Capture learnings for improvement
-/mdt:reflection
+```text
+/mdt:ticket-creation In APP, create a bug for Clear filters erasing the board query.
+With query "hello" and an active label filter, Clear filters should remove the
+label, keep "hello", and refresh the results for that query.
 ```
 
-</details>
+MDT writes the ticket in the selected project, assigns a key, and returns the key, title, and file path when available. Suppose it returns `APP-104`. If the team has to make a product or compatibility decision, record the answer in the ticket before the affected code is written. [Ticket creation](mdt/commands/ticket-creation.md)
 
-<details>
+## 2. Implement and verify
 
-<summary>📋 What You Get</summary>
-
-**Outputs Generated:**
-- `docs/CRs/{CR-KEY}/requirements.md` - EARS-formatted requirements
-- `docs/CRs/{CR-KEY}/bdd.md` - BDD acceptance tests (E2E)
-- `docs/CRs/{CR-KEY}/architecture.md` - Architecture design (if complex)
-- `docs/CRs/{CR-KEY}/tests.md` - Module tests (unit/integration)
-- `docs/CRs/{CR-KEY}/tasks.md` - Task breakdown with constraints
-- `docs/CRs/{CR-KEY}/debt.md` - Technical debt diagnostic
-- Updated CR with Section 8 clarifications
-
-**Quality Assurance:**
-- Requirements coverage validation
-- Scope enforcement (OK/FLAG/STOP zones)
-- Duplication prevention
-- Architecture constraint verification
-- Test and build verification
-
-**Traceability:**
-- Requirements → Components → Tasks → Implementation
-- Coverage tables showing complete implementation
-- Satisfaction tracking for each requirement
-
-</details>
-
-<details>
-
-<summary>⚡ Pro Tips</summary>
-
-### Before Starting
-- Have clear problem statement ready
-- Identify all affected components
-- Know acceptance criteria
-
-### During Requirements
-- Be specific with artifact references (use backticks)
-- Include timing constraints where applicable
-- Map every requirement to a component
-
-### During Architecture
-- Define scope boundaries for each module type
-- Identify shared patterns early
-- Create clear extension rules
-
-### During Tasks
-- Put shared utilities in Part 1
-- Be explicit about exclusions
-- Reference exact paths from architecture
-
-### During Implementation
-- Use `--all` mode for automated execution
-- Check scope warnings immediately
-- Run tests after each task
-
-</details>
-
-<details>
-
-<summary>🚀 Real Example</summary>
-
-**Scenario**: Add user authentication to a web application
-
-```bash
-# Initial CR created with ticket-creation
-# Contains: Problem, Rationale, Solution Analysis, etc.
-
-# 1. Requirements generated
-# R1.1: WHEN user submits login form, the `AuthService` shall validate within 500ms
-# R1.2: IF credentials invalid, THEN the `LoginForm` shall show error message
-# R1.3: WHILE session active, the `SessionService` shall refresh every 15 minutes
-
-# 2. Assessment result
-# Affected files: 3 files, fitness scores 85-92%
-# Verdict: ✅ Healthy - proceed with integration
-
-# 3. Architecture designed
-# New components: AuthService, LoginForm, SessionMiddleware
-# Shared patterns: Validation utilities, Error handling
-# Scope boundaries: AuthService handles auth logic; LoginForm handles UI only
-
-# 4. Tasks created
-# Part 1: Extract validation utilities (shared)
-# Part 2: Implement AuthService, LoginForm, SessionMiddleware
-# Each task maps to requirements (e.g., Task 2.1 implements R1.1, R1.2)
-
-# 5. Implementation executed
-# All tasks completed within scope boundaries
-# Requirements marked as satisfied
-# Tests passing, build successful
-
-# 6. Tech debt check
-# No violations detected
-# All requirements satisfied
-
-# 7. Reflection captured
-# Actual vs planned: AuthService scope expanded (flagged but acceptable)
-# Learning: Password hashing complexity underestimated
+```text
+/mdt:implement APP-104
 ```
 
-</details>
+The assistant reads the ticket, repository guidance, affected code, and existing tests. It checks which callers need to change, makes the patch, and runs the project's relevant checks through the real entry points. For this example, the check should exercise the board action and confirm that results are refreshed with the saved query and without the label filter.
 
-## Alternative Strategies
+For routine work, proceed to handoff after verification. [Implementation](mdt/commands/implement.md)
 
-<details>
+## 3. Review when the change warrants it
 
-<summary>🎯 Quick-Flow Strategy (For Simple Features)</summary>
+Ask for independent review when requested by the team or when a missed regression would be costly. Use a fresh session or human reviewer. Supply the ticket, patch or PR revision, base, and how to run the relevant checks.
 
-When to use:
-- Small UI changes
-- Configuration updates
-- Bug fixes with clear scope
-- Internal tools
-
-Command sequence:
-
-```bash
-/mdt:ticket-creation
-/mdt:architecture    # Skip if trivial change
-/mdt:tasks           # Skip if single task
-/mdt:implement
-/mdt:reflection
+```text
+/mdt:review APP-104 against the current worktree diff from HEAD
 ```
 
-Trade-offs:
-- ✅ 50-70% faster
-- ✅ Less documentation overhead
-- ❌ No formal requirements
-- ❌ Less traceability
+The reviewer checks the patch read-only, tries a concrete counterexample, and reports blockers with evidence and any unverified behavior. If review finds that clearing filters also breaks a saved-search shortcut, repair it and rerun the original acceptance checks alongside the new reproduction. Ask the reviewer to verify blocker closure on the repaired patch. [Review](mdt/commands/review.md)
 
-</details>
+## 4. Hand off and finish
 
-<details>
+Use the handoff to check what changed against the ticket and see which commands passed, what the review found, and what remains unverified. Take the change through the project's normal PR, CI, status updates, and closure rules.
 
-<summary>🎯 Architecture-First Strategy</summary>
+Carry a reusable finding forward as a regression test or a small update to the repo's existing guidance, reviewed with the change. For `APP-104`, keep the check that clearing the label also preserves the query in the refresh request.
 
-When to use:
-- System redesigns
-- Performance improvements
-- Integration with new systems
-- Breaking monoliths
+## When the work needs another route
 
-Command sequence:
-
-```bash
-/mdt:ticket-creation
-/mdt:assess          # Critical for redesigns
-/mdt:requirements    # If new functionality
-/mdt:architecture    # Main focus, spend time here
-/mdt:tasks
-/mdt:implement
-/mdt:tech-debt       # Important for redesigns
-/mdt:reflection
-```
-
-Key emphasis:
-- Spend 60% of time in architecture
-- Focus on migration paths
-- Consider backward compatibility
-- Plan rollback strategy
-
-</details>
-
-<details>
-
-<summary>🎯 Bug-Fix Flow Strategy</summary>
-
-When to use:
-- Production issues
-- Security vulnerabilities
-- Performance bugs
-- Data corruption issues
-
-Command sequence:
-
-```bash
-/mdt:ticket-creation  # Type: Bug Fix
-/mdt:requirements     # IF...THEN format for error handling
-/mdt:assess          # Check root cause in affected code
-# Skip architecture for simple fixes
-/mdt:tasks           # Usually 1-2 tasks
-/mdt:implement
-/mdt:tech-debt       # Check for related issues
-/mdt:reflection
-```
-
-Special considerations:
-- Requirements focus on unwanted behaviors
-- Assessment looks for root cause patterns
-- Tasks include regression tests
-- Tech debt checks for similar issues
-
-</details>
-
-## Best Practices
-
-<details>
-
-<summary>📝 Documentation Tips</summary>
-
-### In CRs
-- Use artifact references with backticks: `AuthService`
-- Be specific: "Create `src/auth/AuthService.ts`" not "auth service"
-- Include acceptance criteria as checkboxes
-- Add problem context and business impact
-
-### In requirements.md
-- Use EARS templates consistently
-- Link to CR sections for traceability
-- Include performance constraints
-- Define error conditions
-
-### In architecture.md
-- Define clear module boundaries
-- Specify exact file paths
-- Include extension rules
-- Set realistic scope boundaries
-
-</details>
-
-<details>
-
-<summary>⚙️ Configuration Tips</summary>
-
-### Project Detection
-Workflows auto-detect from:
-- `CLAUDE.md` - Custom settings
-- `package.json` - Node.js projects
-- `Cargo.toml` - Rust projects
-- `go.mod` - Go projects
-- `pyproject.toml` - Python projects
-
-### Custom Settings
-Add to your project's CLAUDE.md:
-
-```markdown
-## Project Settings
-- source_dir: src/
-- test_command: bun test
-- build_command: bun run build
-- file_extension: .ts
-```
-
-</details>
-
-<details>
-
-<summary>🚨 Common Pitfalls</summary>
-
-### Requirements
-- ❌ "The system should handle users"
-- ✅ "WHEN user registers, the `UserService` shall create record within 200ms"
-
-### Architecture
-- ❌ Vague boundaries
-- ✅ Specific file paths and responsibilities
-
-### Tasks
-- ❌ "Implement authentication"
-- ✅ "Create `src/auth/AuthService.validateCredentials()` (auth validation only)"
-
-### Implementation
-- ❌ Ignoring scope warnings
-- ✅ Addressing scope drift immediately, splitting if needed
-
-</details>
-
-## Getting Help
-
-<details>
-
-<summary>❓ FAQ</summary>
-
-**Q: Can I skip workflows?**
-A: Yes, all workflows after ticket-creation are optional. Use what you need.
-
-**Q: What if requirements.md doesn't exist?**
-A: Other workflows adapt - no requirement coverage, tasks reference architecture directly.
-
-**Q: How do I handle STOP conditions?**
-A: Scope boundary breaches must be resolved. Split tasks or refactor to isolate responsibilities.
-
-**Q: Can I modify workflows?**
-A: Yes, prompts are in this directory. Follow the development guidelines in CLAUDE.md.
-
-**Q: How do I report issues?**
-A: Check MCP connection first, then verify tool parameters in mcp-server/MCP_TOOLS.md.
-
-</details>
-
-<details>
-
-<summary>🔧 Troubleshooting</summary>
-
-### MCP Server Issues
-
-```bash
-# Reconnect MCP
-/mcp
-
-# Verify server built
-cd mcp-server && bun run build
-
-# Test with HTTP transport
-MCP_HTTP_ENABLED=true bun run dev
-```
-
-### File Permission Errors
-- Check `docs/CRs/{CR-KEY}/` exists
-- Verify write permissions
-- Ensure CR-KEY format matches project code
-
-### Workflow Hangs
-- Check for missing approval gates
-- Verify loop conditions are reachable
-- Use debug output to identify stuck step
-
-</details>
-
----
-
-*For detailed workflow specifications, see each `mdt-*.md` file in this directory.*
+| Situation | What to use |
+| --- | --- |
+| A consequential product decision is open | Resolve it in the ticket or use [Clarification](mdt/commands/clarification.md). |
+| Ownership, a migration, or a test assumption needs work | Choose the focused [workflow step](WORKFLOWS.md) that answers the question. |
+| A task plan already exists | Use `/mdt:implement APP-104 --continue`, or select the planned part with `--part 2.1`. |
+| The ticket has saved legacy pipeline state | Request an explicit legacy resume and use the [archived workflow](mdt/legacy/README.md). |

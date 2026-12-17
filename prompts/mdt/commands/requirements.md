@@ -1,3 +1,7 @@
+---
+description: Write behavioral requirements for a ticket.
+---
+
 # MDT Requirements Specification Workflow (v5)
 
 Generate behavioral requirements from CR. Output: `{TICKETS_PATH}/{CR-KEY}/requirements.md`

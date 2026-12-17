@@ -1,3 +1,7 @@
+---
+description: Assess a feature's fit with the current system.
+---
+
 # MDT Code Fitness Assessment Workflow (v2)
 
 Assess affected code before architecture design. Surfaces the decision: integrate as-is, refactor inline, or split CRs.

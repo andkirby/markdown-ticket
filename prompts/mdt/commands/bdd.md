@@ -1,3 +1,7 @@
+---
+description: Write acceptance examples and user-facing checks for a ticket.
+---
+
 # MDT BDD Specification Workflow (v2)
 
 Generate BDD acceptance tests from requirements. Produce user-visible behavior tests that validate the system from the outside.

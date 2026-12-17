@@ -93,7 +93,7 @@ show_help() {
   echo "  --scope local  Install to project's .agents/skills/"
   echo "  --copy         Copy files instead of creating symlink"
   echo "  -y             Auto-confirm all prompts"
-  echo "  --mdt PATH     Path to mdt-prompts directory (default: script location)"
+  echo "  --mdt PATH     Path to a prompts directory containing mdt/ (default: script location)"
   echo "  --help, -h     Show this help message"
   echo ""
   echo "Environment:"
@@ -116,28 +116,6 @@ show_error() {
   echo "Run '$0 --help' for more information."
   exit 1
 }
-
-# Expand combined short flags
-expand_short_flags() {
-  local -a expanded=()
-  for arg in "$@"; do
-    if [[ "$arg" =~ ^-[a-zA-Z]+$ && ! "$arg" =~ ^--[a-zA-Z] ]]; then
-      local flags="${arg#-}"
-      local i=0
-      while [[ $i -lt ${#flags} ]]; do
-        expanded+=("-${flags:$i:1}")
-        ((i++))
-      done
-    else
-      expanded+=("$arg")
-    fi
-  done
-  echo "${expanded[@]}"
-}
-
-# Parse arguments
-args=$(expand_short_flags "$@")
-eval set -- $args
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -172,10 +150,11 @@ Valid scopes are: user, local"
       if [[ -z "${2:-}" ]]; then
         show_error "--mdt requires a path"
       fi
-      # Expand ~ to $HOME and resolve path
-      local mdt_path
-      mdt_path="$(eval echo "$2")"
-      SCRIPT_DIR="$(cd "$mdt_path" && pwd)"
+      mdt_path="$2"
+      if [[ "$mdt_path" == "~/"* ]]; then
+        mdt_path="$HOME/${mdt_path#\~/}"
+      fi
+      SCRIPT_DIR="$(cd -- "$mdt_path" && pwd -P)" || show_error "Prompts directory not found: $mdt_path"
       SOURCE_DIR="$SCRIPT_DIR/mdt"
       shift 2
       ;;
@@ -202,10 +181,8 @@ fi
 TARGET_PATH="$TARGET_BASE/$SKILL_NAME"
 
 # Validate source directory
-if [[ ! -d "$SOURCE_DIR" ]]; then
-  show_error "Source directory not found: $SOURCE_DIR
-
-Make sure the mdt folder exists in the installation directory."
+if [[ ! -f "$SOURCE_DIR/SKILL.md" ]]; then
+  show_error "Skill not found: $SOURCE_DIR/SKILL.md"
 fi
 
 # Check for required commands
@@ -381,27 +358,15 @@ echo -e "  ${GRAY}1. Restart your AI coding assistant if running${NC}"
 echo -e "  ${GRAY}2. The ${CYAN}/mdt${NC} skill should be available${NC}"
 echo ""
 echo "  Examples:"
-echo -e "    ${WHITE_BOLD}/mdt architecture${NC}"
-echo -e "    ${WHITE_BOLD}/mdt ticket-creation${NC}"
-echo -e "    ${GRAY}Alternative: \"create a ticket\" (natural language)${NC}"
+echo -e "    ${WHITE_BOLD}Implement MDT-123${NC}"
+echo -e "    ${WHITE_BOLD}Create a Markdown Ticket for the empty board state${NC}"
 echo ""
 
 # MCP Server Setup
 if [[ -z "$MCP_SERVER_PATH" ]]; then
-  echo ""
-  print_highlight "MCP Server"
-  echo ""
-  echo -e "  ${YELLOW}⚠ MCP server not found${NC}"
-  echo ""
-  echo "  Expected: \$SCRIPT_DIR/../mcp-server/dist/index.js"
-  echo ""
-  echo "  Set MDT_DIR to specify markdown-ticket location:"
-  echo -e "    ${WHITE_BOLD}MDT_DIR=/path/to/markdown-ticket $0${NC}"
-  echo ""
-  echo -e "  ${GRAY}See INSTALL.md for MCP setup instructions.${NC}"
-  echo ""
-elif [[ -n "$MCP_SERVER_PATH" && -f "$MCP_SERVER_PATH" ]]; then
-  print_highlight "MCP Server Setup"
+  echo "Use your assistant's MDT tools or mdt-cli for ticket access."
+else
+  print_highlight "Optional MCP Server Setup"
   echo ""
   echo -e "  ${WHITE_BOLD}Server:${NC}   ${CYAN}${MCP_SERVER_PATH}${NC}"
   echo ""

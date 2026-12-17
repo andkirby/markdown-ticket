@@ -1,3 +1,7 @@
+---
+description: Test a specific technical uncertainty through a small proof of concept.
+---
+
 # MDT Proof of Concept Workflow (v1)
 
 Validate uncertain technical decisions through hands-on experimentation before committing to architecture.

@@ -1,7 +1,7 @@
 {
-  "version": "0.11.1-beta",
+  "version": "0.14.0",
   "name": "mdt",
-  "description": "MDT (Markdown Ticket) workflow commands - CR creation, requirements, BDD, architecture, testing, tasks, implementation with agentic verification, technical debt detection, and workflow suggestions",
+  "description": "Ticket delivery, review, ticket creation, and optional planning commands for Markdown Ticket.",
   "author": {
     "name": "andkirby"
   },
@@ -23,6 +23,7 @@
     "./commands/domain-lens.md",
     "./commands/poc.md",
     "./commands/reflection.md",
+    "./commands/review.md",
     "./commands/requirements.md",
     "./commands/suggest.md",
     "./commands/tech-debt.md",
@@ -31,12 +32,5 @@
     "./commands/tasks.md",
     "./commands/implement-agentic.md",
     "./commands/implement.md"
-  ],
-  "agents": [
-    "./agents/cmd-agent.md",
-    "./agents/verify.md",
-    "./agents/code.md",
-    "./agents/fix.md",
-    "./agents/verify-complete.md"
   ]
 }
