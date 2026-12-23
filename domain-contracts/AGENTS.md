@@ -52,6 +52,7 @@ This package is the canonical source of truth for shared contracts:
 
 - `bun run --cwd domain-contracts build`
 - `bun run --cwd domain-contracts test` - Jest suites, then the `bun:test` suites (`test:bun`)
-  - A new suite that imports `bun:test` must be added to both the Jest `testPathIgnorePatterns` and the `test:bun` script in `package.json`; `src/__tests__/jest-collection.test.ts` fails otherwise
+  - A new suite that imports `bun:test` must be added to both `BUN_SUITES` in `jest.config.mjs` and the `test:bun` script in `package.json`; `src/__tests__/jest-collection.test.ts` fails otherwise
+  - A suite that needs its own tsconfig gets its own entry in `projects` in `jest.config.mjs`; ts-jest shares one compiler per config, so mixed tsconfigs in one project depend on test order
 - `bun run validate:ts`
 - `bun run build:all`

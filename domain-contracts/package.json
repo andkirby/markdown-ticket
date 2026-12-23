@@ -55,59 +55,5 @@
     "ts-jest": "^29.2.5",
     "tsc-alias": "^1.8.16",
     "typescript": "^5.2.2"
-  },
-  "jest": {
-    "preset": "ts-jest",
-    "testEnvironment": "node",
-    "roots": [
-      "<rootDir>/src"
-    ],
-    "testMatch": [
-      "**/__tests__/**/*.ts",
-      "**/?(*.)+(spec|test).ts"
-    ],
-    "testPathIgnorePatterns": [
-      "/node_modules/",
-      "<rootDir>/src/project/__tests__/phase23-input\\.test\\.ts$",
-      "<rootDir>/src/ticket/__tests__/patterns\\.test\\.ts$",
-      "<rootDir>/src/search/__tests__/search\\.test\\.ts$"
-    ],
-    "collectCoverageFrom": [
-      "src/**/*.ts",
-      "!src/**/*.d.ts",
-      "!src/**/*.test.ts",
-      "!src/**/*.spec.ts"
-    ],
-    "moduleFileExtensions": [
-      "ts",
-      "tsx",
-      "js",
-      "jsx",
-      "json",
-      "node"
-    ],
-    "transform": {
-      "zod-migration\\.test\\.ts$": [
-        "ts-jest",
-        {
-          "tsconfig": "tsconfig.migration-tests.json"
-        }
-      ],
-      "contract-types\\.test\\.ts$": [
-        "ts-jest",
-        {
-          "tsconfig": "tsconfig.type-tests.json"
-        }
-      ],
-      "^.+\\.tsx?$": [
-        "ts-jest",
-        {
-          "tsconfig": "tsconfig.test.json"
-        }
-      ]
-    },
-    "moduleNameMapper": {
-      "^(\\.{1,2}/.*)\\.js$": "$1"
-    }
   }
 }
