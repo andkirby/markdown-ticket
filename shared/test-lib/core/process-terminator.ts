@@ -11,13 +11,21 @@ import type { ChildProcess } from 'node:child_process'
 import treeKill from 'tree-kill'
 import { closeAllStreams } from '../utils/process-streams.js'
 
+/** How long a SIGKILLed process may take to be reaped before termination reports failure. */
+const FORCE_KILL_EXIT_TIMEOUT_MS = 5000
+
+/** `killed` only means a signal was sent through child.kill(); exit and signal codes mean it ended. */
+function hasExited(process: ChildProcess): boolean {
+  return process.exitCode !== null || process.signalCode !== null
+}
+
 /**
  * Options for process termination
  */
 interface TerminationOptions {
   /** Signal to send for graceful termination (default: SIGTERM) */
   signal?: NodeJS.Signals
-  /** Timeout in ms before force kill (default: 5000) */
+  /** Grace period in ms before SIGKILL (default: 5000) */
   gracefulTimeout?: number
 }
 
@@ -64,33 +72,27 @@ export class ProcessTerminator {
     if (!process)
       return { signal: 'SIGTERM', forceKilled: false }
 
-    const { signal = 'SIGTERM', gracefulTimeout: _gracefulTimeout = 5000 } = options || {}
+    const { signal = 'SIGTERM', gracefulTimeout = 5000 } = options || {}
 
     // Remove event listeners before killing process
     closeAllStreams(process)
 
-    // Use tree-kill to kill the entire process tree
-    if (process.pid) {
-      const pid = process.pid
+    if (!process.pid || hasExited(process))
+      return { signal, forceKilled: false }
+    const pid = process.pid
 
-      // Send SIGTERM to entire process tree
-      await new Promise<void>((resolve) => {
-        treeKill(pid, signal, (err) => {
-          if (err) {
-            // If SIGTERM fails, fall back to SIGKILL
-            treeKill(pid, 'SIGKILL', () => resolve())
-          }
-          else {
-            resolve()
-          }
-        })
-      })
+    // Signal the entire process tree; a failed delivery escalates at once.
+    const delivered = await new Promise<boolean>((resolve) => {
+      treeKill(pid, signal, err => resolve(!err))
+    })
+    if (delivered && await this.waitForExit(process, gracefulTimeout))
+      return { signal, forceKilled: false }
 
-      // Wait for the process to actually exit
-      await this.waitForExit(process)
-    }
-
-    return { signal, forceKilled: false }
+    // The child ignored the signal (or delivery failed): escalate and confirm the exit.
+    await this.forceKill(pid)
+    if (!await this.waitForExit(process, FORCE_KILL_EXIT_TIMEOUT_MS))
+      throw new Error(`${serverType} process ${pid} did not exit after SIGKILL`)
+    return { signal, forceKilled: true }
   }
 
   /**
@@ -115,14 +117,14 @@ export class ProcessTerminator {
    * Wait for process to exit with timeout
    *
    * @param process - Child process to wait for
-   * @param timeout - Timeout in milliseconds (default: 6000)
-   * @returns Promise resolving when process exits or timeout occurs
+   * @param timeout - Timeout in milliseconds
+   * @returns Promise resolving to true when the process exited, false on timeout
    *
    * @private
    */
-  private async waitForExit(process: ChildProcess, timeout = 6000): Promise<void> {
-    if (!process || process.killed)
-      return
+  private async waitForExit(process: ChildProcess, timeout: number): Promise<boolean> {
+    if (hasExited(process))
+      return true
 
     return new Promise((resolve) => {
       let timeoutId: NodeJS.Timeout
@@ -130,24 +132,17 @@ export class ProcessTerminator {
       function cleanup(): void {
         clearTimeout(timeoutId)
         process.off('exit', onExit)
-        process.off('error', onError)
       }
 
       function onExit(): void {
         cleanup()
-        resolve()
-      }
-
-      function onError(): void {
-        cleanup()
-        resolve()
+        resolve(true)
       }
 
       process.once('exit', onExit)
-      process.once('error', onError)
       timeoutId = setTimeout(() => {
         cleanup()
-        resolve()
+        resolve(hasExited(process))
       }, timeout)
     })
   }

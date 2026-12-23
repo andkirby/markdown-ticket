@@ -70,14 +70,20 @@ export class ProcessLifecycleManager {
     }
     catch (error) {
       // The caller gets no handle on a failed start, so stop the process here
+      let cleanupFailure = ''
       if (child && child.exitCode === null && child.signalCode === null) {
         this.spawner.cleanupHandlers(serverType, child)
-        await this.terminator.terminate(serverType, child)
+        try {
+          await this.terminator.terminate(serverType, child)
+        }
+        catch (terminateError) {
+          cleanupFailure = `; cleanup failed: ${terminateError instanceof Error ? terminateError.message : String(terminateError)}`
+        }
       }
       this.registry.unregister(serverType)
       config.state = 'error'
       throw new ServerStartupError(
-        `Failed to start ${serverType} server: ${error instanceof Error ? error.message : String(error)}`,
+        `Failed to start ${serverType} server: ${error instanceof Error ? error.message : String(error)}${cleanupFailure}`,
         serverType,
       )
     }
