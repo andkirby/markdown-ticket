@@ -34,7 +34,7 @@ function unknownCreateTokenError(token: string, part?: string): CliCommandError 
     + `Valid types: ${CRTypes.join(', ')} (aliases: ${aliasList(TYPE_TOKENS)}). `
     + `Valid priorities: ${CRPriorities.join(', ')} (aliases: ${aliasList(PRIORITY_TOKENS)}).`,
     {
-      hint: 'Use one of the listed type/priority tokens. A single-word token containing / is always parsed as type/priority — slash-containing titles must be multi-word (e.g. "24/7 service").',
+      hint: 'Use one of the listed type/priority tokens. A token containing / is parsed as type/priority when it is a single word or its spaced parts are canonical values (e.g. "Technical Debt/high"); other slash-containing titles must be multi-word (e.g. "24/7 service").',
       validTypes: CRTypes,
       validPriorities: CRPriorities,
     },
@@ -74,6 +74,8 @@ interface CreateCommandOptions extends StructuredOutputOptions {
  * - Priority tokens: critical|high|medium|low|p1|p2|p3|p4 (+ canonical values)
  * - Quoted text: title (e.g., 'Fix login bug')
  * - Unquoted text with dashes: slug (optional)
+ * - Combined markers: `type/priority` in either order; a part may be a
+ *   canonical multi-word value (`Technical Debt/medium`, MDT-299 F-C1)
  * - Unknown explicit type/priority tokens are rejected (MDT-263): every part of
  *   a slash-combined token and every standalone single-word dash-less token
  *   must be a known enum value unless it is serving as the title (no quoted or
@@ -93,20 +95,28 @@ export function parseCreateTokens(tokens: string[]): ParsedTokens {
   const isEnumToken = (token: string): boolean =>
     Object.hasOwn(TYPE_TOKENS, token.toLowerCase()) || Object.hasOwn(PRIORITY_TOKENS, token.toLowerCase())
 
-  // An explicit title is a quoted or multi-word token that is not itself an
-  // enum value (canonical multi-word values like "Feature Enhancement" are
-  // enums, not titles). Its presence makes every unknown bare word an
+  // A `<type>[/<priority>]` marker is an unquoted slash token whose spaces, if
+  // any, sit only inside canonical multi-word enum values: "bug/p2",
+  // "Technical Debt/medium" (MDT-299 F-C1). A slash token with any other
+  // spaced part is title text ("Fix input/output", "24/7 service").
+  const isMarker = (token: string): boolean =>
+    token.includes('/')
+    && !isQuotedTitle(token)
+    && token.split('/').every(part => !part.includes(' ') || isEnumToken(part))
+
+  // An explicit title is a quoted or multi-word token that is neither an enum
+  // value (canonical multi-word values like "Feature Enhancement" are enums,
+  // not titles) nor a marker. Its presence makes every unknown bare word an
   // enum-position token regardless of order.
   const hasExplicitTitle = tokens.some(token =>
-    (isQuotedTitle(token) || token.includes(' ')) && !isEnumToken(token))
+    (isQuotedTitle(token) || token.includes(' ')) && !isEnumToken(token) && !isMarker(token))
 
   for (const token of tokens) {
     const lowerToken = token.toLowerCase()
 
-    // Check for combined type/priority token (e.g. "feature/p2", "bug/high").
-    // Single-word tokens only: a slash inside a multi-word token is title
-    // text (e.g. "Fix input/output"), not `<type>[/<priority>]` grammar.
-    if (lowerToken.includes('/') && !token.includes(' ') && !isQuotedTitle(token)) {
+    // Combined type/priority marker (e.g. "feature/p2", "Technical Debt/high").
+    // Every part must be a known token; unknown parts reject (MDT-263).
+    if (isMarker(token)) {
       const parts = lowerToken.split('/')
       const unknownPart = parts.find(part => !isEnumToken(part))
       if (unknownPart !== undefined)

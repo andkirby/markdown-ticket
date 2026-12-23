@@ -189,6 +189,40 @@ describe('parseCreateTokens', () => {
     expect(() => parseCreateTokens(['Probe', 'spike'])).toThrow(/Unknown create token 'spike'/)
   })
 
+  // ── Canonical multi-word type in a marker (MDT-299 F-C1) ──────────
+
+  test('canonical multi-word type with a priority is a marker, not title text', () => {
+    const result = parseCreateTokens(['Technical Debt/medium', 'Title'])
+    expect(result.type).toBe('Technical Debt')
+    expect(result.priority).toBe(PRIORITY_MEDIUM)
+    expect(result.title).toBe('Title')
+  })
+
+  test('canonical multi-word marker is not overridden by a later multi-word title', () => {
+    const result = parseCreateTokens(['Technical Debt/high', 'Triage findings', 'slug-x'])
+    expect(result.type).toBe('Technical Debt')
+    expect(result.priority).toBe(PRIORITY_HIGH)
+    expect(result.title).toBe('Triage findings')
+    expect(result.slug).toBe('slug-x')
+  })
+
+  test('canonical multi-word marker accepts priority first and aliases', () => {
+    const result = parseCreateTokens(['p1/Feature Enhancement', 'Refactor'])
+    expect(result.type).toBe(TYPE_FEATURE)
+    expect(result.priority).toBe('Critical')
+  })
+
+  test('canonical multi-word marker with an unknown part is rejected', () => {
+    expect(() => parseCreateTokens(['Technical Debt/urgent', 'Title'])).toThrow(/Unknown create token 'Technical Debt\/urgent' \(part 'urgent'\)/)
+    expect(() => parseCreateTokens(['Technical Debt/', 'Title'])).toThrow(/Unknown create token 'Technical Debt\/'/)
+  })
+
+  test('slash titles whose spaced parts are not enum values stay titles', () => {
+    expect(parseCreateTokens(['bug', '24/7 service outage']).title).toBe('24/7 service outage')
+    expect(parseCreateTokens(['debt', 'Read/write split for Technical Debt']).title).toBe('Read/write split for Technical Debt')
+    expect(parseCreateTokens(['Bug/fix the parser']).title).toBe('Bug/fix the parser')
+  })
+
   test('inherited Object properties never resolve as enum tokens (review #3)', () => {
     expect(() => parseCreateTokens(['constructor/low', '\'X\''])).toThrow(/\(part 'constructor'\)/)
     expect(() => parseCreateTokens(['__proto__/p1', '\'X\''])).toThrow(/\(part '__proto__'\)/)

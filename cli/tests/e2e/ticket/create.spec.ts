@@ -225,6 +225,42 @@ describe('Ticket Create', () => {
     expect(result.stderr).toContain('Unknown create token \'spike\'')
   })
 
+  test('should honor a canonical multi-word type marker with a priority (MDT-299 F-C1)', async () => {
+    const result = await runCli(['ticket', 'create', 'Technical Debt/medium', 'Title'], { cwd: projectDir })
+
+    expect(result.exitCode).toBe(0)
+    const match = result.stdout.match(new RegExp(`${projectCode}-\\d+`))
+    expect(match).toBeTruthy()
+    const view = await runCli(['ticket', 'get', match![0], '--json'], { cwd: projectDir })
+    const ticket = JSON.parse(view.stdout).data.ticket
+    expect(ticket.type.value).toBe('Technical Debt')
+    expect(ticket.priority.value).toBe('Medium')
+    expect(ticket.title).toBe('Title')
+  })
+
+  test('should honor a multi-word marker in the native mdt_ticket_create argv shape (MDT-299 F-C1)', async () => {
+    // plugins/bb/lib/mdt-tools.js builds: ticket create --json -- <type> <title>
+    const result = await runCli(['ticket', 'create', '--json', '--', 'Technical Debt/high', 'Native marker probe'], { cwd: projectDir })
+
+    expect(result.exitCode).toBe(0)
+    const ticket = JSON.parse(result.stdout).data.ticket
+    expect(ticket.type.value).toBe('Technical Debt')
+    expect(ticket.priority.value).toBe('High')
+    expect(ticket.title).toBe('Native marker probe')
+  })
+
+  test('should reject an unknown part in a multi-word marker without creating a ticket (MDT-299 F-C1)', async () => {
+    const before = await runCli(['ticket', 'list', '--json'], { cwd: projectDir })
+    const countBefore = JSON.parse(before.stdout).data.count.total
+
+    const result = await runCli(['ticket', 'create', 'Technical Debt/urgent', 'Probe F-C1'], { cwd: projectDir })
+
+    expect(result.exitCode).toBe(1)
+    expect(result.stderr).toContain('Unknown create token \'Technical Debt/urgent\' (part \'urgent\')')
+    const after = await runCli(['ticket', 'list', '--json'], { cwd: projectDir })
+    expect(JSON.parse(after.stdout).data.count.total).toBe(countBefore)
+  })
+
   test('should emit an ok=false envelope for unknown create tokens in --json mode (MDT-263)', async () => {
     const result = await runCli(['create', 'feature/urgent', 'Probe MDT-263 json', '--json'], {
       cwd: projectDir,
