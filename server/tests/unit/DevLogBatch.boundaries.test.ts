@@ -7,6 +7,7 @@ import request from 'supertest'
 import ts from 'typescript'
 import * as parser from '../../http/parseRequest'
 import * as readSchemas from '../../http/readSchemas'
+import * as requestWork from '../../http/requestWork'
 import * as origins from '../../security/originPolicy'
 
 // The production module has no DEV-mode activator. Exercise its actual dormant
@@ -23,6 +24,8 @@ function activeDevApp() {
     'express': express,
     '../../http/parseRequest.js': parser,
     '../../http/readSchemas.js': readSchemas,
+    // MDT-277 (6421bc56) wraps DEV log handlers in trackRequest.
+    '../../http/requestWork.js': requestWork,
     '../../security/originPolicy.js': origins,
   }
   runInNewContext(compiled, {

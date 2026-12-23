@@ -57,9 +57,11 @@ describe('MDT-258 phase 2/3 accepted adapter fixtures', () => {
     const favs = jest.fn().mockResolvedValue({ favItems: [] })
     const docController = new DocumentController({ updateDocumentFavs: favs } as never, 'test-secret')
     const { req, res } = createMockReqRes()
-    req.body = { pins: [] }
+    // MDT-197 (da2d6dcd) made the pin set project-scoped: PUT carries
+    // projectId and the service receives it alongside the pins.
+    req.body = { projectId: 'opaque-id', pins: [] }
     await pinController.putPinState(req as never, res as Response)
-    expect(writeState).toHaveBeenCalledWith({ pins: [] })
+    expect(writeState).toHaveBeenCalledWith('opaque-id', { pins: [] })
     req.body = { projectId: 'opaque-id', favItems: [], ignored: true }
     await docController.putDocumentFavs(req as never, res as Response)
     expect(favs).toHaveBeenCalledWith('opaque-id', { favItems: [] })
