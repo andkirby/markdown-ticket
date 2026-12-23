@@ -31,7 +31,9 @@
     "build": "rm -rf dist tsconfig.tsbuildinfo && tsc --build && tsc-alias && tsc --project tsconfig.type-tests.json && tsc --project tsconfig.migration-tests.json",
     "lint": "eslint \"**/*.{ts,tsx}\" --config eslint.config.ts --report-unused-disable-directives --max-warnings 0",
     "lint:fix": "eslint \"**/*.{ts,tsx}\" --config eslint.config.ts --fix",
-    "test": "jest",
+    "test": "jest && bun run test:bun",
+    "test:jest": "jest",
+    "test:bun": "bun test ./src/project/__tests__/phase23-input.test.ts ./src/ticket/__tests__/patterns.test.ts ./src/search/__tests__/search.test.ts",
     "test:watch": "jest --watch",
     "clean": "rm -rf dist tsconfig.tsbuildinfo",
     "prepublishOnly": "bun run clean && bun run build"
@@ -63,6 +65,12 @@
     "testMatch": [
       "**/__tests__/**/*.ts",
       "**/?(*.)+(spec|test).ts"
+    ],
+    "testPathIgnorePatterns": [
+      "/node_modules/",
+      "<rootDir>/src/project/__tests__/phase23-input\\.test\\.ts$",
+      "<rootDir>/src/ticket/__tests__/patterns\\.test\\.ts$",
+      "<rootDir>/src/search/__tests__/search\\.test\\.ts$"
     ],
     "collectCoverageFrom": [
       "src/**/*.ts",

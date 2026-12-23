@@ -9,7 +9,10 @@ Guidance for Claude Code working with the `@mdt/shared` workspace package.
 ## Development Commands
 
 - `bun run build` - Build the package (required before using in other workspaces)
-- `bun run test` - Run Jest tests
+- `bun run test` - Build, run Jest tests, then the `bun:test` suites
+- `bun run test:jest` - Jest only
+- `bun run test:bun` - `bun:test` suites only (`tests/services/release-discovery/`)
+  - Jest ignores that directory; a new `bun:test` suite must live there, or be added to both the Jest `testPathIgnorePatterns` and `test:bun`. `tests/test-config/jest-collection.test.ts` fails otherwise
 - `bun run test:watch` - Watch mode
 - `bun run lint` - ESLint
 

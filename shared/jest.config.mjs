@@ -10,6 +10,11 @@ export default {
     '**/tests/**/*.test.ts',
     '**/tests/**/*.spec.ts',
   ],
+  // bun:test suites run through `bun run test:bun`, not Jest (MDT-299 F-T1).
+  testPathIgnorePatterns: [
+    '/node_modules/',
+    '<rootDir>/tests/services/release-discovery/',
+  ],
   forceExit: true,
   collectCoverageFrom: [
     '**/test-lib/**/*.ts',

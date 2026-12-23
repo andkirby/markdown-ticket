@@ -51,5 +51,7 @@ This package is the canonical source of truth for shared contracts:
 ## Verify
 
 - `bun run --cwd domain-contracts build`
+- `bun run --cwd domain-contracts test` - Jest suites, then the `bun:test` suites (`test:bun`)
+  - A new suite that imports `bun:test` must be added to both the Jest `testPathIgnorePatterns` and the `test:bun` script in `package.json`; `src/__tests__/jest-collection.test.ts` fails otherwise
 - `bun run validate:ts`
 - `bun run build:all`

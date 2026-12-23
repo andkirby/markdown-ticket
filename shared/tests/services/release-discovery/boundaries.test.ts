@@ -4,6 +4,7 @@ import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import process from 'node:process'
+import { fileURLToPath } from 'node:url'
 import { expect, test } from 'bun:test'
 import { ReleaseDiscoveryService } from '../../../services/release-discovery/ReleaseDiscoveryService.js'
 
@@ -87,7 +88,9 @@ test('files use private modes and foreign or corrupt lease fails closed', async 
   }
 }))
 test('actual processes share reservation, survive owner crash and reclaim only after cooldown', async () => isolated(async (directory) => {
-  const modulePath = join(process.cwd(), 'shared/services/release-discovery/ReleaseDiscoveryService.ts')
+  // Resolve from this file, not process.cwd(): the suite runs from the repo
+  // root and from shared/ (MDT-299 F-T1).
+  const modulePath = fileURLToPath(new URL('../../../services/release-discovery/ReleaseDiscoveryService.ts', import.meta.url))
   const script = `import {ReleaseDiscoveryService} from ${JSON.stringify(modulePath)};
 import {appendFile,access} from 'node:fs/promises';
 const [directory,clock,mode]=process.argv.slice(1);
@@ -115,6 +118,10 @@ console.log(JSON.stringify(await h.check()));await h.stop();`
   try {
     const limit = Date.now() + 5000
     while (await readFile(join(directory, 'requests'), 'utf8').catch(() => '') !== 'request\n') {
+      // A child that exits before reaching transport (e.g. failed import) must
+      // surface its own error instead of an opaque wait timeout.
+      if (first.child.exitCode !== null)
+        await first.done
       if (Date.now() > limit)
         throw new Error('child did not enter transport')
       await new Promise(r => setTimeout(r, 10))
