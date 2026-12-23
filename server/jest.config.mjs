@@ -19,6 +19,9 @@ export default {
   ],
   coverageDirectory: 'coverage',
   coverageReporters: ['text', 'lcov', 'html'],
+  // Run-scoped temp CONFIG_DIR: no test reaches ~/.config (MDT-299 F-R1).
+  globalSetup: '<rootDir>/../shared/test-lib/config/jest-global-setup.mjs',
+  globalTeardown: '<rootDir>/../shared/test-lib/config/jest-global-teardown.mjs',
   setupFilesAfterEnv: [
     '<rootDir>/tests/utils/setupTests.ts',
   ],

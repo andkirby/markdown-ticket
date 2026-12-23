@@ -102,7 +102,8 @@ await testEnv.cleanup()
 - Unique temp directory: `/tmp/mdt-test-{uuid}/`
 - Isolated ports to avoid conflicts
 - Auto-cleanup on process termination (SIGINT, SIGTERM, etc.)
-- Sets `process.env.CONFIG_DIR` for backend, MCP server, and CLI (see [write-tests-guide.md](./write-tests-guide.md) for scope)
+- Sets `process.env.CONFIG_DIR` for backend, MCP server, and CLI (see [write-tests-guide.md](./write-tests-guide.md) for scope); `cleanup()` restores the previous value
+- Unit runners also get a run-scoped temp `CONFIG_DIR` and `defaultRegistryEntriesReferencing()` checks for leaks into `~/.config` (see [write-tests-guide.md](./write-tests-guide.md#run-scoped-isolation-unit-runners))
 
 ### ProjectFactory
 

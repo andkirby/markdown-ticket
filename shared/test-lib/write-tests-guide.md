@@ -81,6 +81,29 @@ The `CONFIG_DIR` environment variable is automatically set by `setup()` and pass
 | MCP server | Yes | Project discovery |
 | CLI tools | Yes | Project discovery |
 
+`cleanup()` restores the `CONFIG_DIR` that was set before `setup()`; it never
+leaves it unset, because product code then falls back to the user's
+`~/.config/markdown-ticket` registry.
+
+### Run-Scoped Isolation (unit runners)
+
+Shared and server Jest (`globalSetup`) and the CLI and plugins `bun test`
+runners (`bunfig.toml` preload) set a fresh temp `CONFIG_DIR` before any test
+module loads, via `test-lib/config/isolated-config-dir.mjs`. The MCP server
+Jest setup does the same in `tests/jest.setup.ts`. Code that runs outside a
+`TestEnvironment` therefore still cannot reach `~/.config/markdown-ticket`.
+A new test runner must wire the same isolation.
+
+**Spawning the CLI with `Bun.spawn`:** without an `env` option, `Bun.spawn`
+uses the environment the process started with, not the current
+`process.env`, so it does not see the `CONFIG_DIR` that `setup()` assigned.
+Pass `env: { ...process.env }`. Node's `child_process` and Bun's `$` use the
+current `process.env`.
+
+To prove a spawned process stayed isolated, assert after the run that
+`defaultRegistryEntriesReferencing(testEnv.getTempDirectory())` is `[]`. The
+helper only reads the default registry.
+
 ### Custom Global Configuration
 
 TestEnvironment creates an empty config directory. You can add custom global config:

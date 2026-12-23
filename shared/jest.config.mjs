@@ -15,6 +15,9 @@ export default {
     '/node_modules/',
     '<rootDir>/tests/services/release-discovery/',
   ],
+  // Run-scoped temp CONFIG_DIR: no test reaches ~/.config (MDT-299 F-R1).
+  globalSetup: '<rootDir>/test-lib/config/jest-global-setup.mjs',
+  globalTeardown: '<rootDir>/test-lib/config/jest-global-teardown.mjs',
   forceExit: true,
   collectCoverageFrom: [
     '**/test-lib/**/*.ts',

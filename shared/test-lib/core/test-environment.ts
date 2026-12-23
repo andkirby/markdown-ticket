@@ -43,6 +43,8 @@ export class TestEnvironment {
   private _cleanupHandlers: Array<() => Promise<void>> = []
   private _exitHandler: (() => void) | null = null
   private _adoptedConfigDir: string | null = null
+  /** CONFIG_DIR before setup() changed it; cleanup() restores it instead of unsetting it. */
+  private _savedConfigEnv: { value: string | undefined } | null = null
 
   constructor(options: TestEnvironmentOptions = {}) {
     this._id = randomUUID()
@@ -59,6 +61,7 @@ export class TestEnvironment {
       throw new TestFrameworkError('Test environment already initialized', 'ENV_ALREADY_SETUP')
     try {
       validatePortConfig(this._ports)
+      this._savedConfigEnv = { value: process.env.CONFIG_DIR }
       if (this._adoptedConfigDir) {
         if (!existsSync(this._adoptedConfigDir))
           throw new TestFrameworkError(`Adopted config directory does not exist: ${this._adoptedConfigDir}`, 'ADOPTED_CONFIG_DIR_MISSING')
@@ -158,7 +161,15 @@ export class TestEnvironment {
       this._configDir = null
       this._isInitialized = false
       this._cleanupHandlers = []
-      delete process.env.CONFIG_DIR
+      // Restore, never unset: an unset CONFIG_DIR makes later code in this
+      // process fall back to the user's ~/.config registry (MDT-299 F-R1).
+      if (this._savedConfigEnv) {
+        if (this._savedConfigEnv.value === undefined)
+          delete process.env.CONFIG_DIR
+        else
+          process.env.CONFIG_DIR = this._savedConfigEnv.value
+        this._savedConfigEnv = null
+      }
     }
   }
 

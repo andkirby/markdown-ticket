@@ -14,6 +14,7 @@ import type { CRPriorityValue, CRTypeValue } from '@mdt/domain-contracts'
 import type { CRStatus } from '../../models/Types.js'
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import process from 'node:process'
 import { ProjectFactory, TestEnvironment } from '../index.js'
 
 // Set timeout for file operations
@@ -177,6 +178,24 @@ describe('testEnvironment - Directory Management', () => {
     // Verify directories no longer exist
     expect(existsSync(tempDir)).toBe(false)
     expect(existsSync(configDir)).toBe(false)
+  })
+
+  it('cleanup() restores the CONFIG_DIR that was set before setup() (MDT-299 F-R1)', async () => {
+    // Unsetting it would send later code in this process to ~/.config.
+    const previous = process.env.CONFIG_DIR
+    process.env.CONFIG_DIR = '/tmp/mdt-f-r1-outer-config'
+    try {
+      await testEnv.setup()
+      expect(process.env.CONFIG_DIR).toBe(testEnv.getConfigDirectory())
+      await testEnv.cleanup()
+      expect(process.env.CONFIG_DIR).toBe('/tmp/mdt-f-r1-outer-config')
+    }
+    finally {
+      if (previous === undefined)
+        delete process.env.CONFIG_DIR
+      else
+        process.env.CONFIG_DIR = previous
+    }
   })
 })
 

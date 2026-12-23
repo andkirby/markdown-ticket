@@ -132,6 +132,9 @@ export {
   spawnProcess,
 } from './utils/process-helper.js'
 
+// Registry leak probe (read-only check of the default ~/.config registry)
+export { defaultRegistryDirectory, defaultRegistryEntriesReferencing } from './utils/registry-leak.js'
+
 // Retry helper
 export {
   RetryError,

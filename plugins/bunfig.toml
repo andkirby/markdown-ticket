@@ -1,3 +1,4 @@
 # Plugin test suite must not inherit the repo-root frontend test preload.
 [test]
-preload = []
+# Run-scoped temp CONFIG_DIR: no test reaches ~/.config (MDT-299 F-R1).
+preload = [ "../shared/test-lib/config/bun-preload.mjs" ]

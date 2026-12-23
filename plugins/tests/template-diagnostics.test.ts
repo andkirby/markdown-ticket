@@ -1,5 +1,6 @@
 import { resolve } from 'node:path'
-import { ProjectFactory, TestEnvironment } from '@mdt/shared/test-lib'
+import process from 'node:process'
+import { defaultRegistryEntriesReferencing, ProjectFactory, TestEnvironment } from '@mdt/shared/test-lib'
 import { describe, expect, test } from 'bun:test'
 import { MDT_TOOLS } from '../_lib/mdt-tools.js'
 import { runCli } from '../_lib/run-cli.js'
@@ -27,7 +28,9 @@ describe('MDT-261 native runner with real CLI creation', () => {
       const project = await new ProjectFactory(environment).createProject('empty', { code: 'NATIV' })
       const tool = MDT_TOOLS.find(t => t.name === 'mdt_ticket_create')!
       const output = await run(async ({ argv }) => {
-        const child = Bun.spawn(['bun', ...argv], { cwd: project.path, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe' })
+        // Bun.spawn defaults to the startup env, which lacks the TestEnvironment
+        // CONFIG_DIR; without it the CLI registers NATIV in ~/.config (MDT-299 F-R1).
+        const child = Bun.spawn(['bun', ...argv], { cwd: project.path, env: { ...process.env }, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe' })
         const [stdout, stderr, exitCode] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited])
         return { exitCode, stdout, stderr }
       }, { bin: resolve(import.meta.dir, '../../cli/dist/index.js'), args: tool.argv({ title: 'Native architecture example', type: 'architecture' }) })
@@ -36,6 +39,7 @@ describe('MDT-261 native runner with real CLI creation', () => {
       expect(result.data.created).toBe(true)
       expect(result.diagnostics).toHaveLength(1)
       expect(result.diagnostics[0].code).toBe('TICKET_TEMPLATE_UNFILLED')
+      expect(defaultRegistryEntriesReferencing(environment.getTempDirectory())).toEqual([])
     }
     finally { await environment.cleanup() }
   })
