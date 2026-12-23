@@ -29,7 +29,7 @@
     },
     {
       "file": "mcp-server/src/transports/http.ts",
-      "function": "createHttpTransportApp/app.post(\"/mcp\")",
+      "function": "createHttpTransportApp/app.post(\"/mcp\")/work.run()",
       "kind": "request-delegation",
       "expression": "getCallerIdentity(req)",
       "count": 1,
@@ -39,7 +39,7 @@
     },
     {
       "file": "mcp-server/src/transports/http.ts",
-      "function": "createHttpTransportApp/app.post(\"/mcp\")",
+      "function": "createHttpTransportApp/app.post(\"/mcp\")/work.run()",
       "kind": "request-read",
       "expression": "data = req.body",
       "count": 1,
@@ -233,26 +233,6 @@
       "expression": "writeStreamHeaders(req, res, originPolicy)",
       "count": 1,
       "delegate": "server/modules/system/devtools.ts#writeStreamHeaders",
-      "reason": "Existing controller/security Request delegation; exact callee retained for review",
-      "phase": 5
-    },
-    {
-      "file": "server/modules/tickets/pins.ts",
-      "function": "createPinRouter/router.get(\"/\")",
-      "kind": "request-delegation",
-      "expression": "pinController.getPinState(req, res)",
-      "count": 1,
-      "delegate": "../../modules/tickets/PinController.js#PinController.getPinState",
-      "reason": "Existing controller/security Request delegation; exact callee retained for review",
-      "phase": 5
-    },
-    {
-      "file": "server/modules/tickets/pins.ts",
-      "function": "createPinRouter/router.put(\"/\")",
-      "kind": "request-delegation",
-      "expression": "pinController.putPinState(req, res)",
-      "count": 1,
-      "delegate": "../../modules/tickets/PinController.js#PinController.putPinState",
       "reason": "Existing controller/security Request delegation; exact callee retained for review",
       "phase": 5
     },
