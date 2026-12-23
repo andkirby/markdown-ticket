@@ -24,4 +24,5 @@ jobs:
       - run: bun run test:modules
       - run: bun run check:boundaries
       - run: bun run test:boundaries
+      - run: bun run test:lint-coverage
       - run: bun run knip

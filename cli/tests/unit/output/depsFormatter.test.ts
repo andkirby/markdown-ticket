@@ -14,8 +14,8 @@
  * deterministic output) — assertions are made against the plain-text form.
  */
 
-import { describe, expect, it } from '@jest/globals'
 import type { Violation } from '@mdt/shared/services/ticket/DependencyGraph.js'
+import { describe, expect, it } from '@jest/globals'
 import {
   formatDepsReport,
   formatEvidence,

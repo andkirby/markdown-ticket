@@ -70,7 +70,8 @@ export function generateGuide(program: Command, scope?: string): string {
     const opts: any[] = cmdAny.options || []
     if (opts.length > 0) {
       for (const opt of opts) {
-        if (opt.hidden) continue
+        if (opt.hidden)
+          continue
         const flags = [opt.long, opt.short].filter(Boolean).join(', ')
         const desc = opt.description ? ` — ${String(opt.description).replace(/\n/g, ' ')}` : ''
         lines.push(`    ${flags}${desc}`)
@@ -113,10 +114,12 @@ export function generateGuide(program: Command, scope?: string): string {
  * Get documentable commands from a commander program/command
  */
 function getDocumentableCommands(program: Command): Command[] {
-  return program.commands.filter(cmd => {
-    if (cmd.name() === 'help') return false
+  return program.commands.filter((cmd) => {
+    if (cmd.name() === 'help')
+      return false
     const cmdAny = cmd as any
-    if (cmdAny._hidden) return false
+    if (cmdAny._hidden)
+      return false
     return true
   })
 }

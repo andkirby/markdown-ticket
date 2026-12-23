@@ -124,6 +124,7 @@
     "test:frontend:modules": "bun test scripts/check-frontend-boundaries.test.ts",
     "test:modules": "bun test scripts/check-module-boundaries.test.ts",
     "test:boundaries": "bun test scripts/check-boundary-validation.test.ts",
+    "test:lint-coverage": "bun test scripts/eslint-coverage.test.ts",
     "check:full": "bun run check && bun run format:check && bun run knip",
     "postinstall": "lefthook install",
     "build:cli": "bun run --cwd cli build",

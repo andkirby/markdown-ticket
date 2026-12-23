@@ -15,11 +15,11 @@ import type { AttrOperation } from '@mdt/shared/services/ticket/types.js'
 import { readdirSync, statSync } from 'node:fs'
 import { dirname, isAbsolute, relative, resolve } from 'node:path'
 import { getCliConfig } from '../utils/cliConfig.js'
+import { colorizePath, colorizePriority, colorizeProjectCode, colorizeProjectId, colorizeStatus, colorizeTicketKey, colorizeTitle, colorizeType, shouldUseColor, statusDisplayLabel, visiblePadEnd } from './colors.js'
 
 export function formatBuildIdentity(identity: BuildIdentity): string {
   return JSON.stringify(identity, null, 2)
 }
-import { colorizePath, colorizePriority, colorizeProjectCode, colorizeProjectId, colorizeStatus, colorizeTicketKey, colorizeTitle, colorizeType, shouldUseColor, statusDisplayLabel, visiblePadEnd } from './colors.js'
 
 /** Present shared diagnostic data; policy and message construction stay shared. */
 export function formatTicketDiagnostics(diagnostics: TicketDiagnostic[], projectRoot?: string): string {

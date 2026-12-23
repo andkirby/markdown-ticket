@@ -9,7 +9,11 @@ export default antfu(
   {
     typescript: true,
     react: true,
-    ignores: [
+    // antfu's default excludes contain '**/output' (meant for build output), which
+    // also matched the CLI source directories cli/src/output and cli/tests/*/output
+    // (MDT-300 AC-17). Build output stays excluded through 'dist' and .gitignore.
+    ignores: defaults => [
+      ...defaults.filter(glob => glob !== '**/output'),
       'dist',
       'node_modules',
       'coverage',

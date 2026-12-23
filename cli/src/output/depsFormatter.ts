@@ -101,7 +101,8 @@ export function formatDepsReport(report: DepsReport): string {
 
   if (report.violations.length === 0) {
     lines.push('All dependencies satisfied.')
-  } else {
+  }
+  else {
     lines.push(...formatViolationTable(report.violations))
   }
 
@@ -133,7 +134,8 @@ export function formatRelationshipInventory(relations: Relations): string[] {
   lines.push('Depends on:')
   if (relations.dependsOn.length === 0) {
     lines.push('  (none)')
-  } else {
+  }
+  else {
     for (const entry of relations.dependsOn) {
       lines.push(`  ${visiblePadEnd(entry.key, RELATION_KEY_COL_WIDTH)}${entry.status}`)
     }
@@ -141,7 +143,8 @@ export function formatRelationshipInventory(relations: Relations): string[] {
   lines.push('Blocks:')
   if (relations.blocks.length === 0) {
     lines.push('  (none)')
-  } else {
+  }
+  else {
     for (const entry of relations.blocks) {
       lines.push(`  ${visiblePadEnd(entry.key, RELATION_KEY_COL_WIDTH)}${entry.status}`)
     }
@@ -159,8 +162,8 @@ export function formatViolationTable(violations: Violation[]): string[] {
 
   const header
     = `${visiblePadEnd('Precondition', PRECONDITION_COL_WIDTH)}| `
-    + `${visiblePadEnd('Status', STATUS_COL_WIDTH)}| `
-    + 'Evidence'
+      + `${visiblePadEnd('Status', STATUS_COL_WIDTH)}| `
+      + 'Evidence'
   const separator
     = `${'-'.repeat(PRECONDITION_COL_WIDTH)}|${'-'.repeat(STATUS_COL_WIDTH + 1)}|${'-'.repeat(40)}`
 
@@ -179,7 +182,7 @@ export function formatViolationTable(violations: Violation[]): string[] {
  * broken-plan rendered as `broken` for column fit, but the kind is preserved
  * in the evidence); the evidence column explains the status.
  */
-export function formatViolationRow(v: Violation, useColor: boolean = shouldUseColor()): string {
+export function formatViolationRow(v: Violation, _useColor: boolean = shouldUseColor()): string {
   const precondition = `dependsOn: ${v.dep}`
   const statusLabel = v.kind === 'broken-plan' ? 'broken' : v.kind
   const evidence = formatEvidence(v)
@@ -214,6 +217,7 @@ export function formatEvidence(v: Violation): string {
  * - many            → 'Ready: NO (N unresolved)'
  */
 export function formatReadyLine(unresolvedCount: number): string {
-  if (unresolvedCount === 0) return 'Ready: YES'
+  if (unresolvedCount === 0)
+    return 'Ready: YES'
   return `Ready: NO (${unresolvedCount} unresolved)`
 }

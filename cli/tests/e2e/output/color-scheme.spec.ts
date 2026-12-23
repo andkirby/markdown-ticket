@@ -102,7 +102,6 @@ describe('CLI Color Scheme', () => {
     expect(result.exitCode).toBe(0)
     // Path line (after second separator) should contain gray ANSI
     const lines = result.stdout.split('\n')
-    const separatorCount = lines.reduce((acc, line) => acc + (line.startsWith('─') ? 1 : 0), 0)
     const afterSecondSep = lines.slice(lines.findIndex(l => l.startsWith('─'), lines.findIndex(l => l.startsWith('─')) + 1) + 1)
     const pathLine = afterSecondSep.find(line => line.trim().length > 0 && !line.includes('status') && !line.includes('priority') && !line.includes('type') && !line.includes('phase') && !line.includes('created') && !line.includes('modified') && !line.startsWith('─'))
     expect(pathLine).toBeDefined()

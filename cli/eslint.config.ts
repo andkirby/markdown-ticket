@@ -4,7 +4,10 @@ export default antfu(
   {
     typescript: true,
     test: true,
-    ignores: [
+    // antfu's default excludes contain '**/output' (meant for build output), which
+    // also matched the source directories src/output and tests/*/output (MDT-300 AC-17).
+    ignores: defaults => [
+      ...defaults.filter(glob => glob !== '**/output'),
       'dist',
       'node_modules',
       'coverage',

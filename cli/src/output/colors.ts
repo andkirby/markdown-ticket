@@ -6,11 +6,13 @@
  * Color maps are keyed by canonical values from @mdt/domain-contracts.
  */
 
+import process from 'node:process'
 import { CRPriority, CRStatus, CRType } from '@mdt/domain-contracts/types'
 import { getCliConfig } from '../utils/cliConfig.js'
 
 /** Strip ANSI escape codes from a string */
 function stripAnsi(s: string): string {
+  // eslint-disable-next-line no-control-regex -- ESC (\x1B) starts every ANSI sequence
   return s.replace(/\x1B\[[0-9;]*m/g, '')
 }
 
@@ -18,7 +20,8 @@ function stripAnsi(s: string): string {
 export function visiblePadEnd(s: string, targetWidth: number): string {
   const visible = stripAnsi(s)
   const pad = targetWidth - visible.length
-  if (pad <= 0) return s
+  if (pad <= 0)
+    return s
   return s + ' '.repeat(pad)
 }
 
@@ -165,12 +168,12 @@ const typeColorMap: Record<string, string> = {
 
 /** First-word → color mapping for list views (avoids full-value lookup miss) */
 const typeFirstWordColorMap: Record<string, string> = {
-  'Architecture': ANSI.magenta,
-  'Feature': ANSI.blue,
-  'Bug': ANSI.red,
-  'Technical': ANSI.lightGray,
-  'Documentation': ANSI.cyan,
-  'Research': ANSI.brightMagenta,
+  Architecture: ANSI.magenta,
+  Feature: ANSI.blue,
+  Bug: ANSI.red,
+  Technical: ANSI.lightGray,
+  Documentation: ANSI.cyan,
+  Research: ANSI.brightMagenta,
 }
 
 /**
