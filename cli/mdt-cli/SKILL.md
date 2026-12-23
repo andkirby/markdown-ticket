@@ -53,7 +53,12 @@ Types include `bug`, `feature`, `architecture`, `tech-debt`, `documentation`, `r
 
 - `--stdin` or piped input supplies the body; the CLI generates frontmatter/H1 and skips the template. It does not take stdin as frontmatter attributes.
 - An unquoted dashed token after the title becomes the slug; without an explicit title, the slug supplies it.
-- Unknown explicit type/priority tokens fail with `INVALID_CREATE_TOKEN`, valid values/aliases and no ticket file. A slash-combined type/priority marker is a single word (`bug/high`) or uses canonical multi-word values (`"Technical Debt/medium"`); every part must be known. Any other slash inside a multi-word title is text; a single-word title like `24/7` cannot be expressed bare because shell quotes do not survive parsing. Use a multi-word title. Once a title is determined, unknown bare words are rejected rather than silently ignored.
+- Unknown explicit type/priority tokens fail with `INVALID_CREATE_TOKEN`, valid values/aliases and no ticket file. A slash-combined type/priority marker is a single word (`bug/high`) or uses canonical multi-word values (`"Technical Debt/medium"`); every part must be known. Any other slash inside a multi-word title is text; a single-word title like `24/7` cannot be expressed bare because shell quotes do not survive parsing. Use a multi-word title or `--title`. Once a title is determined, unknown bare words and a second multi-word title (such as a mistyped `"Typo Debt/medium"` before the title) are rejected rather than silently ignored. Two different types or priorities are rejected as conflicting.
+- Automation should name each field explicitly: `--type <Type[/priority]>`, `--title <text>`, `--slug <slug>`. `--type` accepts the same markers and rejects any unknown value; `--title` and `--slug` are taken verbatim, so a title may look like a type or contain `/`. Use `--title=<text>` when the title starts with `-`. A field given both as a token and as an option with a different value fails with `INVALID_CREATE_TOKEN`.
+
+```bash
+mdt-cli ticket create --json --type 'Technical Debt/medium' --title='-x/y: Read/write split' --slug rw-split
+```
 - Create has no `refs` parameter or `level` token. Use the returned key with `ticket attr` to attach refs or promote an epic.
 - With cloud coordination enabled, create requires a live Access credential and the shared coordinator. It never allocates a local fallback number.
 

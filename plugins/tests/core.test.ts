@@ -86,8 +86,7 @@ describe('mdt tool argv mapping (byte-stable contract)', () => {
       'ticket',
       'create',
       '--json',
-      '--',
-      'Fix login',
+      '--title=Fix login',
     ])
     expect(MDT_TOOLS.find(t => t.name === 'mdt_ticket_deps').argv({ key: 'MDT-1' })).toEqual([
       'ticket',
@@ -157,6 +156,12 @@ describe('per-CLI output contracts', () => {
       stderr: '⚠️ cannot write ~/.config\nNO_PROJECT_CONTEXT: no .mdt-config.toml\n',
     }
     expect(mdtErrorDetail(result)).toBe('NO_PROJECT_CONTEXT: no .mdt-config.toml')
+  })
+
+  test('mdtErrorDetail names an mdt-cli that is older than the plugin (MDT-300 AC-14)', () => {
+    expect(mdtErrorDetail({ stdout: '', stderr: 'error: unknown option \'--type=Bug/high\'\n' })).toBe(
+      'error: unknown option \'--type=Bug/high\'\nThe installed mdt-cli does not support --type: it is older than this plugin. Update mdt-cli, or set the plugin\'s mdt-cli path to a current build.',
+    )
   })
 
   test('stderrDetail returns stderr as-is (trimmed)', () => {

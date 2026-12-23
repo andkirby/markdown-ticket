@@ -24,7 +24,19 @@ export function mdtErrorDetail(result) {
     .map(line => line.trim())
     .filter(line => line !== '' && !line.startsWith('⚠️'))
     .join('\n')
-  return stderr !== '' ? stderr : result.stderr.trim()
+  const detail = stderr !== '' ? stderr : result.stderr.trim()
+  return `${detail}${olderCliHint(detail)}`
+}
+
+/**
+ * Commander rejects an option it does not know before running the command, so a tool that
+ * passes an option newer than the installed mdt-cli fails without side effects. Name the cause.
+ */
+function olderCliHint(detail) {
+  const option = /unknown option '(--[^'=\s]+)/.exec(detail)?.[1]
+  return option
+    ? `\nThe installed mdt-cli does not support ${option}: it is older than this plugin. Update mdt-cli, or set the plugin's mdt-cli path to a current build.`
+    : ''
 }
 
 /** Error text for a CLI that reports its failure on stderr only. */

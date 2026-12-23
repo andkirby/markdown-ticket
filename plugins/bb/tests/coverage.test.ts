@@ -1,5 +1,5 @@
 import type { BbPluginApi } from '@get-bb/plugin-sdk'
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { afterEach, describe, expect, test } from 'bun:test'
@@ -158,7 +158,7 @@ describe('MDT-262 BB registration and validated model boundary', () => {
     await h.call('mdt_ticket_create', { title: 'Create body', content: 'Body\n' })
     await h.call('mdt_project_init', { code: 'TMP', name: 'Temporary', dir: 'child', ticketsPath: 'tickets' })
     expect(calls).toEqual([
-      [['ticket', 'create', '--json', '--stdin', '--', 'Create body'], '/workspace/thread', session.signal, { stdin: 'Body\n' }],
+      [['ticket', 'create', '--json', '--stdin', '--title=Create body'], '/workspace/thread', session.signal, { stdin: 'Body\n' }],
       [['project', 'init', '--json', '--dir', 'child', '--tickets-path', 'tickets', '--', 'TMP', 'Temporary'], '/workspace/thread', session.signal, undefined],
     ])
     expect(h.workspaceSignals).toEqual([session.signal, session.signal])
@@ -362,4 +362,31 @@ describe('MDT-262 registered tools against actual CLI binaries in isolated stora
     await expect(invoke('mdt_ticket_get', { key })).rejects.toThrow(/TICKET_NOT_FOUND|not found/i)
     expect(dirname(store)).toStartWith(dir)
   }, 90_000)
+
+  test('create rejects an unknown type, keeps the title verbatim, and names an older mdt-cli (MDT-300 AC-14)', async () => {
+    const dir = scratch()
+    const repo = resolve(import.meta.dir, '../../..')
+    process.env.CONFIG_DIR = join(dir, 'config')
+    process.env.MDT_CLI_BIN = executable(join(dir, 'mdt-cli'), `exec ${shellQuote(process.execPath)} ${shellQuote(join(repo, 'cli/bin/mdt-cli'))} "$@"`)
+    mkdirSync(join(dir, 'project'))
+    const h = host(dir)
+    server.registerMdtTools(h.bb)
+    JSON.parse(await h.call('mdt_project_init', { code: 'TMP', name: 'Throwaway project', dir: 'project', ticketsPath: 'tickets' }))
+    const projectDir = join(dir, 'project')
+    const p = host(projectDir)
+    server.registerMdtTools(p.bb)
+    const ticketFiles = () => readdirSync(join(projectDir, 'tickets')).filter(name => name.endsWith('.md'))
+
+    for (const type of ['Foo Bar', 'Typo Debt/medium', 'chore'])
+      await expect(p.call('mdt_ticket_create', { title: 'Actual Title', type })).rejects.toThrow(/INVALID_CREATE_TOKEN[\s\S]*Unknown create token/)
+    expect(ticketFiles()).toEqual([])
+
+    const created = JSON.parse(await p.call('mdt_ticket_create', { title: '-x/y: Read/write split', type: 'Technical Debt/medium', slug: 'rw-split' })).data.ticket
+    expect(created).toMatchObject({ title: '-x/y: Read/write split', type: { value: 'Technical Debt' }, priority: { value: 'Medium' } })
+    expect(ticketFiles()).toEqual([`${created.key}-rw-split.md`])
+
+    // An mdt-cli that predates --type/--title rejects the option before creating anything.
+    process.env.MDT_CLI_BIN = executable(join(dir, 'old-mdt-cli'), `echo "error: unknown option '--title=Actual Title'" >&2; exit 1`)
+    await expect(p.call('mdt_ticket_create', { title: 'Actual Title' })).rejects.toThrow(/does not support --title: it is older than this plugin/)
+  }, 30_000)
 })

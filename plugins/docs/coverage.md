@@ -10,7 +10,7 @@ BB and DSH share these 11 tool definitions. Native output is CLI JSON except tic
 |---|---|---|
 | `ticket get` | `mdt_ticket_get` | `key`, optional `project` |
 | `ticket list`, `ticket ls` | `mdt_ticket_list` | `filters`, `project`, `all`, `limit`, `offset`, `files`, `info` |
-| `ticket create` | `mdt_ticket_create` | `title`, optional `type`, `slug`, `project`, `content`; content goes to stdin |
+| `ticket create` | `mdt_ticket_create` | `title`, optional `type`, `slug`, `project`, `content`; passed as `--title=`, `--type=`, `--slug=` (an unknown `type` is rejected, the title is verbatim); content goes to stdin. An mdt-cli without these options fails with `unknown option` and creates nothing |
 | `ticket attr` | `mdt_ticket_attr` | `key`, `attrs` operations including `refs=`, `refs+=`, `refs-=`, optional `project` |
 | `ticket deps` | `mdt_ticket_deps` | `key`, optional `check`, `project` |
 | `ticket delete` | `mdt_ticket_delete` | `key`, optional `force`; **current project only**, no project override |

@@ -6,7 +6,7 @@
  */
 
 import { describe, expect, test } from 'bun:test'
-import { parseCreateTokens } from '../../../src/commands/create.js'
+import { parseCreateTokens, resolveCreateInput } from '../../../src/commands/create.js'
 
 // Canonical values from domain-contracts (resolved by aliases)
 const TYPE_FEATURE = 'Feature Enhancement'
@@ -228,5 +228,53 @@ describe('parseCreateTokens', () => {
     expect(() => parseCreateTokens(['__proto__/p1', '\'X\''])).toThrow(/\(part '__proto__'\)/)
     expect(() => parseCreateTokens(['bug', '\'X\'', 'constructor'])).toThrow(/Unknown create token 'constructor'/)
     expect(() => parseCreateTokens(['bug', '\'X\'', 'toString'])).toThrow(/Unknown create token 'toString'/)
+  })
+
+  // ── Mistyped multi-word marker before a separate title (MDT-300 review) ──
+
+  test('an unknown multi-word marker followed by a separate title is rejected', () => {
+    expect(() => parseCreateTokens(['Typo Debt/medium', 'Actual Title', 'actual-title'])).toThrow(/Unknown create token 'Typo Debt\/medium' \(part 'typo debt'\)/)
+    expect(() => parseCreateTokens(['Foo Bar', 'Actual Title'])).toThrow(/Unknown create token 'Foo Bar'/)
+  })
+
+  test('two different types or priorities are a conflict, not a silent override', () => {
+    expect(() => parseCreateTokens(['bug', 'feature', 'Title'])).toThrow(/Conflicting create token 'feature'/)
+    expect(() => parseCreateTokens(['bug/feature', 'Title'])).toThrow(/Conflicting create token 'bug\/feature'/)
+    expect(parseCreateTokens(['bug', 'Bug Fix', 'Title']).type).toBe(TYPE_BUG)
+  })
+})
+
+describe('resolveCreateInput with --type/--title/--slug (MDT-300 AC-14)', () => {
+  test('explicit options set every field verbatim', () => {
+    expect(resolveCreateInput([], { type: 'Technical Debt/medium', title: '-x/y: Read/write split', slug: 'rw-split' })).toEqual({
+      type: 'Technical Debt',
+      priority: PRIORITY_MEDIUM,
+      title: '-x/y: Read/write split',
+      slug: 'rw-split',
+    })
+  })
+
+  test('a title that looks like a type stays the title', () => {
+    expect(resolveCreateInput([], { title: 'Research' })).toEqual({ type: TYPE_TASK, priority: PRIORITY_MEDIUM, title: 'Research', slug: null })
+  })
+
+  test('--type rejects any unknown value, including spaced ones', () => {
+    for (const type of ['Foo Bar', 'Typo Debt/medium', 'chore', 'bug/urgent', '', 'Bug/fix the parser'])
+      expect(() => resolveCreateInput([], { type, title: 'T' })).toThrow(/Unknown create token/)
+  })
+
+  test('positional values that conflict with options are rejected', () => {
+    expect(() => resolveCreateInput(['feature'], { type: 'bug', title: 'T' })).toThrow(/Conflicting create token 'Feature Enhancement': type is already 'Bug Fix'/)
+    expect(() => resolveCreateInput(['Other title'], { title: 'T' })).toThrow(/title is already 'T'/)
+    expect(() => resolveCreateInput(['T', 'other-slug'], { slug: 'slug' })).toThrow(/slug is already 'slug'/)
+  })
+
+  test('positional values that agree with options are accepted', () => {
+    expect(resolveCreateInput(['bug', 'high'], { type: 'Bug Fix', title: 'T' })).toMatchObject({ type: TYPE_BUG, priority: PRIORITY_HIGH, title: 'T' })
+  })
+
+  test('a missing title is a usage error', () => {
+    expect(() => resolveCreateInput([], { type: 'bug' })).toThrow('Usage:')
+    expect(() => resolveCreateInput([], { title: '' })).toThrow('Usage:')
   })
 })

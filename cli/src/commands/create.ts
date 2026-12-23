@@ -8,37 +8,23 @@
 
 import type { Project } from '@mdt/shared/models/Project.js'
 import type { TicketData } from '@mdt/shared/models/Ticket.js'
+import type { CreateTokenRejection } from '@mdt/shared/services/ticket/createMarker.js'
 import type { StructuredOutputOptions } from '../output/structured.js'
 import process from 'node:process'
-import { CRPriorities, CRTypes } from '@mdt/domain-contracts/types'
 import { ProjectService } from '@mdt/shared/services/ProjectService.js'
+import { conflictingCreateToken, isCreateMarkerShape, lookupCreateEnumToken, resolveCreateMarker, unknownCreateToken } from '@mdt/shared/services/ticket/createMarker.js'
 import { TicketService } from '@mdt/shared/services/TicketService.js'
 import { formatTicketCreate, formatTicketDiagnostics } from '../output/formatter.js'
 import { CliCommandError, formatTicketForStructured, getOutputFormat, writeStructuredSuccess } from '../output/structured.js'
-import { DEFAULT_PRIORITY, DEFAULT_TYPE, PRIORITY_TOKENS, TYPE_TOKENS } from '../utils/aliases.js'
+import { DEFAULT_PRIORITY, DEFAULT_TYPE } from '../utils/aliases.js'
 import { readStdin } from '../utils/stdin.js'
 
-/**
- * Build the strict-token rejection error for an unknown explicit create
- * type/priority token (MDT-263). Mirrors the attr/shared-resolver envelope:
- * human message carries the valid sets, details carry them for --json/--yaml.
- */
-function unknownCreateTokenError(token: string, part?: string): CliCommandError {
-  // Aliases = token map keys that are not canonical self-mappings.
-  const aliasList = (map: Record<string, string>): string =>
-    Object.keys(map).filter(key => map[key] !== undefined && map[key].toLowerCase() !== key).join(', ')
-  const partSuffix = part ? ` (part '${part}')` : ''
-  return new CliCommandError(
-    'INVALID_CREATE_TOKEN',
-    `Unknown create token '${token}'${partSuffix}. `
-    + `Valid types: ${CRTypes.join(', ')} (aliases: ${aliasList(TYPE_TOKENS)}). `
-    + `Valid priorities: ${CRPriorities.join(', ')} (aliases: ${aliasList(PRIORITY_TOKENS)}).`,
-    {
-      hint: 'Use one of the listed type/priority tokens. A token containing / is parsed as type/priority when it is a single word or its spaced parts are canonical values (e.g. "Technical Debt/high"); other slash-containing titles must be multi-word (e.g. "24/7 service").',
-      validTypes: CRTypes,
-      validPriorities: CRPriorities,
-    },
-  )
+function createTokenError(rejection: CreateTokenRejection): CliCommandError {
+  return new CliCommandError('INVALID_CREATE_TOKEN', rejection.message, {
+    hint: rejection.hint,
+    validTypes: rejection.validTypes,
+    validPriorities: rejection.validPriorities,
+  })
 }
 
 /**
@@ -61,148 +47,185 @@ interface ParsedTokens {
   slug: string | null
 }
 
-interface CreateCommandOptions extends StructuredOutputOptions {
+/** Fields named explicitly by positional tokens or options; unset fields stay undefined. */
+interface CreateFields {
+  type?: string
+  priority?: string
+  title?: string
+  slug?: string
+}
+
+/** Explicit create options; the native create tool uses only these (MDT-300 AC-14). */
+export interface CreateFieldOptions {
+  type?: string
+  title?: string
+  slug?: string
+}
+
+interface CreateCommandOptions extends StructuredOutputOptions, CreateFieldOptions {
   stdin?: boolean
   project?: string
 }
 
+/** Set a field once; a different second value is a conflict, never a silent override. */
+function assignField(fields: CreateFields, field: keyof CreateFields, value: string, token: string): void {
+  const current = fields[field]
+  if (current !== undefined && current !== value)
+    throw createTokenError(conflictingCreateToken(token, field, current, value))
+  fields[field] = value
+}
+
+function applyMarker(fields: CreateFields, marker: string): void {
+  const result = resolveCreateMarker(marker)
+  if (!result.ok)
+    throw createTokenError(result.rejection)
+  for (const kind of ['type', 'priority'] as const) {
+    const value = result.marker[kind]
+    if (value !== undefined)
+      assignField(fields, kind, value, marker)
+  }
+}
+
 /**
- * Parse tokens to extract type, priority, title, and slug
+ * An explicit title is a quoted or multi-word token that is neither an enum value (canonical
+ * multi-word values like "Feature Enhancement" are enums, not titles) nor a marker.
+ */
+function isExplicitTitle(token: string): boolean {
+  return (isQuotedTitle(token) || token.includes(' '))
+    && lookupCreateEnumToken(token) === undefined
+    && !(isCreateMarkerShape(token) && !isQuotedTitle(token))
+}
+
+/**
+ * Two explicit titles cannot both be the title: the extra one is a mistyped marker such as
+ * "Typo Debt/medium" (MDT-300 review). Report the slash-containing candidate when there is one.
+ */
+function rejectSecondExplicitTitle(tokens: string[]): void {
+  const titles = tokens.filter(isExplicitTitle)
+  if (titles.length < 2)
+    return
+  const marker = titles.find(token => !isQuotedTitle(token) && token.includes('/'))
+  if (marker !== undefined) {
+    const part = marker.split('/').find(candidate => lookupCreateEnumToken(candidate) === undefined)
+    throw createTokenError(unknownCreateToken(marker, part?.trim().toLowerCase()))
+  }
+  throw createTokenError(unknownCreateToken(titles[0]))
+}
+
+function titleFromSlug(slug: string): string {
+  return slug
+    .split('-')
+    .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ')
+}
+
+/**
+ * Parse positional tokens into the fields they name. Marker rules come from the shared
+ * createMarker module, so `--type` and positional markers accept and reject the same values.
  *
  * Rules:
- * - Type tokens: bug|feature|architecture|debt|tech-debt|techdebt|docs|documentation|research (+ canonical values)
- * - Priority tokens: critical|high|medium|low|p1|p2|p3|p4 (+ canonical values)
- * - Quoted text: title (e.g., 'Fix login bug')
- * - Unquoted text with dashes: slug (optional)
- * - Combined markers: `type/priority` in either order; a part may be a
+ * - Type/priority tokens and `type/priority` markers in either order; a part may be a
  *   canonical multi-word value (`Technical Debt/medium`, MDT-299 F-C1)
- * - Unknown explicit type/priority tokens are rejected (MDT-263): every part of
- *   a slash-combined token and every standalone single-word dash-less token
- *   must be a known enum value unless it is serving as the title (no quoted or
- *   multi-word title token present).
- *
- * @param tokens - Array of token strings
- * @returns Parsed type, priority, title, and slug
+ * - Quoted or multi-word text: title; a second explicit title is rejected
+ * - Unquoted dashed text: slug (or title and slug when no title came first)
+ * - Unknown explicit type/priority tokens are rejected (MDT-263): every part of a
+ *   slash-combined token and every standalone single-word dash-less token must be a known
+ *   value unless it is serving as the title (no quoted or multi-word title token present).
  */
-export function parseCreateTokens(tokens: string[]): ParsedTokens {
-  let type: string = DEFAULT_TYPE
-  let priority: string = DEFAULT_PRIORITY
-  let title: string | null = null
-  let slug: string | null = null
-
-  // Own-property lookups only: inherited names like `constructor` or
-  // `__proto__` must not resolve as enum tokens (MDT-263 review).
-  const isEnumToken = (token: string): boolean =>
-    Object.hasOwn(TYPE_TOKENS, token.toLowerCase()) || Object.hasOwn(PRIORITY_TOKENS, token.toLowerCase())
-
-  // A `<type>[/<priority>]` marker is an unquoted slash token whose spaces, if
-  // any, sit only inside canonical multi-word enum values: "bug/p2",
-  // "Technical Debt/medium" (MDT-299 F-C1). A slash token with any other
-  // spaced part is title text ("Fix input/output", "24/7 service").
-  const isMarker = (token: string): boolean =>
-    token.includes('/')
-    && !isQuotedTitle(token)
-    && token.split('/').every(part => !part.includes(' ') || isEnumToken(part))
-
-  // An explicit title is a quoted or multi-word token that is neither an enum
-  // value (canonical multi-word values like "Feature Enhancement" are enums,
-  // not titles) nor a marker. Its presence makes every unknown bare word an
-  // enum-position token regardless of order.
-  const hasExplicitTitle = tokens.some(token =>
-    (isQuotedTitle(token) || token.includes(' ')) && !isEnumToken(token) && !isMarker(token))
+function parseCreateFields(tokens: string[]): CreateFields {
+  rejectSecondExplicitTitle(tokens)
+  const fields: CreateFields = {}
+  const hasExplicitTitle = tokens.some(isExplicitTitle)
 
   for (const token of tokens) {
-    const lowerToken = token.toLowerCase()
-
-    // Combined type/priority marker (e.g. "feature/p2", "Technical Debt/high").
-    // Every part must be a known token; unknown parts reject (MDT-263).
-    if (isMarker(token)) {
-      const parts = lowerToken.split('/')
-      const unknownPart = parts.find(part => !isEnumToken(part))
-      if (unknownPart !== undefined)
-        throw unknownCreateTokenError(token, unknownPart)
-      for (const part of parts) {
-        if (Object.hasOwn(TYPE_TOKENS, part))
-          type = TYPE_TOKENS[part]
-        else
-          priority = PRIORITY_TOKENS[part]
-      }
+    if (isCreateMarkerShape(token) && !isQuotedTitle(token)) {
+      applyMarker(fields, token)
       continue
     }
 
-    // Check for type token
-    if (Object.hasOwn(TYPE_TOKENS, lowerToken)) {
-      type = TYPE_TOKENS[lowerToken]
+    const enumToken = lookupCreateEnumToken(token)
+    if (enumToken !== undefined) {
+      assignField(fields, enumToken.kind, enumToken.value, token)
       continue
     }
 
-    // Check for priority token
-    if (Object.hasOwn(PRIORITY_TOKENS, lowerToken)) {
-      priority = PRIORITY_TOKENS[lowerToken]
-      continue
-    }
-
-    // Check for quoted title (single or double quotes)
     if (isQuotedTitle(token)) {
-      title = token.slice(1, -1) // Remove quotes
+      fields.title = token.slice(1, -1)
       continue
     }
 
     // Token with spaces is a title (e.g. unquoted multi-word passed by shell)
     if (token.includes(' ')) {
-      title = token
+      fields.title = token
       continue
     }
 
-    // Dashed token without spaces
-    if (token.includes('-') && !token.includes(' ')) {
-      if (title) {
-        // After title is set → explicit slug
-        slug = token
+    // Dashed token: explicit slug after a title, otherwise both title and slug
+    if (token.includes('-')) {
+      if (fields.title === undefined) {
+        fields.title = titleFromSlug(token)
+        fields.slug = token
       }
       else {
-        // No title yet → use as both title and slug
-        title = token
-        slug = token
+        fields.slug = token
       }
       continue
     }
 
-    // Otherwise: once any title is determined — explicit (quoted/multi-word)
-    // or derived (an earlier bare word) — an unknown dash-less single word can
-    // only be a misspelled type/priority token or junk. Reject it instead of
-    // silently swallowing or double-titling (MDT-263). As the only title-ish
-    // material it stays the documented single-word title derivation.
-    if (hasExplicitTitle || title) {
-      throw unknownCreateTokenError(token)
-    }
-    title = token
+    // Once any title is determined — explicit (quoted/multi-word) or derived (an earlier bare
+    // word) — an unknown dash-less single word can only be a misspelled type/priority token or
+    // junk. Reject it instead of silently swallowing or double-titling (MDT-263). As the only
+    // title-ish material it stays the documented single-word title derivation.
+    if (hasExplicitTitle || fields.title !== undefined)
+      throw createTokenError(unknownCreateToken(token))
+    fields.title = token
+  }
+  return fields
+}
+
+/**
+ * Combine positional tokens with the explicit `--type`, `--title` and `--slug` options.
+ * `--title` and `--slug` are taken verbatim. A field named both ways with different values is
+ * rejected (MDT-300 AC-14).
+ */
+export function resolveCreateInput(tokens: string[], options: CreateFieldOptions = {}): ParsedTokens {
+  const fields: CreateFields = {}
+  if (options.type !== undefined)
+    applyMarker(fields, options.type)
+  if (options.title !== undefined)
+    fields.title = options.title
+  if (options.slug !== undefined)
+    fields.slug = options.slug
+
+  const positional = parseCreateFields(tokens)
+  for (const field of ['type', 'priority', 'title', 'slug'] as const) {
+    const value = positional[field]
+    if (value !== undefined)
+      assignField(fields, field, value, value)
   }
 
-  // Derive human-readable title from slug-style title if title is slug-only
-  // e.g. 'fix-database-pool' → 'Fix Database Pool'
-  if (title && !title.includes(' ') && title.includes('-')) {
-    title = title
-      .split('-')
-      .map(word => word.charAt(0).toUpperCase() + word.slice(1))
-      .join(' ')
-  }
-
-  // If no title but slug provided, derive title from slug
-  if (!title && slug) {
-    title = slug
-      .split('-')
-      .map(word => word.charAt(0).toUpperCase() + word.slice(1))
-      .join(' ')
-  }
-
-  // If still no title, that's an error
-  if (!title) {
+  if (fields.title === undefined || fields.title === '') {
     throw new Error('Usage: mdt-cli create <type>[/<priority>] \'<title>\' [slug]\n'
+      + '       mdt-cli create --type <type>[/<priority>] --title <title> [--slug <slug>]\n'
       + 'Example: mdt-cli create bug "Fix login timeout"')
   }
 
-  return { type, priority, title, slug }
+  return {
+    type: fields.type ?? DEFAULT_TYPE,
+    priority: fields.priority ?? DEFAULT_PRIORITY,
+    title: fields.title,
+    slug: fields.slug ?? null,
+  }
+}
+
+/**
+ * Parse positional tokens to extract type, priority, title, and slug.
+ *
+ * @param tokens - Array of token strings
+ * @returns Parsed type, priority, title, and slug
+ */
+export function parseCreateTokens(tokens: string[]): ParsedTokens {
+  return resolveCreateInput(tokens)
 }
 
 /**
@@ -216,8 +239,8 @@ export async function ticketCreateAction(
   tokens: string[],
   options: CreateCommandOptions,
 ): Promise<void> {
-  // Parse tokens to extract type, priority, title, slug
-  const { type, priority, title, slug } = parseCreateTokens(tokens)
+  // Parse tokens and explicit options to extract type, priority, title, slug
+  const { type, priority, title, slug } = resolveCreateInput(tokens, options)
 
   // Check for stdin content
   let content: string | undefined

@@ -49,7 +49,7 @@ describe('MDT-262 canonical non-cloud command coverage', () => {
     ['mdt_ticket_get', { key: '--force', project: 'ABC' }, ['ticket', 'get', '--json', '-p', 'ABC', '--', '--force']],
     ['mdt_ticket_list', { project: 'ABC', limit: 2, offset: 0, files: true, info: true, filters: ['--all'] }, ['ticket', 'list', '--json', '-p', 'ABC', '--limit', '2', '--offset', '0', '--files', '--info', '--', '--all']],
     ['mdt_ticket_list', { all: true }, ['ticket', 'list', '--json', '--all']],
-    ['mdt_ticket_create', { title: '--force', type: 'Bug/high', slug: 'fix-login', content: '# Body\n' }, ['ticket', 'create', '--json', '--stdin', '--', 'Bug/high', '--force', 'fix-login']],
+    ['mdt_ticket_create', { title: '--force', type: 'Bug/high', slug: 'fix-login', content: '# Body\n' }, ['ticket', 'create', '--json', '--stdin', '--type=Bug/high', '--title=--force', '--slug=fix-login']],
     ['mdt_ticket_attr', { key: 'ABC-1', attrs: ['--json'] }, ['ticket', 'attr', '--json', '--', 'ABC-1', '--json']],
     ['mdt_ticket_deps', { key: '--check', check: true }, ['ticket', 'deps', '--json', '--check', '--', '--check']],
     ['mdt_ticket_delete', { key: '--force', force: true }, ['ticket', 'delete', '--json', '--force', '--', '--force']],

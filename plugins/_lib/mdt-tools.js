@@ -71,14 +71,15 @@ export const MDT_TOOLS = [
   {
     name: 'mdt_ticket_create',
     description:
-      'Create a new MDT ticket. `title` is the full ticket title (one string). '
-      + '`type` is the optional Type[/priority] marker (e.g. "Bug/high"), `slug` an optional '
+      'Create a new MDT ticket. `title` is the full ticket title (one string, kept verbatim). '
+      + '`type` is the optional Type[/priority] marker (e.g. "Bug/high", "Technical Debt/medium"); '
+      + 'an unknown type or priority is rejected with the valid values. `slug` is an optional '
       + 'URL slug. The project resolves from cwd by default; pass `project` only to target '
       + 'a different project. To attach external refs, follow creation with mdt_ticket_attr. Returns JSON.',
     params: {
       properties: {
         title: { ...POSITIONAL, description: 'Full ticket title.' },
-        type: { ...POSITIONAL, description: 'Optional Type[/priority] marker, e.g. "Bug/high".' },
+        type: { ...POSITIONAL, description: 'Optional Type[/priority] marker, e.g. "Bug/high"; unknown values are rejected.' },
         slug: { ...POSITIONAL, description: 'Optional URL slug.' },
         project: PROJECT_PARAM,
         content: { type: 'string', description: 'Optional markdown body, supplied through stdin.' },
@@ -91,7 +92,13 @@ export const MDT_TOOLS = [
       '--json',
       ...projectArgs(args),
       ...(args.content !== undefined ? ['--stdin'] : []),
-      ...positionalArgs([...(args.type ? [args.type] : []), args.title, ...(args.slug ? [args.slug] : [])]),
+      // Explicit options, not positional tokens: the CLI's positional parser would read an
+      // unknown spaced type as title text (MDT-300 AC-14). The `--opt=value` form keeps values
+      // that start with `-` intact. An mdt-cli without these options fails with
+      // "unknown option" and creates nothing.
+      ...(args.type !== undefined ? [`--type=${args.type}`] : []),
+      `--title=${args.title}`,
+      ...(args.slug !== undefined ? [`--slug=${args.slug}`] : []),
     ],
     stdin: args => args.content,
   },

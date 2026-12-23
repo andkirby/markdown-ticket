@@ -42,7 +42,7 @@ mdt_ticket_attr {"key":"MDT-252","attrs":["refs="]}
 
 `=` replaces, `+=` adds absent identities, `-=` removes exact stored strings, and `refs=` clears. Use a JSON string array operand for identifiers containing commas. Get/list JSON includes stored `refs`; unrelated edits preserve unknown refs and order. Add/replacement shorthand such as `gh:#43` requires that configured instance's `defaultRepo`; existing stored shorthand never rebinds on reads.
 
-`mdt_ticket_create` follows the CLI create contract: create the ticket, then attach refs with `mdt_ticket_attr` using the returned key. It has no dedicated `refs` parameter. Configure tracker instances in the project's `.mdt-config.toml`; tracker configuration is file-only. BB and DSH share this tool contract.
+`mdt_ticket_create` follows the CLI create contract. `type` is a `Type[/priority]` marker such as `Bug/high` or `Technical Debt/medium`; an unknown type or priority fails with `INVALID_CREATE_TOKEN` and the valid values, and no ticket is created. `title` is kept verbatim. Create the ticket, then attach refs with `mdt_ticket_attr` using the returned key. It has no dedicated `refs` parameter. Configure tracker instances in the project's `.mdt-config.toml`; tracker configuration is file-only. BB and DSH share this tool contract.
 
 ## Trace operations
 
