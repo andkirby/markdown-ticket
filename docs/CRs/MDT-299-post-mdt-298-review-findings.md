@@ -69,11 +69,11 @@ Priority: P1 = data loss or correctness risk; P2 = measurable cost or recurring 
 
 | ID | Finding | Evidence | Priority | Disposition |
 |----|---------|----------|----------|-------------|
-| F-W1 | Rename writes the new file, then deletes the old one. A crash between the two leaves two files with the same key, the state reported as "ticket is ambiguous". | `MarkdownTicketRepository.ts:142-143` | P1 | Follow-up: safe ticket writes |
-| F-W2 | Create, section edits and `writeMarkdownFile` write the target file directly instead of temp file then rename. | `MarkdownTicketRepository.ts:95,113`; `SectionEditor.ts:71` → `MarkdownService.ts:182`; `MarkdownService.ts:147` | P2 | Follow-up: safe ticket writes |
-| F-W3 | Writers read, modify and write with no check that the file changed in between. A board drag-drop and an agent attribute update at the same moment silently lose one change. | `TicketMutationService.ts:284` (`persistCRAttrs`) and other mutation paths | P1 | Follow-up: safe ticket writes |
-| F-W4 | Legacy-frontmatter warnings are printed to stderr on every CLI command for every affected ticket in the project, not only the ticket requested: `ticket get MDT-299` prints 23 stderr lines, `ticket list` 57 (JSON stdout stays clean). The web UI shows nothing, and there is no repair command. Scan of 580 tickets in 26 local ticket directories: 38 fail strict YAML (31 fixable by quoting one-line values, 7 need manual repair); 42 read with a warning. | MDT-298 verification scan and CLI runs, 2026-12-06 | P2 | Follow-up: frontmatter diagnostics and repair |
-| F-W5 | A file without a frontmatter block is dropped from ticket lists with no error. | `MarkdownService.ts:70-71` returns `null`; `MarkdownService.ts:285` skips it | P2 | Follow-up: frontmatter diagnostics and repair |
+| F-W1 | Rename writes the new file, then deletes the old one. A crash between the two leaves two files with the same key, the state reported as "ticket is ambiguous". | `MarkdownTicketRepository.ts:142-143` | P1 | MDT-300 |
+| F-W2 | Create, section edits and `writeMarkdownFile` write the target file directly instead of temp file then rename. | `MarkdownTicketRepository.ts:95,113`; `SectionEditor.ts:71` → `MarkdownService.ts:182`; `MarkdownService.ts:147` | P2 | MDT-300 |
+| F-W3 | Writers read, modify and write with no check that the file changed in between. A board drag-drop and an agent attribute update at the same moment silently lose one change. | `TicketMutationService.ts:284` (`persistCRAttrs`) and other mutation paths | P1 | MDT-300 |
+| F-W4 | Legacy-frontmatter warnings are printed to stderr on every CLI command for every affected ticket in the project, not only the ticket requested: `ticket get MDT-299` prints 23 stderr lines, `ticket list` 57 (JSON stdout stays clean). The web UI shows nothing, and there is no repair command. Scan of 580 tickets in 26 local ticket directories: 38 fail strict YAML (31 fixable by quoting one-line values, 7 need manual repair); 42 read with a warning. | MDT-298 verification scan and CLI runs, 2026-12-06 | P2 | MDT-300 |
+| F-W5 | A file without a frontmatter block is dropped from ticket lists with no error. | `MarkdownService.ts:70-71` returns `null`; `MarkdownService.ts:285` skips it | P2 | MDT-300 |
 | F-W6 | Relationship fields (`relatedTickets`, `dependsOn`, `blocks`) are comma strings while `refs` is a YAML array; `relatedTickets: 210` was read as a number before MDT-298 coerced it. | MDT-192 | P2 | Existing: MDT-192 |
 | F-W7 | Agents can edit ticket files directly, the other main source of malformed frontmatter. | MDT-209 | P2 | Existing: MDT-209 |
 | F-W8 | MDT-298 consequences: the first write re-serializes the whole frontmatter (one-time formatting diff, e.g. `["a","b"]` → `["a", "b"]`); multi-line legacy values are joined into one line; comments inside a broken legacy entry are lost; rename-based writes break hard links and need a writable directory. | MDT-298 self-review | — | Accepted in MDT-298 |
@@ -95,21 +95,21 @@ Baseline: warm `mdt-cli ticket list` 0.26 s wall, `ticket get` 0.27 s wall (3 ru
 
 | ID | Finding | Evidence | Priority | Disposition |
 |----|---------|----------|----------|-------------|
-| F-T1 | Three release-discovery suites use `bun:test`, but Jest also collects them and fails type-checking. Under `bun test` 38/39 pass; the failure is a multi-process timing test. | `shared/tests/services/release-discovery/{discovery,policy,boundaries}.test.ts` | P2 | Follow-up: test health |
-| F-T2 | 4 server failures: pins/favorites adapters (expected message "Unknown project in pin set", received "Invalid request input"; `writeState` not called with `{ pins: [] }`) and DEV log batch handling. Not yet confirmed on the commit before MDT-298. | `server/tests/unit/DevLogBatch.boundaries.test.ts`, `Phase23.boundaries.test.ts`, `Phase23.compatibility.test.ts` (last changed `d76b9b9c`, MDT-266) | P2 | Follow-up: test health |
-| F-T3 | `bun run check:boundaries` exits 1 with 32 findings in cloud-sync, pins, apiAuth and MCP HTTP code. | MDT-298 verification run | P3 | Follow-up: test health |
+| F-T1 | Three release-discovery suites use `bun:test`, but Jest also collects them and fails type-checking. Under `bun test` 38/39 pass; the failure is a multi-process timing test. | `shared/tests/services/release-discovery/{discovery,policy,boundaries}.test.ts` | P2 | MDT-300 |
+| F-T2 | 4 server failures: pins/favorites adapters (expected message "Unknown project in pin set", received "Invalid request input"; `writeState` not called with `{ pins: [] }`) and DEV log batch handling. Not yet confirmed on the commit before MDT-298. | `server/tests/unit/DevLogBatch.boundaries.test.ts`, `Phase23.boundaries.test.ts`, `Phase23.compatibility.test.ts` (last changed `d76b9b9c`, MDT-266) | P2 | MDT-300 |
+| F-T3 | `bun run check:boundaries` exits 1 with 32 findings in cloud-sync, pins, apiAuth and MCP HTTP code. | MDT-298 verification run | P3 | MDT-300 |
 
 ### Registry Hygiene
 
 | ID | Finding | Evidence | Priority | Disposition |
 |----|---------|----------|----------|-------------|
-| F-R1 | 16 of 22 global registry entries point to missing paths. 10 are test or temp leftovers (`/private/tmp/*`, OS temp `mdt-test-*`, `server/asdf`, a nested `1/1/1/...` path), which suggests tests or manual runs write to the real registry. 6 are moved or deleted projects, including `markdown-ticket.toml` pointing to the deleted worktree `markdown-ticket-mdt-278-settings`. | `~/.config/markdown-ticket/projects/*.toml`, 2026-12-06 | P2 | Follow-up: registry isolation and cleanup |
+| F-R1 | 16 of 22 global registry entries point to missing paths. 10 are test or temp leftovers (`/private/tmp/*`, OS temp `mdt-test-*`, `server/asdf`, a nested `1/1/1/...` path), which suggests tests or manual runs write to the real registry. 6 are moved or deleted projects, including `markdown-ticket.toml` pointing to the deleted worktree `markdown-ticket-mdt-278-settings`. | `~/.config/markdown-ticket/projects/*.toml`, 2026-12-06 | P2 | MDT-300 |
 
 ### Ticket Creation
 
 | ID | Finding | Evidence | Priority | Disposition |
 |----|---------|----------|----------|-------------|
-| F-C1 | A canonical multi-word type with a priority (`Technical Debt/medium`) is silently ignored: the token contains a space, so it is not parsed as a `Type/priority` marker, and the ticket gets the default type `Feature Enhancement` with no error. `debt/medium` and `Technical Debt` work. Contradicts the MDT-263 rule that unknown explicit type/priority tokens are rejected. The native `mdt_ticket_create` `type` field documents the `Type[/priority]` marker, so it is exposed there. Observed while creating this ticket. | `parseCreateTokens(['Technical Debt/medium', 'Triage findings', 'slug-x'])` → `type: Feature Enhancement`; `cli/src/commands/create.ts:108` | P2 | Follow-up: create marker parsing |
+| F-C1 | A canonical multi-word type with a priority (`Technical Debt/medium`) is silently ignored: the token contains a space, so it is not parsed as a `Type/priority` marker, and the ticket gets the default type `Feature Enhancement` with no error. `debt/medium` and `Technical Debt` work. Contradicts the MDT-263 rule that unknown explicit type/priority tokens are rejected. The native `mdt_ticket_create` `type` field documents the `Type[/priority]` marker, so it is exposed there. Observed while creating this ticket. | `parseCreateTokens(['Technical Debt/medium', 'Triage findings', 'slug-x'])` → `type: Feature Enhancement`; `cli/src/commands/create.ts:108` | P2 | MDT-300 |
 
 ### Architecture Notes
 
@@ -124,7 +124,7 @@ Baseline: warm `mdt-cli ticket list` 0.26 s wall, `ticket get` 0.27 s wall (3 ru
 
 ### Functional
 - [ ] Every F-* row has a disposition: follow-up ticket key, existing ticket key, accepted, or won't fix with reason
-- [ ] A bug ticket covers F-W1–F-W5, F-C1, F-T1–F-T3 and F-R1; the remaining CLI per-call cost items (F-S2, F-S3, F-S5) have a disposition
+- [x] MDT-300 covers F-W1–F-W5, F-C1, F-T1–F-T3 and F-R1; the remaining CLI per-call cost items (F-S2, F-S3, F-S5) have a disposition
 - [ ] F-S1: a command run inside a registered project resolves it without crawling discovery search paths, with the same resolution result and registry writes as before
 - [ ] F-T2 is confirmed pre-existing or attributed by running the three suites at `51fa480b`
 - [ ] The Rust decision and its revisit condition stay recorded in Section 2
