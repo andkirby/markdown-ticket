@@ -6,6 +6,7 @@ import type { Project } from '../models/Project.js'
 import * as fs from 'node:fs'
 import * as path from 'node:path'
 import { linkedWorktreeRegistrationError } from '../services/project/ProjectRegistry.js'
+import { discoveryScanDepth } from '../services/project/ProjectScanner.js'
 import { ProjectService } from '../services/ProjectService.js'
 import { ServiceError } from '../services/ServiceError.js'
 import { CONFIG_FILES, DEFAULTS } from '../utils/constants.js'
@@ -150,11 +151,12 @@ export class ProjectManager {
       if (globalConfig.discovery?.autoDiscover && globalConfig.discovery.searchPaths) {
         const isWithinSearchPaths = isPathWithinSearchPaths(projectPath, globalConfig.discovery.searchPaths)
         if (isWithinSearchPaths) {
-          // Check depth for each search path
-          const maxDepth = globalConfig.discovery.maxDepth || 2
+          // Same depth rule as the scan: depth 0 is the search path itself, and
+          // the scan visits discoveryScanDepth() levels (MDT-300 AC-13).
+          const scanDepth = discoveryScanDepth(globalConfig.discovery)
           for (const searchPath of globalConfig.discovery.searchPaths) {
             const depth = calculatePathDepth(projectPath, searchPath)
-            if (depth >= 0 && depth <= maxDepth) {
+            if (depth >= 0 && depth < scanDepth) {
               isAutoDiscovery = true
               break
             }

@@ -141,7 +141,7 @@ when the registry and the scanner's path rules cannot decide the result:
 | No local config, and no reachable project contains the working directory | No; registered global-only projects are still matched |
 
 `ProjectScanner` owns the path rules for both the crawl and the reachability
-check: scan depth, skipped and symlinked directories, config validity, the
+check: scan depth (`discovery.maxDepth`, see `discoveryScanDepth`), skipped and symlinked directories, config validity, the
 id/directory-name match, and the linked-worktree rule. A new crawl rule must
 also be applied to that check. The check reads configs without writing them:
 a legacy config is migrated in memory only, because the crawl it replaces may

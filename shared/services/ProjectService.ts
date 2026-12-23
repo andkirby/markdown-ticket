@@ -25,6 +25,7 @@ import { ProjectConfigService } from './project/ProjectConfigService.js'
 import { ProjectDiscoveryService } from './project/ProjectDiscoveryService.js'
 import { ProjectFactory } from './project/ProjectFactory.js'
 import { isPathWithinProject, normalizeProjectPath as normalizePath } from './project/projectPath.js'
+import { discoveryScanDepth } from './project/ProjectScanner.js'
 import { ServiceError } from './ServiceError.js'
 import { WorktreeService } from './WorktreeService.js'
 
@@ -141,8 +142,8 @@ export class ProjectService implements IProjectService {
     return this.discovery.getRegisteredProjects()
   }
 
-  autoDiscoverProjects(p: string[]) {
-    return this.discovery.autoDiscoverProjects(p)
+  autoDiscoverProjects(p: string[], scanDepth?: number) {
+    return this.discovery.autoDiscoverProjects(p, scanDepth)
   }
 
   registerProject(p: Project, documentDiscoverySettings?: {
@@ -165,7 +166,7 @@ export class ProjectService implements IProjectService {
     let allProjects = registered
 
     if (globalConfig.discovery?.autoDiscover) {
-      const discovered = this.autoDiscoverProjects(globalConfig.discovery.searchPaths || [])
+      const discovered = this.autoDiscoverProjects(globalConfig.discovery.searchPaths || [], discoveryScanDepth(globalConfig.discovery))
       const registeredPaths = new Set(registered.map(p => p.project.path))
       const registeredIds = new Set(registered.map(p => p.id))
       const uniqueDiscovered = discovered.filter(p => !registeredPaths.has(p.project.path) && !registeredIds.has(p.id))
@@ -207,11 +208,11 @@ export class ProjectService implements IProjectService {
    * caller's selection, so the search paths are not crawled. Either way the
    * project cache holds nothing older than this read afterwards.
    */
-  private async getProjectsForResolution(prefixDecides: (registeredPrefix: Project[], searchPaths: string[]) => boolean): Promise<Project[]> {
+  private async getProjectsForResolution(prefixDecides: (registeredPrefix: Project[], searchPaths: string[], scanDepth: number) => boolean): Promise<Project[]> {
     const globalConfig = this.getGlobalConfig()
     if (globalConfig.discovery?.autoDiscover) {
       const registeredPrefix = keepFirstById(this.getRegisteredProjects())
-      if (prefixDecides(registeredPrefix, globalConfig.discovery.searchPaths || [])) {
+      if (prefixDecides(registeredPrefix, globalConfig.discovery.searchPaths || [], discoveryScanDepth(globalConfig.discovery))) {
         // getAllProjects(true) would have refreshed the cache; drop it so the
         // next cached read sees what this resolution read.
         this.clearCache()
@@ -230,9 +231,9 @@ export class ProjectService implements IProjectService {
       const normalizedDetectedProjectRoot = normalizePath(detectedProjectRoot)
       const isDetectedProject = (project: Project) => normalizePath(project.project.path) === normalizedDetectedProjectRoot
       // Registry entries precede scanned ones, so a registered match is final.
-      const allProjects = await this.getProjectsForResolution((registeredPrefix, searchPaths) =>
+      const allProjects = await this.getProjectsForResolution((registeredPrefix, searchPaths, scanDepth) =>
         registeredPrefix.some(isDetectedProject)
-        || !(this.discovery.mayDiscoverProjectAt?.(searchPaths, detectedProjectRoot) ?? true),
+        || !(this.discovery.mayDiscoverProjectAt?.(searchPaths, detectedProjectRoot, scanDepth) ?? true),
       )
       const config = this.getProjectConfig(detection.projectRoot)
 
@@ -287,8 +288,8 @@ export class ProjectService implements IProjectService {
     }
 
     // Every containing project counts here, so the prefix suffices only when no scanned project can contain the cwd.
-    const allProjects = await this.getProjectsForResolution((_registeredPrefix, searchPaths) =>
-      !(this.discovery.mayDiscoverProjectContaining?.(searchPaths, cwd) ?? true),
+    const allProjects = await this.getProjectsForResolution((_registeredPrefix, searchPaths, scanDepth) =>
+      !(this.discovery.mayDiscoverProjectContaining?.(searchPaths, cwd, scanDepth) ?? true),
     )
     const projectFromPath = allProjects
       .filter(project => isPathWithinProject(cwd, project.project.path))

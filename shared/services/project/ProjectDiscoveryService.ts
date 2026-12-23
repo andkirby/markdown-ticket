@@ -174,16 +174,16 @@ export class ProjectDiscoveryService implements IProjectDiscoveryService {
   /**
    * Auto-discover projects by scanning for .mdt-config.toml files
    */
-  autoDiscoverProjects(searchPaths: string[] = []): Project[] {
-    return this.scanner.autoDiscoverProjects(searchPaths)
+  autoDiscoverProjects(searchPaths: string[] = [], scanDepth?: number): Project[] {
+    return this.scanner.autoDiscoverProjects(searchPaths, scanDepth)
   }
 
-  mayDiscoverProjectAt(searchPaths: string[], projectPath: string): boolean {
-    return this.scanner.mayDiscover(searchPaths, projectPath)
+  mayDiscoverProjectAt(searchPaths: string[], projectPath: string, scanDepth?: number): boolean {
+    return this.scanner.mayDiscover(searchPaths, projectPath, scanDepth)
   }
 
-  mayDiscoverProjectContaining(searchPaths: string[], cwd: string): boolean {
-    return this.scanner.mayDiscoverContaining(searchPaths, cwd)
+  mayDiscoverProjectContaining(searchPaths: string[], cwd: string, scanDepth?: number): boolean {
+    return this.scanner.mayDiscoverContaining(searchPaths, cwd, scanDepth)
   }
 
   /**

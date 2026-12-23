@@ -2,6 +2,7 @@ import type { Dirent } from 'node:fs'
 import type { Project } from '../../models/Project.js'
 import type { DiscoveryConfig } from './types.js'
 import path from 'node:path'
+import { GLOBAL_CONFIG_DEFAULTS } from '@mdt/domain-contracts'
 import { CONFIG_FILES } from '../../utils/constants.js'
 import { directoryExists, fileExists, readDirectory } from '../../utils/file-utils.js'
 import { isLinkedGitWorktree } from '../../utils/git-worktree.js'
@@ -16,8 +17,19 @@ import { ProjectConfigLoader } from './ProjectConfigLoader.js'
 import { ProjectFactory } from './ProjectFactory.js'
 import { normalizeProjectPath, relativeSegments } from './projectPath.js'
 
-/** Directory levels a scan visits: the search path itself and two levels below it. */
-const DISCOVERY_SCAN_DEPTH = 3
+/**
+ * Directory levels a scan visits, counting the search path itself as level 1:
+ * `discovery.maxDepth`, default 3 (the search path and two levels below it).
+ * The scan used this count before maxDepth was read (MDT-300 AC-13).
+ */
+export function discoveryScanDepth(discovery?: { maxDepth?: number }): number {
+  const maxDepth = discovery?.maxDepth
+  return typeof maxDepth === 'number' && Number.isInteger(maxDepth) && maxDepth >= 1
+    ? maxDepth
+    : GLOBAL_CONFIG_DEFAULTS.discovery.maxDepth
+}
+
+const DEFAULT_SCAN_DEPTH = discoveryScanDepth()
 
 /** Entries the scan descends into. Symlinked directories are not followed. */
 function isScannedDirectory(entry: Dirent): boolean {
@@ -42,8 +54,8 @@ export class ProjectScanner {
   /**
    * Auto-discover projects by scanning for .mdt-config.toml files
    */
-  autoDiscoverProjects(searchPaths: string[] = []): Project[] {
-    const discoveryConfigs: DiscoveryConfig[] = this.scanForDiscoveryConfigs(searchPaths)
+  autoDiscoverProjects(searchPaths: string[] = [], scanDepth = DEFAULT_SCAN_DEPTH): Project[] {
+    const discoveryConfigs: DiscoveryConfig[] = this.scanForDiscoveryConfigs(searchPaths, scanDepth)
 
     // Convert discovery configs to Projects using factory
     return discoveryConfigs.map(dc =>
@@ -55,7 +67,7 @@ export class ProjectScanner {
    * Scan for discovery configs without constructing Project objects
    * Returns raw configuration data for deferred Project construction
    */
-  scanForDiscoveryConfigs(searchPaths: string[] = []): DiscoveryConfig[] {
+  scanForDiscoveryConfigs(searchPaths: string[] = [], scanDepth = DEFAULT_SCAN_DEPTH): DiscoveryConfig[] {
     const discovered: DiscoveryConfig[] = []
 
     const pathsToSearch = Array.from(new Set(searchPaths))
@@ -66,7 +78,7 @@ export class ProjectScanner {
         logQuiet(this.quiet, `🔍 Checking path: ${searchPath}, exists: ${directoryExists(searchPath)}`)
         if (directoryExists(searchPath)) {
           logQuiet(this.quiet, `🔍 Scanning ${searchPath} for projects...`)
-          this.scanDirectoryForConfigs(searchPath, discovered, DISCOVERY_SCAN_DEPTH)
+          this.scanDirectoryForConfigs(searchPath, discovered, scanDepth)
         }
       }
       catch {
@@ -79,21 +91,22 @@ export class ProjectScanner {
   }
 
   /**
-   * Whether `scanForDiscoveryConfigs(searchPaths)` could return the project at
-   * `projectPath` (compared by real path), judged without scanning: depth,
-   * skipped and symlinked directories, config validity, the id rule on the
-   * way down and the linked-worktree rule. `false` is definitive. `true` means only a full scan can decide,
-   * because the duplicate-code rule depends on what the scan found earlier.
+   * Whether `scanForDiscoveryConfigs(searchPaths, scanDepth)` could return the
+   * project at `projectPath` (compared by real path), judged without scanning:
+   * depth, skipped and symlinked directories, config validity, the id rule on
+   * the way down and the linked-worktree rule. `false` is definitive. `true`
+   * means only a full scan can decide, because the duplicate-code rule depends
+   * on what the scan found earlier.
    */
-  mayDiscover(searchPaths: string[], projectPath: string): boolean {
-    return this.mayDiscoverRealPath(searchPaths, normalizeProjectPath(projectPath))
+  mayDiscover(searchPaths: string[], projectPath: string, scanDepth = DEFAULT_SCAN_DEPTH): boolean {
+    return this.mayDiscoverRealPath(searchPaths, normalizeProjectPath(projectPath), scanDepth)
   }
 
   /** Whether the scan could return a project whose path contains `cwd` (compared by real path). */
-  mayDiscoverContaining(searchPaths: string[], cwd: string): boolean {
+  mayDiscoverContaining(searchPaths: string[], cwd: string, scanDepth = DEFAULT_SCAN_DEPTH): boolean {
     let dirPath = normalizeProjectPath(cwd)
     while (true) {
-      if (fileExists(buildConfigFilePath(dirPath, CONFIG_FILES.PROJECT_CONFIG)) && this.mayDiscoverRealPath(searchPaths, dirPath))
+      if (fileExists(buildConfigFilePath(dirPath, CONFIG_FILES.PROJECT_CONFIG)) && this.mayDiscoverRealPath(searchPaths, dirPath, scanDepth))
         return true
       const parentPath = path.dirname(dirPath)
       if (parentPath === dirPath)
@@ -102,16 +115,16 @@ export class ProjectScanner {
     }
   }
 
-  private mayDiscoverRealPath(searchPaths: string[], realProjectPath: string): boolean {
-    return Array.from(new Set(searchPaths)).some(searchPath => this.mayDiscoverUnder(searchPath, realProjectPath))
+  private mayDiscoverRealPath(searchPaths: string[], realProjectPath: string, scanDepth: number): boolean {
+    return Array.from(new Set(searchPaths)).some(searchPath => this.mayDiscoverUnder(searchPath, realProjectPath, scanDepth))
   }
 
   /** Walks only the directories between the search path and the project, applying the scan's rules to each. */
-  private mayDiscoverUnder(searchPath: string, realProjectPath: string): boolean {
+  private mayDiscoverUnder(searchPath: string, realProjectPath: string, scanDepth: number): boolean {
     if (!directoryExists(searchPath))
       return false
     const segments = relativeSegments(normalizeProjectPath(searchPath), realProjectPath)
-    if (!segments || segments.length >= DISCOVERY_SCAN_DEPTH)
+    if (!segments || segments.length >= scanDepth)
       return false
 
     let dirPath = searchPath

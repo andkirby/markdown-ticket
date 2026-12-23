@@ -53,13 +53,16 @@ Controls automatic project discovery in specified directories.
 |-------|------|----------|---------|-------------|
 | `autoDiscover` | boolean | Optional | `true` | Enable automatic project discovery in search paths |
 | `searchPaths` | array | Optional | `[]` | Directories to scan for projects with `.mdt-config.toml` files |
+| `maxDepth` | integer | Optional | `3` | Directory levels scanned per search path, counting the search path itself as level 1 (1-50) |
 
 #### Detailed Behavior
 
 - When `autoDiscover` is enabled, the system scans `searchPaths` for directories containing `.mdt-config.toml` files
-- Discovered projects are automatically registered as available projects
-- Each directory in `searchPaths` is scanned recursively (one level deep)
-- Only directories with valid `.mdt-config.toml` files are registered
+- Discovered projects are available without a registry entry
+- Each directory in `searchPaths` is scanned to `maxDepth` levels: with the default `3`, the search path itself and two levels below it. `1` scans only the search path directory
+- Hidden directories, `node_modules` and symlinked directories are not entered; linked Git worktrees are never discovered
+- Only directories with valid `.mdt-config.toml` files are discovered
+- A project outside this range is registered in `CONFIG_DIR/projects/` when it is created or when a command first runs in it
 
 #### Path Expansion
 

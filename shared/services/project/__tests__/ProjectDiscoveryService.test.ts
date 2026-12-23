@@ -600,8 +600,16 @@ describe('ProjectDiscoveryService', () => {
 
       const result = service.autoDiscoverProjects(['/search'])
 
-      expect(mockScanner.autoDiscoverProjects).toHaveBeenCalledWith(['/search'])
+      expect(mockScanner.autoDiscoverProjects).toHaveBeenCalledWith(['/search'], undefined)
       expect(result).toEqual(mockProjects)
+    })
+
+    it('should pass the scan depth to the scanner (MDT-300 AC-13)', () => {
+      mockScanner.autoDiscoverProjects.mockReturnValue([])
+
+      service.autoDiscoverProjects(['/search'], 5)
+
+      expect(mockScanner.autoDiscoverProjects).toHaveBeenCalledWith(['/search'], 5)
     })
 
     it('should use default search paths when none provided', () => {
@@ -610,7 +618,7 @@ describe('ProjectDiscoveryService', () => {
 
       service.autoDiscoverProjects([])
 
-      expect(mockScanner.autoDiscoverProjects).toHaveBeenCalledWith([])
+      expect(mockScanner.autoDiscoverProjects).toHaveBeenCalledWith([], undefined)
     })
   })
 
