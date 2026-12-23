@@ -7,9 +7,11 @@
  * scan rejects for path-local reasons must be reported as unreachable.
  */
 
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import process from 'node:process'
+import { ProjectService } from '../../ProjectService.js'
 import { ProjectScanner } from '../ProjectScanner.js'
 
 describe('ProjectScanner.mayDiscover (MDT-299)', () => {
@@ -92,5 +94,48 @@ describe('ProjectScanner.mayDiscover (MDT-299)', () => {
     symlinkSync(join(searchPath, 'one', 'deep'), join(base, 'cwd-link'))
     expect(scanner.mayDiscoverContaining([searchPath], join(base, 'cwd-link'))).toBe(true)
     expect(scanner.mayDiscoverContaining([searchPath], join(base, 'outside'))).toBe(false)
+  })
+
+  // Review finding on F-S1: the probe used the migrating discovery loader, so
+  // it rewrote legacy configs that the crawl it replaces never read.
+  describe('reads configs without writing them', () => {
+    const legacy = '[project]\nname = "Legacy"\ncode = "LEG"\npath = "../bad-path"\n'
+
+    it('leaves legacy configs on the probed path byte-identical', () => {
+      const probeSearch = join(base, 'probe-search')
+      project(join(probeSearch, 'a'), 'SHD')
+      mkdirSync(join(probeSearch, 'p', 'child'), { recursive: true })
+      writeFileSync(join(probeSearch, 'p', '.mdt-config.toml'), legacy.replace('LEG', 'SHD'))
+      writeFileSync(join(probeSearch, 'p', 'child', '.mdt-config.toml'), legacy)
+
+      scanner.mayDiscover([probeSearch], join(probeSearch, 'p', 'child'))
+      scanner.mayDiscoverContaining([probeSearch], join(probeSearch, 'p', 'child'))
+
+      expect(readFileSync(join(probeSearch, 'p', '.mdt-config.toml'), 'utf8')).toBe(legacy.replace('LEG', 'SHD'))
+      expect(readFileSync(join(probeSearch, 'p', 'child', '.mdt-config.toml'), 'utf8')).toBe(legacy)
+    })
+
+    it('resolving a child of a shadowed parent leaves its legacy config as the crawl did', async () => {
+      const configDir = mkdtempSync(join(tmpdir(), 'mdt-300-probe-config-'))
+      const previousConfigDir = process.env.CONFIG_DIR
+      const shadowSearch = join(base, 'shadow-search')
+      project(join(shadowSearch, 'a'), 'SHD')
+      project(join(shadowSearch, 'p'), 'SHD')
+      mkdirSync(join(shadowSearch, 'p', 'child'), { recursive: true })
+      writeFileSync(join(shadowSearch, 'p', 'child', '.mdt-config.toml'), legacy)
+      writeFileSync(join(configDir, 'config.toml'), `[discovery]\nautoDiscover = true\nsearchPaths = ["${shadowSearch}"]\n`)
+      process.env.CONFIG_DIR = configDir
+
+      try {
+        await expect(new ProjectService(true).resolveCurrentProject({ cwd: join(shadowSearch, 'p', 'child') }))
+          .rejects
+          .toThrow('Detected project configuration could not be loaded')
+        expect(readFileSync(join(shadowSearch, 'p', 'child', '.mdt-config.toml'), 'utf8')).toBe(legacy)
+      }
+      finally {
+        process.env.CONFIG_DIR = previousConfigDir
+        rmSync(configDir, { recursive: true, force: true })
+      }
+    })
   })
 })

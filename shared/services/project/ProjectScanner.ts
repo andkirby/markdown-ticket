@@ -138,7 +138,8 @@ export class ProjectScanner {
   private readScannedConfig(dirPath: string): { idMatches: boolean } | null {
     if (!fileExists(buildConfigFilePath(dirPath, CONFIG_FILES.PROJECT_CONFIG)))
       return null
-    const config = this.configLoader.getProjectConfig(dirPath)
+    // A probe never writes: a legacy config is migrated in memory only.
+    const config = this.configLoader.peekProjectConfig(dirPath)
     if (!config)
       return null
     return { idMatches: validateProjectIdMatchesDirectory(config.project.id, getBaseName(dirPath)) }

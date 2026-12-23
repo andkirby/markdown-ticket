@@ -8,4 +8,9 @@ export class ProjectConfigLoader {
   getProjectConfig(projectPath: string): ProjectConfig | null {
     return this.owner.getDiscoveryProjectConfig(projectPath)
   }
+
+  /** The config as getProjectConfig returns it, without writing a legacy migration back. */
+  peekProjectConfig(projectPath: string): ProjectConfig | null {
+    return this.owner.getDiscoveryProjectConfig(projectPath, { persistMigration: false })
+  }
 }

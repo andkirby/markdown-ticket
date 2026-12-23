@@ -32,7 +32,12 @@ import { ProjectConfigurationMode } from './types.js'
  * local project config, and configuration updates.
  */
 export class ProjectConfigService implements IProjectConfigService {
-  getDiscoveryProjectConfig(projectPath: string): ProjectConfig | null {
+  /**
+   * Discovery read contract. A legacy config is migrated and, unless
+   * `persistMigration` is false, written back. Reachability probes pass false:
+   * they must not write a file the discovery crawl might never read.
+   */
+  getDiscoveryProjectConfig(projectPath: string, { persistMigration = true }: { persistMigration?: boolean } = {}): ProjectConfig | null {
     try {
       const configPath = buildConfigFilePath(projectPath, CONFIG_FILES.PROJECT_CONFIG)
 
@@ -46,7 +51,7 @@ export class ProjectConfigService implements IProjectConfigService {
       // Check for legacy configuration and migrate automatically.
       if (isLegacyConfig(config)) {
         logQuiet(this.quiet, `Automatically migrating legacy configuration format for project at ${projectPath}...`)
-        return this.migrateDiscoveryLegacyConfig(config, configPath)
+        return this.migrateDiscoveryLegacyConfig(config, persistMigration ? configPath : null)
       }
       return config
     }
@@ -60,7 +65,7 @@ export class ProjectConfigService implements IProjectConfigService {
    * Enhanced migration method that properly cleans up legacy configurations
    * Moves project.path (tickets) to project.ticketsPath and sets project.path to "."
    */
-  private migrateDiscoveryLegacyConfig(config: ProjectConfig, configPath: string): ProjectConfig {
+  private migrateDiscoveryLegacyConfig(config: ProjectConfig, configPath: string | null): ProjectConfig {
     if (!isLegacyConfig(config)) {
       return config
     }
@@ -81,6 +86,9 @@ export class ProjectConfigService implements IProjectConfigService {
         ticketsPath: legacyTicketsPath,
       },
     }
+
+    if (configPath === null)
+      return migratedConfig
 
     // Write the migrated config back to disk to clean up the legacy format
     // This ensures the migration is persisted and future reads are fast
