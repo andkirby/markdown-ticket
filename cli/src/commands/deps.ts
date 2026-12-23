@@ -36,6 +36,7 @@ import {
   getOutputFormat,
   writeStructuredSuccess,
 } from '../output/structured.js'
+import { reportTicketFileDiagnostics } from '../output/ticketFileDiagnostics.js'
 
 /**
  * Options for the deps command. `--check` is the primary v1 surface and is
@@ -198,6 +199,8 @@ export async function ticketDepsAction(
       { ticketKey: targetCode, projectCode: targetProjectCode },
     )
   }
+
+  reportTicketFileDiagnostics(target.filePath)
 
   // Build the graph over the whole project and compute the target's violations.
   const graph = buildGraph(tickets, targetProjectCode)

@@ -12,6 +12,7 @@ import { cliBuildIdentity } from './buildIdentity.js'
 import { ATTR_HELP } from './commands/attrMeta.js'
 import { generateGuide } from './output/guide.js'
 import { assertSingleOutputFormat, getRequestedOutputFormat, writeStructuredError } from './output/structured.js'
+import { collectTicketFileDiagnostics } from './output/ticketFileDiagnostics.js'
 import { normalizeShortcuts } from './utils/args.js'
 
 interface CliActionOptions extends Record<string, unknown> {
@@ -23,6 +24,9 @@ interface CliActionOptions extends Record<string, unknown> {
  * Main CLI entry point
  */
 export function main(): void {
+  // Commands render ticket file problems for their target (or one summary for a list) instead of per file.
+  collectTicketFileDiagnostics()
+
   // Apply shortcut normalization before commander parses argv
   const normalizedArgs = normalizeShortcuts(process.argv)
   process.argv = normalizedArgs

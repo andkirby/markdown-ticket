@@ -11,6 +11,7 @@ import { ProjectService } from '@mdt/shared/services/ProjectService.js'
 import { TicketService } from '@mdt/shared/services/TicketService.js'
 import { KeyNormalizationError, normalizeKey } from '@mdt/shared/utils/keyNormalizer.js'
 import { formatTicketRename } from '../output/formatter.js'
+import { reportTicketFileDiagnostics } from '../output/ticketFileDiagnostics.js'
 
 /**
  * Parse ticket key to extract project code and ticket key
@@ -157,6 +158,7 @@ export async function ticketRenameAction(key: string, tokens: string[]): Promise
       newSlug ?? undefined,
     )
 
+    reportTicketFileDiagnostics(updated.filePath)
     console.log(formatTicketRename(ticketKey, oldTitle, updated.title, oldPath, updated.filePath))
   }
   catch (error) {

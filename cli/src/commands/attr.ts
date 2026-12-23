@@ -19,6 +19,7 @@ import { TicketService } from '@mdt/shared/services/TicketService.js'
 import { KeyNormalizationError, normalizeKey, resolveKeyInProject } from '@mdt/shared/utils/keyNormalizer.js'
 import { formatTicketAttrPipe } from '../output/formatter.js'
 import { CliCommandError, formatAttrChangesForStructured, getOutputFormat, writeStructuredSuccess } from '../output/structured.js'
+import { reportTicketFileDiagnostics } from '../output/ticketFileDiagnostics.js'
 import { ATTR_FIELDS as FIELD_MAPPING } from './attrMeta.js'
 
 /**
@@ -358,6 +359,8 @@ export async function ticketAttrAction(
       }
     }
 
+    // Problems left after the write (a successful write rewrites legacy frontmatter).
+    reportTicketFileDiagnostics(currentTicket?.filePath)
     const outputFormat = getOutputFormat(options)
     if (outputFormat !== 'human') {
       writeStructuredSuccess(

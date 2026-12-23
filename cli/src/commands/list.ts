@@ -28,6 +28,7 @@ import {
   getOutputFormat,
   writeStructuredSuccess,
 } from '../output/structured.js'
+import { reportTicketFileDiagnosticsSummary } from '../output/ticketFileDiagnostics.js'
 import { PRIORITY_TOKENS, TYPE_TOKENS } from '../utils/aliases.js'
 
 /**
@@ -250,4 +251,5 @@ export async function ticketListAction(
   else {
     console.log(formatTicketListFormatter(tickets, projectCode, projectPath))
   }
+  reportTicketFileDiagnosticsSummary()
 }

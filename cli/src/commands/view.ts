@@ -13,6 +13,7 @@ import { TicketService } from '@mdt/shared/services/TicketService.js'
 import { KeyNormalizationError, normalizeKey, resolveKeyInProject } from '@mdt/shared/utils/keyNormalizer.js'
 import { formatTicketView } from '../output/formatter.js'
 import { CliCommandError, formatTicketForStructured, getOutputFormat, writeStructuredSuccess } from '../output/structured.js'
+import { reportTicketFileDiagnostics } from '../output/ticketFileDiagnostics.js'
 
 /**
  * Parse ticket key to extract project code and ticket key
@@ -160,6 +161,7 @@ export async function ticketViewAction(key: string, options: ViewCommandOptions 
     ticketKey,
   })
 
+  reportTicketFileDiagnostics(result.data.filePath)
   const projectPath = project?.project.path
   const outputFormat = getOutputFormat(options)
   if (outputFormat !== 'human') {
