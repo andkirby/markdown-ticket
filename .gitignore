@@ -178,6 +178,9 @@ scripts/verify-pin-rail.mjs
 # Agent working conventions
 **/poc/
 **/*prompt*.md
+docs/CRs/MDT-*.md.*.tmp
+docs/CRs/MDT-*.md.*.lock
+docs/CRs/.mdt-create.*.lock
 # Broad dot-file agent state (kept in this repo for tool configs like .auto-claude-security.json;
 # deliberately NOT part of the init scaffold — see docs/MDT_WORKING_STATE_FILES.md)
 **/.*.json

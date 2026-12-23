@@ -44,13 +44,27 @@ export const MDT_GITIGNORE_ENTRIES: readonly string[] = [
 
 /**
  * Build the full entry list for a project, including the per-project
- * ticket-file negation. The negation must stay last inside the block so it
- * wins over the ignore entries above it (gitignore: last match wins) — a
- * ticket whose slug collides with an ignore pattern (e.g. "prompt") must
- * never be silently ignored.
+ * ticket entries:
+ * - temp and lock files a crashed ticket write can leave in the tickets
+ *   folder (`shared/services/ticket/ticketFile.ts`): `<ticket>.<pid>.<hex>.tmp`,
+ *   `<ticket>.<host>-<pid>-<start>-<hex>.lock` and the create lock
+ *   `.mdt-create.<host>-<pid>-<start>-<hex>.lock`. They start with a ticket
+ *   name or `.mdt-create.`, so a project's own lock files (`bun.lock`,
+ *   `package-lock.json`) never match.
+ * - the ticket-file negation. It must stay last inside the block so it wins
+ *   over the ignore entries above it (gitignore: last match wins) — a ticket
+ *   whose slug collides with an ignore pattern (e.g. "prompt") must never be
+ *   silently ignored. It cannot re-include the leftovers: they do not end in `.md`.
  */
 export function buildMdtGitignoreEntries(ticketsPath: string, projectCode: string): string[] {
-  return [...MDT_GITIGNORE_ENTRIES, `!${ticketsPath}/${projectCode}-*.md`]
+  const ticketFiles = `${ticketsPath}/${projectCode}-*.md`
+  return [
+    ...MDT_GITIGNORE_ENTRIES,
+    `${ticketFiles}.*.tmp`,
+    `${ticketFiles}.*.lock`,
+    `${ticketsPath}/.mdt-create.*.lock`,
+    `!${ticketFiles}`,
+  ]
 }
 
 /** Render the complete managed block for a project. */

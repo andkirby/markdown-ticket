@@ -4,6 +4,7 @@
  * Canonical entry list and git policy: docs/MDT_WORKING_STATE_FILES.md.
  * The shared scaffold constant must mirror that document.
  */
+import { spawnSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -100,5 +101,48 @@ describe('projectGitignore scaffold', () => {
     // the ticket-file negation must be the last entry so it wins (last match wins)
     expect(entries[entries.length - 2]).toBe('!docs/CRs/MDT-*.md')
     expect(entries[entries.length - 1]).toBe(GITIGNORE_BLOCK_END)
+  })
+
+  describe('ticket write leftovers', () => {
+    // `git check-ignore --no-index` answers for fresh files, as Gotcha 1 in
+    // docs/MDT_WORKING_STATE_FILES.md recommends.
+    function ignoredPaths(paths: string[]): string[] {
+      spawnSync('git', ['init', '-q'], { cwd: projectRoot })
+      const result = spawnSync('git', ['check-ignore', '--no-index', '--stdin'], {
+        cwd: projectRoot,
+        input: `${paths.join('\n')}\n`,
+        encoding: 'utf8',
+      })
+      return result.stdout.split('\n').filter(Boolean)
+    }
+
+    it('ignores ticket temp and lock files but keeps tickets and project lock files', () => {
+      ensureProjectGitignore(projectRoot, 'docs/CRs', 'ABC')
+
+      // Names as shared/services/ticket/ticketFile.ts writes them.
+      const leftovers = [
+        'docs/CRs/ABC-001-first.md.12345.0a1b2c3d4e5f.tmp',
+        'docs/CRs/ABC-001-first.md.0123456789ab-12345-1766534400000-0a1b2c3d.lock',
+        'docs/CRs/ABC-042-prompt-tuning.md.7.ff.tmp',
+        'docs/CRs/ABC-042-prompt-tuning.md.0123456789ab-7-0-ffffffff.lock',
+        'docs/CRs/.mdt-create.0123456789ab-12345-1766534400000-0a1b2c3d.lock',
+      ]
+      const kept = [
+        'docs/CRs/ABC-001-first.md',
+        'docs/CRs/ABC-042-prompt-tuning.md',
+        'bun.lock',
+        'package-lock.json',
+        'yarn.lock',
+        'docs/CRs/notes.md.0123456789ab-1-0-0a1b2c3d.lock',
+        'docs/CRs/ABC-001/build.tmp',
+        'docs/CRs/ABC-001/build.lock',
+        'other/ABC-001-first.md.0123456789ab-1-0-0a1b2c3d.lock',
+        'other/.mdt-create.0123456789ab-1-0-0a1b2c3d.lock',
+        '.mdt-create.0123456789ab-1-0-0a1b2c3d.lock',
+        'cache.tmp',
+      ]
+
+      expect(ignoredPaths([...leftovers, ...kept]).sort()).toEqual([...leftovers].sort())
+    })
   })
 })

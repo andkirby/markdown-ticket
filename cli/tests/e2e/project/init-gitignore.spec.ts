@@ -57,7 +57,10 @@ describe('project init gitignore scaffold', () => {
     for (const entry of EXPECTED_ENTRIES) {
       expect(content).toContain(entry)
     }
-    // ticket-file negation uses the project's tickets path and code
+    // ticket write leftovers and the ticket-file negation use the project's tickets path and code
+    expect(content).toContain('\ndocs/CRs/GIT-*.md.*.tmp\n')
+    expect(content).toContain('\ndocs/CRs/GIT-*.md.*.lock\n')
+    expect(content).toContain('\ndocs/CRs/.mdt-create.*.lock\n')
     expect(content).toContain('!docs/CRs/GIT-*.md')
     // init output surfaces the scaffolded gitignore
     expect(result.stdout).toContain('gitignore')

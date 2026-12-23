@@ -24,7 +24,7 @@
 | `poc/` | proof-of-concept convention | `docs/CRs/MDT-*/poc/` (e.g. MDT-143: `cac-shortcuts`, `commander-shortcuts`) | ignored | `**/poc/` |
 | `*prompt*.md` | agent prompts | `docs/CRs/MDT-*/pipeline-agent-prompt.md`, `goal-prompt.md`, `prompt.md`; scratch at root (`200-report-prompt.md`, `cloud-visibility-debug-prompt.md`) | ignored, **but ticket files must stay trackable** | `**/*prompt*.md` + negation |
 | ticket files `{CODE}-###-slug.md` | `mdt-cli ticket create` | `docs/CRs/` top level | **TRACKED** — must never be silently ignored | `!{ticketsPath}/{CODE}-*.md` |
-| `{ticket}.md.<pid>.<hex>.tmp`, `{ticket}.md.lock` | every ticket write (`shared/services/ticket/ticketFile.ts`): temp file renamed over the ticket; lock held for the check-and-rename step | beside the ticket file; exist for milliseconds, remain only after a crash mid-write | not ignored (transient). A leftover `.lock` is removed by the next writer after 10 s; a leftover `.tmp` is an unapplied (possibly partial) write and is safe to delete. Neither ends in `.md`, so scans and the watcher skip them | — |
+| `{ticket}.md.<pid>.<hex>.tmp`, `{ticket}.md.<host>-<pid>-<start>-<hex>.lock`, `.mdt-create.<host>-<pid>-<start>-<hex>.lock` | every ticket write (`shared/services/ticket/ticketFile.ts`): temp file renamed over the ticket; one lock entry per writer for the check-and-replace step; the `.mdt-create` lock while a local create numbers and writes a new ticket | beside the ticket file / in the tickets directory; exist for milliseconds, remain only after a crash mid-write | ignored; only names that start with a ticket name or `.mdt-create.` in the tickets folder match, so a project's own lock files (`bun.lock`, `package-lock.json`) stay untouched. A leftover lock whose process is gone on the same host is removed by the next writer; one from another host or container is never removed automatically: the writer's conflict names it, and it can be deleted once no MDT writer runs there. A leftover `.tmp` is an unapplied (possibly partial) write and is safe to delete. None ends in `.md`, so scans and the watcher skip them, and the ticket negation does not re-include them. A `{ticket}.md.lock` from an earlier version is ignored by writers (not by git) and safe to delete | `{ticketsPath}/{CODE}-*.md.*.tmp`, `{ticketsPath}/{CODE}-*.md.*.lock`, `{ticketsPath}/.mdt-create.*.lock` |
 | dot json/yaml (`.*.json`, `.*.yaml`) | agent state (defensive) | no MDT instances observed on disk; in this repo they also match tool configs (`.knip.json`, `.prettierrc.json`, `.auto-claude-security.json`, `.mcp.json` — all tracked-but-ignored or separately ignored) | repo: ignored (does real work here); **scaffold: omitted** — see Gotcha 3 | repo only: `**/.*.json`, `**/.*.yaml` |
 
 ## Canonical managed block (project-init scaffold)
@@ -43,11 +43,14 @@ The block `mdt-cli project init` ensures in the target `.gitignore` — marker-d
 **/.checkpoint.yaml
 **/poc/
 **/*prompt*.md
+{ticketsPath}/{CODE}-*.md.*.tmp
+{ticketsPath}/{CODE}-*.md.*.lock
+{ticketsPath}/.mdt-create.*.lock
 !{ticketsPath}/{CODE}-*.md
 # <<< MDT working state <<<
 ```
 
-**Pattern-depth convention** (why every pattern carries an explicit anchor): in gitignore semantics a pattern *without* a slash already matches at any depth — git documents `**/foo` as "the same as pattern `foo`", so the bare and `**/` forms are functionally identical. But the bare form *reads* as root-only to humans. This list therefore always spells depth out: a leading `/` anchors to the project root (`.mdt-next` counter, `.mdt/` context — both live only at the root), and `**/` marks anything that appears at any depth (per-ticket working state). Do not "simplify" the prefixes away; the explicit form is the point.
+**Pattern-depth convention** (why every pattern carries an explicit anchor): in gitignore semantics a pattern *without* a slash already matches at any depth — git documents `**/foo` as "the same as pattern `foo`", so the bare and `**/` forms are functionally identical. But the bare form *reads* as root-only to humans. This list therefore always spells depth out: a leading `/` anchors to the project root (`.mdt-next` counter, `.mdt/` context — both live only at the root), and `**/` marks anything that appears at any depth (per-ticket working state). Do not "simplify" the prefixes away; the explicit form is the point. The ticket leftover entries need neither prefix: their middle slash already anchors them to the project root, and they apply only in the top level of the tickets folder, where tickets and the ticket negation live.
 
 The final negation line is load-bearing: it must come **after** the ignore entries (last match wins) so a ticket whose slug contains `prompt` (or later report-style patterns a project adds) can never be silently ignored.
 
