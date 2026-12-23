@@ -37,8 +37,9 @@ export class ProcessLifecycleManager {
       throw new TestFrameworkError(`Server ${serverType} is already running`, 'SERVER_ALREADY_RUNNING')
     }
 
+    let child: ChildProcess | undefined
     try {
-      const child = this.spawner.spawn(config, projectRoot)
+      child = this.spawner.spawn(config, projectRoot)
       this.registry.register(serverType, child, config)
       this.registry.updatePid(serverType, child.pid)
       this.registry.updateState(serverType, 'starting')
@@ -59,7 +60,8 @@ export class ProcessLifecycleManager {
             serverConfig.state = 'stopped'
             serverConfig.pid = undefined
           }
-          this.spawner.cleanupHandlers(serverType, child)
+          if (child)
+            this.spawner.cleanupHandlers(serverType, child)
         },
       })
 
@@ -67,6 +69,11 @@ export class ProcessLifecycleManager {
       this.registry.updateState(serverType, 'running')
     }
     catch (error) {
+      // The caller gets no handle on a failed start, so stop the process here
+      if (child && child.exitCode === null && child.signalCode === null) {
+        this.spawner.cleanupHandlers(serverType, child)
+        await this.terminator.terminate(serverType, child)
+      }
       this.registry.unregister(serverType)
       config.state = 'error'
       throw new ServerStartupError(

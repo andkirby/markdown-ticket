@@ -46,7 +46,7 @@ export class ServerConfigFactory {
           ...base,
           type: 'frontend',
           args: ['run', 'dev'],
-          env: { PORT: port.toString() },
+          env: { FRONTEND_PORT: port.toString() },
           url: `http://localhost:${port}`,
           healthEndpoint: '/',
         }
@@ -57,7 +57,8 @@ export class ServerConfigFactory {
           type: 'backend',
           args: ['run', 'dev:server'],
           env: {
-            PORT: port.toString(),
+            // Primary name: a worktree's .env.local sets BACKEND_PORT, which beats the legacy PORT
+            BACKEND_PORT: port.toString(),
             ...(configDir && { CONFIG_DIR: configDir }), // Pass CONFIG_DIR to child process
           },
           url: `http://localhost:${port}`,
