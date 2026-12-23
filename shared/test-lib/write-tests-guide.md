@@ -87,10 +87,13 @@ leaves it unset, because product code then falls back to the user's
 
 ### Run-Scoped Isolation (unit runners)
 
-Shared and server Jest (`globalSetup`) and the CLI and plugins `bun test`
-runners (`bunfig.toml` preload) set a fresh temp `CONFIG_DIR` before any test
-module loads, via `test-lib/config/isolated-config-dir.mjs`. The MCP server
-Jest setup does the same in `tests/jest.setup.ts`. Code that runs outside a
+Shared, server and MCP E2E Jest (`globalSetup` plus `setupFiles`) and the CLI
+and plugins `bun test` runners (`bunfig.toml` preload) set a fresh temp
+`CONFIG_DIR` before any test module loads, via
+`test-lib/config/isolated-config-dir.mjs`. Each Jest worker gets its own
+subdirectory: processes that load `shared/utils/constants.ts` at the same time
+with the same `CONFIG_DIR` can fall back to `~/.config`. The MCP server unit
+Jest setup isolates in `tests/jest.setup.ts`. Code that runs outside a
 `TestEnvironment` therefore still cannot reach `~/.config/markdown-ticket`.
 A new test runner must wire the same isolation.
 

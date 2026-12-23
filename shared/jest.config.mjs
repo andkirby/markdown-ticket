@@ -18,6 +18,7 @@ export default {
   // Run-scoped temp CONFIG_DIR: no test reaches ~/.config (MDT-299 F-R1).
   globalSetup: '<rootDir>/test-lib/config/jest-global-setup.mjs',
   globalTeardown: '<rootDir>/test-lib/config/jest-global-teardown.mjs',
+  setupFiles: ['<rootDir>/test-lib/config/jest-worker-setup.cjs'],
   forceExit: true,
   collectCoverageFrom: [
     '**/test-lib/**/*.ts',

@@ -4,6 +4,10 @@ export default {
   testEnvironment: 'node',
   roots: ['<rootDir>/tests/e2e'],
   testMatch: ['**/*.spec.ts'],
+  // Run-scoped temp CONFIG_DIR: no test reaches ~/.config (MDT-299 F-R1).
+  globalSetup: '<rootDir>/../shared/test-lib/config/jest-global-setup.mjs',
+  globalTeardown: '<rootDir>/../shared/test-lib/config/jest-global-teardown.mjs',
+  setupFiles: ['<rootDir>/../shared/test-lib/config/jest-worker-setup.cjs'],
   moduleFileExtensions: ['ts', 'js', 'mjs'],
   verbose: false,
   silent: false,
