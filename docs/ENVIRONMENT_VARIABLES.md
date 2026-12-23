@@ -96,6 +96,7 @@ Backend runtime variables are parsed by `server/config/runtimeConfig.ts`. The ca
 - **Description**: Configuration directory path for project discovery, templates, and user config
 - **Default**: `~/.config/markdown-ticket`
 - **Usage**: Parsed at startup into `RuntimeConfig.configDir`
+- **Startup check**: `shared/utils/constants.ts` creates the directory if needed and checks it is writable with a probe file unique to the process, so processes started together all use it. If the check fails, the static `DEFAULT_PATHS` (used by the MCP server config) fall back to `~/.config/markdown-ticket` with a warning on stderr; `getConfigDir()` still returns `CONFIG_DIR`.
 
 ### DEBUG
 - **Description**: Enable console output during tests

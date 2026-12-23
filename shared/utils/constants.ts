@@ -24,6 +24,24 @@ export type Priority = typeof CRPriorities[number]
 export const SUPPORTED_EXTENSIONS = ['.md', '.markdown'] as const
 
 /**
+ * Throws unless a file can be created in `dir`. The probe name is unique per
+ * process, so processes starting together never delete each other's probe
+ * (MDT-300 AC-12). Write permission is not inferred from fs.access: Node
+ * documents that it ignores Windows ACLs. Once the probe is written the
+ * directory is usable; a failed cleanup does not change that.
+ */
+function assertDirectoryWritable(dir: string): void {
+  const probe = path.join(dir, `.write-test-${process.pid}-${Math.random().toString(36).slice(2)}`)
+  fs.writeFileSync(probe, '', { flag: 'wx' })
+  try {
+    fs.unlinkSync(probe)
+  }
+  catch {
+    // The write proved the directory is writable.
+  }
+}
+
+/**
  * Get or create the configuration directory with fallback logic
  * Handles environment variables, directory creation, and permission issues
  */
@@ -42,11 +60,7 @@ function getOrCreateConfigDir(): string {
       fs.mkdirSync(configDir, { recursive: true })
     }
 
-    // Test if directory is writable
-    const testFile = path.join(configDir, '.write-test')
-    fs.writeFileSync(testFile, 'test')
-    fs.unlinkSync(testFile)
-
+    assertDirectoryWritable(configDir)
     return configDir
   }
   catch {
