@@ -10,6 +10,8 @@ export interface CRFileContent {
   title: string
   frontmatter: string
   markdownBody: string
+  /** Exact file content read; writes are refused once the file no longer holds it. */
+  source: string
 }
 
 /** Fresh source snapshots. A cached body cannot establish current section identity. */
@@ -47,6 +49,7 @@ export class SectionRepository {
       title: ticket.title,
       frontmatter,
       markdownBody: source.slice(frontmatter.length),
+      source,
     }
   }
 }

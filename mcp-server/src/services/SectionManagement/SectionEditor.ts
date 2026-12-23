@@ -5,6 +5,11 @@ import { MarkdownService } from '@mdt/shared/services/MarkdownService.js'
 import { ContentProcessor } from './ContentProcessor.js'
 import { SectionRepository } from './SectionRepository.js'
 
+// TicketWriteConflictError code (shared/services/ticket/ticketFile.ts). Matched by
+// code: Jest here cannot load that module from the ESM-only shared/dist.
+const TICKET_WRITE_CONFLICT = 'ticket_write_conflict'
+const CONFLICT_ATTEMPTS = 3
+
 export type ModifyOperation = 'replace' | 'append' | 'prepend'
 
 export interface ModifyResult {
@@ -40,7 +45,21 @@ export class SectionEditor {
     return this.modify(project, key, section, content, 'prepend')
   }
 
+  /** Applied to the latest file: a concurrent change makes the edit run again on the new content. */
   private async modify(project: Project, key: string, sectionPath: string, content: string, operation: ModifyOperation): Promise<ModifyResult> {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await this.modifyOnce(project, key, sectionPath, content, operation)
+      }
+      catch (error) {
+        const conflict = error instanceof Error && 'code' in error && error.code === TICKET_WRITE_CONFLICT
+        if (!conflict || attempt >= CONFLICT_ATTEMPTS)
+          throw error
+      }
+    }
+  }
+
+  private async modifyOnce(project: Project, key: string, sectionPath: string, content: string, operation: ModifyOperation): Promise<ModifyResult> {
     const snapshot = await this.sectionRepository.readCR(project, key)
     const matchedSection = this.sectionRepository.resolve(snapshot, sectionPath, key)
     const processed = ContentProcessor.processContent(content, { operation })
@@ -68,7 +87,8 @@ export class SectionEditor {
     }
     const now = new Date().toISOString()
     const frontmatter = snapshot.frontmatter.replace(/^lastModified:[^\r\n]*$/m, `lastModified: ${now}`)
-    await MarkdownService.writeFile(snapshot.filePath, frontmatter + updatedBody)
+    // Atomic replace, refused if the file no longer holds the snapshot this edit was computed from.
+    await MarkdownService.writeFile(snapshot.filePath, frontmatter + updatedBody, snapshot.source)
     return {
       success: true,
       key,

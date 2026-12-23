@@ -199,3 +199,43 @@ describe('MDT-114 real parser and filesystem section integration', () => {
     }
   })
 })
+
+describe('section edits and concurrent writers', () => {
+  // The same module instance SectionRepository reads through (mapped to the real service above).
+  const markdown = () => jest.requireMock<typeof import('@mdt/shared/services/MarkdownService.js')>('@mdt/shared/services/MarkdownService.js').MarkdownService
+
+  it('applies the edit on top of a change another writer made after the read', async () => {
+    const read = markdown().readFile.bind(markdown())
+    let interfered = false
+    jest.spyOn(markdown(), 'readFile').mockImplementation(async (filePath: string) => {
+      const content = await read(filePath)
+      if (!interfered) {
+        interfered = true
+        await writeFile(filePath, content.replace('nonfunctional', 'nonfunctional, edited elsewhere'))
+      }
+      return content
+    })
+
+    await service.modifySection(project, 'TEST-001', 'Other/Functional', 'appended', 'append')
+
+    const after = await readFile(path, 'utf8')
+    expect(after).toContain('nonfunctional, edited elsewhere')
+    expect(after).toMatch(/second\s+appended/)
+  })
+
+  it('fails with a conflict and keeps the other writer\'s content when the file changes on every attempt', async () => {
+    const read = markdown().readFile.bind(markdown())
+    let round = 0
+    jest.spyOn(markdown(), 'readFile').mockImplementation(async (filePath: string) => {
+      const content = await read(filePath)
+      await writeFile(filePath, content.replace(/nonfunctional[^\n]*/, `nonfunctional ${++round}`))
+      return content
+    })
+
+    await expect(service.modifySection(project, 'TEST-001', 'Other/Functional', 'appended', 'append')).rejects.toMatchObject({ code: 'ticket_write_conflict' })
+
+    const after = await readFile(path, 'utf8')
+    expect(after).toContain(`nonfunctional ${round}`)
+    expect(after).not.toContain('appended')
+  })
+})

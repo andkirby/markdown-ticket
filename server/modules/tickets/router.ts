@@ -140,6 +140,8 @@ export function createTicketRouter(ticketController: Pick<TicketController, 'get
    *         $ref: '#/components/responses/BadRequest'
    *       404:
    *         $ref: '#/components/responses/NotFound'
+   *       409:
+   *         description: The ticket key resolves to more than one file (code ticket_key_ambiguous), or the ticket file changed while the update was being written and nothing was changed (code ticket_write_conflict)
    */
   router.patch('/:projectId/crs/:crId', trackRequest(ticketController.patchCR.bind(ticketController)))
 
@@ -161,6 +163,8 @@ export function createTicketRouter(ticketController: Pick<TicketController, 'get
    *         $ref: '#/components/responses/BadRequest'
    *       404:
    *         $ref: '#/components/responses/NotFound'
+   *       409:
+   *         description: The ticket key resolves to more than one file (code ticket_key_ambiguous), or the ticket file changed while the update was being written and nothing was changed (code ticket_write_conflict)
    */
   router.put('/:projectId/crs/:crId', trackRequest(ticketController.updateCR.bind(ticketController)))
 

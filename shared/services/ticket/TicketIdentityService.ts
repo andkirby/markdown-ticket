@@ -18,6 +18,8 @@ export interface TicketIdentityFile {
   relativePath: string
   root: string
   valid: boolean
+  /** Set when the file itself cannot be read as a ticket (as opposed to an identity conflict). */
+  problem?: string
   contentHash?: string
 }
 export interface TicketIdentityInventory {
@@ -28,12 +30,17 @@ export interface TicketIdentityInventory {
   diagnostics: TicketIdentityDiagnostic[]
 }
 
-/** Relative authorized paths only; the transport must never pick one arbitrary match. */
+/**
+ * Relative authorized paths only; the transport must never pick one arbitrary match.
+ * When the only match is a file that cannot be read as a ticket, the message says so.
+ */
 export class TicketIdentityConflictError extends Error {
   readonly code = 'ticket_key_ambiguous'
   readonly status = 409
-  constructor(readonly key: string, readonly paths: string[]) {
-    super(`Ticket ${key} is ambiguous: ${paths.join(', ')}`)
+  constructor(readonly key: string, readonly paths: string[], problem?: string) {
+    super(problem && paths.length === 1
+      ? `Ticket ${key} cannot be read: ${paths[0]} ${problem}`
+      : `Ticket ${key} is ambiguous: ${paths.join(', ')}`)
     this.name = 'TicketIdentityConflictError'
   }
 }
@@ -130,6 +137,7 @@ export async function scanTicketIdentities(projectRoot: string, ticketsPath: str
       let creationId: string | undefined
       let claimedCode: string | undefined
       let contentHash: string | undefined
+      let problem: string | undefined
       let valid = !!match && Number.isSafeInteger(ticketNumber) && ticketNumber > 0 && ticketNumber < Number.MAX_SAFE_INTEGER
       try {
         const content = await readFile(absolutePath, 'utf8')
@@ -147,14 +155,19 @@ export async function scanTicketIdentities(projectRoot: string, ticketsPath: str
         creationId = ticket?.creationId
         if (creationId && !CreationIdSchema.safeParse(creationId).success)
           valid = false
+        if (!ticket)
+          problem = 'has no readable frontmatter block'
       }
-      catch { valid = false }
+      catch (error) {
+        valid = false
+        problem = `could not be read (${error && typeof error === 'object' && 'code' in error ? String(error.code) : 'read error'})`
+      }
       if (!match && !claimedCode)
         continue
-      files.push({ code, claimedCode, ticketNumber, creationId, absolutePath, relativePath: label(absolutePath), root, valid, contentHash })
+      files.push({ code, claimedCode, ticketNumber, creationId, absolutePath, relativePath: label(absolutePath), root, valid, ...(problem && !valid ? { problem } : {}), contentHash })
       if (!valid) {
         const unsafe = !Number.isSafeInteger(ticketNumber) || ticketNumber <= 0 || ticketNumber >= Number.MAX_SAFE_INTEGER
-        diagnostics.push({ code, filePath: label(absolutePath), state: 'verification_pending', cause: unsafe ? 'unsupported_ticket_number' : 'invalid_ticket', message: unsafe ? 'Ticket number exceeds the supported safe range' : 'Ticket filename, frontmatter, or creation identity cannot be verified', nextAction: 'Preserve this file and resolve its filename, key and creation identity explicitly before creating another ticket.' })
+        diagnostics.push({ code, filePath: label(absolutePath), state: 'verification_pending', cause: unsafe ? 'unsupported_ticket_number' : 'invalid_ticket', message: unsafe ? 'Ticket number exceeds the supported safe range' : `Ticket filename, frontmatter, or creation identity cannot be verified${problem ? `: file ${problem}` : ''}`, nextAction: 'Preserve this file and resolve its filename, key and creation identity explicitly before creating another ticket.' })
       }
       if (Number.isSafeInteger(ticketNumber) && ticketNumber > 0 && ticketNumber < Number.MAX_SAFE_INTEGER)
         highest = Math.max(highest, ticketNumber)
@@ -175,7 +188,7 @@ export function assertUnambiguousTicket(inventory: TicketIdentityInventory, code
   const roots = new Set(matches.map(file => file.root))
   const identities = new Set(matches.map(file => file.creationId))
   if (direct.some(file => !file.valid) || matches.some(file => file.code.toUpperCase() !== code.toUpperCase()) || (matches.length > 1 && (roots.size !== matches.length || identities.size !== 1 || !matches[0].creationId)))
-    throw new TicketIdentityConflictError(code, matches.map(file => file.relativePath).sort())
+    throw new TicketIdentityConflictError(code, matches.map(file => file.relativePath).sort(), matches.length === 1 ? matches[0].problem : undefined)
 }
 
 /** Local detail/status routing only. Never use this exception as cloud creation evidence. */

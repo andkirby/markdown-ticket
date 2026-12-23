@@ -38,8 +38,16 @@ import { FrontmatterError } from '../ticket/frontmatterCodec.js'
 
 import { mutateReferences, referenceOperands } from '../ticket/referenceMutations.js'
 import { TicketIdentityConflictError } from '../ticket/TicketIdentityService.js'
+import { retryOnWriteConflict, TicketWriteConflictError } from './ticketFile.js'
 
 const RELATION_FIELDS = ['relatedTickets', 'dependsOn', 'blocks', 'refs'] as const
+/** Ticket fields a mutation decides from; taken from the same read as the content it writes over. */
+const SNAPSHOT_FIELDS = ['refs', 'creationId', 'status', 'type', 'priority', 'level', 'phaseEpic', 'assignee', 'component', 'implementationDate', 'implementationNotes', 'relatedTickets', 'dependsOn', 'blocks'] as const
+
+interface TicketSnapshot {
+  ticket: Ticket
+  content: string
+}
 
 function normalizeValue(value: string | string[]): string | string[] {
   if (Array.isArray(value)) {
@@ -54,19 +62,44 @@ export class TicketMutationService {
     request: UpdateTicketAttributesRequest,
   ): Promise<TicketWriteResult<AttrOperation[]>> {
     const project = await this.requireProject(request.projectRef)
-    const currentTicket = await this.query.getCR(project, request.ticketKey)
-
-    if (!currentTicket) {
-      throw ServiceError.ticketNotFound(request.ticketKey)
-    }
-
     const normalizedOperations = request.operations.map(operation => ({
       ...operation,
       value: operation.field === 'refs' ? operation.value : normalizeValue(operation.value),
     }))
 
-    this.validateAttrOperations(normalizedOperations)
+    // Each attempt computes the change from one read of the file and writes it
+    // only if the file still holds that read, so a concurrent change is never
+    // overwritten: the operation is recomputed on the latest content instead.
+    const changedFields = await retryOnWriteConflict(async () => {
+      const snapshot = await this.readSnapshot(project, request.ticketKey)
+      if (!snapshot)
+        throw ServiceError.ticketNotFound(request.ticketKey)
+      this.validateAttrOperations(normalizedOperations)
+      return this.applyAttrOperations(project, request.ticketKey, normalizedOperations, snapshot)
+    })
 
+    const updatedTicket = await this.query.getCR(project, request.ticketKey)
+    if (!updatedTicket) {
+      throw ServiceError.persistenceError(
+        `Ticket ${request.ticketKey} disappeared after update`,
+      )
+    }
+
+    return {
+      ticket: updatedTicket,
+      target: {
+        projectId: project.id,
+        projectCode: project.project.code,
+        ticketKey: request.ticketKey,
+      },
+      normalizedInputs: normalizedOperations,
+      changedFields,
+      path: updatedTicket.filePath,
+    }
+  }
+
+  private async applyAttrOperations(project: Project, ticketKey: string, normalizedOperations: AttrOperation[], snapshot: TicketSnapshot): Promise<string[]> {
+    const currentTicket = snapshot.ticket
     const changedFields: string[] = []
     const updates: Record<string, string | string[]> = {}
 
@@ -163,27 +196,9 @@ export class TicketMutationService {
         ]),
       ) as Partial<TicketData>
 
-      await this.persistCRAttrs(project, request.ticketKey, persistUpdates, true)
+      await this.persistCRAttrs(project, ticketKey, persistUpdates, true, undefined, snapshot)
     }
-
-    const updatedTicket = await this.query.getCR(project, request.ticketKey)
-    if (!updatedTicket) {
-      throw ServiceError.persistenceError(
-        `Ticket ${request.ticketKey} disappeared after update`,
-      )
-    }
-
-    return {
-      ticket: updatedTicket,
-      target: {
-        projectId: project.id,
-        projectCode: project.project.code,
-        ticketKey: request.ticketKey,
-      },
-      normalizedInputs: normalizedOperations,
-      changedFields,
-      path: updatedTicket.filePath,
-    }
+    return changedFields
   }
 
   async updateCRStatus(
@@ -193,35 +208,38 @@ export class TicketMutationService {
   ): Promise<boolean> {
     try {
       const options = { allowInheritedCopy: true }
-      const cr = await this.query.getCR(project, key, options)
-      if (!cr) {
-        throw new Error(`CR '${key}' not found in project '${project.id}'`)
-      }
+      await retryOnWriteConflict(async () => {
+        const snapshot = await this.readSnapshot(project, key, options)
+        if (!snapshot) {
+          throw new Error(`CR '${key}' not found in project '${project.id}'`)
+        }
+        const cr = snapshot.ticket
 
-      // MDT-205: epic close guard — epics to Implemented need all children terminal.
-      await this.assertEpicCloseAllowed(project, cr, status)
+        // MDT-205: epic close guard — epics to Implemented need all children terminal.
+        await this.assertEpicCloseAllowed(project, cr, status)
 
-      // Note: Status transition validation removed to allow free movement
-      // This accommodates legacy/unknown status values in existing tickets
+        // Note: Status transition validation removed to allow free movement
+        // This accommodates legacy/unknown status values in existing tickets
 
-      // MDT-298: validated edit, then atomic replace (lastModified comes from the file mtime)
-      await this.writeFrontmatter(key, cr.filePath, { status })
-      const updated = await this.query.getCR(project, key, options)
-      if (updated) {
-        await this.publish(
-          project,
-          cr,
-          updated,
-          'active',
-        )
-      }
+        // MDT-298: validated edit, then atomic replace (lastModified comes from the file mtime)
+        await this.writeFrontmatter(key, cr.filePath, { status }, snapshot.content)
+        const updated = await this.query.getCR(project, key, options)
+        if (updated) {
+          await this.publish(
+            project,
+            cr,
+            updated,
+            'active',
+          )
+        }
+      })
 
       return true
     }
     catch (error) {
       // MDT-205: preserve typed domain errors (epic close guard) so callers can
       // map epicErrorCode to actionable user-facing text across surfaces.
-      if (error instanceof ServiceError || error instanceof TicketIdentityConflictError) {
+      if (error instanceof ServiceError || error instanceof TicketIdentityConflictError || error instanceof TicketWriteConflictError) {
         throw error
       }
       // Enhanced error handling with specific failure types
@@ -281,71 +299,26 @@ export class TicketMutationService {
     return this.persistCRAttrs(project, key, attributes, false, status)
   }
 
-  private async persistCRAttrs(project: Project, key: string, attributes: Partial<TicketData>, preserveRefs: boolean, status?: CRStatus): Promise<boolean> {
+  /** With a snapshot, the caller owns the retry; otherwise the update is recomputed on the latest content after a conflict. */
+  private async persistCRAttrs(project: Project, key: string, attributes: Partial<TicketData>, preserveRefs: boolean, status?: CRStatus, snapshot?: TicketSnapshot): Promise<boolean> {
     try {
-      const cr = await this.query.getCR(project, key)
-      if (!cr) {
-        throw new Error(`CR '${key}' not found in project '${project.id}'`)
+      if (snapshot) {
+        await this.applyAttrs(project, key, attributes, preserveRefs, status, snapshot)
       }
-
-      // Validate that only allowed attributes are being updated
-      const invalidAttributes = Object.keys(attributes).filter(
-        field =>
-          !TICKET_UPDATE_ALLOWED_ATTRS.has(field as keyof TicketUpdateAttrs),
-      )
-
-      if (invalidAttributes.length > 0) {
-        const allowed = Array.from(TICKET_UPDATE_ALLOWED_ATTRS).join(', ')
-        throw new Error(
-          `Invalid attributes: ${invalidAttributes.join(', ')}. `
-          + `Allowed attributes for update_cr_attrs are: ${allowed}`,
-        )
+      else {
+        await retryOnWriteConflict(async () => {
+          const current = await this.readSnapshot(project, key)
+          if (!current)
+            throw new Error(`CR '${key}' not found in project '${project.id}'`)
+          await this.applyAttrs(project, key, attributes, preserveRefs, status, current)
+        })
       }
-
-      // MDT-205: validate a key-shaped phaseEpic target before persisting.
-      if ('phaseEpic' in attributes) {
-        await this.assertPhaseEpicTarget(project, attributes.phaseEpic)
-      }
-      if (status !== undefined) {
-        await this.assertEpicCloseAllowed(project, cr, status)
-        const candidate = attributes.level === undefined ? cr : { ...cr, level: attributes.level }
-        if (candidate !== cr)
-          await this.assertEpicCloseAllowed(project, candidate, status)
-      }
-
-      // MDT-298: collect every change, validate the edited document, and only
-      // then replace the file atomically. A rejected update leaves it untouched.
-      const fields: Record<string, FrontmatterFieldValue> = {}
-      if (status !== undefined)
-        fields.status = status
-      for (const [field, value] of Object.entries(attributes)) {
-        if (value === undefined || value === null)
-          continue
-        if (field === 'refs') {
-          const operands = referenceOperands(value)
-          fields.refs = preserveRefs ? operands : mutateReferences(cr.refs ?? [], { field, op: 'replace', value: operands }, this.referenceTrackers(project))
-          continue
-        }
-        // Relationship arrays persist as comma-separated strings
-        fields[field] = Array.isArray(value) ? value.join(',') : String(value)
-      }
-      await this.writeFrontmatter(key, cr.filePath, fields)
-      const updated = await this.query.getCR(project, key)
-      if (updated) {
-        await this.publish(
-          project,
-          cr,
-          updated,
-          'active',
-        )
-      }
-
       return true
     }
     catch (error) {
       // MDT-205: preserve typed domain errors (phaseEpic target validation) so
       // callers can map epicErrorCode to actionable user-facing text.
-      if (error instanceof ServiceError || error instanceof TicketIdentityConflictError) {
+      if (error instanceof ServiceError || error instanceof TicketIdentityConflictError || error instanceof TicketWriteConflictError) {
         throw error
       }
       if (error instanceof Error) {
@@ -374,11 +347,86 @@ export class TicketMutationService {
     }
   }
 
-  /** Errors name the rejected field or write failure; nothing is written unless the edited frontmatter validates. */
-  private async writeFrontmatter(key: string, filePath: string, fields: FrontmatterFields): Promise<void> {
+  private async applyAttrs(project: Project, key: string, attributes: Partial<TicketData>, preserveRefs: boolean, status: CRStatus | undefined, snapshot: TicketSnapshot): Promise<void> {
+    const cr = snapshot.ticket
+    // Validate that only allowed attributes are being updated
+    const invalidAttributes = Object.keys(attributes).filter(
+      field =>
+        !TICKET_UPDATE_ALLOWED_ATTRS.has(field as keyof TicketUpdateAttrs),
+    )
+
+    if (invalidAttributes.length > 0) {
+      const allowed = Array.from(TICKET_UPDATE_ALLOWED_ATTRS).join(', ')
+      throw new Error(
+        `Invalid attributes: ${invalidAttributes.join(', ')}. `
+        + `Allowed attributes for update_cr_attrs are: ${allowed}`,
+      )
+    }
+
+    // MDT-205: validate a key-shaped phaseEpic target before persisting.
+    if ('phaseEpic' in attributes) {
+      await this.assertPhaseEpicTarget(project, attributes.phaseEpic)
+    }
+    if (status !== undefined) {
+      await this.assertEpicCloseAllowed(project, cr, status)
+      const candidate = attributes.level === undefined ? cr : { ...cr, level: attributes.level }
+      if (candidate !== cr)
+        await this.assertEpicCloseAllowed(project, candidate, status)
+    }
+
+    // MDT-298: collect every change, validate the edited document, and only
+    // then replace the file atomically. A rejected update leaves it untouched.
+    const fields: Record<string, FrontmatterFieldValue> = {}
+    if (status !== undefined)
+      fields.status = status
+    for (const [field, value] of Object.entries(attributes)) {
+      if (value === undefined || value === null)
+        continue
+      if (field === 'refs') {
+        const operands = referenceOperands(value)
+        fields.refs = preserveRefs ? operands : mutateReferences(cr.refs ?? [], { field, op: 'replace', value: operands }, this.referenceTrackers(project))
+        continue
+      }
+      // Relationship arrays persist as comma-separated strings
+      fields[field] = Array.isArray(value) ? value.join(',') : String(value)
+    }
+    await this.writeFrontmatter(key, cr.filePath, fields, snapshot.content)
+    const updated = await this.query.getCR(project, key)
+    if (updated) {
+      await this.publish(
+        project,
+        cr,
+        updated,
+        'active',
+      )
+    }
+  }
+
+  /**
+   * Read the located ticket file once. The change is computed from this
+   * ticket and written only if the file still holds this content.
+   */
+  private async readSnapshot(project: Project, key: string, options?: { allowInheritedCopy: boolean }): Promise<TicketSnapshot | null> {
+    const located = await this.query.getCR(project, key, options)
+    if (!located)
+      return null
+    const content = await this.repository.readContent(located.filePath)
+    const parsed = await this.repository.parseContent(content, located.filePath)
+    if (!parsed)
+      throw new TicketWriteConflictError(located.filePath, 'changed after it was read')
+    const ticket: Ticket = { ...located }
+    for (const field of SNAPSHOT_FIELDS)
+      Object.assign(ticket, { [field]: parsed[field] })
+    return { ticket, content }
+  }
+
+  /**
+   * Errors name the rejected field or write failure; nothing is written unless
+   * the edited frontmatter validates and the file still holds `content`.
+   */
+  private async writeFrontmatter(key: string, filePath: string, fields: FrontmatterFields, content: string): Promise<void> {
     if (Object.keys(fields).length === 0)
       return
-    const content = await this.repository.readContent(filePath)
     let updatedContent: string
     try {
       updatedContent = this.repository.updateFrontmatter(content, fields)
@@ -388,7 +436,7 @@ export class TicketMutationService {
         throw ServiceError.validationError(`Ticket ${key} was not changed: ${error.message}`, { ticketKey: key, fields: Object.keys(fields) })
       throw error
     }
-    await this.repository.writeContent(filePath, updatedContent)
+    await this.repository.writeContent(filePath, updatedContent, content)
   }
 
   private async resolvePhaseEpicTargetTicket(

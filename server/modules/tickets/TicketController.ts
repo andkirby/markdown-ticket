@@ -29,6 +29,18 @@ function sendTicketIdentityConflict(error: unknown, res: Response): boolean {
   return true
 }
 
+/** The ticket file changed after it was read and every retry lost the race; nothing was written. */
+function sendTicketWriteConflict(error: unknown, res: Response): boolean {
+  if (typeof error !== 'object' || error === null || !('code' in error) || error.code !== 'ticket_write_conflict')
+    return false
+  res.status(409).json({
+    error: 'Conflict',
+    code: 'ticket_write_conflict',
+    message: 'The ticket changed while this update was being written; nothing was changed. Reload and retry.',
+  })
+  return true
+}
+
 export class TicketController {
   private access: ReturnType<typeof createProjectAccess>
   private resolveVisibleProject(...args: Parameters<typeof this.access.resolveVisibleProject>) { return this.access.resolveVisibleProject(...args) }
@@ -245,7 +257,7 @@ export class TicketController {
       res.status(501).json({ error: 'Ticket service not available for CR updates' })
     }
     catch (error: unknown) {
-      if (sendTicketIdentityConflict(error, res))
+      if (sendTicketIdentityConflict(error, res) || sendTicketWriteConflict(error, res))
         return
       console.error('Error updating CR:', error)
       const err = error as Error
@@ -303,7 +315,7 @@ export class TicketController {
       res.status(501).json({ error: 'Ticket service not available for updating CR' })
     }
     catch (error: unknown) {
-      if (sendTicketIdentityConflict(error, res))
+      if (sendTicketIdentityConflict(error, res) || sendTicketWriteConflict(error, res))
         return
       console.error('Error updating CR:', error)
       const err = error as Error

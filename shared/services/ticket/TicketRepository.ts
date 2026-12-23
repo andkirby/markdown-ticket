@@ -8,7 +8,10 @@ export interface TicketRepository {
   inventory: (project: Project) => Promise<TicketIdentityInventory>
   readIdentified: (inventory: TicketIdentityInventory, key: string, location: ResolvedTicketLocation) => Promise<Ticket | null>
   readContent: (filePath: string) => Promise<string>
-  writeContent: (filePath: string, content: string) => Promise<void>
+  /** Parse ticket file content read with readContent; null when it has no frontmatter block. */
+  parseContent: (content: string, filePath: string) => Promise<Ticket | null>
+  /** With `expected`, fails with TicketWriteConflictError when the file no longer holds that content. */
+  writeContent: (filePath: string, content: string, expected?: string) => Promise<void>
   remove: (filePath: string) => Promise<void>
   scan: (directory: string, root: string) => Promise<Ticket[]>
   updateFrontmatter: (content: string, fields: FrontmatterFields) => string

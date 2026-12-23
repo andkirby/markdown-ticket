@@ -9,6 +9,8 @@ import { TicketService } from '../../services/TicketService.js'
 
 // Exercise the real shared operation and persistence, rather than the legacy CRUD mock.
 jest.mock('@mdt/shared/services/TicketService.js', () => jest.requireActual('../../../shared/services/TicketService.ts'))
+// The ticket persistence port the shared operation writes through (same module instance as above).
+const { MarkdownTicketRepository } = jest.requireActual<typeof import('@mdt/shared/services/ticket/MarkdownTicketRepository.js')>('../../../shared/services/ticket/MarkdownTicketRepository.ts')
 
 describe('MDT-266 complete REST ticket mutation', () => {
   const env = new TestEnvironment()
@@ -66,6 +68,7 @@ describe('MDT-266 complete REST ticket mutation', () => {
     const before = readFileSync(file, 'utf8')
     const publication = jest.spyOn(SharedTicketService.prototype as unknown as { syncTicketProjectionBestEffort: (...args: unknown[]) => Promise<void> }, 'syncTicketProjectionBestEffort')
     const writes = jest.spyOn(fsExtra, 'outputFile')
+    const replacements = jest.spyOn(MarkdownTicketRepository.prototype, 'writeContent')
     const ignored = RestPatchTicketInputSchema.parse({ implementationNotes: 'ignored' })
     for (const target of [key, 'TEST-999']) {
       expect((await service.updateCRPartial(project.id, target, ignored)).updatedFields).toEqual([])
@@ -73,6 +76,7 @@ describe('MDT-266 complete REST ticket mutation', () => {
     expect(readFileSync(file, 'utf8')).toBe(before)
     expect(publication).not.toHaveBeenCalled()
     expect(writes).not.toHaveBeenCalled()
+    expect(replacements).not.toHaveBeenCalled()
   })
 
   it('cannot demote and close an existing epic with open children', async () => {
@@ -88,10 +92,9 @@ describe('MDT-266 complete REST ticket mutation', () => {
   it.each(['EBUSY', 'EMFILE'])('preserves status write error mapping for combined patches (%s)', async (code) => {
     const before = readFileSync(file, 'utf8')
     const publication = jest.spyOn(SharedTicketService.prototype as unknown as { syncTicketProjectionBestEffort: (...args: unknown[]) => Promise<void> }, 'syncTicketProjectionBestEffort')
-    jest.spyOn(fsExtra, 'outputFile').mockImplementationOnce(() => {
-      throw new Error(`${code}: injected write failure`)
-    })
+    const replacements = jest.spyOn(MarkdownTicketRepository.prototype, 'writeContent').mockRejectedValueOnce(new Error(`${code}: injected write failure`))
     await expect(service.updateCRPartial(project.id, key, { status: 'In Progress', priority: 'High' })).rejects.toThrow('File locked or in use by another process')
+    expect(replacements).toHaveBeenCalledTimes(1)
     expect(readFileSync(file, 'utf8')).toBe(before)
     expect(publication).not.toHaveBeenCalled()
   })

@@ -24,6 +24,7 @@
 | `poc/` | proof-of-concept convention | `docs/CRs/MDT-*/poc/` (e.g. MDT-143: `cac-shortcuts`, `commander-shortcuts`) | ignored | `**/poc/` |
 | `*prompt*.md` | agent prompts | `docs/CRs/MDT-*/pipeline-agent-prompt.md`, `goal-prompt.md`, `prompt.md`; scratch at root (`200-report-prompt.md`, `cloud-visibility-debug-prompt.md`) | ignored, **but ticket files must stay trackable** | `**/*prompt*.md` + negation |
 | ticket files `{CODE}-###-slug.md` | `mdt-cli ticket create` | `docs/CRs/` top level | **TRACKED** — must never be silently ignored | `!{ticketsPath}/{CODE}-*.md` |
+| `{ticket}.md.<pid>.<hex>.tmp`, `{ticket}.md.lock` | every ticket write (`shared/services/ticket/ticketFile.ts`): temp file renamed over the ticket; lock held for the check-and-rename step | beside the ticket file; exist for milliseconds, remain only after a crash mid-write | not ignored (transient). A leftover `.lock` is removed by the next writer after 10 s; a leftover `.tmp` is an unapplied (possibly partial) write and is safe to delete. Neither ends in `.md`, so scans and the watcher skip them | — |
 | dot json/yaml (`.*.json`, `.*.yaml`) | agent state (defensive) | no MDT instances observed on disk; in this repo they also match tool configs (`.knip.json`, `.prettierrc.json`, `.auto-claude-security.json`, `.mcp.json` — all tracked-but-ignored or separately ignored) | repo: ignored (does real work here); **scaffold: omitted** — see Gotcha 3 | repo only: `**/.*.json`, `**/.*.yaml` |
 
 ## Canonical managed block (project-init scaffold)

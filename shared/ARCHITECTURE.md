@@ -17,6 +17,8 @@ I/O adapters used by REST, CLI and MCP. Canonical schemas/types belong to
 | `services/ticket/TicketMutationService.ts` | Complete mutation validation/persistence ordering and attribute-batch composition, reusing epic/derived/reference rules |
 | `services/ticket/TicketRepository.ts` | Ticket-specific persistence port |
 | `services/ticket/MarkdownTicketRepository.ts` | Identified Markdown reads, byte-preserving field edits, rendering, exclusive creation/replay, rename and removal |
+| `services/ticket/ticketFile.ts` | The single ticket-file writer: atomic replace, no-overwrite create, one-step rename, change-since-read conflicts and their retry |
+| `services/ticket/ticketFileDiagnostics.ts` | Per-file read problems (legacy frontmatter, ticket-named file without frontmatter); logged once per change, or collected for the CLI to render |
 | `services/search/SearchService.ts` | Project scoring and ticket matching/ranking/ties/deduplication/limits, including retained unified grouping semantics |
 | `services/ticket/TicketLocationResolver.ts`, identity/subdocument helpers | Existing physical ticket routing, ambiguity rejection and subdocument policy |
 | `services/cloud-sync/` | Existing typed protocol clients, credentials, creation/projection journals, recovery, stream clients/read model; server owns activation |
@@ -51,6 +53,22 @@ read → validate/mutate → atomic replacement. `ConfigManager.set` reads insid
 the queue; explicit whole-snapshot replacement retains its existing semantics.
 Existing parent-directory aliases resolve to one resource key, failures release
 the queue, and independent config resources progress independently.
+
+Ticket files are written only through `services/ticket/ticketFile.ts`
+(attribute/status edits, section edits, create, rename,
+`MarkdownService.writeMarkdownFile`). Content goes to a `.tmp` file beside the
+ticket and is renamed over it; a failed write removes the temp file. Create
+never replaces an existing file. Rename retitles in place, then renames in one
+step, so an interruption leaves one file (new title, old name) that running the
+rename again completes. A mutation passes the content its change was computed
+from; under a `<ticket>.lock` file held only for check-and-rename, the write is
+refused with `TicketWriteConflictError` (code `ticket_write_conflict`, REST
+409) if the file no longer holds it, and the mutation is recomputed on the
+latest content up to three times. The lock coordinates server, CLI and MCP
+processes on one host or shared mount; a lock older than 10 s is treated as
+left by a crash and removed. Writers that bypass MDT (editors, git, agents
+editing files) are detected up to the check; a change landing between the
+check and the rename is replaced.
 
 Atomic replacement prevents torn config replacement. The queue does not lock
 another backend/CLI process or external editor, detect revisions, coordinate

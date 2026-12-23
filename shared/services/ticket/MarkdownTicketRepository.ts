@@ -10,10 +10,8 @@ import type { FrontmatterFields, FrontmatterFieldValue } from './frontmatterCode
 import type { TicketIdentityInventory } from './TicketIdentityService.js'
 import type { TicketRepository } from './TicketRepository.js'
 import type { ResolvedTicketLocation } from './types.js'
-import { randomBytes } from 'node:crypto'
 import { readFile, realpath } from 'node:fs/promises'
 import * as path from 'node:path'
-import process from 'node:process'
 import {
   CoordinatorError,
 } from '@mdt/domain-contracts'
@@ -25,6 +23,7 @@ import { DEFAULTS } from '../../utils/constants.js'
 
 import { scanTicketIdentities, TicketIdentityConflictError } from '../ticket/TicketIdentityService.js'
 import { renderFrontmatter, updateFrontmatter } from './frontmatterCodec.js'
+import { createTicketFile, moveTicketFile, replaceTicketFile, retryOnWriteConflict } from './ticketFile.js'
 
 export class MarkdownTicketRepository implements TicketRepository {
   constructor(private config: Pick<ProjectService, 'getProjectConfig'>, private templateService: Pick<TemplateService, 'getTemplate'>) {}
@@ -54,31 +53,14 @@ export class MarkdownTicketRepository implements TicketRepository {
   }
 
   readContent(filePath: string): Promise<string> { return readFile(filePath, 'utf-8') }
-  /**
-   * MDT-298: write a temp file beside the ticket, then rename it over the
-   * original, so the ticket is either fully replaced or left unchanged. A
-   * symlinked ticket keeps its link; the target keeps its permissions and, where
-   * the process may set it (for example root on a bind mount), its owner.
-   */
-  async writeContent(filePath: string, content: string): Promise<void> {
-    const target = await realpath(filePath).catch(() => filePath)
-    const temp = `${target}.${process.pid}.${randomBytes(6).toString('hex')}.tmp`
-    try {
-      const stats = await fs.stat(target).catch(() => undefined)
-      await fs.outputFile(temp, content, 'utf-8')
-      if (stats) {
-        await fs.chown(temp, stats.uid, stats.gid).catch(() => {})
-        await fs.chmod(temp, stats.mode & 0o7777)
-      }
-      await fs.rename(temp, target)
-    }
-    catch (error) {
-      await fs.remove(temp).catch(() => {})
-      // Keep the fs reason and code visible to callers that map EACCES/EBUSY by message.
-      const reason = error && typeof error === 'object' && 'message' in error ? String(error.message) : String(error)
-      const code = error && typeof error === 'object' && 'code' in error ? error.code : undefined
-      throw Object.assign(new Error(`Failed to write ${target}: ${reason}`, { cause: error }), { code })
-    }
+  async parseContent(content: string, filePath: string): Promise<Ticket | null> {
+    const { MarkdownService } = await import('../MarkdownService.js')
+    return MarkdownService.parseMarkdownContent(content, filePath)
+  }
+
+  /** Atomic replace; with `expected`, fails with TicketWriteConflictError if the file changed since it was read. */
+  writeContent(filePath: string, content: string, expected?: string): Promise<void> {
+    return replaceTicketFile(filePath, content, { expected })
   }
 
   async remove(filePath: string): Promise<void> { await fs.remove(filePath) }
@@ -90,27 +72,20 @@ export class MarkdownTicketRepository implements TicketRepository {
   async create(ticket: Ticket, data: TicketData, exclusive: boolean, onBodySource?: (source: 'generated' | 'supplied') => void): Promise<Ticket> {
     const markdownContent = this.format(ticket, data, onBodySource)
     ticket.content = markdownContent
-    if (exclusive) {
-      try {
-        await fs.outputFile(ticket.filePath, markdownContent, {
-          encoding: 'utf8',
-          flag: 'wx',
+    // Never replace an existing file. An exclusive (reserved) create may be
+    // retried, so an existing file with the same content counts as created.
+    try {
+      await createTicketFile(ticket.filePath, markdownContent)
+    }
+    catch (error) {
+      if (!exclusive || (error as NodeJS.ErrnoException).code !== 'EEXIST')
+        throw error
+      const existing = await readFile(ticket.filePath, 'utf8')
+      if (existing !== markdownContent) {
+        throw new CoordinatorError('reservation_state_conflict', {
+          message: `reserved ticket path already exists with different content: ${path.basename(ticket.filePath)}`,
         })
       }
-      catch (error) {
-        if ((error as NodeJS.ErrnoException).code !== 'EEXIST') {
-          throw error
-        }
-        const existing = await readFile(ticket.filePath, 'utf8')
-        if (existing !== markdownContent) {
-          throw new CoordinatorError('reservation_state_conflict', {
-            message: `reserved ticket path already exists with different content: ${path.basename(ticket.filePath)}`,
-          })
-        }
-      }
-    }
-    else {
-      await fs.outputFile(ticket.filePath, markdownContent, 'utf8')
     }
     // The projected header must use the durable file timestamp, not the
     // in-memory creation timestamp. Later edits read `lastModified` from the
@@ -121,7 +96,17 @@ export class MarkdownTicketRepository implements TicketRepository {
     return ticket
   }
 
+  /**
+   * Retitle in place, then rename in one atomic step. An interruption between
+   * the two leaves one file with the new title under the old name; running the
+   * rename again completes it. Each step fails with TicketWriteConflictError
+   * when the file changed after it was read.
+   */
   async rename(ticket: Ticket, key: string, title: string, newSlug?: string): Promise<void> {
+    await retryOnWriteConflict(() => this.renameOnce(ticket, key, title, newSlug))
+  }
+
+  private async renameOnce(ticket: Ticket, key: string, title: string, newSlug?: string): Promise<void> {
     const content = await readFile(ticket.filePath, 'utf-8')
 
     // Replace first H1 with new title
@@ -136,15 +121,10 @@ export class MarkdownTicketRepository implements TicketRepository {
     const newFilename = `${key}-${slug}.md`
     const newFilePath = path.join(dir, newFilename)
 
-    // Write content (to old or new path)
-    if (newFilePath !== ticket.filePath) {
-      // Write to new path then remove old
-      await fs.outputFile(newFilePath, updatedContent, 'utf-8')
-      await fs.remove(ticket.filePath)
-    }
-    else {
-      await fs.outputFile(ticket.filePath, updatedContent, 'utf-8')
-    }
+    if (updatedContent !== content)
+      await replaceTicketFile(ticket.filePath, updatedContent, { expected: content })
+    if (newFilePath !== ticket.filePath)
+      await moveTicketFile(ticket.filePath, newFilePath, { expected: updatedContent })
   }
 
   format(

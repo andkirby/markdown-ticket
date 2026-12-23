@@ -7,10 +7,14 @@ import { normalizeTicket, normalizeTicketMetadata } from '../models/Ticket.js'
 import { PATTERNS } from '../utils/constants.js'
 import { CRService } from './CRService.js'
 import { readFrontmatter, renderFrontmatter } from './ticket/frontmatterCodec.js'
+import { replaceTicketFile } from './ticket/ticketFile.js'
+import { isTicketFileName, MISSING_FRONTMATTER_MESSAGE, recordTicketFileDiagnostics } from './ticket/ticketFileDiagnostics.js'
 
-// Last diagnostics reported per file: repeated scans stay quiet, and a file
-// that reads cleanly again is forgotten, so long-lived processes stay bounded.
-const reportedFrontmatterDiagnostics = new Map<string, string>()
+/** F-W5: a ticket-named file without frontmatter is reported instead of silently skipped. */
+function reportMissingFrontmatter(filePath: string | undefined): void {
+  if (filePath && isTicketFileName(filePath))
+    recordTicketFileDiagnostics(filePath, [MISSING_FRONTMATTER_MESSAGE])
+}
 
 /**
  * Unified Markdown Processing Service
@@ -68,6 +72,7 @@ export class MarkdownService {
       const frontmatterMatch = content.match(PATTERNS.YAML_FRONTMATTER)
 
       if (!frontmatterMatch) {
+        reportMissingFrontmatter(filePath)
         return null
       }
 
@@ -132,19 +137,11 @@ export class MarkdownService {
   }
 
   /**
-   * Write ticket to markdown file
+   * Write ticket to markdown file, replacing it atomically.
    */
-  static writeMarkdownFile(filePath: string, ticket: Ticket): void {
+  static async writeMarkdownFile(filePath: string, ticket: Ticket): Promise<void> {
     try {
-      const content = this.generateMarkdownContent(ticket)
-
-      // Ensure directory exists
-      const dir = path.dirname(filePath)
-      if (!fs.existsSync(dir)) {
-        fs.mkdirSync(dir, { recursive: true })
-      }
-
-      fs.writeFileSync(filePath, content, 'utf8')
+      await replaceTicketFile(filePath, this.generateMarkdownContent(ticket))
     }
     catch (error) {
       console.error(`Error writing markdown file ${filePath}:`, error)
@@ -171,42 +168,27 @@ export class MarkdownService {
   }
 
   /**
-   * Write file content asynchronously
+   * Replace a ticket file atomically.
    * @param filePath - Absolute path to file
    * @param content - Content to write
+   * @param expected - Content the change was computed from; when the file no
+   *   longer holds it, nothing is written and TicketWriteConflictError is thrown
    * @throws Error with context (path, operation) if fs fails
    */
-  static async writeFile(filePath: string, content: string): Promise<void> {
-    try {
-      const fs = await import('node:fs/promises')
-      await fs.writeFile(filePath, content, 'utf-8')
-    }
-    catch (error) {
-      throw new Error(
-        `Failed to write file ${filePath}: ${(error as Error).message}`,
-      )
-    }
+  static async writeFile(filePath: string, content: string, expected?: string): Promise<void> {
+    await replaceTicketFile(filePath, content, { expected })
   }
 
   /**
    * MDT-298: decode frontmatter through the shared codec. Invalid legacy
-   * frontmatter stays readable and is reported once until its problem changes.
+   * frontmatter stays readable; its diagnostics go to ticketFileDiagnostics.
    */
   private static parseYamlFrontmatter(
     yamlContent: string,
     filePath?: string,
   ): Record<string, unknown> {
     const { data, diagnostics } = readFrontmatter(yamlContent)
-    const source = filePath || 'ticket content'
-    const report = diagnostics.join('\n')
-    if (!report) {
-      reportedFrontmatterDiagnostics.delete(source)
-    }
-    else if (reportedFrontmatterDiagnostics.get(source) !== report) {
-      reportedFrontmatterDiagnostics.set(source, report)
-      for (const diagnostic of diagnostics)
-        console.warn(`[frontmatter] ${source}: ${diagnostic}`)
-    }
+    recordTicketFileDiagnostics(filePath, diagnostics)
     return data
   }
 
@@ -379,6 +361,7 @@ export class MarkdownService {
       const frontmatterMatch = content.match(PATTERNS.YAML_FRONTMATTER)
 
       if (!frontmatterMatch) {
+        reportMissingFrontmatter(filePath)
         return null
       }
 
