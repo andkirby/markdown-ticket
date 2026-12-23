@@ -22,7 +22,9 @@
  *
  * Idempotent and fail-open: it never exits non-zero, because a dev script must
  * not be blocked by it. Explicit BACKEND_PORT / FRONTEND_PORT in `.env` /
- * `.env.local` (outside our managed block) or in the real env always win.
+ * `.env.local` (outside our managed block) or in the real env always win: the block
+ * then leaves the pinned key out, because dotenv keeps the last duplicate in a file.
+ * Rewrites keep every line outside the block, including after a damaged block.
  *
  * Usage: bun scripts/worktree-ports.ts [--quiet] [--json]
  */
@@ -183,40 +185,79 @@ function readIfExists(path: string): string {
   }
 }
 
-function stripBlock(text: string): string {
-  const start = text.indexOf(BLOCK_START)
-  if (start === -1)
-    return text
-  const endMarker = text.indexOf(BLOCK_END, start)
-  const end = endMarker === -1 ? text.length : endMarker + BLOCK_END.length
-  return `${text.slice(0, start).trimEnd()}${text.slice(end)}`.trimEnd()
+/** Lines this script writes inside its block; nothing else is ever removed from .env.local. */
+const MANAGED_LINE = /^(?:# worktree ports:.*|(?:BACKEND_PORT|FRONTEND_PORT|MCP_HTTP_PORT|MDT_ALLOWED_ORIGINS)=.*)$/
+
+/**
+ * Remove the managed block. A damaged block (closing marker missing or removed, or foreign
+ * lines inside it) loses only its markers and the lines this script writes; every other
+ * line is kept, so a user setting after or inside the block survives the rewrite.
+ */
+export function stripBlock(text: string): string {
+  const lines = text.split('\n')
+  const kept: string[] = []
+  const dropTrailingBlank = () => {
+    while (kept.length > 0 && kept[kept.length - 1].trim() === '')
+      kept.pop()
+  }
+  for (let i = 0; i < lines.length; i++) {
+    if (lines[i] !== BLOCK_START && lines[i] !== BLOCK_END) {
+      kept.push(lines[i])
+      continue
+    }
+    dropTrailingBlank()
+    while (i + 1 < lines.length && (MANAGED_LINE.test(lines[i + 1]) || lines[i + 1] === BLOCK_END))
+      i++
+  }
+  return kept.join('\n').trimEnd()
 }
 
-/** Keys the operator pinned by hand in .env / .env.local, outside our managed block. */
-function pinnedKeys(root: string): string[] {
-  const text = ['.env.local', '.env'].map(name => stripBlock(readIfExists(join(root, name)))).join('\n')
-  return MANAGED_KEYS.filter(key => new RegExp(`^\\s*(?:export\\s+)?${key}\\s*=`, 'm').test(text))
+const pinPattern = (key: string) => new RegExp(`^\\s*(?:export\\s+)?${key}\\s*=\\s*['"]?([^'"#\\s]*)`, 'm')
+
+/** Values the operator pinned by hand in .env / .env.local, outside our managed block. */
+export function pinnedValues(texts: readonly string[]): Partial<Record<typeof MANAGED_KEYS[number], string>> {
+  const text = texts.map(stripBlock).join('\n')
+  const pinned: Partial<Record<typeof MANAGED_KEYS[number], string>> = {}
+  for (const key of MANAGED_KEYS) {
+    const match = pinPattern(key).exec(text)
+    if (match)
+      pinned[key] = match[1]
+  }
+  return pinned
 }
 
-function renderBlock(ports: DevPorts): string {
-  const origins = [`http://localhost:${ports.frontend}`, `http://127.0.0.1:${ports.frontend}`].join(',')
+/**
+ * The managed block. A pinned key is left out: dotenv keeps the last duplicate in a file, so
+ * a managed line below the operator's pin would otherwise override it. The CORS origins follow
+ * a pinned frontend port.
+ */
+export function renderBlock(ports: DevPorts, pinned: Partial<Record<typeof MANAGED_KEYS[number], string>> = {}): string {
+  const frontend = pinned.FRONTEND_PORT ?? String(ports.frontend)
+  const backend = pinned.BACKEND_PORT ?? String(ports.backend)
+  const origins = /^\d+$/.test(frontend) ? [`http://localhost:${frontend}`, `http://127.0.0.1:${frontend}`].join(',') : null
+  const mark = (key: typeof MANAGED_KEYS[number]) => (pinned[key] !== undefined ? ' (pinned)' : '')
   return [
     BLOCK_START,
-    `# worktree ports: frontend ${ports.frontend}, backend ${ports.backend}, mcp-http ${ports.mcp}`,
-    `BACKEND_PORT=${ports.backend}`,
-    `FRONTEND_PORT=${ports.frontend}`,
+    `# worktree ports: frontend ${frontend}${mark('FRONTEND_PORT')}, backend ${backend}${mark('BACKEND_PORT')}, mcp-http ${ports.mcp}`,
+    ...(pinned.BACKEND_PORT === undefined ? [`BACKEND_PORT=${ports.backend}`] : []),
+    ...(pinned.FRONTEND_PORT === undefined ? [`FRONTEND_PORT=${ports.frontend}`] : []),
     `MCP_HTTP_PORT=${ports.mcp}`,
-    `MDT_ALLOWED_ORIGINS=${origins}`,
+    ...(origins ? [`MDT_ALLOWED_ORIGINS=${origins}`] : []),
     BLOCK_END,
   ].join('\n')
 }
 
+/** Next .env.local content: user lines unchanged, then the managed block. */
+export function nextEnvLocal(current: string, ports: DevPorts, pinned: Partial<Record<typeof MANAGED_KEYS[number], string>> = {}): string {
+  const base = stripBlock(current)
+  return `${base ? `${base}\n\n` : ''}${renderBlock(ports, pinned)}\n`
+}
+
 /** Returns true when the file changed. Atomic replace; new files are 0600 (.env.local may later hold secrets). */
-function writeEnvBlock(root: string, ports: DevPorts): boolean {
+function writeEnvBlock(root: string, ports: DevPorts, pinned: Partial<Record<typeof MANAGED_KEYS[number], string>>): boolean {
   const target = join(root, '.env.local')
   const current = readIfExists(target)
-  const base = stripBlock(current).trimEnd()
-  const next = `${base ? `${base}\n\n` : ''}${renderBlock(ports)}\n`
+  const next = nextEnvLocal(current, ports, pinned)
   if (next === current)
     return false
   const temp = `${target}.${process.pid}.tmp`
@@ -242,16 +283,14 @@ async function main(): Promise<void> {
     report({ linked: false, managed: false, backend: 3001, mcp: 3002, frontend: 3075 }, '[worktree-ports] main checkout: default ports (backend 3001, frontend 3075, mcp-http 3002)')
     return
   }
-  const pinned = pinnedKeys(repo.root)
-  if (pinned.length > 0) {
-    report({ linked: true, managed: false, pinned }, `[worktree-ports] ${pinned.join(', ')} set by hand in .env/.env.local: leaving ports alone`)
-    return
-  }
+  const pinned = pinnedValues(['.env.local', '.env'].map(name => readIfExists(join(repo.root, name))))
   const ports = portsForBase(await ensureBase(repo))
-  const changed = writeEnvBlock(repo.root, ports)
+  const changed = writeEnvBlock(repo.root, ports, pinned)
+  const effective = { ...ports, frontend: Number(pinned.FRONTEND_PORT ?? ports.frontend), backend: Number(pinned.BACKEND_PORT ?? ports.backend) }
+  const pinnedNote = Object.keys(pinned).length > 0 ? `; ${Object.keys(pinned).join(', ')} set by hand` : ''
   report(
-    { linked: true, managed: true, changed, ...ports },
-    `[worktree-ports] worktree ports: frontend :${ports.frontend} | backend :${ports.backend} | mcp-http :${ports.mcp} (.env.local)`,
+    { linked: true, managed: true, changed, ...effective, pinned: Object.keys(pinned) },
+    `[worktree-ports] worktree ports: frontend :${effective.frontend} | backend :${effective.backend} | mcp-http :${ports.mcp} (.env.local${pinnedNote})`,
   )
 }
 
