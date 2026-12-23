@@ -116,3 +116,83 @@ Not run: `test:e2e`, `check:boundaries`.
 
 `docs/architecture/project-identity-and-worktrees.md` now has a "Lookup source"
 section and the implementation status of the linked-worktree checks.
+
+# MDT-299 T1 result: remove the remaining search-path crawls
+
+```yaml
+status: COMPLETE
+track: MDT-300 track A
+baseline: ec7faf46 (main); pre-T1: 6b4b0b4f
+```
+
+`ticket list --json` and `ticket get KEY --json` in a registered project now
+crawl 0 times. Both remaining crawls went through
+`ProjectService.getProjectByCodeOrId`: the CLI's own lookup and the lookup in
+`TicketService`'s `ProjectService` instance.
+
+## Method and invariants
+
+Same as F-S1: a registered match is final because registry entries precede
+scanned projects in `getAllProjects()`.
+
+- `getProjectByCodeOrId` answers from a valid cache as before. Otherwise it
+  returns the first match in the registry prefix (`keepFirstById` of the
+  registered projects, as `getAllProjects` builds it) and crawls only when no
+  registered project matches. Duplicate-code precedence is unchanged: two
+  registered projects keep registry order, and a registered project still wins
+  over a scanned one with the same code.
+- When nothing registered matches, the crawl stays: which scanned project wins
+  a duplicate code depends on scan order.
+- CLI ticket commands hand the project they already looked up to
+  `TicketService.useResolvedProject` (added for MDT-300 AC-11), so
+  `TicketService` does not look it up a second time. The handed project is the
+  result of the same code lookup, so the selection does not change.
+
+Evidence: `ProjectService.lookupNoCrawl.test.ts` (4 of 6 fail before, 6 pass
+after; the 2 that pass before pin the cache and auto-discovery-off cases) and
+`cli/tests/e2e/ticket/no-crawl.spec.ts`, which counts crawls inside the CLI
+process (7 of 8 fail before, 8 pass after).
+
+## Crawls per command
+
+Registered, in-range project (`SUML`, real configuration, read-only):
+
+| Command | main (ec7faf46) | pre-T1 (6b4b0b4f) | After |
+| --- | --- | --- | --- |
+| `project current` | 0 | 0 | 0 |
+| `ticket list` | 1 | 1 | 0 |
+| `ticket list --json` | 2 | 1 | 0 |
+| `ticket get 1` | 1 | 1 | 0 |
+| `ticket get 1 --json` | 1 | 1 | 0 |
+| `ticket get SUML-001` | 2 | 1 | 0 |
+| `ticket get SUML-001 --json` | 2 | 1 | 0 |
+
+The pre-T1 column already includes the AC-11 commit, whose
+`useResolvedProject` hand-over removed `TicketService`'s second lookup.
+
+## Timing
+
+Median of 25 warm runs per build, the three builds interleaved, read-only
+against the real configuration. Load average was 21 to 39 during both runs, so
+differences under about 20 ms are noise.
+
+| Command | main (ms) | pre-T1 (ms) | After (ms) | Second run: main / pre-T1 / after (ms) |
+| --- | --- | --- | --- | --- |
+| `project current` | 58.6 | 59.1 | 58.7 | 73.4 / 82.4 / 70.0 |
+| `ticket list` | 162.5 | 162.3 | 142.5 | 164.1 / 165.0 / 144.9 |
+| `ticket list --json` | 281.3 | 234.2 | 207.6 | 179.3 / 155.3 / 139.4 |
+| `ticket get 1` | 210.0 | 196.7 | 184.6 | 197.4 / 210.3 / 171.1 |
+| `ticket get SUML-001` | 219.7 | 194.6 | 170.5 | 257.4 / 265.8 / 247.2 |
+| `ticket get SUML-001 --json` | 211.9 | 194.7 | 175.4 | 335.4 / 297.0 / 257.8 |
+
+Each removed crawl saves about 20 ms, as in F-S1. `project current` lost no
+crawl and does not change.
+
+## Side effects
+
+- A code lookup that finds a registered project does not fill the project
+  cache. In the server and MCP server, which keep one `ProjectService`, a
+  lookup with an expired cache no longer refreshes it; the next
+  `getAllProjects()` does.
+- A lookup without a crawl does not migrate legacy configs of unrelated
+  projects.

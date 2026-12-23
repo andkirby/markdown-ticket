@@ -147,9 +147,18 @@ also be applied to that check. The check reads configs without writing them:
 a legacy config is migrated in memory only, because the crawl it replaces may
 never have read that file.
 
-A lookup that skips the crawl does not fill the project cache, and it clears a
-cache filled earlier, as the crawl's refresh did. The next `getAllProjects()`
-call on the same service instance performs the crawl.
+`getProjectByCodeOrId()` follows the same rule (MDT-299 T1). A valid project
+cache answers as before. Otherwise the first registered project whose id or
+code matches is returned without a crawl, because registry entries precede
+scanned projects in the merged list; duplicate-code precedence is therefore
+unchanged. The search paths are crawled only when no registered project
+matches, or when auto-discovery is off (then no crawl runs at all).
+
+A lookup that skips the crawl does not fill the project cache. A
+current-project resolution also clears a cache filled earlier, as the crawl's
+refresh did; a code lookup skips the crawl only when no valid cache exists.
+The next `getAllProjects()` call on the same service instance performs the
+crawl.
 
 ## Registry Rules
 

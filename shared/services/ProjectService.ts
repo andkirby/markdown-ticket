@@ -537,9 +537,25 @@ export class ProjectService implements IProjectService {
     return current.data && matchesCodeOrId(current.data, codeOrId) ? current.data : null
   }
 
+  /**
+   * First project of getAllProjects() whose id or code matches. A valid cache
+   * answers as before. Otherwise a match in the registry prefix is final,
+   * because registry entries precede scanned projects in that list, so the
+   * search paths are crawled only when no registered project matches.
+   */
   async getProjectByCodeOrId(codeOrId: string): Promise<Project | null> {
-    const allProjects = await this.getAllProjects()
-    return allProjects.find(project => matchesCodeOrId(project, codeOrId)) || null
+    const matches = (project: Project) => matchesCodeOrId(project, codeOrId)
+    const cached = await this.cache.getAllProjectsFromCache()
+    if (cached)
+      return cached.find(matches) || null
+
+    if (this.getGlobalConfig().discovery?.autoDiscover) {
+      const registered = keepFirstById(this.getRegisteredProjects()).find(matches)
+      if (registered)
+        return registered
+    }
+
+    return (await this.getAllProjects(true)).find(matches) || null
   }
 
   async generateProjectId(name: string): Promise<string> {
