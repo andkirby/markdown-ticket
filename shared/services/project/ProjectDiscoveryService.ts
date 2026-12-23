@@ -120,6 +120,14 @@ export class ProjectDiscoveryService implements IProjectDiscoveryService {
     return this.scanner.autoDiscoverProjects(searchPaths)
   }
 
+  mayDiscoverProjectAt(searchPaths: string[], projectPath: string): boolean {
+    return this.scanner.mayDiscover(searchPaths, projectPath)
+  }
+
+  mayDiscoverProjectContaining(searchPaths: string[], cwd: string): boolean {
+    return this.scanner.mayDiscoverContaining(searchPaths, cwd)
+  }
+
   /**
    * Register a project in the global registry (Project-First Strategy)
    * Stores minimal reference: path for discovery, metadata for tracking

@@ -77,6 +77,10 @@ export interface ProjectCache {
 export interface IProjectDiscoveryService {
   getRegisteredProjects: () => Project[]
   autoDiscoverProjects: (searchPaths: string[]) => Project[]
+  /** False when autoDiscoverProjects(searchPaths) cannot return the project at this path; true when only a scan can tell. */
+  mayDiscoverProjectAt?: (searchPaths: string[], projectPath: string) => boolean
+  /** False when autoDiscoverProjects(searchPaths) cannot return a project containing this path; true when only a scan can tell. */
+  mayDiscoverProjectContaining?: (searchPaths: string[], cwd: string) => boolean
   registerProject: (project: Project, documentDiscoverySettings?: {
     paths?: string[]
     maxDepth?: number

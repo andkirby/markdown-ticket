@@ -1,5 +1,7 @@
+import type { Dirent } from 'node:fs'
 import type { Project } from '../../models/Project.js'
 import type { DiscoveryConfig } from './types.js'
+import path from 'node:path'
 import { CONFIG_FILES } from '../../utils/constants.js'
 import { directoryExists, fileExists, readDirectory } from '../../utils/file-utils.js'
 import { logQuiet } from '../../utils/logger.js'
@@ -11,6 +13,15 @@ import {
 import { validateNoDuplicateByCodeInDiscovery, validateProjectIdMatchesDirectory } from '../../utils/project-validation-helpers.js'
 import { ProjectConfigLoader } from './ProjectConfigLoader.js'
 import { ProjectFactory } from './ProjectFactory.js'
+import { normalizeProjectPath, relativeSegments } from './projectPath.js'
+
+/** Directory levels a scan visits: the search path itself and two levels below it. */
+const DISCOVERY_SCAN_DEPTH = 3
+
+/** Entries the scan descends into. Symlinked directories are not followed. */
+function isScannedDirectory(entry: Dirent): boolean {
+  return entry.isDirectory() && !entry.name.startsWith('.') && entry.name !== 'node_modules'
+}
 
 /**
  * Utility class for handling project auto-discovery and scanning operations
@@ -54,7 +65,7 @@ export class ProjectScanner {
         logQuiet(this.quiet, `🔍 Checking path: ${searchPath}, exists: ${directoryExists(searchPath)}`)
         if (directoryExists(searchPath)) {
           logQuiet(this.quiet, `🔍 Scanning ${searchPath} for projects...`)
-          this.scanDirectoryForConfigs(searchPath, discovered, 3) // Max depth 3
+          this.scanDirectoryForConfigs(searchPath, discovered, DISCOVERY_SCAN_DEPTH)
         }
       }
       catch {
@@ -64,6 +75,72 @@ export class ProjectScanner {
     logQuiet(this.quiet, `🔍 Auto-discovery complete. Found ${discovered.length} projects:`)
 
     return discovered
+  }
+
+  /**
+   * Whether `scanForDiscoveryConfigs(searchPaths)` could return the project at
+   * `projectPath` (compared by real path), judged without scanning: depth,
+   * skipped and symlinked directories, config validity and the id rule on the
+   * way down. `false` is definitive. `true` means only a full scan can decide,
+   * because the duplicate-code rule depends on what the scan found earlier.
+   */
+  mayDiscover(searchPaths: string[], projectPath: string): boolean {
+    return this.mayDiscoverRealPath(searchPaths, normalizeProjectPath(projectPath))
+  }
+
+  /** Whether the scan could return a project whose path contains `cwd` (compared by real path). */
+  mayDiscoverContaining(searchPaths: string[], cwd: string): boolean {
+    let dirPath = normalizeProjectPath(cwd)
+    while (true) {
+      if (fileExists(buildConfigFilePath(dirPath, CONFIG_FILES.PROJECT_CONFIG)) && this.mayDiscoverRealPath(searchPaths, dirPath))
+        return true
+      const parentPath = path.dirname(dirPath)
+      if (parentPath === dirPath)
+        return false
+      dirPath = parentPath
+    }
+  }
+
+  private mayDiscoverRealPath(searchPaths: string[], realProjectPath: string): boolean {
+    return Array.from(new Set(searchPaths)).some(searchPath => this.mayDiscoverUnder(searchPath, realProjectPath))
+  }
+
+  /** Walks only the directories between the search path and the project, applying the scan's rules to each. */
+  private mayDiscoverUnder(searchPath: string, realProjectPath: string): boolean {
+    if (!directoryExists(searchPath))
+      return false
+    const segments = relativeSegments(normalizeProjectPath(searchPath), realProjectPath)
+    if (!segments || segments.length >= DISCOVERY_SCAN_DEPTH)
+      return false
+
+    let dirPath = searchPath
+    for (const segment of segments) {
+      const config = this.readScannedConfig(dirPath)
+      if (config && !config.idMatches)
+        return false
+      let entries: Dirent[]
+      try {
+        entries = readDirectory(dirPath)
+      }
+      catch {
+        return false
+      }
+      if (!entries.some(entry => entry.name === segment && isScannedDirectory(entry)))
+        return false
+      dirPath = joinPaths(dirPath, segment)
+    }
+
+    return this.readScannedConfig(dirPath)?.idMatches === true
+  }
+
+  /** The directory's config as the scan reads it, or null when the scan would not see one. */
+  private readScannedConfig(dirPath: string): { idMatches: boolean } | null {
+    if (!fileExists(buildConfigFilePath(dirPath, CONFIG_FILES.PROJECT_CONFIG)))
+      return null
+    const config = this.configLoader.getProjectConfig(dirPath)
+    if (!config)
+      return null
+    return { idMatches: validateProjectIdMatchesDirectory(config.project.id, getBaseName(dirPath)) }
   }
 
   /**
@@ -113,7 +190,7 @@ export class ProjectScanner {
       // Continue scanning subdirectories
       const entries = readDirectory(dirPath)
       for (const entry of entries) {
-        if (entry.isDirectory() && !entry.name.startsWith('.') && entry.name !== 'node_modules') {
+        if (isScannedDirectory(entry)) {
           this.scanDirectoryForConfigs(joinPaths(dirPath, entry.name), discovered, maxDepth - 1)
         }
       }

@@ -12,8 +12,6 @@ import type {
   ResolveCurrentProjectRequest,
   ResolveCurrentProjectResult,
 } from './project/types.js'
-import { realpathSync } from 'node:fs'
-import path from 'node:path'
 import process from 'node:process'
 import { CONFIG_FILES, DEFAULTS } from '../utils/constants.js'
 import { deleteFile, directoryExists, fileExists } from '../utils/file-utils.js'
@@ -24,23 +22,19 @@ import { ProjectCacheService } from './project/ProjectCacheService.js'
 import { ProjectConfigService } from './project/ProjectConfigService.js'
 import { ProjectDiscoveryService } from './project/ProjectDiscoveryService.js'
 import { ProjectFactory } from './project/ProjectFactory.js'
+import { isPathWithinProject, normalizeProjectPath as normalizePath } from './project/projectPath.js'
 import { ServiceError } from './ServiceError.js'
 import { WorktreeService } from './WorktreeService.js'
 
-function normalizePath(inputPath: string): string {
-  try {
-    return realpathSync(path.resolve(inputPath))
-  }
-  catch {
-    return path.resolve(inputPath)
-  }
-}
-
-function isPathWithinProject(candidatePath: string, projectPath: string): boolean {
-  const normalizedCandidate = normalizePath(candidatePath)
-  const normalizedProject = normalizePath(projectPath)
-  const relativePath = path.relative(normalizedProject, normalizedCandidate)
-  return relativePath === '' || (!relativePath.startsWith('..') && !path.isAbsolute(relativePath))
+/** Keeps the first project per id, as the merged project list does. */
+function keepFirstById(projects: Project[]): Project[] {
+  const seenIds = new Set<string>()
+  return projects.filter((project) => {
+    if (seenIds.has(project.id))
+      return false
+    seenIds.add(project.id)
+    return true
+  })
 }
 
 export class ProjectService implements IProjectService {
@@ -165,14 +159,7 @@ export class ProjectService implements IProjectService {
       const registeredPaths = new Set(registered.map(p => p.project.path))
       const registeredIds = new Set(registered.map(p => p.id))
       const uniqueDiscovered = discovered.filter(p => !registeredPaths.has(p.project.path) && !registeredIds.has(p.id))
-      allProjects = [...registered, ...uniqueDiscovered]
-      const seenIds = new Set<string>()
-      allProjects = allProjects.filter((p) => {
-        if (seenIds.has(p.id))
-          return false
-        seenIds.add(p.id)
-        return true
-      })
+      allProjects = keepFirstById([...registered, ...uniqueDiscovered])
     }
 
     this.cache.setCachedProjects(allProjects)
@@ -203,14 +190,36 @@ export class ProjectService implements IProjectService {
     this.cache.setCachedProjects(p)
   }
 
+  /**
+   * Fresh project list for current-project resolution. It is either
+   * getAllProjects(true) or that list's registry prefix; the prefix is used
+   * only when `prefixDecides` shows no scanned project can change the
+   * caller's selection, so the search paths are not crawled.
+   */
+  private async getProjectsForResolution(prefixDecides: (registeredPrefix: Project[], searchPaths: string[]) => boolean): Promise<Project[]> {
+    const globalConfig = this.getGlobalConfig()
+    if (globalConfig.discovery?.autoDiscover) {
+      const registeredPrefix = keepFirstById(this.getRegisteredProjects())
+      if (prefixDecides(registeredPrefix, globalConfig.discovery.searchPaths || []))
+        return registeredPrefix
+    }
+    return this.getAllProjects(true)
+  }
+
   async resolveCurrentProject(request: ResolveCurrentProjectRequest = {}): Promise<ResolveCurrentProjectResult> {
     const cwd = request.cwd || process.cwd()
     const detection = detectProjectContext(cwd)
-    const allProjects = await this.getAllProjects(true)
 
     if (detection.found && detection.projectRoot) {
+      const detectedProjectRoot = detection.projectRoot
+      const normalizedDetectedProjectRoot = normalizePath(detectedProjectRoot)
+      const isDetectedProject = (project: Project) => normalizePath(project.project.path) === normalizedDetectedProjectRoot
+      // Registry entries precede scanned ones, so a registered match is final.
+      const allProjects = await this.getProjectsForResolution((registeredPrefix, searchPaths) =>
+        registeredPrefix.some(isDetectedProject)
+        || !(this.discovery.mayDiscoverProjectAt?.(searchPaths, detectedProjectRoot) ?? true),
+      )
       const config = this.getProjectConfig(detection.projectRoot)
-      const normalizedDetectedProjectRoot = normalizePath(detection.projectRoot)
 
       if (!config) {
         throw ServiceError.validationError('Detected project configuration could not be loaded', {
@@ -219,9 +228,7 @@ export class ProjectService implements IProjectService {
         })
       }
 
-      const existingProject = allProjects.find(project =>
-        normalizePath(project.project.path) === normalizedDetectedProjectRoot,
-      )
+      const existingProject = allProjects.find(isDetectedProject)
 
       if (existingProject) {
         return {
@@ -250,6 +257,10 @@ export class ProjectService implements IProjectService {
       }
     }
 
+    // Every containing project counts here, so the prefix suffices only when no scanned project can contain the cwd.
+    const allProjects = await this.getProjectsForResolution((_registeredPrefix, searchPaths) =>
+      !(this.discovery.mayDiscoverProjectContaining?.(searchPaths, cwd) ?? true),
+    )
     const projectFromPath = allProjects
       .filter(project => isPathWithinProject(cwd, project.project.path))
       .sort((left, right) => right.project.path.length - left.project.path.length)[0]

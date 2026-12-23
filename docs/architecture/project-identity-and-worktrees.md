@@ -104,6 +104,32 @@ flowchart TD
 
 The important invariant is that `resolveCurrentProject()` must not write `CONFIG_DIR/projects/{project.id}.toml` with a linked worktree path.
 
+Implementation status (checked in MDT-299): the linked-worktree branches above
+and the checks under Registry Rules are not implemented. An unregistered linked
+worktree that discovery does not return is registered under the canonical
+project id and replaces the canonical path. See the
+[MDT-299 result](../CRs/MDT-299/result.md).
+
+### Lookup source
+
+`resolveCurrentProject()` reads the registry and configuration fresh on every
+call and never uses the project cache. It crawls the discovery search paths only
+when the registry and the scanner's path rules cannot decide the result:
+
+| Situation | Search-path crawl |
+| --- | --- |
+| Detected path is registered | No |
+| Detected path is unregistered and the scan cannot reach it | No; the project is registered with `outOfDiscoveryRange: true` |
+| Detected path is unregistered and the scan can reach it | Yes; the duplicate-code and duplicate-id rules depend on scan order |
+| No local config, and no reachable project contains the working directory | No; registered global-only projects are still matched |
+
+`ProjectScanner` owns the path rules for both the crawl and the reachability
+check: scan depth, skipped and symlinked directories, config validity, and the
+id/directory-name match. A new crawl rule must also be applied to that check.
+
+A lookup that skips the crawl does not fill the project cache. The next
+`getAllProjects()` call on the same service instance performs the crawl.
+
 ## Registry Rules
 
 Global registry files are keyed by project id:
