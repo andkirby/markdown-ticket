@@ -204,14 +204,19 @@ export class ProjectService implements IProjectService {
    * Fresh project list for current-project resolution. It is either
    * getAllProjects(true) or that list's registry prefix; the prefix is used
    * only when `prefixDecides` shows no scanned project can change the
-   * caller's selection, so the search paths are not crawled.
+   * caller's selection, so the search paths are not crawled. Either way the
+   * project cache holds nothing older than this read afterwards.
    */
   private async getProjectsForResolution(prefixDecides: (registeredPrefix: Project[], searchPaths: string[]) => boolean): Promise<Project[]> {
     const globalConfig = this.getGlobalConfig()
     if (globalConfig.discovery?.autoDiscover) {
       const registeredPrefix = keepFirstById(this.getRegisteredProjects())
-      if (prefixDecides(registeredPrefix, globalConfig.discovery.searchPaths || []))
+      if (prefixDecides(registeredPrefix, globalConfig.discovery.searchPaths || [])) {
+        // getAllProjects(true) would have refreshed the cache; drop it so the
+        // next cached read sees what this resolution read.
+        this.clearCache()
         return registeredPrefix
+      }
     }
     return this.getAllProjects(true)
   }

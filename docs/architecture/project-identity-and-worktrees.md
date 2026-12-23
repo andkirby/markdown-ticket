@@ -141,11 +141,15 @@ when the registry and the scanner's path rules cannot decide the result:
 | No local config, and no reachable project contains the working directory | No; registered global-only projects are still matched |
 
 `ProjectScanner` owns the path rules for both the crawl and the reachability
-check: scan depth, skipped and symlinked directories, config validity, and the
-id/directory-name match. A new crawl rule must also be applied to that check.
+check: scan depth, skipped and symlinked directories, config validity, the
+id/directory-name match, and the linked-worktree rule. A new crawl rule must
+also be applied to that check. The check reads configs without writing them:
+a legacy config is migrated in memory only, because the crawl it replaces may
+never have read that file.
 
-A lookup that skips the crawl does not fill the project cache. The next
-`getAllProjects()` call on the same service instance performs the crawl.
+A lookup that skips the crawl does not fill the project cache, and it clears a
+cache filled earlier, as the crawl's refresh did. The next `getAllProjects()`
+call on the same service instance performs the crawl.
 
 ## Registry Rules
 

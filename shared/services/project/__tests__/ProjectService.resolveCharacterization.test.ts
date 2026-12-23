@@ -456,6 +456,28 @@ describe('ProjectService.resolveCurrentProject characterization (MDT-299)', () =
 
       expect(codes).toEqual(['DSC', 'REG'])
     })
+
+    // Review finding on F-S1: the crawl-based resolver refreshed a cache that
+    // was already filled; the registry-only path must not leave it stale.
+    it.each([
+      ['registered', true],
+      ['out of range', false],
+    ])('refreshes a previously filled project list when resolving a %s project', async (_label, registered) => {
+      const searchPath = join(root, 'search')
+      const projectPath = registered
+        ? makeProject(join(searchPath, 'cached'), { code: 'CAC', name: 'Before' })
+        : makeProject(join(root, 'outside', 'cached'), { code: 'CAC', name: 'Before' })
+      writeGlobalConfig([searchPath])
+      registerReference('cached', projectPath)
+      const service = new ProjectService(true)
+      expect((await service.listProjects()).data.map(project => project.project.name)).toEqual(['Before'])
+
+      makeProject(projectPath, { code: 'CAC', name: 'After' })
+      const current = await resolve(projectPath, service)
+
+      expect(current.data?.project.name).toBe('After')
+      expect((await service.listProjects()).data.map(project => project.project.name)).toEqual(['After'])
+    })
   })
 
   describe('duplicate registered ids', () => {
