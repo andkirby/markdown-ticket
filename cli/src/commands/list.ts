@@ -6,6 +6,7 @@
  * Filtering, sorting, and pagination are shared concerns — CLI only parses argv.
  */
 
+import type { Project } from '@mdt/shared/models/Project.js'
 import type { ListTicketsSort } from '@mdt/shared/services/ticket/types.js'
 import type { StructuredOutputOptions } from '../output/structured.js'
 import { ProjectService } from '@mdt/shared/services/ProjectService.js'
@@ -143,9 +144,10 @@ export async function ticketListAction(
   const ticketService = new TicketService(true)
   let projectCode: string
   let projectPath: string
+  let ticketProject: Project | null
 
   if (options.project) {
-    const resolved = await projectService.getProjectByCodeOrId(options.project)
+    const resolved = await projectService.getProjectByCodeOrIdFrom(options.project)
     if (!resolved) {
       throw new CliCommandError(
         'PROJECT_NOT_FOUND',
@@ -155,6 +157,8 @@ export async function ticketListAction(
     }
     projectCode = resolved.project.code
     projectPath = resolved.project.path
+    // Tickets are listed by code, as before: with duplicate codes that can be another project.
+    ticketProject = await projectService.getProjectByCodeOrIdFrom(projectCode)
   }
   else {
     const projectResult = await projectService.resolveCurrentProject()
@@ -166,7 +170,12 @@ export async function ticketListAction(
     }
     projectCode = projectResult.data.project.code
     projectPath = projectResult.data.project.path
+    ticketProject = await projectService.getTicketProject(projectResult)
   }
+  if (!ticketProject)
+    throw ServiceError.projectNotFound(projectCode)
+  // Tickets come from the project found above; TicketService does not look it up again.
+  ticketService.useResolvedProject(ticketProject)
 
   // Parse positional filter arguments
   const filters = parseFilters(filterArgs || [])
@@ -208,10 +217,6 @@ export async function ticketListAction(
 
   // Format output based on mode
   if (outputFormat !== 'human') {
-    const project = await projectService.getProjectByCodeOrId(projectCode)
-    if (!project) {
-      throw ServiceError.projectNotFound(projectCode)
-    }
     writeStructuredSuccess(
       outputFormat,
       'ticket.list',
@@ -234,11 +239,11 @@ export async function ticketListAction(
           files: options.files ?? false,
           info: options.info ?? false,
         },
-        project: formatProjectForStructured(project),
+        project: formatProjectForStructured(ticketProject),
       },
       {
         projectCode,
-        projectId: project.id,
+        projectId: ticketProject.id,
       },
     )
   }

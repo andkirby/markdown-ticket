@@ -9,12 +9,23 @@ import {
   readFile,
   writeFileAtomic,
 } from '../../utils/file-utils.js'
+import { inspectGitWorktree } from '../../utils/git-worktree.js'
 import { logQuiet } from '../../utils/logger.js'
 import {
   buildRegistryFilePath,
   joinPaths,
 } from '../../utils/path-resolver.js'
 import { parseToml, stringify } from '../../utils/toml.js'
+import { ServiceError } from '../ServiceError.js'
+
+/** The error every registry write path reports for a linked Git worktree path. */
+export function linkedWorktreeRegistrationError(projectPath: string, canonicalProjectPath?: string): ServiceError {
+  const hint = canonicalProjectPath ? ` Register the canonical checkout instead: ${canonicalProjectPath}` : ''
+  return ServiceError.validationError(
+    `Path is a linked git worktree and cannot be a registered project: ${projectPath}.${hint}`,
+    { projectPath, canonicalProjectPath, reason: 'LINKED_GIT_WORKTREE' },
+  )
+}
 
 /**
  * Utility class for handling project registry operations
@@ -76,6 +87,12 @@ export class ProjectRegistry {
     paths?: string[]
     maxDepth?: number
   }): void {
+    // Project identity belongs to the canonical checkout: a linked worktree
+    // must never replace the canonical path under the same project id.
+    const checkout = inspectGitWorktree(project.project.path)
+    if (checkout?.isLinkedWorktree)
+      throw linkedWorktreeRegistrationError(project.project.path, checkout.canonicalProjectPath)
+
     try {
       // Ensure projects directory exists
       if (!directoryExists(this.projectsDir)) {

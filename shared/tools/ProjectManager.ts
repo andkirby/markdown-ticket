@@ -5,9 +5,11 @@ import type {
 import type { Project } from '../models/Project.js'
 import * as fs from 'node:fs'
 import * as path from 'node:path'
+import { linkedWorktreeRegistrationError } from '../services/project/ProjectRegistry.js'
 import { ProjectService } from '../services/ProjectService.js'
 import { ServiceError } from '../services/ServiceError.js'
 import { CONFIG_FILES, DEFAULTS } from '../utils/constants.js'
+import { inspectGitWorktree } from '../utils/git-worktree.js'
 import { calculatePathDepth, isPathWithinSearchPaths } from '../utils/path-resolver.js'
 import { ensureProjectGitignore } from './projectGitignore.js'
 import { ProjectValidator } from './ProjectValidator.node.js'
@@ -66,6 +68,12 @@ export class ProjectManager {
       throw ServiceError.validationError(pathResult.error!)
     }
     const projectPath = pathResult.normalized!
+
+    // Project identity belongs to the canonical checkout (MDT-300 AC-11).
+    const checkout = inspectGitWorktree(projectPath)
+    if (checkout?.isLinkedWorktree) {
+      throw linkedWorktreeRegistrationError(projectPath, checkout.canonicalProjectPath)
+    }
 
     // Check for existing projects
     const allProjects = await this.projectService.getAllProjects()

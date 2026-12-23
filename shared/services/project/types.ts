@@ -47,6 +47,10 @@ export interface ResolveCurrentProjectRequest {
 export interface ResolveCurrentProjectFoundContext {
   detectedFrom: string
   outOfDiscoveryRange?: boolean
+  /** The detected project is a linked Git worktree; it was not registered (MDT-300 AC-11). */
+  linkedWorktree?: boolean
+  /** The worktree's counterpart in the main checkout, when Git metadata names one. */
+  canonicalProjectPath?: string
 }
 
 export interface ResolveCurrentProjectNoneContext {

@@ -117,10 +117,11 @@ function normalizeParsedKey(key: string, projectCode: string): string {
  */
 async function resolveProject(
   projectService: ProjectService,
+  ticketService: TicketService,
   explicitProject: string | undefined,
 ): Promise<{ projectCode: string, projectPath: string, projectId: string }> {
   if (explicitProject) {
-    const resolved = await projectService.getProjectByCodeOrId(explicitProject)
+    const resolved = await projectService.getProjectByCodeOrIdFrom(explicitProject)
     if (!resolved) {
       throw new CliCommandError(
         'PROJECT_NOT_FOUND',
@@ -128,6 +129,10 @@ async function resolveProject(
         { projectCode: explicitProject },
       )
     }
+    // Tickets are listed by code, as before; this also reaches the current linked worktree.
+    const ticketProject = await projectService.getProjectByCodeOrIdFrom(resolved.project.code)
+    if (ticketProject)
+      ticketService.useResolvedProject(ticketProject)
     return {
       projectCode: resolved.project.code,
       projectPath: resolved.project.path,
@@ -141,6 +146,10 @@ async function resolveProject(
       'No project context. Run from a project directory or use --project.',
     )
   }
+  // A linked worktree lists its own tickets; see ProjectService.getTicketProject.
+  const ticketProject = await projectService.getTicketProject(projectResult)
+  if (ticketProject)
+    ticketService.useResolvedProject(ticketProject)
   return {
     projectCode: projectResult.data.project.code,
     projectPath: projectResult.data.project.path,
@@ -163,7 +172,7 @@ export async function ticketDepsAction(
   const ticketService = new TicketService(true)
 
   // Resolve project first so a bare-number key has a code to resolve against.
-  const { projectCode, projectId } = await resolveProject(projectService, options.project)
+  const { projectCode, projectId } = await resolveProject(projectService, ticketService, options.project)
 
   // Resolve the target ticket key to its canonical form.
   const parsed = parseTicketKey(key)

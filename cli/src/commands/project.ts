@@ -64,7 +64,7 @@ export async function projectCurrentAction(options: StructuredOutputOptions = {}
 export async function projectGetAction(code: string, options: StructuredOutputOptions = {}): Promise<void> {
   const projectService = new ProjectService(true) // quiet=true
 
-  const project = await projectService.getProjectByCodeOrId(code)
+  const project = await projectService.getProjectByCodeOrIdFrom(code)
 
   if (!project) {
     throw new CliCommandError('PROJECT_NOT_FOUND', `Project ${code} not found`, { projectCode: code })

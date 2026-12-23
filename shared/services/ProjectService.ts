@@ -9,12 +9,14 @@ import type {
   IProjectService,
   ListProjectsRequest,
   ReadResult,
+  ResolveCurrentProjectFoundContext,
   ResolveCurrentProjectRequest,
   ResolveCurrentProjectResult,
 } from './project/types.js'
 import process from 'node:process'
 import { CONFIG_FILES, DEFAULTS } from '../utils/constants.js'
 import { deleteFile, directoryExists, fileExists } from '../utils/file-utils.js'
+import { inspectGitWorktree, isLinkedGitWorktree } from '../utils/git-worktree.js'
 import { logQuiet } from '../utils/logger.js'
 import { buildConfigFilePath, buildProjectPath, joinPaths, resolvePath } from '../utils/path-resolver.js'
 import { detectProjectContext } from '../utils/projectDetector.js'
@@ -35,6 +37,14 @@ function keepFirstById(projects: Project[]): Project[] {
     seenIds.add(project.id)
     return true
   })
+}
+
+/** Lookup rule of getProjectByCodeOrId: exact id, or case-insensitive code. */
+function matchesCodeOrId(project: Project, codeOrId: string): boolean {
+  if (project.id === codeOrId)
+    return true
+  const projectCode = project.project.code
+  return typeof projectCode === 'string' && projectCode.toLowerCase() === codeOrId.toLowerCase()
 }
 
 export class ProjectService implements IProjectService {
@@ -244,6 +254,20 @@ export class ProjectService implements IProjectService {
       const factory = new ProjectFactory()
       const project = factory.createFromConfig(config, detection.projectRoot)
       project.autoDiscovered = true
+
+      // A linked Git worktree works from its own files but is never
+      // registered: its id is the canonical project's registry file name.
+      const checkout = inspectGitWorktree(detectedProjectRoot)
+      if (checkout?.isLinkedWorktree) {
+        return {
+          data: project,
+          context: {
+            detectedFrom: detection.projectRoot,
+            linkedWorktree: true,
+            ...(checkout.canonicalProjectPath && { canonicalProjectPath: checkout.canonicalProjectPath }),
+          },
+        }
+      }
 
       this.discovery.registerProject(project)
       this.clearCache()
@@ -478,17 +502,39 @@ export class ProjectService implements IProjectService {
     }
   }
 
+  /**
+   * The project that ticket operations addressed by the current project's code
+   * use. A linked worktree has no registry entry, so it is used itself; any
+   * other project is looked up by code, keeping duplicate-code precedence.
+   */
+  async getTicketProject(current: ReadResult<Project, ResolveCurrentProjectFoundContext>): Promise<Project | null> {
+    if (current.context?.linkedWorktree)
+      return current.data
+    return this.getProjectByCodeOrId(current.data.project.code)
+  }
+
+  /**
+   * getProjectByCodeOrId for a command run in `cwd`. When no project has that
+   * code or id and `cwd` is in a linked worktree of a project with it, that
+   * worktree's own project is returned: a linked worktree is never registered,
+   * so the lookup cannot reach it otherwise.
+   */
+  async getProjectByCodeOrIdFrom(codeOrId: string, cwd = process.cwd()): Promise<Project | null> {
+    const found = await this.getProjectByCodeOrId(codeOrId)
+    if (found)
+      return found
+
+    // Resolve only inside a linked worktree: elsewhere resolution may register the cwd project.
+    const detection = detectProjectContext(cwd)
+    if (!detection.projectRoot || !isLinkedGitWorktree(detection.projectRoot))
+      return null
+    const current = await this.resolveCurrentProject({ cwd })
+    return current.data && matchesCodeOrId(current.data, codeOrId) ? current.data : null
+  }
+
   async getProjectByCodeOrId(codeOrId: string): Promise<Project | null> {
     const allProjects = await this.getAllProjects()
-    const normalizedInput = codeOrId.toLowerCase()
-    return allProjects.find((project) => {
-      if (project.id === codeOrId) {
-        return true
-      }
-
-      const projectCode = project.project.code
-      return typeof projectCode === 'string' && projectCode.toLowerCase() === normalizedInput
-    }) || null
+    return allProjects.find(project => matchesCodeOrId(project, codeOrId)) || null
   }
 
   async generateProjectId(name: string): Promise<string> {

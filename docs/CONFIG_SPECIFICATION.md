@@ -146,6 +146,10 @@ For the durable architecture rule, see [Project Identity and Worktrees](architec
   → id = "SuperDRuper" ≠ basename("SuperDRuper-new-worktree") ❌
 ```
 
+The basename rule is a fast guard only. A linked worktree with the same
+basename (for example `.codex/worktrees/591e/SuperDRuper`) is detected from Git
+metadata: discovery skips it and it is never registered.
+
 **Note on Validation Location**:
 The validation that `id` must match the directory basename is implemented as **business logic in the service layer**, not in the domain contract schema. This architectural decision is made because:
 - It requires external information (the directory path from the filesystem)

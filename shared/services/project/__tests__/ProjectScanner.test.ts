@@ -13,11 +13,15 @@
 
 import type { DiscoveryConfig } from '../types'
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import process from 'node:process'
 import { ProjectScanner } from '../ProjectScanner'
 
 describe('ProjectScanner - Project ID Validation', () => {
-  const testBaseDir = join(process.cwd(), 'tmp-test-scanner')
+  // Outside the repository: when it is checked out as a linked git worktree,
+  // the scanner skips every project inside it (MDT-300 AC-11).
+  const testBaseDir = join(tmpdir(), `mdt-test-scanner-${process.pid}`)
   let scanner: ProjectScanner
 
   beforeAll(() => {

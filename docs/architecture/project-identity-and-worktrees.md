@@ -83,6 +83,15 @@ linked worktree:
 
 A path is a linked worktree when `git-dir` and `git-common-dir` are different and `git-dir` is under the common repo's `worktrees` area.
 
+`shared/utils/git-worktree.ts` (`inspectGitWorktree`) reads the same facts from
+the metadata files without starting Git: the nearest `.git` file's `gitdir`
+pointer and that directory's `commondir` file. A `.git` directory (clone),
+a submodule and a `--separate-git-dir` checkout are not linked worktrees. A
+pointer of the form `<common dir>/worktrees/<name>` still counts when the main
+repository was removed. A project nested in a subdirectory of the worktree is
+inside it too; its canonical counterpart is the same relative path in the main
+checkout.
+
 If Git metadata cannot be read, project discovery should degrade conservatively: keep existing path validation and avoid destructive registry rewrites.
 
 ## Resolution Flow
@@ -98,17 +107,25 @@ flowchart TD
   F --> G{"Project exists?"}
   G -->|yes| H["Return existing project"]
   G -->|no| I{"Path is linked worktree?"}
-  I -->|yes| J["Do not auto-register linked worktree"]
+  I -->|yes| J["Return the worktree's own project; do not register it"]
   I -->|no| K["Register canonical project reference"]
 ```
 
 The important invariant is that `resolveCurrentProject()` must not write `CONFIG_DIR/projects/{project.id}.toml` with a linked worktree path.
 
-Implementation status (checked in MDT-299): the linked-worktree branches above
-and the checks under Registry Rules are not implemented. An unregistered linked
-worktree that discovery does not return is registered under the canonical
-project id and replaces the canonical path. See the
-[MDT-299 result](../CRs/MDT-299/result.md).
+From a linked worktree, `resolveCurrentProject()` returns a project built from
+the worktree's own `.mdt-config.toml`, at the worktree path, so commands work
+with the worktree's files. Its context carries `linkedWorktree: true` and, when
+Git names one, `canonicalProjectPath`. This holds whether the canonical project
+is registered, unregistered, or has no config in the main checkout. Discovery
+never returns a linked worktree, so the lookup needs no crawl.
+
+Because the worktree has no registry entry, a lookup by its code reaches the
+canonical project or nothing. Ticket commands therefore take their project
+from `ProjectService.getTicketProject()` (the worktree itself, otherwise the
+code lookup as before) and hand it to `TicketService.useResolvedProject()`.
+`getProjectByCodeOrIdFrom()` returns the current linked worktree's project for
+its code or id only when no other project matches.
 
 ### Lookup source
 
@@ -140,14 +157,25 @@ CONFIG_DIR/projects/{project.id}.toml
 
 Because the filename is stable, auto-registration from a linked worktree can overwrite the canonical path. Registry write paths must therefore check linked-worktree status before writing.
 
-Apply the check in these places:
+The check is applied in these places:
 
-- current-project fallback registration in `ProjectService.resolveCurrentProject()`
-- explicit project registration in `ProjectManager.createProject()`
-- registry-backed loading in `ProjectDiscoveryService.getRegisteredProjects()`
-- auto-discovery scanning in `ProjectScanner.scanDirectoryForConfigs()`
+- current-project fallback registration in `ProjectService.resolveCurrentProject()`: returns the worktree project unregistered
+- explicit project registration in `ProjectManager.createProject()`: rejected before any file is written, naming the canonical checkout
+- registry-backed loading in `ProjectDiscoveryService.getRegisteredProjects()`: see below
+- auto-discovery scanning in `ProjectScanner.scanDirectoryForConfigs()` and its reachability check `mayDiscover()`: a linked worktree is skipped; directories below it are still scanned and judged by their own checkout
+- the registry write itself, `ProjectRegistry.registerProject()`: refuses a path inside a linked worktree, so a new caller cannot bypass the rule
 
-Registry loading should skip linked worktree entries when a canonical entry for the same `project.id` or `project.code` exists.
+Registry entries written with a linked worktree path before these checks are
+never modified or deleted by loading:
+
+| Entry state | Loading result |
+| --- | --- |
+| Another, non-worktree entry has the same `project.id` or `project.code` | The worktree entry is skipped |
+| The canonical checkout holds the same project (same id and code) | The project is loaded from the canonical path; the file keeps the worktree path |
+| Neither | The entry is loaded as it is |
+
+The file is corrected the next time the canonical checkout registers itself,
+for example by running a command there after the worktree is removed.
 
 ## Ticket Worktree Routing
 
@@ -211,17 +239,12 @@ Ticket worktree watchers are separate. They may be created from `.git/worktrees/
 
 ## Implementation Ownership
 
-Recommended helper:
-
-```text
-shared/utils/git-worktree.ts
-```
-
-Suggested API:
+Helper: `shared/utils/git-worktree.ts`
 
 ```ts
 interface GitWorktreeInfo {
   path: string
+  checkoutRoot: string
   gitDir: string
   gitCommonDir: string
   isLinkedWorktree: boolean
@@ -233,7 +256,7 @@ Consumers:
 
 | Consumer | Responsibility |
 | --- | --- |
-| `ProjectService.resolveCurrentProject()` | Never auto-register a linked worktree path. |
+| `ProjectService.resolveCurrentProject()` | Never auto-register a linked worktree path; return the worktree's own project. |
 | `ProjectScanner` | Skip linked worktree directories during discovery. |
 | `ProjectDiscoveryService` | Ignore or repair registry entries that point at linked worktrees. |
 | `ProjectManager` | Reject or canonicalize explicit project creation for linked worktree paths. |
@@ -251,7 +274,7 @@ Consumers:
 Cover these cases:
 
 1. Same-basename linked worktree does not overwrite `CONFIG_DIR/projects/{project.id}.toml`.
-2. `resolveCurrentProject()` from a linked worktree returns the canonical project.
+2. `resolveCurrentProject()` from a linked worktree returns the worktree's own project with the canonical project's identity, unregistered.
 3. Auto-discovery skips linked worktrees even when `.mdt-config.toml` exists.
 4. Explicit project creation with a linked worktree path is rejected or canonicalized.
 5. Ticket list still includes branch-matched worktree-only tickets.

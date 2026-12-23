@@ -17,14 +17,15 @@ import type {
   Ticket,
   TicketData,
 } from '../models/Ticket.js'
+import type { PendingOperation } from './cloud-sync/operation-journal.js'
 /**
  * Shared Ticket Service - Consolidated CRUD Operations
  * Single source of truth for ticket/CR management across MCP server and web server
  * Migrated from mcp-server/src/services/crService.ts per MDT-082
  */
 
-import type { PendingOperation } from './cloud-sync/operation-journal.js'
 import type { ProjectionClientPort } from './cloud-sync/projection-sync.js'
+import type { GetProjectRequest, ReadResult } from './project/types.js'
 import type { TicketRepository } from './ticket/TicketRepository.js'
 
 import { createHash } from 'node:crypto'
@@ -123,6 +124,8 @@ export class TicketService {
   private referenceTrackers(project: Project): unknown { return this.projectService.getProjectConfig(project.project.path)?.trackers }
 
   private projectService: ProjectService
+  /** Projects an adapter already resolved; see useResolvedProject. */
+  private resolvedProjects: Project[] = []
   private templateService: TemplateService
   private readonly ticketLocationResolver: TicketLocationResolver
   private readonly quiet: boolean
@@ -143,8 +146,33 @@ export class TicketService {
     this.cloudRuntime = cloudRuntime
     const configLookup = { getProjectConfig: (p: string) => this.projectService.getProjectConfig(p) }
     this.repository = new MarkdownTicketRepository(configLookup, { getTemplate: type => this.templateService.getTemplate(type) })
-    this.queries = new TicketQueryService({ ...configLookup, getProject: ref => this.projectService.getProject(ref), getProjectCRs: project => this.projectService.getProjectCRs(project) }, this.ticketLocationResolver, this.repository)
-    this.mutations = new TicketMutationService({ ...configLookup, getProject: ref => this.projectService.getProject(ref), getProjectByCodeOrId: ref => this.projectService.getProjectByCodeOrId(ref) }, { getCR: (...args) => this.getCR(...args) }, this.ticketLocationResolver, this.repository, (...args) => this.syncTicketProjectionBestEffort(...args))
+    this.queries = new TicketQueryService({ ...configLookup, getProject: ref => this.getProjectByRef(ref), getProjectCRs: project => this.projectService.getProjectCRs(project) }, this.ticketLocationResolver, this.repository)
+    this.mutations = new TicketMutationService({ ...configLookup, getProject: ref => this.getProjectByRef(ref), getProjectByCodeOrId: ref => this.findProjectByRef(ref) }, { getCR: (...args) => this.getCR(...args) }, this.ticketLocationResolver, this.repository, (...args) => this.syncTicketProjectionBestEffort(...args))
+  }
+
+  /**
+   * Answers later `projectRef` lookups of this project's id or code with this
+   * project instead of looking it up again. An adapter passes the project it
+   * already resolved, so that a linked worktree keeps working with its own
+   * files (it is never registered) and no second registry lookup or
+   * discovery crawl runs. Lookups of other references are unchanged.
+   */
+  useResolvedProject(project: Project): void {
+    this.resolvedProjects = [project, ...this.resolvedProjects.filter(known => known !== project)]
+  }
+
+  private findResolvedProject(ref: string): Project | undefined {
+    const normalizedRef = ref.toLowerCase()
+    return this.resolvedProjects.find(project => project.id === ref || project.project.code?.toLowerCase() === normalizedRef)
+  }
+
+  private async findProjectByRef(ref: string): Promise<Project | null> {
+    return this.findResolvedProject(ref) ?? this.projectService.getProjectByCodeOrId(ref)
+  }
+
+  private async getProjectByRef(request: GetProjectRequest | string): Promise<ReadResult<Project>> {
+    const resolved = this.findResolvedProject(typeof request === 'string' ? request : request.projectRef)
+    return resolved ? { data: resolved } : this.projectService.getProject(request)
   }
 
   async pollCloudProjections(

@@ -4,6 +4,7 @@ import type { DiscoveryConfig } from './types.js'
 import path from 'node:path'
 import { CONFIG_FILES } from '../../utils/constants.js'
 import { directoryExists, fileExists, readDirectory } from '../../utils/file-utils.js'
+import { isLinkedGitWorktree } from '../../utils/git-worktree.js'
 import { logQuiet } from '../../utils/logger.js'
 import {
   buildConfigFilePath,
@@ -80,8 +81,8 @@ export class ProjectScanner {
   /**
    * Whether `scanForDiscoveryConfigs(searchPaths)` could return the project at
    * `projectPath` (compared by real path), judged without scanning: depth,
-   * skipped and symlinked directories, config validity and the id rule on the
-   * way down. `false` is definitive. `true` means only a full scan can decide,
+   * skipped and symlinked directories, config validity, the id rule on the
+   * way down and the linked-worktree rule. `false` is definitive. `true` means only a full scan can decide,
    * because the duplicate-code rule depends on what the scan found earlier.
    */
   mayDiscover(searchPaths: string[], projectPath: string): boolean {
@@ -130,7 +131,7 @@ export class ProjectScanner {
       dirPath = joinPaths(dirPath, segment)
     }
 
-    return this.readScannedConfig(dirPath)?.idMatches === true
+    return this.readScannedConfig(dirPath)?.idMatches === true && !isLinkedGitWorktree(dirPath)
   }
 
   /** The directory's config as the scan reads it, or null when the scan would not see one. */
@@ -167,6 +168,15 @@ export class ProjectScanner {
             return // Skip this project - ID must match directory
           }
 
+          // A linked Git worktree is never a project of its own (same-basename
+          // worktrees pass the id check). Nested directories are still scanned:
+          // each is judged by its own checkout.
+          if (isLinkedGitWorktree(dirPath)) {
+            logQuiet(this.quiet, `Skipping linked git worktree at ${dirPath}`)
+            this.scanSubdirectories(dirPath, discovered, maxDepth)
+            return
+          }
+
           // Check for duplicate project codes across ALL discovered projects
           // This catches worktrees and clones that have the same code but different paths
           // IMPORTANT: Must check ALL configs, not just those without IDs
@@ -187,16 +197,19 @@ export class ProjectScanner {
         }
       }
 
-      // Continue scanning subdirectories
-      const entries = readDirectory(dirPath)
-      for (const entry of entries) {
-        if (isScannedDirectory(entry)) {
-          this.scanDirectoryForConfigs(joinPaths(dirPath, entry.name), discovered, maxDepth - 1)
-        }
-      }
+      this.scanSubdirectories(dirPath, discovered, maxDepth)
     }
     catch {
       // Silently skip directories we can't read
+    }
+  }
+
+  private scanSubdirectories(dirPath: string, discovered: DiscoveryConfig[], maxDepth: number): void {
+    const entries = readDirectory(dirPath)
+    for (const entry of entries) {
+      if (isScannedDirectory(entry)) {
+        this.scanDirectoryForConfigs(joinPaths(dirPath, entry.name), discovered, maxDepth - 1)
+      }
     }
   }
 }

@@ -357,10 +357,10 @@ describe('ProjectService.resolveCurrentProject characterization (MDT-299)', () =
       git(canonicalPath, 'worktree', 'add', '-q', '-b', `${code}-001`, worktreePath)
     }
 
-    // Current behavior, recorded as-is: no linked-worktree guard exists in the
-    // resolver, so the worktree follows the ordinary path/code rules. The
-    // architecture spec requires a guard; see docs/CRs/MDT-299/result.md.
-    it('returns the canonical registered project from its checkout and registers an out-of-range worktree under the same id', async () => {
+    // MDT-300 AC-11 changed these two cases: before it, the worktree was
+    // registered under the canonical id, replacing the canonical path. Now it
+    // resolves from its own files and is never registered.
+    it('returns the canonical registered project from its checkout and resolves an out-of-range worktree without registering it', async () => {
       const searchPath = join(root, 'search')
       const canonical = join(searchPath, 'phi')
       const worktree = join(root, 'worktrees', 'wt1', 'phi')
@@ -374,11 +374,11 @@ describe('ProjectService.resolveCurrentProject characterization (MDT-299)', () =
 
       const worktreeResult = await resolve(worktree)
       expect(summary(worktreeResult.data)).toMatchObject({ id: 'phi', code: 'PHI', path: worktree, autoDiscovered: true })
-      expect(worktreeResult.context).toEqual({ detectedFrom: worktree, outOfDiscoveryRange: true })
-      expect(registrySnapshot()).toEqual({ 'phi.toml': worktree })
+      expect(worktreeResult.context).toEqual({ detectedFrom: worktree, linkedWorktree: true, canonicalProjectPath: realpathSync(canonical) })
+      expect(registrySnapshot()).toEqual({ 'phi.toml': canonical })
     })
 
-    it('registers an in-range same-code worktree that the crawl shadows behind its canonical checkout', async () => {
+    it('resolves an in-range same-code worktree without registering it', async () => {
       const first = join(root, 'first')
       const second = join(root, 'second')
       const canonical = join(first, 'chi')
@@ -389,8 +389,8 @@ describe('ProjectService.resolveCurrentProject characterization (MDT-299)', () =
       const result = await resolve(worktree)
 
       expect(summary(result.data)).toMatchObject({ id: 'chi', code: 'CHI', path: worktree, autoDiscovered: true })
-      expect(result.context).toEqual({ detectedFrom: worktree, outOfDiscoveryRange: true })
-      expect(registrySnapshot()).toEqual({ 'chi.toml': worktree })
+      expect(result.context).toEqual({ detectedFrom: worktree, linkedWorktree: true, canonicalProjectPath: realpathSync(canonical) })
+      expect(registrySnapshot()).toEqual({})
     })
   })
 

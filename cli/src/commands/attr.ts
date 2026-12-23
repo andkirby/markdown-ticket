@@ -1,3 +1,4 @@
+import type { Project } from '@mdt/shared/models/Project.js'
 import type { CRStatus } from '@mdt/shared/models/Types.js'
 import type { AttrOperation } from '@mdt/shared/services/ticket/types.js'
 import type { AttrUpdateResult } from '../output/formatter.js'
@@ -188,13 +189,14 @@ export async function ticketAttrAction(
 
   let projectCode: string
   let ticketKey: string
+  let currentTicketProject: Project | null = null
 
   // Try to parse the key
   const parsed = parseTicketKey(key)
 
   if (options.project) {
     // Explicit --project wins over cwd detection and key-embedded codes
-    const resolved = await projectService.getProjectByCodeOrId(options.project)
+    const resolved = await projectService.getProjectByCodeOrIdFrom(options.project)
     if (!resolved) {
       throw new CliCommandError(
         'PROJECT_NOT_FOUND',
@@ -233,6 +235,8 @@ export async function ticketAttrAction(
     }
 
     projectCode = projectResult.data.project.code
+    // A linked worktree edits its own tickets; see ProjectService.getTicketProject.
+    currentTicketProject = await projectService.getTicketProject(projectResult)
 
     // Normalize the key using current project code
     try {
@@ -285,10 +289,11 @@ export async function ticketAttrAction(
 
   try {
     // Resolve project object
-    const project = await projectService.getProjectByCodeOrId(projectCode)
+    const project = currentTicketProject ?? await projectService.getProjectByCodeOrIdFrom(projectCode)
     if (!project) {
       throw new CliCommandError('PROJECT_NOT_FOUND', `Project ${projectCode} not found`, { projectCode })
     }
+    ticketService.useResolvedProject(project)
 
     // Get current ticket to capture old values for pipe format
     let currentTicket: import('@mdt/shared/models/Ticket.js').Ticket | null = null

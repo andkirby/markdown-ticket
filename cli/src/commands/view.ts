@@ -77,7 +77,7 @@ export async function ticketViewAction(key: string, options: ViewCommandOptions 
 
   if (options.project) {
     // Explicit --project wins over cwd detection and key-embedded codes
-    const resolved = await projectService.getProjectByCodeOrId(options.project)
+    const resolved = await projectService.getProjectByCodeOrIdFrom(options.project)
     if (!resolved) {
       throw new CliCommandError(
         'PROJECT_NOT_FOUND',
@@ -87,6 +87,10 @@ export async function ticketViewAction(key: string, options: ViewCommandOptions 
     }
     projectCode = resolved.project.code
     project = resolved
+    // The ticket is read by code, as before; this also reaches the current linked worktree.
+    const ticketProject = await projectService.getProjectByCodeOrIdFrom(projectCode)
+    if (ticketProject)
+      ticketService.useResolvedProject(ticketProject)
     try {
       ticketKey = resolveKeyInProject(key, projectCode)
     }
@@ -106,9 +110,10 @@ export async function ticketViewAction(key: string, options: ViewCommandOptions 
     ticketKey = parsed.ticketKey
 
     // Resolve project for path formatting
-    const resolvedProject = await projectService.getProjectByCodeOrId(projectCode)
+    const resolvedProject = await projectService.getProjectByCodeOrIdFrom(projectCode)
     if (resolvedProject) {
       project = resolvedProject
+      ticketService.useResolvedProject(resolvedProject)
     }
   }
   else {
@@ -124,6 +129,10 @@ export async function ticketViewAction(key: string, options: ViewCommandOptions 
 
     projectCode = projectResult.data.project.code
     project = projectResult.data
+    // A linked worktree reads its own tickets; see ProjectService.getTicketProject.
+    const ticketProject = await projectService.getTicketProject(projectResult)
+    if (ticketProject)
+      ticketService.useResolvedProject(ticketProject)
 
     // Normalize the key using current project code
     try {
