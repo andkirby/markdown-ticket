@@ -271,7 +271,8 @@ Basic implementation steps.
       }
     })
 
-    it('GIVEN existing CR WHEN updating blocks THEN success with new blocks', async () => {
+    // MDT-189: blocks is the derived inverse of dependsOn, so direct writes are rejected.
+    it('GIVEN existing CR WHEN updating blocks THEN reject the derived field and keep the CR unchanged', async () => {
       const crKey = await createTestCRAndGetKey('TEST', {
         title: 'Blocks Update Test',
         type: 'Technical Debt',
@@ -281,25 +282,12 @@ Basic implementation steps.
         blocks: 'TEST-999, TEST-1000',
       })
 
-      expect(response.success).toBe(true)
-      expect(response.data).toBeDefined()
+      expect(response.success).toBe(false)
+      expect(response.error?.message).toContain('blocks is derived from dependsOn; edit dependsOn instead')
 
-      // Check if response is markdown format and extract the key
-      if (isStringData(response.data)) {
-        // Check that it mentions the updated CR
-        expect(response.data).toContain(`Updated CR ${crKey}`)
-
-        // Check that the blocks were updated
-        expect(response.data).toContain('blocks: TEST-999, TEST-1000')
-
-        // Check title is preserved
-        expect(response.data).toContain('Blocks Update Test')
-      }
-      else if (isObjectData(response.data)) {
-        // If it's JSON, check the fields directly
-        expect(response.data.key).toBe(crKey)
-        expect(response.data.blocks).toBe('TEST-999, TEST-1000')
-      }
+      const after = await mcpClient.callTool('get_cr', { project: 'TEST', key: crKey, mode: 'attributes' })
+      expect(after.success).toBe(true)
+      expect(after.data).not.toContain('TEST-999')
     })
 
     it('GIVEN existing CR WHEN updating relatedTickets THEN success with new tickets', async () => {
@@ -458,7 +446,7 @@ Basic implementation steps.
         phaseEpic: 'Phase 3 - Refactor',
         assignee: 'lead@example.com',
         dependsOn: 'TEST-001, TEST-002',
-        blocks: 'TEST-005',
+        // blocks is derived from dependsOn (MDT-189) and is not writable.
         relatedTickets: 'MDT-001, API-123',
         implementationDate: '2025-01-20',
         implementationNotes: 'Major architectural refactor completed',
@@ -591,7 +579,7 @@ Basic implementation steps.
       expect(response.success).toBe(false)
       expect(response.error).toBeDefined()
       expect(response.error!.code).toBe(-32602) // Invalid params (project key invalid)
-      expect(response.error!.message).toContain('invalid')
+      expect(response.error!.message).toContain('project: Invalid project reference')
     })
 
     it('GIVEN invalid priority WHEN updating THEN accept update', async () => {
@@ -668,7 +656,7 @@ Basic implementation steps.
       expect(response.error).toBeDefined()
       expect(response.error!.code).toBe(-32602) // Invalid params error
       // Use partial matching for error message - server returns "Key is required and must be a string"
-      expect(response.error!.message).toMatch(/Key is required|required/i)
+      expect(response.error!.message).toContain('key: required, expected string')
     })
 
     it('GIVEN missing attributes parameter WHEN updating THEN return validation error', async () => {
@@ -682,7 +670,7 @@ Basic implementation steps.
       expect(response.error).toBeDefined()
       expect(response.error!.code).toBe(-32602) // Invalid params error
       // Use partial matching for error message
-      expect(response.error!.message).toMatch(/attributes is required|required/i)
+      expect(response.error!.message).toContain('attributes: required, expected object')
     })
   })
 

@@ -202,17 +202,16 @@ Test methodology.`,
       expect(getResponse.success).toBe(true)
       const content = getResponse.data as string
 
-      // 4. Verify Research-specific sections ARE present
-      expect(content).toContain('## 1. Description')
-      expect(content).toContain('### Research Objective')
-      expect(content).toContain('## 2. Research Questions')
-      expect(content).toContain('## 3. Validation Approach')
-      expect(content).toContain('## 4. Acceptance Criteria')
+      // 4. Verify Research-specific sections ARE present (shared/templates/research.md, MDT-261)
+      expect(content).toContain('## 1. Research Objective')
+      expect(content).toContain('## 2. Research Context')
+      expect(content).toContain('## 3. Scope')
 
-      // 5. Verify generic sections are NOT present (ensuring Research template, not generic)
-      expect(content).not.toContain('### Problem Statement')
-      expect(content).not.toContain('### Current State')
-      expect(content).not.toContain('### Desired State')
+      // 5. Verify other types' sections are NOT present (ensuring Research template, not generic)
+      expect(content).not.toContain('Feature Description')
+      expect(content).not.toContain('Problem Statement')
+      expect(content).not.toContain('Current State')
+      expect(content).not.toContain('Acceptance Criteria')
     })
   })
 

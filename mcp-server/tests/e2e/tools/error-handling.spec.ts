@@ -80,7 +80,7 @@ describe('error Handling', () => {
 
       expect(response.success).toBe(false)
       expect(response.error?.code).toBe(-32602)
-      expect(response.error?.message).toContain('required')
+      expect(response.error?.message).toContain('key: required, expected string')
     })
 
     it('should return -32602 for invalid parameter types', async () => {
@@ -92,7 +92,7 @@ describe('error Handling', () => {
 
       expect(response.success).toBe(false)
       expect(response.error?.code).toBe(-32602)
-      expect(response.error?.message).toContain('Project key is required')
+      expect(response.error?.message).toContain('project: Invalid input: expected string, received number')
     })
 
     it('should return -32602 for invalid enum values', async () => {
@@ -117,7 +117,7 @@ describe('error Handling', () => {
       expect(response.success).toBe(false)
       // Project validation fails first, returning -32602 (Invalid params)
       expect(response.error?.code).toBe(-32602)
-      expect(response.error?.message).toContain('is invalid') // Project key validation error
+      expect(response.error?.message).toContain('project: Invalid project reference')
     })
 
     it('should return server error for internal failures (-32000 to -32099)', async () => {
@@ -130,7 +130,7 @@ describe('error Handling', () => {
       // Path traversal fails project key validation (invalid format), returning -32602
       // This is correct behavior - project key must be validated before any other operations
       expect(response.error?.code).toBe(-32602)
-      expect(response.error?.message).toContain('invalid')
+      expect(response.error?.message).toContain('project: Invalid project reference')
     })
 
     it('should include all required JSON-RPC error fields', async () => {
@@ -229,7 +229,7 @@ describe('error Handling', () => {
       expect(response.error).toBeDefined()
       // Error should be handled gracefully (note: sanitizer may not escape error messages)
       // The important thing is that the error is caught and doesn't execute scripts
-      expect(response.error?.message).toContain('is invalid')
+      expect(response.error?.message).toContain('key: Invalid project reference')
     })
 
     it('should maintain consistent error format across tools', async () => {

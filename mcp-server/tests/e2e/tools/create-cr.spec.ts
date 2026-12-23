@@ -263,7 +263,7 @@ Test CR for ${type} type.`,
       expect(response.success).toBe(false)
       expect(response.error).toBeDefined()
       expect(response.error?.code).toBe(-32602) // Invalid params error code
-      expect(response.error?.message).toContain('type is required')
+      expect(response.error?.message).toContain('type: Invalid option: expected one of')
     })
 
     it('GIVEN missing title WHEN creating THEN return validation error', async () => {
@@ -273,7 +273,7 @@ Test CR for ${type} type.`,
       expect(response.success).toBe(false)
       expect(response.error).toBeDefined()
       expect(response.error?.code).toBe(-32602) // Invalid params error code
-      expect(response.error?.message).toContain('CR data validation failed')
+      expect(response.error?.message).toContain('data.title: Title is required')
       expect(response.error?.message).toContain('Title is required')
     })
 
@@ -284,7 +284,7 @@ Test CR for ${type} type.`,
       expect(response.success).toBe(false)
       expect(response.error).toBeDefined()
       expect(response.error?.code).toBe(-32602) // Invalid params error code
-      expect(response.error?.message).toContain('CR data validation failed')
+      expect(response.error?.message).toContain('data.title: Title is required')
       expect(response.error?.message).toContain('Title is required')
     })
   })
@@ -297,8 +297,8 @@ Test CR for ${type} type.`,
       expect(response.success).toBe(false)
       expect(response.error).toBeDefined()
       expect(response.error?.code).toBe(-32602) // Invalid params error code
-      expect(response.error?.message).toContain('is invalid')
-      expect(response.error?.message).toContain('Must be 2-5 characters')
+      expect(response.error?.message).toContain('project: Invalid project reference')
+      expect(response.error?.message).toContain('project code of 2-5 letters or digits')
     })
 
     it('GIVEN invalid type WHEN creating THEN return validation error', async () => {
@@ -308,8 +308,8 @@ Test CR for ${type} type.`,
       expect(response.success).toBe(false)
       expect(response.error).toBeDefined()
       expect(response.error?.code).toBe(-32602) // Invalid params error code
-      expect(response.error?.message).toContain('Invalid type')
-      expect(response.error?.message).toContain('Architecture, Feature Enhancement, Bug Fix, Technical Debt, Documentation')
+      expect(response.error?.message).toContain('type: Invalid option: expected one of "Architecture"')
+      expect(response.error?.message).toContain('"Architecture"|"Feature Enhancement"|"Bug Fix"|"Technical Debt"|"Documentation"')
     })
 
     it('GIVEN invalid priority WHEN creating THEN return validation error', async () => {
@@ -321,7 +321,7 @@ Test CR for ${type} type.`,
       expect(response.success).toBe(false)
       expect(response.error).toBeDefined()
       expect(response.error?.code).toBe(-32602) // Invalid params error code
-      expect(response.error?.message).toContain('Invalid priority')
+      expect(response.error?.message).toContain('data.priority: Invalid option: expected one of "Low"')
     })
   })
 

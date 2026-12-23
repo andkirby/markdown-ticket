@@ -14,7 +14,12 @@ jest.mock('@modelcontextprotocol/sdk/server/stdio.js', () => ({
 
 const invalid = { key: '1', attributes: { priority: { bad: true } } }
 function expectIssues(error: unknown) {
-  expect(error).toMatchObject({ code: -32602, data: { code: 'VALIDATION_ERROR', issues: expect.any(Array) } })
+  // The message names the failing field: clients often show agents only `message` (MDT-300 AC-15).
+  expect(error).toMatchObject({
+    code: -32602,
+    message: expect.stringMatching(/Invalid tool arguments: (attributes\.priority|arguments): \S/),
+    data: { code: 'VALIDATION_ERROR', issues: expect.any(Array) },
+  })
 }
 
 describe('MCP transports preserve registry issues', () => {

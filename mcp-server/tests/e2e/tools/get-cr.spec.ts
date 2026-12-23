@@ -413,7 +413,7 @@ Even more nested content.
       expect(response.success).toBe(false)
       expect(response.error).toBeDefined()
       expect(response.error?.code).toBe(-32602) // Invalid params error code
-      expect(response.error?.message).toContain('invalid')
+      expect(response.error?.message).toContain('project: Invalid project reference')
     })
 
     it('GIVEN missing project parameter WHEN getting THEN handle gracefully', async () => {
@@ -449,7 +449,7 @@ Even more nested content.
       expect(response.error).toBeDefined()
       expect(response.error?.code).toBe(-32602) // Invalid params error code
       // Use partial matching for error message - server returns "Key is required and must be a string"
-      expect(response.error?.message).toMatch(/Key is required|required/i)
+      expect(response.error?.message).toContain('key: required, expected string')
     })
 
     it('GIVEN invalid mode WHEN getting THEN return protocol error', async () => {

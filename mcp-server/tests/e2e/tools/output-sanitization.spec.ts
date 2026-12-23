@@ -271,8 +271,9 @@ Testing sanitization of malicious content.
 
     it('should preserve safe markdown formatting', async () => {
       // Given: Valid markdown formatting
+      // Not a second '# ' heading: MDT-064 keeps one H1 (the title) and hides the others on read.
       const validMarkdown = `
-# Heading
+### Heading
 ## Subheading
 
 * Bullet point
@@ -294,7 +295,8 @@ console.log('safe code');
       })
 
       // Then: Safe markdown should be preserved
-      expect(result.data).toContain('# Heading')
+      expect(result.data).toContain('### Heading')
+      expect(result.data).toContain('## Subheading')
       expect(result.data).toContain('* Bullet point')
       expect(result.data).toContain('```javascript')
       expect(result.data).toContain('[Link](https://example.com)')

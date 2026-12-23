@@ -97,7 +97,7 @@ describe('get_project_info', () => {
     expect(response.success).toBe(false)
     expect(response.error?.code).toBe(-32602)
     expect(response.error?.message).toContain('MCP error -32602:')
-    expect(response.error?.message).toContain('is invalid')
+    expect(response.error?.message).toContain('key: Invalid project reference')
   })
 
   it('GIVEN project with repo WHEN getting info THEN include repo', async () => {

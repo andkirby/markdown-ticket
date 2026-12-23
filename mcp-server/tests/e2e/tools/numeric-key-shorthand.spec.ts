@@ -183,7 +183,7 @@ describe('MDT-121: Numeric Key Shorthand Support', () => {
       })
 
       expect(response.success).toBe(false)
-      expect(response.error?.message).toContain('Invalid key format')
+      expect(response.error?.message).toContain('key: Invalid ticket key')
       // The error message contains "numeric shorthand" (may have escaped quotes in JSON-RPC response)
       expect(response.error?.message).toMatch(/numeric shorthand|Numeric shorthand/)
     })
@@ -197,7 +197,7 @@ describe('MDT-121: Numeric Key Shorthand Support', () => {
       })
 
       expect(response.success).toBe(false)
-      expect(response.error?.message).toContain('Invalid key format')
+      expect(response.error?.message).toContain('key: Invalid ticket key')
     })
   })
 

@@ -15,3 +15,13 @@ describe('mutation input compatibility', () => {
   })
   it.each([{}, null, [], { status: 'In Progress', priority: {} }, { relatedTickets: [1] }].map(data => ({ data })))('rejects invalid PATCH $data', ({ data }) => expect(PatchTicketInputSchema.safeParse(data).success).toBe(false))
 })
+
+// MCP and REST show these messages to agents and users: they must state the accepted format (MDT-300 AC-15).
+describe('reference rejection messages describe the expected format', () => {
+  it('ticket key', () => {
+    expect(TicketKeyInputSchema.safeParse('12-abc').error?.issues[0]?.message).toBe('Invalid ticket key: expected PROJECT-123 or numeric shorthand such as 123')
+  })
+  it('project reference', () => {
+    expect(ProjectReferenceInputSchema.safeParse('NONEXISTENT').error?.issues[0]?.message).toBe('Invalid project reference: expected a project code of 2-5 letters or digits, e.g. MDT')
+  })
+})

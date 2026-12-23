@@ -215,4 +215,12 @@ describe('behavioral Preservation: Tool Configuration Structure', () => {
       expect(configContent).toContain('CR_SECTION:')
     })
   })
+
+  it('update_cr_attrs does not advertise the derived blocks field (MDT-189, MDT-300 AC-15)', () => {
+    const tool = ALL_TOOLS.find(candidate => candidate.name === TOOL_NAMES.UPDATE_CR_ATTRS)
+    const attributes = (tool?.inputSchema.properties as Record<string, { description?: string, properties?: Record<string, unknown> }>).attributes
+    expect(Object.keys(attributes.properties ?? {})).not.toContain('blocks')
+    expect(attributes.description).not.toMatch(/\bblocks\b/)
+    expect(tool?.description).toContain('blocks is derived from dependsOn')
+  })
 })

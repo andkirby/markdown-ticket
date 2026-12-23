@@ -698,7 +698,7 @@ Real-time collaboration is becoming standard expectation in document editing too
       expect(response.error).toBeDefined()
       expect(response.error?.code).toBe(-32602) // Invalid params for non-existent project
       // Update to match new validation message format
-      expect(response.error?.message).toContain('invalid')
+      expect(response.error?.message).toContain('project: Invalid project reference')
     })
 
     it('GIVEN missing project parameter WHEN suggesting THEN handle gracefully', async () => {
@@ -729,7 +729,7 @@ Real-time collaboration is becoming standard expectation in document editing too
       expect(response.error).toBeDefined()
       expect(response.error?.code).toBe(-32602) // Invalid params for missing key parameter
       // Use partial matching for error message - server returns "Key is required and must be a string"
-      expect(response.error?.message).toMatch(/Key is required|required/i)
+      expect(response.error?.message).toContain('key: required, expected string')
     })
   })
 

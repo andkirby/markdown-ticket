@@ -370,7 +370,7 @@ This fix is related to external tracking tickets.`,
       expect(response.success).toBe(false)
       expect(response.error).toBeDefined()
       expect(response.error!.code).toBe(-32602) // Invalid params error (project not found)
-      expect(response.error!.message).toContain('invalid')
+      expect(response.error!.message).toContain('project: Invalid project reference')
     })
 
     it('GIVEN missing project parameter WHEN deleting THEN use project extracted from key', async () => {

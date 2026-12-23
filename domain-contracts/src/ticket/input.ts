@@ -159,6 +159,6 @@ export const TicketAttributeInputSchema = z.object({
 export const TicketKeyInputSchema = z.string().refine((value) => {
   const key = value.trim()
   return /^\d+$/.test(key) || /^[a-z][a-z0-9]{1,4}-\d+$/i.test(key)
-}, 'Invalid ticket key')
+}, 'Invalid ticket key: expected PROJECT-123 or numeric shorthand such as 123')
 
 export type PatchTicketInput = z.output<typeof PatchTicketInputSchema>

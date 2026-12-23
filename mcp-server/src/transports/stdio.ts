@@ -6,6 +6,7 @@ import { Server } from '@modelcontextprotocol/sdk/server/index.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { CallToolRequestSchema, ErrorCode, ListResourcesRequestSchema, ListToolsRequestSchema, McpError, ReadResourceRequestSchema } from '@modelcontextprotocol/sdk/types.js'
 import { z } from 'zod'
+import { invalidToolArguments } from '../tools/invalidArguments.js'
 import { RateLimitManager } from '../utils/rateLimitManager.js'
 import { Sanitizer } from '../utils/sanitizer.js'
 import { ToolError } from '../utils/toolError.js'
@@ -61,10 +62,8 @@ export async function startStdioTransport(mcpTools: MCPTools, identity: BuildIde
     // before that SDK check can discard issue data. Per-tool parsing is below.
     const envelope = z.record(z.string(), z.unknown()).optional().safeParse(params.arguments)
     if (!envelope.success) {
-      throw new McpError(ErrorCode.InvalidParams, 'Invalid tool arguments', {
-        code: 'VALIDATION_ERROR',
-        issues: envelope.error.issues.map(({ code, path, message }) => ({ code, path, message })),
-      })
+      const invalid = invalidToolArguments(envelope.error.issues)
+      throw new McpError(ErrorCode.InvalidParams, invalid.message, invalid.data)
     }
   })
   server.setRequestHandler(toolCallSchema, async (request) => {

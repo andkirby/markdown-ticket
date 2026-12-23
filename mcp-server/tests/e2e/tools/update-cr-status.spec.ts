@@ -363,7 +363,7 @@ The solution involves testing the status update mechanism for CRs in the system.
       expect(response.success).toBe(false)
       expect(response.error).toBeDefined()
       expect(response.error?.code).toBe(-32602) // Invalid params error code
-      expect(response.error?.message).toContain('invalid')
+      expect(response.error?.message).toContain('project: Invalid project reference')
     })
 
     it('GIVEN invalid status WHEN updating THEN return protocol error', async () => {
@@ -381,7 +381,7 @@ The solution involves testing the status update mechanism for CRs in the system.
       expect(response.success).toBe(false)
       expect(response.error).toBeDefined()
       expect(response.error?.code).toBe(-32602) // Invalid params error code
-      expect(response.error?.message).toContain('Invalid status')
+      expect(response.error?.message).toContain('status: Invalid option: expected one of "Proposed"')
     })
 
     it('GIVEN missing project parameter WHEN updating THEN use project extracted from key', async () => {
@@ -420,7 +420,7 @@ The solution involves testing the status update mechanism for CRs in the system.
       expect(response.success).toBe(false)
       expect(response.error).toBeDefined()
       expect(response.error?.code).toBe(-32602) // Invalid params error code
-      expect(response.error?.message).toContain('status')
+      expect(response.error?.message).toContain('status: Invalid option')
     })
 
     it('GIVEN empty status WHEN updating THEN return protocol error', async () => {
@@ -434,7 +434,7 @@ The solution involves testing the status update mechanism for CRs in the system.
       expect(response.success).toBe(false)
       expect(response.error).toBeDefined()
       expect(response.error?.code).toBe(-32602) // Invalid params error code
-      expect(response.error?.message).toContain('status')
+      expect(response.error?.message).toContain('status: Invalid option')
     })
   })
 

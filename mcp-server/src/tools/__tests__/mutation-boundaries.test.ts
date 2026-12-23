@@ -31,6 +31,16 @@ describe('MCP mutation boundary', () => {
     expect(resolve).not.toHaveBeenCalled()
     for (const spy of delegates) expect(spy).not.toHaveBeenCalled()
   })
+  it('names each failing field and its expected value in the error message (MDT-300 AC-15)', async () => {
+    await expect(createTools().handleToolCall('update_cr_status', { project: 'bad project!', key: '1', status: 'wrong' })).rejects.toMatchObject({
+      message: 'Invalid tool arguments: project: Invalid project reference: expected a project code of 2-5 letters or digits, e.g. MDT; status: Invalid option: expected one of "Proposed"|"Approved"|"In Progress"|"Implemented"|"Rejected"|"On Hold"|"Partially Implemented"',
+    })
+  })
+  it('reports a missing field as required in the error message', async () => {
+    await expect(createTools().handleToolCall('update_cr_attrs', { key: '1' })).rejects.toMatchObject({
+      message: 'Invalid tool arguments: attributes: required, expected object',
+    })
+  })
   it('null attributes remain no-op operations in the real positional handler', async () => {
     jest.spyOn(ProjectHandlers.prototype, 'resolveProject').mockResolvedValue(createMockProject())
     const update = jest.fn().mockResolvedValue({ ticket: createMockTicket(), changedFields: [] })
