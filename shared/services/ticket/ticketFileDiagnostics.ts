@@ -17,7 +17,7 @@ import { TICKET_KEY_PATTERN_BODY } from '@mdt/domain-contracts'
  * bounded.
  */
 
-export type TicketFileDiagnosticsMode = 'log' | 'collect'
+type TicketFileDiagnosticsMode = 'log' | 'collect'
 
 export interface TicketFileDiagnostic {
   /** Path as passed by the reader. */

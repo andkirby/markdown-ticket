@@ -3,7 +3,7 @@ import { GitHubStableReleaseSchema, ReleaseETagSchema, StableCandidateSchema } f
 import { DiscoveryFailure, providerDeadline, RELEASE_ENDPOINT, RESPONSE_LIMIT } from './policy.js'
 
 export type ReleaseFetch = (url: string, init: RequestInit) => Promise<Response>
-export function validETag(value: string | null) {
+function validETag(value: string | null) {
   const result = ReleaseETagSchema.safeParse(value)
   return result.success ? result.data : null
 }

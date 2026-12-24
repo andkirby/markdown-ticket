@@ -41,14 +41,14 @@ const PRIORITY_TOKENS: Record<string, string> = { ...PRIORITY_SHORTHANDS }
 for (const canonical of CRPriorities)
   PRIORITY_TOKENS[canonical.toLowerCase()] = canonical
 
-export type CreateMarkerKind = 'type' | 'priority'
+type CreateMarkerKind = 'type' | 'priority'
 
-export interface CreateEnumToken {
+interface CreateEnumToken {
   kind: CreateMarkerKind
   value: string
 }
 
-export interface CreateMarker {
+interface CreateMarker {
   type?: string
   priority?: string
 }
@@ -64,7 +64,7 @@ export interface CreateTokenRejection {
   validPriorities: readonly string[]
 }
 
-export type CreateMarkerResult
+type CreateMarkerResult
   = | { ok: true, marker: CreateMarker }
     | { ok: false, rejection: CreateTokenRejection }
 
