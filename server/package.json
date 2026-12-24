@@ -29,6 +29,7 @@
     "lint": "eslint \"**/*.{ts,tsx}\" --config eslint.config.ts --report-unused-disable-directives --max-warnings 0",
     "lint:fix": "eslint \"**/*.{ts,tsx}\" --config eslint.config.ts --fix",
     "openapi:generate": "bunx tsx scripts/generate-openapi.ts",
+    "openapi:check": "bunx tsx scripts/generate-openapi.ts --check",
     "openapi:validate": "bunx @apidevtools/swagger-cli validate openapi.yaml"
   },
   "dependencies": {

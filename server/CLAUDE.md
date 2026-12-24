@@ -54,4 +54,4 @@ expect(res).toSatisfyApiSpec()
 - **Ownership**: HTTP routers/controllers live in `modules/<capability>/` and expose `index.ts`. Reusable operations belong in shared services. Internal callers use capability entrypoints; former controller/route compatibility paths are retired.
 - **Composition**: `app.ts` constructs the common graph; `bootstrap/createRuntime.ts` owns explicit start/stop. The shared project catalog is injected directly. Tests must await disposal. Listening and process signals belong to `server.ts`.
 - **Error handling**: Proper HTTP status codes (400, 404, 500)
-- **OpenAPI**: Endpoints must satisfy `openapi.yaml` contract
+- **OpenAPI**: Endpoints must satisfy `openapi.yaml` contract. `openapi.yaml` is generated: edit route `@openapi` JSDoc or `openapi/config.ts`/`openapi/schemas.ts`, then run `bun run openapi:generate`. Never hand-edit the yaml; `tests/unit/openapi-generate.test.ts` (and `bun run openapi:check`) fails when it differs from the generator output

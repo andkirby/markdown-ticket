@@ -61,10 +61,24 @@ export function createSystemRouter(
    *   get:
    *     tags: [System]
    *     summary: Owner-only running backend artifact identity
-   *     description: Validated startup snapshot; public health and status stay minimal.
+   *     description: Returns the validated startup snapshot; never reads current Git state. Public health and status remain unchanged.
    *     responses:
    *       200:
-   *         description: Native backend build identity
+   *         description: Native backend build identity, with null provenance when unavailable
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *               required: [schemaVersion, component, version, commit, source, dirty, buildId]
+   *               additionalProperties: false
+   *               properties:
+   *                 schemaVersion: { type: integer, enum: [1] }
+   *                 component: { type: string, enum: [backend] }
+   *                 version: { type: string, nullable: true }
+   *                 commit: { type: string, nullable: true }
+   *                 source: { type: string, enum: [release, development, unknown] }
+   *                 dirty: { type: boolean, nullable: true }
+   *                 buildId: { type: string, nullable: true }
    *       403:
    *         description: Owner access required
    */

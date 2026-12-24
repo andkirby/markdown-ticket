@@ -4,6 +4,7 @@
  * Route JSDoc annotations should use $ref: '#/components/schemas/{Name}'.
  */
 
+import type { ZodType } from 'zod'
 import {
   CR_CODE_PATTERN,
   CRPrioritySchema,
@@ -38,6 +39,7 @@ interface ZodLikeSchema {
     getter?: () => ZodLikeSchema
     type?: ZodLikeSchema | string
     element?: ZodLikeSchema
+    valueType?: ZodLikeSchema
     entries?: Record<string, string>
     shape?:
       | (() => Record<string, ZodLikeSchema>)
@@ -132,34 +134,65 @@ function applyOpenApiDocs(
   return { ...schema, ...docs }
 }
 
+// Zod v4 keeps each check's definition under `check._zod.def`. A format
+// schema (`z.email()`, `z.int()`) carries the same definition on its own
+// `_def`, so the schema itself counts as its first check.
+interface ZodCheckDef {
+  check?: string
+  format?: string
+  pattern?: unknown
+  minimum?: unknown
+  maximum?: unknown
+  length?: unknown
+  value?: unknown
+  inclusive?: boolean
+  fn?: unknown
+}
+
+function checkDefs(schema: ZodLikeSchema): ZodCheckDef[] {
+  const checks = Array.isArray(schema._def.checks) ? schema._def.checks : []
+  const defs = checks
+    .map(check => (check as { _zod?: { def?: ZodCheckDef } })._zod?.def)
+    .filter((def): def is ZodCheckDef => def !== undefined)
+  const own = schema._def as ZodCheckDef
+
+  return own.check ? [own, ...defs] : defs
+}
+
+const STRING_FORMATS: Record<string, string> = {
+  email: 'email',
+  url: 'uri',
+  uuid: 'uuid',
+  datetime: 'date-time',
+  date: 'date',
+}
+
 function stringSchemaFromChecks(schema: ZodLikeSchema): OpenApiSchema {
   const result: OpenApiSchema = { type: 'string' }
-  const checks = Array.isArray(schema._def.checks) ? schema._def.checks : []
 
-  for (const check of checks) {
-    switch (check.kind) {
-      case 'email':
-        result.format = 'email'
-        break
-      case 'url':
-        result.format = 'uri'
-        break
-      case 'uuid':
-        result.format = 'uuid'
-        break
-      case 'regex':
-        if (check.regex instanceof RegExp) {
-          result.pattern = check.regex.source
+  for (const def of checkDefs(schema)) {
+    switch (def.check) {
+      case 'string_format':
+        if (def.format === 'regex') {
+          if (def.pattern instanceof RegExp)
+            result.pattern = def.pattern.source
+        }
+        else if (def.format && STRING_FORMATS[def.format]) {
+          result.format = STRING_FORMATS[def.format]
         }
         break
-      case 'min':
-        if (typeof check.value === 'number') {
-          result.minLength = check.value
-        }
+      case 'min_length':
+        if (typeof def.minimum === 'number')
+          result.minLength = def.minimum
         break
-      case 'max':
-        if (typeof check.value === 'number') {
-          result.maxLength = check.value
+      case 'max_length':
+        if (typeof def.maximum === 'number')
+          result.maxLength = def.maximum
+        break
+      case 'length_equals':
+        if (typeof def.length === 'number') {
+          result.minLength = def.length
+          result.maxLength = def.length
         }
         break
     }
@@ -168,23 +201,34 @@ function stringSchemaFromChecks(schema: ZodLikeSchema): OpenApiSchema {
   return result
 }
 
+const INTEGER_FORMATS = new Set(['safeint', 'int32', 'uint32'])
+
 function numberSchemaFromChecks(schema: ZodLikeSchema): OpenApiSchema {
   const result: OpenApiSchema = { type: 'number' }
-  const checks = Array.isArray(schema._def.checks) ? schema._def.checks : []
 
-  for (const check of checks) {
-    switch (check.kind) {
-      case 'int':
-        result.type = 'integer'
+  for (const def of checkDefs(schema)) {
+    switch (def.check) {
+      case 'number_format':
+        if (def.format && INTEGER_FORMATS.has(def.format))
+          result.type = 'integer'
         break
-      case 'min':
-        if (typeof check.value === 'number') {
-          result.minimum = check.value
+      case 'custom':
+        // `.refine(Number.isInteger)` is how StartNumberSchema states integrality.
+        if (def.fn === Number.isInteger)
+          result.type = 'integer'
+        break
+      case 'greater_than':
+        if (typeof def.value === 'number') {
+          result.minimum = def.value
+          if (def.inclusive === false)
+            result.exclusiveMinimum = true
         }
         break
-      case 'max':
-        if (typeof check.value === 'number') {
-          result.maximum = check.value
+      case 'less_than':
+        if (typeof def.value === 'number') {
+          result.maximum = def.value
+          if (def.inclusive === false)
+            result.exclusiveMaximum = true
         }
         break
     }
@@ -226,6 +270,15 @@ function zodSchemaToOpenApi(
         items: zodSchemaToOpenApi(unwrapped.schema._def.element ?? unwrapped.schema._def.type as ZodLikeSchema),
       }
       break
+    case 'ZodRecord': {
+      const valueType = unwrapped.schema._def.valueType
+      const values = valueType ? zodSchemaToOpenApi(valueType) : {}
+      result = {
+        type: 'object',
+        additionalProperties: Object.keys(values).length > 0 ? values : true,
+      }
+      break
+    }
     case 'ZodEnum':
       result = {
         type: 'string',
@@ -268,6 +321,11 @@ function zodSchemaToOpenApi(
   }
 
   return result
+}
+
+/** Public entry for one Zod schema; used by the adapter's unit tests. */
+export function zodToOpenApiSchema(schema: ZodType): OpenApiSchema {
+  return zodSchemaToOpenApi(schema as unknown as ZodLikeSchema)
 }
 
 function resolveObjectSchema(schema: ZodLikeSchema): ZodLikeSchema {
@@ -414,6 +472,9 @@ const subDocumentPropertyDocs: Record<string, OpenApiSchema> = {
       'Whether the folder is virtual and derived from namespaced files',
   },
   filePath: { description: 'Relative path to the represented markdown file' },
+  docKind: {
+    description: 'File classification; absent on folders and unclassified files',
+  },
 }
 
 const projectPropertyDocs: Record<string, OpenApiSchema> = {
@@ -439,6 +500,7 @@ const localProjectConfigPropertyDocs: Record<string, OpenApiSchema> = {
     description: 'Local project configuration stored in `.mdt-config.toml`',
   },
   worktree: { description: 'Optional worktree settings for the project' },
+  trackers: { description: 'External issue tracker instances keyed by instance name' },
 }
 
 const ticketSchema = zodObjectToOpenApi(

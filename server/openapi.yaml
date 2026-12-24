@@ -75,9 +75,12 @@ components:
     CR:
       type: object
       properties:
+        creationId:
+          type: string
+          format: uuid
         code:
           type: string
-          pattern: '^[A-Z][A-Z0-9]{1,4}-\d{3,4}$'
+          pattern: '^[A-Z][A-Z0-9]{1,4}-\d{3,5}$'
           description: Unique CR identifier
           example: MDT-001
         title:
@@ -127,6 +130,43 @@ components:
           type: string
           description: Person assigned to implement this CR
           example: john.doe@example.com
+        component:
+          type: string
+        refs:
+          type: array
+          items:
+            type: string
+        externalRefs:
+          type: array
+          items:
+            type: object
+            properties:
+              ref:
+                type: string
+              instance:
+                type: string
+              kind:
+                type: string
+                enum:
+                  - jira
+                  - github
+                  - gitlab
+              key:
+                type: string
+              displayKey:
+                type: string
+              instanceLabel:
+                type: string
+              url:
+                type: string
+                format: uri
+              unavailableReason:
+                type: string
+            required:
+              - ref
+              - instance
+              - key
+              - displayKey
         implementationDate:
           type: string
           format: date
@@ -166,6 +206,15 @@ components:
           description: CR codes blocked by this
           example:
             - MDT-010
+        kind:
+          type: string
+          enum:
+            - canonical
+            - projected
+        readOnly:
+          type: boolean
+        stale:
+          type: boolean
         inWorktree:
           type: boolean
           description: Whether this CR is being read from a worktree
@@ -195,8 +244,6 @@ components:
       properties:
         title:
           type: string
-          minLength: 1
-          maxLength: 200
           description: CR title
           example: Implement user authentication
         type:
@@ -208,26 +255,38 @@ components:
           enum:
             - ticket
             - epic
+        description:
+          type: string
+          description: Short CR description
+        refs:
+          type: array
+          items:
+            type: string
+      required:
+        - title
+        - type
+    CRPatchInput:
+      type: object
+      properties:
+        refs:
+          type: array
+          items:
+            type: string
+        status:
+          $ref: '#/components/schemas/CRStatus'
+        priority:
+          type: string
+          description: Priority value
+        level:
+          type: string
         phaseEpic:
           type: string
           description: Phase or epic this CR belongs to
           example: Phase 1
-        impactAreas:
-          type: array
-          items:
-            type: string
-          description: System areas impacted
-          example:
-            - backend
-            - api
         assignee:
           type: string
-          format: email
           description: Person assigned to implement this CR
           example: john.doe@example.com
-        content:
-          type: string
-          description: Full markdown content (template auto-generated if omitted)
         relatedTickets:
           oneOf:
             - type: string
@@ -249,16 +308,6 @@ components:
               items:
                 type: string
           description: CRs blocked by this ticket
-        description:
-          type: string
-          description: Short CR description
-        rationale:
-          type: string
-          description: Rationale for the CR
-      required:
-        - title
-        - type
-        - priority
     Project:
       type: object
       properties:
@@ -455,6 +504,12 @@ components:
         filePath:
           type: string
           description: Relative path to the represented markdown file
+        docKind:
+          type: string
+          enum:
+            - markdown
+            - html
+          description: File classification; absent on folders and unclassified files
       required:
         - name
         - kind
@@ -759,6 +814,10 @@ components:
                 - code
                 - name
               description: Local project configuration stored in `.mdt-config.toml`
+            trackers:
+              type: object
+              additionalProperties: true
+              description: External issue tracker instances keyed by instance name
             worktree:
               type: object
               properties:
@@ -908,7 +967,7 @@ components:
       required: true
       schema:
         type: string
-        pattern: '^[A-Z][A-Z0-9]{1,4}-\d{3,4}$'
+        pattern: '^[A-Z][A-Z0-9]{1,4}-\d{3,5}$'
       description: CR identifier
       example: MDT-001
     projectCode:
@@ -989,6 +1048,36 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/Project'
+    TicketWriteConflict:
+      description: >-
+        The ticket key resolves to more than one file (code ticket_key_ambiguous), or the ticket file changed while the
+        update was being written, or another process holds its lock, and nothing was changed (code
+        ticket_write_conflict)
+    TicketWriteRejected:
+      description: >-
+        The ticket file cannot be rewritten without losing or changing data (frontmatter that must be fixed by hand, or
+        a file that is not valid UTF-8); nothing was changed (code ticket_write_rejected)
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - error
+              - code
+              - message
+            properties:
+              error:
+                type: string
+                example: Unprocessable Entity
+              code:
+                type: string
+                enum:
+                  - ticket_write_rejected
+              message:
+                type: string
+                example: >-
+                  Ticket MDT-001 was not changed: Frontmatter must be fixed by hand before it can be changed: repeated
+                  key 'component'
   requestBodies:
     CRCreate:
       required: true
@@ -1005,17 +1094,23 @@ components:
             properties:
               status:
                 $ref: '#/components/schemas/CRStatus'
+              refs:
+                type: array
+                items:
+                  type: string
               priority:
-                $ref: '#/components/schemas/CRPriority'
+                type: string
+                description: Priority value
               level:
                 type: string
-                enum:
-                  - ticket
-                  - epic
               phaseEpic:
                 type: string
                 description: Phase or epic this CR belongs to
                 example: Phase 1
+              assignee:
+                type: string
+                description: Person assigned to implement this CR
+                example: john.doe@example.com
               relatedTickets:
                 oneOf:
                   - type: string
@@ -1037,26 +1132,12 @@ components:
                     items:
                       type: string
                 description: CRs blocked by this ticket
-              assignee:
-                type: string
-                format: email
-                description: Person assigned to implement this CR
-                example: john.doe@example.com
-              implementationDate:
-                type: string
-                pattern: '^\d{4}-\d{2}-\d{2}$'
-                description: Date implementation completed (ISO 8601)
-                format: date
-                example: '2025-09-20'
-              implementationNotes:
-                type: string
-                description: Notes about the implementation
     CRUpdate:
       required: true
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/CR'
+            $ref: '#/components/schemas/CRPatchInput'
     ProjectCreate:
       required: true
       content:
@@ -1146,7 +1227,7 @@ paths:
         '403':
           description: Read-only or anonymous denied
         '500':
-          $ref: '#/components/schemas/Error500'
+          $ref: '#/components/responses/ServerError'
   /api/config:
     patch:
       tags:
@@ -1215,7 +1296,7 @@ paths:
         '403':
           description: Read-only or anonymous denied
         '500':
-          $ref: '#/components/schemas/Error500'
+          $ref: '#/components/responses/ServerError'
     get:
       tags:
         - System
@@ -1242,6 +1323,369 @@ paths:
                           type: string
                       maxDepth:
                         type: integer
+  /api/documents:
+    get:
+      summary: Discover documents for a project
+      tags:
+        - Documents
+      parameters:
+        - name: projectId
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: List of discovered documents
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Document'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/documents/content:
+    get:
+      summary: Get document content
+      tags:
+        - Documents
+      parameters:
+        - name: projectId
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: path
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Relative path to document
+      responses:
+        '200':
+          description: Document content
+          content:
+            text/plain:
+              schema:
+                type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          description: Access denied or invalid file path
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/documents/favs:
+    put:
+      summary: Persist document fav state
+      tags:
+        - Documents
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - projectId
+                - favItems
+              properties:
+                projectId:
+                  type: string
+                favItems:
+                  type: array
+                  items:
+                    type: object
+                    required:
+                      - path
+                      - type
+                      - favoritedAt
+                    properties:
+                      path:
+                        type: string
+                      type:
+                        type: string
+                        enum:
+                          - file
+                          - folder
+                      favoritedAt:
+                        type: string
+                        format: date-time
+      responses:
+        '200':
+          description: Fav state persisted
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/documents/configure:
+    post:
+      summary: Configure document paths for a project
+      tags:
+        - Documents
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - projectId
+                - documentPaths
+              properties:
+                projectId:
+                  type: string
+                documentPaths:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        '200':
+          description: Configuration updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/documents/preview-token:
+    post:
+      summary: Mint a short-lived preview token for an HTML document
+      tags:
+        - Documents
+      description: |
+        Owner-only. Mints a short-lived (<=300s), directory-scoped HMAC token
+        that the sandboxed HTML preview iframe uses as its credential. The
+        token is placed in the iframe src PATH (not a query param) so that
+        relative subresources inherit the same credential. Read-token and
+        shared sessions are rejected in v1.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - projectId
+                - filePath
+              properties:
+                projectId:
+                  type: string
+                filePath:
+                  type: string
+                  description: Project-relative path to the HTML file
+      responses:
+        '200':
+          description: Preview token minted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PreviewTokenResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          description: Read-only or shared session cannot mint preview tokens
+  '/api/documents/raw-preview/{token}/{documentPath}':
+    get:
+      summary: Serve a raw document asset from a token-scoped virtual root
+      tags:
+        - Documents
+      description: |
+        Serves raw bytes for HTML preview and its relative subresources. The
+        token is the credential (the opaque sandboxed iframe cannot send the
+        SameSite=Strict session cookie). Responses carry the pinned CSP
+        (sandbox allow-scripts; default-src 'none'; connect-src 'none'),
+        X-Content-Type-Options nosniff, and X-Frame-Options SAMEORIGIN
+        (overriding the global DENY so the iframe can load). Every request
+        re-runs HMAC signature verification, token-scope, configured-paths,
+        and project-root containment checks.
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: documentPath
+          in: path
+          required: true
+          schema:
+            type: string
+            format: path
+      responses:
+        '200':
+          description: Raw document bytes
+          content:
+            text/html:
+              schema:
+                type: string
+                format: binary
+            text/css:
+              schema:
+                type: string
+                format: binary
+            text/javascript:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+        '403':
+          description: 'Invalid, expired, or out-of-scope token; traversal attempt'
+        '404':
+          description: Unknown project or file
+        '415':
+          description: Unsupported document type
+  /api/projects:
+    get:
+      summary: List all projects
+      tags:
+        - Projects
+      responses:
+        '200':
+          description: List of all registered projects
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Project'
+  '/api/projects/{projectId}/config':
+    get:
+      summary: Get project configuration
+      tags:
+        - Projects
+      parameters:
+        - $ref: '#/components/parameters/projectId'
+      responses:
+        '200':
+          description: Project configuration
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectConfig'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/projects/create:
+    post:
+      summary: Create new project
+      tags:
+        - Projects
+      requestBody:
+        $ref: '#/components/requestBodies/ProjectCreate'
+      responses:
+        '201':
+          $ref: '#/components/responses/ProjectCreated'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  '/api/projects/{code}/update':
+    put:
+      summary: Update project
+      tags:
+        - Projects
+      parameters:
+        - $ref: '#/components/parameters/projectCode'
+      requestBody:
+        $ref: '#/components/requestBodies/ProjectUpdate'
+      responses:
+        '200':
+          $ref: '#/components/responses/ProjectUpdated'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  '/api/projects/{code}/enable':
+    put:
+      summary: Enable project
+      tags:
+        - Projects
+      parameters:
+        - $ref: '#/components/parameters/projectCode'
+      responses:
+        '200':
+          description: Project enabled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  '/api/projects/{code}/disable':
+    put:
+      summary: Disable project
+      tags:
+        - Projects
+      parameters:
+        - $ref: '#/components/parameters/projectCode'
+      responses:
+        '200':
+          description: Project disabled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/events:
+    get:
+      summary: Server-Sent Events stream
+      tags:
+        - Events
+      description: Real-time file change notifications via SSE
+      responses:
+        '200':
+          description: SSE event stream
+          content:
+            text/event-stream:
+              schema:
+                type: string
+                description: SSE formatted events
+  /api/search:
+    post:
+      summary: 'Unified search across projects, tickets, and documents'
+      tags:
+        - Search
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - query
+              properties:
+                query:
+                  type: string
+                  minLength: 1
+                scope:
+                  type: string
+                  enum:
+                    - global
+                    - tickets
+                    - projects
+                    - documents
+                  default: global
+                limitPerGroup:
+                  type: integer
+                  minimum: 1
+                  maximum: 10
+                  default: 5
+                limitTotal:
+                  type: integer
+                  minimum: 1
+                  maximum: 30
+                  default: 15
+      responses:
+        '200':
+          description: Search results grouped by entity type
   /api/devtools/logs:
     get:
       tags:
@@ -1475,582 +1919,57 @@ paths:
             text/html:
               schema:
                 type: string
-  /api/documents:
+  /api/system/build:
     get:
-      summary: Discover documents for a project
       tags:
-        - Documents
-      parameters:
-        - name: projectId
-          in: query
-          required: true
-          schema:
-            type: string
+        - System
+      summary: Owner-only running backend artifact identity
+      description: >-
+        Returns the validated startup snapshot; never reads current Git state. Public health and status remain
+        unchanged.
       responses:
         '200':
-          description: List of discovered documents
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Document'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '404':
-          $ref: '#/components/responses/NotFound'
-  /api/documents/content:
-    get:
-      summary: Get document content
-      tags:
-        - Documents
-      parameters:
-        - name: projectId
-          in: query
-          required: true
-          schema:
-            type: string
-        - name: path
-          in: query
-          required: true
-          schema:
-            type: string
-          description: Relative path to document
-      responses:
-        '200':
-          description: Document content
-          content:
-            text/plain:
-              schema:
-                type: string
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '403':
-          description: Access denied or invalid file path
-        '404':
-          $ref: '#/components/responses/NotFound'
-  /api/documents/favs:
-    put:
-      summary: Persist document fav state
-      tags:
-        - Documents
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - projectId
-                - favItems
-              properties:
-                projectId:
-                  type: string
-                favItems:
-                  type: array
-                  items:
-                    type: object
-                    required:
-                      - path
-                      - type
-                      - favoritedAt
-                    properties:
-                      path:
-                        type: string
-                      type:
-                        type: string
-                        enum:
-                          - file
-                          - folder
-                      favoritedAt:
-                        type: string
-                        format: date-time
-      responses:
-        '200':
-          description: Fav state persisted
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '404':
-          $ref: '#/components/responses/NotFound'
-  /api/documents/configure:
-    post:
-      summary: Configure document paths for a project
-      tags:
-        - Documents
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - projectId
-                - documentPaths
-              properties:
-                projectId:
-                  type: string
-                documentPaths:
-                  type: array
-                  items:
-                    type: string
-      responses:
-        '200':
-          description: Configuration updated
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  success:
-                    type: boolean
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '404':
-          $ref: '#/components/responses/NotFound'
-  /api/documents/preview-token:
-    post:
-      summary: Mint a short-lived preview token for an HTML document
-      tags:
-        - Documents
-      description: |
-        Owner-only. Mints a short-lived (<=300s), directory-scoped HMAC token
-        that the sandboxed HTML preview iframe uses as its credential. The
-        token is placed in the iframe src PATH (not a query param) so that
-        relative subresources inherit the same credential. Read-token and
-        shared sessions are rejected in v1.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - projectId
-                - filePath
-              properties:
-                projectId:
-                  type: string
-                filePath:
-                  type: string
-                  description: Project-relative path to the HTML file
-      responses:
-        '200':
-          description: Preview token minted
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PreviewTokenResponse'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '403':
-          description: Read-only or shared session cannot mint preview tokens
-  '/api/documents/raw-preview/{token}/{documentPath}':
-    get:
-      summary: Serve a raw document asset from a token-scoped virtual root
-      tags:
-        - Documents
-      description: |
-        Serves raw bytes for HTML preview and its relative subresources. The
-        token is the credential (the opaque sandboxed iframe cannot send the
-        SameSite=Strict session cookie). Responses carry the pinned CSP
-        (sandbox allow-scripts; default-src 'none'; connect-src 'none'),
-        X-Content-Type-Options nosniff, and X-Frame-Options SAMEORIGIN
-        (overriding the global DENY so the iframe can load). Every request
-        re-runs HMAC signature verification, token-scope, configured-paths,
-        and project-root containment checks.
-      parameters:
-        - name: token
-          in: path
-          required: true
-          schema:
-            type: string
-        - name: documentPath
-          in: path
-          required: true
-          schema:
-            type: string
-            format: path
-      responses:
-        '200':
-          description: Raw document bytes
-          content:
-            text/html:
-              schema:
-                type: string
-                format: binary
-            text/css:
-              schema:
-                type: string
-                format: binary
-            text/javascript:
-              schema:
-                type: string
-                format: binary
-            image/png:
-              schema:
-                type: string
-                format: binary
-        '403':
-          description: 'Invalid, expired, or out-of-scope token; traversal attempt'
-        '404':
-          description: Unknown project or file
-        '415':
-          description: Unsupported document type
-  /api/pins:
-    get:
-      summary: 'Read the user''s pinned tickets (cross-project, reconciled)'
-      tags:
-        - Pins
-      responses:
-        '200':
-          description: Reconciled pin state (stale project codes dropped)
+          description: 'Native backend build identity, with null provenance when unavailable'
           content:
             application/json:
               schema:
                 type: object
                 required:
-                  - pins
-                properties:
-                  pins:
-                    type: array
-                    items:
-                      type: object
-                      required:
-                        - projectCode
-                        - ticketCode
-                        - favoritedAt
-                      properties:
-                        projectCode:
-                          type: string
-                        ticketCode:
-                          type: string
-                          pattern: '^[A-Z][A-Z0-9]*-[0-9]+$'
-                        favoritedAt:
-                          type: string
-                          format: date-time
-    put:
-      summary: Replace the user's entire pin set (whole-list replace)
-      tags:
-        - Pins
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - pins
-              properties:
-                pins:
-                  type: array
-                  items:
-                    type: object
-                    required:
-                      - projectCode
-                      - ticketCode
-                      - favoritedAt
-                    properties:
-                      projectCode:
-                        type: string
-                      ticketCode:
-                        type: string
-                      favoritedAt:
-                        type: string
-                        format: date-time
-      responses:
-        '200':
-          description: Pin state persisted
-        '400':
-          $ref: '#/components/responses/BadRequest'
-  /api/projects:
-    get:
-      summary: List all projects
-      tags:
-        - Projects
-      responses:
-        '200':
-          description: List of all registered projects
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Project'
-  '/api/projects/{projectId}/config':
-    get:
-      summary: Get project configuration
-      tags:
-        - Projects
-      parameters:
-        - $ref: '#/components/parameters/projectId'
-      responses:
-        '200':
-          description: Project configuration
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProjectConfig'
-        '404':
-          $ref: '#/components/responses/NotFound'
-  '/api/projects/{projectId}/crs':
-    get:
-      summary: List CRs for project
-      tags:
-        - CRs
-      parameters:
-        - $ref: '#/components/parameters/projectId'
-      responses:
-        '200':
-          description: List of CRs
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/CR'
-        '404':
-          $ref: '#/components/responses/NotFound'
-    post:
-      summary: Create new CR
-      tags:
-        - CRs
-      parameters:
-        - $ref: '#/components/parameters/projectId'
-      requestBody:
-        $ref: '#/components/requestBodies/CRCreate'
-      responses:
-        '201':
-          $ref: '#/components/responses/CRCreated'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '404':
-          $ref: '#/components/responses/NotFound'
-  '/api/projects/{projectId}/crs/{crId}':
-    get:
-      summary: Get specific CR
-      tags:
-        - CRs
-      parameters:
-        - $ref: '#/components/parameters/projectId'
-        - $ref: '#/components/parameters/crId'
-      responses:
-        '200':
-          description: CR details
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/CR'
-        '404':
-          $ref: '#/components/responses/NotFound'
-    patch:
-      summary: Partial update CR
-      tags:
-        - CRs
-      parameters:
-        - $ref: '#/components/parameters/projectId'
-        - $ref: '#/components/parameters/crId'
-      requestBody:
-        $ref: '#/components/requestBodies/CRPatch'
-      responses:
-        '200':
-          $ref: '#/components/responses/CRUpdated'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '409':
-          description: >-
-            The ticket key resolves to more than one file (code ticket_key_ambiguous), or the ticket file changed
-            while the update was being written and nothing was changed (code ticket_write_conflict)
-    put:
-      summary: Full update CR
-      tags:
-        - CRs
-      parameters:
-        - $ref: '#/components/parameters/projectId'
-        - $ref: '#/components/parameters/crId'
-      requestBody:
-        $ref: '#/components/requestBodies/CRUpdate'
-      responses:
-        '200':
-          $ref: '#/components/responses/CRUpdated'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '409':
-          description: >-
-            The ticket key resolves to more than one file (code ticket_key_ambiguous), or the ticket file changed
-            while the update was being written and nothing was changed (code ticket_write_conflict)
-    delete:
-      summary: Delete CR
-      tags:
-        - CRs
-      parameters:
-        - $ref: '#/components/parameters/projectId'
-        - $ref: '#/components/parameters/crId'
-      responses:
-        '204':
-          description: CR deleted
-        '404':
-          $ref: '#/components/responses/NotFound'
-  '/api/projects/{projectId}/crs/{crId}/subdocuments/{subDocName}':
-    get:
-      summary: Get individual sub-document content
-      tags:
-        - CRs
-      parameters:
-        - $ref: '#/components/parameters/projectId'
-        - $ref: '#/components/parameters/crId'
-        - name: subDocName
-          in: path
-          required: true
-          schema:
-            type: string
-          description: Sub-document name (without .md extension)
-      responses:
-        '200':
-          description: Sub-document content
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SubDocumentDetail'
-        '404':
-          $ref: '#/components/responses/NotFound'
-  /api/projects/create:
-    post:
-      summary: Create new project
-      tags:
-        - Projects
-      requestBody:
-        $ref: '#/components/requestBodies/ProjectCreate'
-      responses:
-        '201':
-          $ref: '#/components/responses/ProjectCreated'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-  '/api/projects/{code}/update':
-    put:
-      summary: Update project
-      tags:
-        - Projects
-      parameters:
-        - $ref: '#/components/parameters/projectCode'
-      requestBody:
-        $ref: '#/components/requestBodies/ProjectUpdate'
-      responses:
-        '200':
-          $ref: '#/components/responses/ProjectUpdated'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '404':
-          $ref: '#/components/responses/NotFound'
-  '/api/projects/{code}/enable':
-    put:
-      summary: Enable project
-      tags:
-        - Projects
-      parameters:
-        - $ref: '#/components/parameters/projectCode'
-      responses:
-        '200':
-          description: Project enabled
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Project'
-        '404':
-          $ref: '#/components/responses/NotFound'
-  '/api/projects/{code}/disable':
-    put:
-      summary: Disable project
-      tags:
-        - Projects
-      parameters:
-        - $ref: '#/components/parameters/projectCode'
-      responses:
-        '200':
-          description: Project disabled
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Project'
-        '404':
-          $ref: '#/components/responses/NotFound'
-  /api/search:
-    post:
-      summary: 'Unified search across projects, tickets, and documents'
-      tags:
-        - Search
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - query
-              properties:
-                query:
-                  type: string
-                  minLength: 1
-                scope:
-                  type: string
-                  enum:
-                    - global
-                    - tickets
-                    - projects
-                    - documents
-                  default: global
-                limitPerGroup:
-                  type: integer
-                  minimum: 1
-                  maximum: 10
-                  default: 5
-                limitTotal:
-                  type: integer
-                  minimum: 1
-                  maximum: 30
-                  default: 15
-      responses:
-        '200':
-          description: Search results grouped by entity type
-  /api/events:
-    get:
-      summary: Server-Sent Events stream
-      tags:
-        - Events
-      description: Real-time file change notifications via SSE
-      responses:
-        '200':
-          description: SSE event stream
-          content:
-            text/event-stream:
-              schema:
-                type: string
-                description: SSE formatted events
-  /api/system/build:
-    get:
-      tags: [System]
-      summary: Owner-only running backend artifact identity
-      description: Returns the validated startup snapshot; never reads current Git state. Public health and status remain unchanged.
-      responses:
-        '200':
-          description: Native backend build identity, with null provenance when unavailable
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [schemaVersion, component, version, commit, source, dirty, buildId]
+                  - schemaVersion
+                  - component
+                  - version
+                  - commit
+                  - source
+                  - dirty
+                  - buildId
                 additionalProperties: false
                 properties:
-                  schemaVersion: { type: integer, enum: [1] }
-                  component: { type: string, enum: [backend] }
-                  version: { type: string, nullable: true }
-                  commit: { type: string, nullable: true }
-                  source: { type: string, enum: [release, development, unknown] }
-                  dirty: { type: boolean, nullable: true }
-                  buildId: { type: string, nullable: true }
+                  schemaVersion:
+                    type: integer
+                    enum:
+                      - 1
+                  component:
+                    type: string
+                    enum:
+                      - backend
+                  version:
+                    type: string
+                    nullable: true
+                  commit:
+                    type: string
+                    nullable: true
+                  source:
+                    type: string
+                    enum:
+                      - release
+                      - development
+                      - unknown
+                  dirty:
+                    type: boolean
+                    nullable: true
+                  buildId:
+                    type: string
+                    nullable: true
         '403':
           description: Owner access required
   /api/status:
@@ -2425,3 +2344,208 @@ paths:
           description: Maintenance mutations are disabled
         '500':
           description: Failed to write selector state
+  /api/pins:
+    get:
+      summary: 'Read a project''s pinned tickets (legacy-absorbed, reconciled)'
+      tags:
+        - Pins
+      parameters:
+        - name: projectId
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Project id or project code
+      responses:
+        '200':
+          description: Reconciled pin state for the project
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - pins
+                properties:
+                  pins:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        - projectCode
+                        - ticketCode
+                        - favoritedAt
+                      properties:
+                        projectCode:
+                          type: string
+                        ticketCode:
+                          type: string
+                          pattern: '^[A-Z][A-Z0-9]*-[0-9]+$'
+                        favoritedAt:
+                          type: string
+                          format: date-time
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      summary: Replace a project's entire pin set (whole-list replace)
+      tags:
+        - Pins
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - projectId
+                - pins
+              properties:
+                projectId:
+                  type: string
+                pins:
+                  type: array
+                  items:
+                    type: object
+                    required:
+                      - projectCode
+                      - ticketCode
+                      - favoritedAt
+                    properties:
+                      projectCode:
+                        type: string
+                      ticketCode:
+                        type: string
+                      favoritedAt:
+                        type: string
+                        format: date-time
+      responses:
+        '200':
+          description: Pin state persisted
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  '/api/projects/{projectId}/crs':
+    get:
+      summary: List CRs for project
+      tags:
+        - CRs
+      parameters:
+        - $ref: '#/components/parameters/projectId'
+      responses:
+        '200':
+          description: List of CRs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CR'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      summary: Create new CR
+      tags:
+        - CRs
+      parameters:
+        - $ref: '#/components/parameters/projectId'
+      requestBody:
+        $ref: '#/components/requestBodies/CRCreate'
+      responses:
+        '201':
+          $ref: '#/components/responses/CRCreated'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  '/api/projects/{projectId}/crs/{crId}':
+    get:
+      summary: Get specific CR
+      tags:
+        - CRs
+      parameters:
+        - $ref: '#/components/parameters/projectId'
+        - $ref: '#/components/parameters/crId'
+      responses:
+        '200':
+          description: CR details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CR'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      summary: Partial update CR
+      tags:
+        - CRs
+      parameters:
+        - $ref: '#/components/parameters/projectId'
+        - $ref: '#/components/parameters/crId'
+      requestBody:
+        $ref: '#/components/requestBodies/CRPatch'
+      responses:
+        '200':
+          $ref: '#/components/responses/CRUpdated'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: >-
+            The ticket key resolves to more than one file (code ticket_key_ambiguous), or the ticket file changed while
+            the update was being written and nothing was changed (code ticket_write_conflict)
+    put:
+      summary: Full update CR
+      tags:
+        - CRs
+      parameters:
+        - $ref: '#/components/parameters/projectId'
+        - $ref: '#/components/parameters/crId'
+      requestBody:
+        $ref: '#/components/requestBodies/CRUpdate'
+      responses:
+        '200':
+          $ref: '#/components/responses/CRUpdated'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: >-
+            The ticket key resolves to more than one file (code ticket_key_ambiguous), or the ticket file changed while
+            the update was being written and nothing was changed (code ticket_write_conflict)
+    delete:
+      summary: Delete CR
+      tags:
+        - CRs
+      parameters:
+        - $ref: '#/components/parameters/projectId'
+        - $ref: '#/components/parameters/crId'
+      responses:
+        '204':
+          description: CR deleted
+        '404':
+          $ref: '#/components/responses/NotFound'
+  '/api/projects/{projectId}/crs/{crId}/subdocuments/{subDocName}':
+    get:
+      summary: Get individual sub-document content
+      tags:
+        - CRs
+      parameters:
+        - $ref: '#/components/parameters/projectId'
+        - $ref: '#/components/parameters/crId'
+        - name: subDocName
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Sub-document name (without .md extension)
+      responses:
+        '200':
+          description: Sub-document content
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubDocumentDetail'
+        '404':
+          $ref: '#/components/responses/NotFound'

@@ -125,7 +125,7 @@ export function createConfigRouter(context: ConfigRouteContext = {}): Router {
    *                       validation: { type: string }
    *                       value: {}
    *       403: { description: Read-only or anonymous denied }
-   *       500: { $ref: '#/components/schemas/Error500' }
+   *       500: { $ref: '#/components/responses/ServerError' }
    */
   router.get('/selectors', trackRequest(async (req, res, next) => {
     try {
@@ -182,7 +182,7 @@ export function createConfigRouter(context: ConfigRouteContext = {}): Router {
    *                 field: { type: string }
    *                 message: { type: string }
    *       403: { description: Read-only or anonymous denied }
-   *       500: { $ref: '#/components/schemas/Error500' }
+   *       500: { $ref: '#/components/responses/ServerError' }
    */
   router.patch('/', trackRequest(async (req, res, next) => {
     try {

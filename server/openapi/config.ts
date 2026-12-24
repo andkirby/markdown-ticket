@@ -3,6 +3,7 @@
  * Generates OpenAPI 3.0.0 specification by scanning route JSDoc comments.
  */
 
+import * as fs from 'node:fs'
 import * as path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import swaggerJsdoc from 'swagger-jsdoc'
@@ -11,6 +12,24 @@ import { crPatchProperties, parameters, schemas } from './schemas.js'
 // ES module __dirname equivalent
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
+
+/**
+ * Route sources scanned for `@openapi` JSDoc, in a stable code-unit order.
+ * swagger-jsdoc keeps file order, and its glob returns files in filesystem
+ * order, so a sorted explicit list keeps `openapi.yaml` byte-reproducible.
+ */
+function listRouteSources(dir: string): string[] {
+  const files: string[] = []
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const entryPath = path.join(dir, entry.name)
+    if (entry.isDirectory())
+      files.push(...listRouteSources(entryPath))
+    else if (/\.[jt]s$/.test(entry.name) && !entry.name.endsWith('.d.ts'))
+      files.push(entryPath)
+  }
+
+  return files.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
+}
 
 /**
  * Swagger-jsdoc configuration options.
@@ -112,6 +131,25 @@ All endpoints return consistent error responses with \`error\` and \`message\` f
           description: 'Project updated successfully',
           content: { 'application/json': { schema: { $ref: '#/components/schemas/Project' } } },
         },
+        // Ticket PATCH/PUT write outcomes (MDT-300); routes reference these by $ref.
+        TicketWriteConflict: {
+          description: 'The ticket key resolves to more than one file (code ticket_key_ambiguous), or the ticket file changed while the update was being written, or another process holds its lock, and nothing was changed (code ticket_write_conflict)',
+        },
+        TicketWriteRejected: {
+          description: 'The ticket file cannot be rewritten without losing or changing data (frontmatter that must be fixed by hand, or a file that is not valid UTF-8); nothing was changed (code ticket_write_rejected)',
+          content: { 'application/json': { schema: {
+            type: 'object',
+            required: ['error', 'code', 'message'],
+            properties: {
+              error: { type: 'string', example: 'Unprocessable Entity' },
+              code: { type: 'string', enum: ['ticket_write_rejected'] },
+              message: {
+                type: 'string',
+                example: 'Ticket MDT-001 was not changed: Frontmatter must be fixed by hand before it can be changed: repeated key \'component\'',
+              },
+            },
+          } } },
+        },
       },
       requestBodies: {
         CRCreate: {
@@ -160,10 +198,7 @@ All endpoints return consistent error responses with \`error\` and \`message\` f
       },
     },
   },
-  apis: [
-    path.join(__dirname, '../modules/**/*.ts'),
-    path.join(__dirname, '../modules/**/*.js'),
-  ],
+  apis: listRouteSources(path.join(__dirname, '../modules')),
 }
 
 /**
