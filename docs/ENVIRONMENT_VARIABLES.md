@@ -96,7 +96,8 @@ Backend runtime variables are parsed by `server/config/runtimeConfig.ts`. The ca
 - **Description**: Configuration directory path for project discovery, templates, and user config
 - **Default**: `~/.config/markdown-ticket`
 - **Usage**: Parsed at startup into `RuntimeConfig.configDir`
-- **Startup check**: `shared/utils/constants.ts` creates the directory if needed and checks it is writable with a probe file unique to the process, so processes started together all use it. If the check fails, the static `DEFAULT_PATHS` (used by the MCP server config) fall back to `~/.config/markdown-ticket` with a warning on stderr; `getConfigDir()` still returns `CONFIG_DIR`.
+- **Startup check**: `shared/utils/constants.ts` creates the directory if needed and checks it is writable with a probe file unique to the process, so processes started together all use it.
+- **Unusable `CONFIG_DIR` (fallback kept by decision, MDT-300 AC-12)**: if the check fails, startup does not stop. The static `DEFAULT_PATHS` fall back to `~/.config/markdown-ticket` with a warning on stderr (then to `<tmpdir>/markdown-ticket`, then `<cwd>/.mdt-config`, if those cannot be created either). `getConfigDir()`, `getDefaultPaths()` and `CONFIG_FILES` still return `CONFIG_DIR`. The two sets of paths then differ: the MCP server config (`mcp-server/src/config/index.ts`: registry path, templates, `config.toml`) uses the fallback directory, so it can read the real `~/.config/markdown-ticket`, while the shared services use the unusable `CONFIG_DIR`. Check stderr for the warning when an explicit `CONFIG_DIR` seems to be ignored.
 
 ### DEBUG
 - **Description**: Enable console output during tests
