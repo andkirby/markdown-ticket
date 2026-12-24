@@ -48,6 +48,8 @@ Checked on `89c35b38`, the code released as v0.35.0. `a5f44344` after it changes
 
 ## Known and deferred
 
+All of these except the start-up gap were fixed in v0.35.1.
+
 - Re-running `project init` with a new code changes the project's code while existing tickets keep the old one.
 - `project delete` reports removing the registry entry but leaves it.
 - `ticket rename` ignores a slug without a dash.
