@@ -1,5 +1,76 @@
 # Release Notes
 
+## v0.35.0 (2026-12-24)
+
+### Features
+
+**Settings Workspace (MDT-278)**
+
+- Settings are now grouped into seven categories with their own search, so you can jump straight to the option you need.
+- Simple choices save as you make them. Larger forms keep Apply and Cancel.
+- Each setting shows whether it applies to this browser, this installation, or a project.
+- Appearance shows a live ticket card and project card while you change badges, keys, and colors.
+
+**Document Search (MDT-179)**
+
+- Quick Search now finds documents as well as projects and tickets. **All projects** also covers projects you have not opened yet.
+
+**Optional Update Checks (MDT-271)**
+
+- MDT can check GitHub for a newer stable release. Checks are off until the owner enables them, and nothing is downloaded or installed.
+- See [the `updates.enabled` setting](docs/CONFIG_GLOBAL_SPECIFICATION.md). MDT also reports which build is running. (MDT-270)
+
+### Improvements
+
+- Pins now belong to a project: the pin rail shows only the current project's pins. Existing pins move to their projects automatically. (MDT-197)
+- `mdt-cli ticket create` accepts `--type`, `--title`, and `--slug`, so scripts no longer depend on argument order. (MDT-300)
+- `mdt-cli ticket delete` accepts short keys such as `2`, like the other ticket commands. (MDT-300)
+- Ticket commands in a registered project no longer scan your search paths for other projects. (MDT-299)
+- MCP argument errors name the field that failed and why. (MDT-300)
+- View switcher tooltips open without the first-hover delay. (MDT-293)
+- Ticket and reference badges use consistent spacing and arrows in every view. (MDT-135)
+
+### Bug Fixes
+
+**Ticket File Safety (MDT-298, MDT-300)**
+
+- Values with colons, quotes, or line breaks no longer produce invalid ticket frontmatter. Files with older, unquoted values still open.
+- Simultaneous edits from the browser, CLI, and MCP no longer overwrite each other. If a ticket changed in the meantime, MDT retries or reports a conflict and leaves the file unchanged.
+- An interrupted write no longer leaves a half-written ticket. Run an interrupted rename again to finish it.
+- MDT refuses to rewrite a ticket file when that would lose data, and says what to fix.
+
+**Git Worktrees (MDT-292, MDT-300)**
+
+- Working in a linked worktree no longer replaces the project's path in the global registry.
+- Project settings are saved to the main checkout, not to a worktree that an old registry entry points at.
+- Tickets that a worktree inherited unchanged open normally in the browser, CLI, and MCP. A rejected move restores the card and explains why.
+
+**Other Fixes**
+
+- MCP section edits reach nested headings, reject ambiguous ones, and ignore headings inside code blocks. (MDT-114)
+- An unknown ticket type is rejected with the valid choices, including from native agent tools. (MDT-300)
+- A new project color appears in the project rail and browser without a reload. (MDT-300)
+- Epic lanes regroup when a ticket's epic changes. (MDT-206)
+- Stopping the backend or MCP server lets work in progress finish first. (MDT-277)
+- `mdt-cli project init` uses the folder name as the project id, so every new project appears in the project list. It refuses folder names it cannot use, such as names with spaces, and never replaces another project's registry entry. (MDT-300)
+- Installing from source no longer fails when `lefthook` is missing.
+- The backend and MCP Docker images build again; `docker compose` could not start the full stack from a fresh clone. (MDT-300)
+
+### Security
+
+- A ticket slug or project code can no longer place a ticket file outside the project's tickets folder. (MDT-300)
+- The app sends a Content Security Policy, and links with non-web schemes no longer open.
+- Write requests from other websites are rejected when local access works without sign-in.
+- The Docker image uses NGINX 1.31.10.
+
+### Upgrade Notes
+
+- **Restart running backend and MCP servers and update `mdt-cli` together.** Older versions do not take part in the new write protection. Update native agent plugins and `mdt-cli` together too: ticket creation needs the new options.
+- `discovery.maxDepth` now takes effect. It was ignored before, so projects may appear or disappear if you changed it from the default of 3.
+- API clients: ticket writes can return `409 ticket_write_conflict` (retry) or `422 ticket_write_rejected` (fix the file first). `GET` and `PUT /api/pins` now need a `projectId`.
+- MCP: `update_cr_attrs` no longer offers `blocks`. Set `dependsOn` on the blocked ticket instead.
+- If a crash leaves a `.lock` file that MDT cannot clear, for example after recreating a container, the error names the file. Delete it once no MDT process is using it.
+
 ## v0.34.0 (2026-10-28)
 
 ### Features

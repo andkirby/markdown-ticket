@@ -71,7 +71,7 @@ Ask the assistant to **implement MDT-123**, or run `/mdt:implement MDT-123` in C
 - Drag-drop ticket management
 - Faceted filtering by status, priority, assignee, and type (inline in the header, never a second row)
 - Epic swimlane board — group tickets by epic to compare progress across epics at a glance, with per-epic progress and a lane-level lifecycle control
-- Pin rail for one-click access to the tickets you're actively working on (drag-to-pin, cross-project)
+- Pin rail for one-click access to the tickets you're actively working on (drag-to-pin, one set of pins per project)
 - List view with clickable column sorting (remembered per view) and headers that stay pinned while you scroll
 - Split document reader — compare ticket and repository documents with independent navigation, project-isolated reference history, resizable panes, fullscreen, compact pane switching and per-document outlines
 - Two-axis density control (text scale + spacing) applied across every content surface, not just board cards
@@ -79,7 +79,7 @@ Ask the assistant to **implement MDT-123**, or run `/mdt:implement MDT-123` in C
 - Markdown rendering with Mermaid diagrams, Wireloom wireframes, and clickable inline-code `.md` references
 - Sandboxed HTML document preview in the ticket view and documents view, with a fullscreen overlay
 - Per-user project accent colors (solid or gradient)
-- Quick Search (Cmd/Ctrl+K) with highlighted matches, current-project defaults, an All projects toggle, and explicit ticket-key or `@CODE` lookup
+- Quick Search (Cmd/Ctrl+K) across tickets, projects and documents, with highlighted matches, current-project defaults, an All projects toggle, and explicit ticket-key or `@CODE` lookup
 - Jira, GitHub, and GitLab issue references with compact badges and searchable identities — [configure tracker instances](docs/CONFIG_SPECIFICATION.md#external-issue-tracker-references-mdt-252)
 - Multi-project support
 - Real-time updates
@@ -204,6 +204,8 @@ markdown-ticket/
 
 ## What's New
 
+- **v0.35.0** (2026-12-24): Searchable settings workspace; document search in Quick Search; safer simultaneous ticket edits; pins per project; optional update checks
+- **v0.34.0** (2026-10-28): Jira, GitHub, and GitLab issue references; native agent tools for BB and DeepSeek Harness; Quick Search scoped to the current project
 - **v0.33.0** (2026-10-17): Compact relative timestamps ("2d ago"); reduced-motion, touch-safe hover, press states, and theme-aware scrollbars; template file validation
 - **v0.32.0** (2026-09-30): Sortable list-view columns with per-view sorting and sticky headers; reading-pane and timestamp fixes
 - **v0.31.0** (2026-09-24): Side reading pane — documents open beside the ticket with their own history; app-wide two-axis density
