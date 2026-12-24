@@ -145,7 +145,7 @@ export class CRHandlers {
     }
 
     // TicketService now handles worktree resolution internally (MDT-095)
-    const ticket = await this.crService.getCR(project, normalizedKey)
+    const ticket = await this.crService.getCRForRead(project, normalizedKey)
     if (!ticket) {
       // CR not found is a business logic failure (tool execution error)
       throw ToolError.toolExecution(
@@ -595,7 +595,7 @@ export class CRHandlers {
     const normalizedKey = normalizeKey(key, projectCode)
 
     // TicketService now handles worktree resolution internally (MDT-095)
-    const ticket = await this.crService.getCR(project, normalizedKey)
+    const ticket = await this.crService.getCRForRead(project, normalizedKey)
     if (!ticket) {
       throw ToolError.toolExecution(
         `CR '${normalizedKey}' not found in project '${project.project.code || project.id}'`,

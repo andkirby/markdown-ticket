@@ -31,8 +31,18 @@ export class CRService {
     return this.ticketService.listCRs(project, filters)
   }
 
+  /** Strict lookup: use it when the result leads to a write. */
   async getCR(project: Project, key: string): Promise<Ticket | null> {
     return this.ticketService.getCR(project, key)
+  }
+
+  /**
+   * Read-only lookup (MDT-292): one legacy copy that a linked worktree
+   * inherited unchanged does not make the key ambiguous; a changed copy
+   * still does. Never use the result to choose a file to write.
+   */
+  async getCRForRead(project: Project, key: string): Promise<Ticket | null> {
+    return this.ticketService.getCR(project, key, { allowInheritedCopy: true })
   }
 
   async createCR(project: Project, crType: string, data: TicketData): Promise<Ticket> {

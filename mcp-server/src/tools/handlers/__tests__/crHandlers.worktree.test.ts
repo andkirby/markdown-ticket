@@ -41,6 +41,7 @@ describe('CRHandlers - Worktree Integration (MDT-095)', () => {
     mockCrServiceInstance = {
       listCRs: jest.fn(),
       getCR: jest.fn(),
+      getCRForRead: jest.fn(),
       createCR: jest.fn(),
       createCRWithDiagnostics: jest.fn().mockImplementation(async (...args: Parameters<CRService['createCR']>) => ({ ticket: await mockCrServiceInstance.createCR(...args), diagnostics: [] })),
       updateCRStatus: jest.fn(),
@@ -51,6 +52,7 @@ describe('CRHandlers - Worktree Integration (MDT-095)', () => {
 
     // Default mock responses
     mockCrServiceInstance.getCR.mockResolvedValue(mockTicket)
+    mockCrServiceInstance.getCRForRead.mockResolvedValue(mockTicket)
     mockCrServiceInstance.listCRs.mockResolvedValue([mockTicket])
     mockCrServiceInstance.createCR.mockResolvedValue(mockTicket)
     mockCrServiceInstance.updateCRStatus.mockResolvedValue(true)
@@ -97,18 +99,19 @@ describe('CRHandlers - Worktree Integration (MDT-095)', () => {
   })
 
   describe('MDT-095: Worktree resolution in shared layer', () => {
-    it('should delegate getCR to shared service (which handles worktree resolution)', async () => {
+    it('should delegate the read-only get_cr lookup to the shared service (which handles worktree resolution)', async () => {
       const ticketInWorktree = {
         ...mockTicket,
         inWorktree: true,
         worktreePath: '/test/worktrees/MDT-001',
       }
-      mockCrServiceInstance.getCR.mockResolvedValue(ticketInWorktree)
+      mockCrServiceInstance.getCRForRead.mockResolvedValue(ticketInWorktree)
 
       const result = await crHandlers.handleGetCR(mockProject, 'MDT-001', 'full')
 
       // Verify CRHandlers delegates to shared service
-      expect(mockCrServiceInstance.getCR).toHaveBeenCalledWith(mockProject, 'MDT-001')
+      expect(mockCrServiceInstance.getCRForRead).toHaveBeenCalledWith(mockProject, 'MDT-001')
+      expect(mockCrServiceInstance.getCR).not.toHaveBeenCalled()
       expect(result).toBeDefined()
     })
 
@@ -119,7 +122,7 @@ describe('CRHandlers - Worktree Integration (MDT-095)', () => {
         worktreePath: '/test/worktrees/MDT-001',
         filePath: '/test/worktrees/MDT-001/docs/CRs/MDT-001-test.md',
       }
-      mockCrServiceInstance.getCR.mockResolvedValue(ticketInWorktree)
+      mockCrServiceInstance.getCRForRead.mockResolvedValue(ticketInWorktree)
 
       const result = await crHandlers.handleGetCR(mockProject, 'MDT-001', 'metadata')
 

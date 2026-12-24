@@ -73,6 +73,7 @@ describe('cRHandlers - Behavioral Preservation Tests', () => {
     mockCrServiceInstance = {
       listCRs: jest.fn(),
       getCR: jest.fn(),
+      getCRForRead: jest.fn(),
       createCR: jest.fn(),
       createCRWithDiagnostics: jest.fn().mockImplementation(async (...args: Parameters<CRService['createCR']>) => {
         const ticket = await mockCrServiceInstance.createCR(...args)
@@ -201,12 +202,12 @@ describe('cRHandlers - Behavioral Preservation Tests', () => {
 
   describe('handleGetCR - full mode', () => {
     it('should return sanitized full content', async () => {
-      mockCrServiceInstance.getCR.mockResolvedValue(mockTicket)
+      mockCrServiceInstance.getCRForRead.mockResolvedValue(mockTicket)
 
       const result = await crHandlers.handleGetCR(mockProject, 'MDT-001', 'full')
 
       expect(result).toBe('# Test CR\n\n## Description\nTest content here.')
-      expect(mockCrServiceInstance.getCR).toHaveBeenCalledWith(mockProject, 'MDT-001')
+      expect(mockCrServiceInstance.getCRForRead).toHaveBeenCalledWith(mockProject, 'MDT-001')
     })
 
     it('should throw protocol error for invalid CR key format', async () => {
@@ -226,7 +227,7 @@ describe('cRHandlers - Behavioral Preservation Tests', () => {
     })
 
     it('should throw tool execution error when CR not found', async () => {
-      mockCrServiceInstance.getCR.mockResolvedValue(null)
+      mockCrServiceInstance.getCRForRead.mockResolvedValue(null)
 
       await expect(crHandlers.handleGetCR(mockProject, 'MDT-999', 'full'))
         .rejects
@@ -245,7 +246,7 @@ describe('cRHandlers - Behavioral Preservation Tests', () => {
 
   describe('handleGetCR - attributes mode', () => {
     beforeEach(() => {
-      mockCrServiceInstance.getCR.mockResolvedValue(mockTicket);
+      mockCrServiceInstance.getCRForRead.mockResolvedValue(mockTicket);
       // MDT-102: Use MarkdownService static methods
       (MarkdownService.readFile as jest.MockedFunction<typeof MarkdownService.readFile>).mockResolvedValue(mockFileContent);
       (MarkdownService.parseMarkdownContent as jest.MockedFunction<typeof MarkdownService.parseMarkdownContent>).mockResolvedValue(mockTicket)
@@ -274,7 +275,7 @@ describe('cRHandlers - Behavioral Preservation Tests', () => {
         implementationNotes: 'Implemented successfully',
       }
 
-      mockCrServiceInstance.getCR.mockResolvedValue(ticketWithOptional);
+      mockCrServiceInstance.getCRForRead.mockResolvedValue(ticketWithOptional);
       (MarkdownService.parseMarkdownContent as jest.MockedFunction<typeof MarkdownService.parseMarkdownContent>).mockResolvedValue(ticketWithOptional)
 
       const result = await crHandlers.handleGetCR(mockProject, 'MDT-001', 'attributes')
@@ -296,7 +297,7 @@ describe('cRHandlers - Behavioral Preservation Tests', () => {
 
   describe('handleGetCR - metadata mode', () => {
     it('should return JSON with metadata including filePath', async () => {
-      mockCrServiceInstance.getCR.mockResolvedValue(mockTicket);
+      mockCrServiceInstance.getCRForRead.mockResolvedValue(mockTicket);
       (glob as jest.MockedFunction<typeof glob>).mockResolvedValue(['/test/path/docs/CRs/MDT-001-test.md'])
 
       const result = await crHandlers.handleGetCR(mockProject, 'MDT-001', 'metadata')
@@ -531,7 +532,7 @@ describe('cRHandlers - Behavioral Preservation Tests', () => {
 
   describe('handleSuggestCRImprovements', () => {
     it('should return formatted suggestions', async () => {
-      mockCrServiceInstance.getCR.mockResolvedValue(mockTicket)
+      mockCrServiceInstance.getCRForRead.mockResolvedValue(mockTicket)
 
       const suggestions = [
         {
@@ -563,7 +564,7 @@ describe('cRHandlers - Behavioral Preservation Tests', () => {
     })
 
     it('should categorize suggestions by priority', async () => {
-      mockCrServiceInstance.getCR.mockResolvedValue(mockTicket)
+      mockCrServiceInstance.getCRForRead.mockResolvedValue(mockTicket)
 
       const suggestions = [
         { type: 'improvement', title: 'S1', description: 'D1', actionable: true, priority: 'high' as const },

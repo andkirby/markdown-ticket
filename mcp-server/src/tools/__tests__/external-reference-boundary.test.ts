@@ -51,7 +51,7 @@ describe('MDT-252 actual MCP structured reads', () => {
     writeFileSync(filePath, `---\ncode: MDT-001\ntitle: Example\nstatus: Proposed\ntype: Bug Fix\npriority: Medium\nrefs: ${JSON.stringify(refs)}\n---\n\n# Example\n\nBody.`)
     const ticket = { ...createMockTicket({ filePath, title: 'Example <em>unsafe</em> & "quoted"' }), refs }
     const handler = new CRHandlers(
-      { getCR: jest.fn().mockResolvedValue(ticket) } as unknown as CRService,
+      { getCRForRead: jest.fn().mockResolvedValue(ticket) } as unknown as CRService,
       {} as MarkdownService,
       {} as TitleExtractionService,
       {} as TemplateService,
