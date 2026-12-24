@@ -49,6 +49,18 @@ function isSanitizationEnabled(): boolean {
   return false
 }
 
+const HTML_ESCAPES: Record<string, string> = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  '\'': '&#x27;',
+  '/': '&#x2F;',
+}
+
+/** A complete character reference (`&lt;`, `&#39;`, `&#x27;`), or one character that needs escaping. */
+const ENTITY_OR_SPECIAL = /&(?:[a-z][a-z0-9]*|#\d+|#x[0-9a-f]+);|[&<>"'/]/gi
+
 /**
  * Sanitizer configuration for different content types
  */
@@ -157,16 +169,8 @@ const SANITIZER_CONFIGS = {
   text: {
     allowedTags: ['br', 'p'] as string[],
     allowedAttributes: {},
-    textFilter: (text: string) => {
-      // Escape HTML entities in text
-      return text
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#x27;')
-        .replace(/\//g, '&#x2F;')
-    },
+    // sanitize-html passes text with `&`, `<` and `>` already escaped; escaping them again would double-encode.
+    textFilter: (text: string) => text.replace(/["'/]/g, char => HTML_ESCAPES[char]),
   } as IOptions,
 }
 
@@ -185,21 +189,6 @@ const MALICIOUS_PATTERNS = [
   // Dangerous URL protocols - combined pattern
   /(?<!\()\s*(?:javascript|data\s*:\s*(?:text\/html|application\/javascript)|vbscript|file)\s*:[^'"\s)]*/gi,
 ]
-
-/**
- * Safe HTML entities that should be preserved
- */
-const _SAFE_ENTITIES = {
-  '&lt;': '<',
-  '&gt;': '>',
-  '&amp;': '&',
-  '&quot;': '"',
-  '&#x27;': '\'',
-  '&#x2F;': '/',
-  '&#60;': '<',
-  '&#62;': '>',
-  '&#38;': '&',
-}
 
 /** Sanitize ordinary segments and encode literal metadata directly; no restoration tokens. */
 function sanitizeSelectorValues(content: string, sanitizeOrdinary: (value: string) => string): string {
@@ -375,44 +364,12 @@ export class Sanitizer {
   }
 
   /**
-   * Escape HTML entities but preserve already-escaped ones
-   * Optimized to use fewer replace operations
+   * Escape HTML special characters but keep character references that are
+   * already there. Handlers and transports both sanitize, so escaping the
+   * result again must not change it.
    */
   private static escapeHtmlButPreserveSafeEntities(content: string): string {
-    // First, protect already-escaped HTML entities by replacing them with placeholders
-    const entities: { [key: string]: string } = {}
-    let protectedContent = content.replace(/&[a-z#]+;/gi, (match) => {
-      const placeholder = `__HTML_ENTITY_${Object.keys(entities).length}__`
-      entities[placeholder] = match
-      return placeholder
-    })
-
-    // Then escape HTML special characters
-    protectedContent = protectedContent.replace(/[&<>"'/]/g, (match) => {
-      switch (match) {
-        case '&':
-          return '&amp;'
-        case '<':
-          return '&lt;'
-        case '>':
-          return '&gt;'
-        case '"':
-          return '&quot;'
-        case '\'':
-          return '&#x27;'
-        case '/':
-          return '&#x2F;'
-        default:
-          return match
-      }
-    })
-
-    // Finally, restore the original HTML entities
-    for (const [placeholder, entity] of Object.entries(entities)) {
-      protectedContent = protectedContent.replace(placeholder, entity)
-    }
-
-    return protectedContent
+    return content.replace(ENTITY_OR_SPECIAL, match => HTML_ESCAPES[match] ?? match)
   }
 
   /**
