@@ -26,3 +26,19 @@ jobs:
       - run: bun run test:boundaries
       - run: bun run test:lint-coverage
       - run: bun run knip
+
+  # MCP server E2E: spawns the built server per test, so it runs as its own job
+  # with a longer per-test timeout (loaded runners exceed jest's 5 s default).
+  mcp-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.14
+      - run: bun install --frozen-lockfile
+      - run: bun run build:domain-contracts
+      - run: bun run build:shared
+      - run: bun run --cwd mcp-server build
+      - run: bun run --cwd mcp-server test:e2e --testTimeout=30000

@@ -78,7 +78,6 @@
     "prettier",
     "rimraf",
     "rg",
-    "lefthook",
     "gh"
   ],
   "ignoreDependencies": [

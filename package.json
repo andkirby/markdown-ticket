@@ -126,7 +126,7 @@
     "test:boundaries": "bun test scripts/check-boundary-validation.test.ts",
     "test:lint-coverage": "bun test scripts/eslint-coverage.test.ts",
     "check:full": "bun run check && bun run format:check && bun run knip",
-    "postinstall": "lefthook install",
+    "postinstall": "bun scripts/postinstall-hooks.ts",
     "build:cli": "bun run --cwd cli build",
     "release:stable": "bun scripts/publish-stable-release.ts"
   },

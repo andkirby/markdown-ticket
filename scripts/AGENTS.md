@@ -24,6 +24,7 @@ Guidance for agents working in this directory.
 | `tests-report.sh` | FAIL-file test report | `DEBUG.md` |
 | `parse-css.mjs`, `setup-css-gate.sh` | CSS syntax pre-commit gate | lefthook |
 | `install-git-hooks.sh`, `githooks/` | Hook installation | `hooks:install` |
+| `postinstall-hooks.ts` | Root `postinstall`: runs `lefthook install` when lefthook is on PATH; otherwise prints a notice so `bun install` succeeds (fresh clones, CI) | `postinstall` |
 | `validate-mermaid-md` | Mermaid block linting | lefthook |
 | `check-boundary-validation.ts`, `check-boundary-validation.test.ts`, `boundary-validation-legacy.json` | Request/decoder convention gate (MDT-258/290): raw `req.body/params/query` reads, Request delegations and file decoders must go through the canonical parser, or match an exact reviewed exception; stale exceptions fail. Untyped callbacks inside the canonical `trackRequest` wrapper count as route callbacks; a decoded value annotated `unknown` stays opaque (a later assertion still fails); `parsePinStateOrDefault`/`parseDocumentFavStateOrDefault` count as canonical tolerant parsers | `check:boundaries`, `test:boundaries`, CI |
 | `check-module-boundaries.ts`, `check-module-boundaries.test.ts`, `module-boundary-exceptions.json` | Resolved import/ownership and runtime-cycle gate, rejecting fixtures and exact compatibility exceptions; separate from the request/decoder gate | `check:modules`, `test:modules`, CI |
