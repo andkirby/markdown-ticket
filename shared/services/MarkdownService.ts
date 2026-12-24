@@ -6,7 +6,7 @@ import { PersistedTicketFrontmatterSchema } from '@mdt/domain-contracts'
 import { normalizeTicket, normalizeTicketMetadata } from '../models/Ticket.js'
 import { PATTERNS } from '../utils/constants.js'
 import { CRService } from './CRService.js'
-import { readFrontmatter, renderFrontmatter } from './ticket/frontmatterCodec.js'
+import { FrontmatterError, readFrontmatter, readMarkdownFrontmatter, renderFrontmatter, updateFrontmatter } from './ticket/frontmatterCodec.js'
 import { replaceTicketFile } from './ticket/ticketFile.js'
 import { isTicketFileName, MISSING_FRONTMATTER_MESSAGE, recordTicketFileDiagnostics } from './ticket/ticketFileDiagnostics.js'
 
@@ -177,6 +177,25 @@ export class MarkdownService {
    */
   static async writeFile(filePath: string, content: string, expected?: string): Promise<void> {
     await replaceTicketFile(filePath, content, { expected })
+  }
+
+  /**
+   * Set the frontmatter `lastModified` of a complete ticket file to
+   * `timestamp` through the codec, so a multi-line or quoted value is replaced
+   * whole. A file without that field, or whose frontmatter cannot be rewritten
+   * safely, is returned unchanged.
+   */
+  static refreshLastModified(markdown: string, timestamp: string): string {
+    if (!Object.hasOwn(readMarkdownFrontmatter(markdown)?.data ?? {}, 'lastModified'))
+      return markdown
+    try {
+      return updateFrontmatter(markdown, { lastModified: timestamp })
+    }
+    catch (error) {
+      if (error instanceof FrontmatterError)
+        return markdown
+      throw error
+    }
   }
 
   /**

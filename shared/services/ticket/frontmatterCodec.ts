@@ -1,7 +1,7 @@
 import type { Pair } from 'yaml'
 import { isDeepStrictEqual } from 'node:util'
 import { PersistedTicketFrontmatterSchema } from '@mdt/domain-contracts'
-import { Document, isMap, isNode, isScalar, parseDocument, Scalar, YAMLSeq } from 'yaml'
+import { Document, isMap, isNode, isScalar, parseDocument, Scalar, visit, YAMLSeq } from 'yaml'
 
 /**
  * MDT-298: the single ticket frontmatter codec.
@@ -76,16 +76,36 @@ function rejectedFields(data: Record<string, unknown>): string[] {
   return Object.keys(SCHEMA_FIELDS).filter(key => data[key] !== undefined && data[key] !== null && parsed[key] === undefined)
 }
 
+const firstLine = (message: string) => message.split('\n')[0]?.replace(/:$/, '')
+
 function documentProblem(document: Document): string | undefined {
   const error = document.errors[0]
   if (error)
-    return `is not valid YAML: ${error.message.split('\n')[0]?.replace(/:$/, '')}`
+    return `is not valid YAML: ${firstLine(error.message)}`
   if (document.contents !== null && !isMap(document.contents))
     return 'is not a YAML mapping'
-  const rejected = rejectedFields(documentData(document))
+  let rejected: string[]
+  try {
+    rejected = rejectedFields(documentData(document))
+  }
+  catch (decodeError) {
+    // An alias without its anchor parses, but cannot be decoded.
+    return `is not valid YAML: ${firstLine(decodeError instanceof Error ? decodeError.message : String(decodeError))}`
+  }
   if (rejected.length)
     return `has ${rejected.map(key => `'${key}'`).join(', ')} not matching the ticket schema`
   return undefined
+}
+
+/** Anchor names referenced by aliases in the document. */
+function aliasSources(document: Document): string[] {
+  const sources: string[] = []
+  visit(document, {
+    Alias(_, node) {
+      sources.push(node.source)
+    },
+  })
+  return sources
 }
 
 interface LegacyEntry {
@@ -139,10 +159,13 @@ function legacyValue(entry: LegacyEntry): string {
   return value.length >= 2 && (quote === '"' || quote === '\'') && value.endsWith(quote) ? value.slice(1, -1) : value
 }
 
-/** An entry that is valid YAML and schema-valid on its own keeps its parsed node and comments. */
-function strictEntry(entry: LegacyEntry): Pair | undefined {
-  const document = parseDocument(entry.lines.join('\n'))
-  if (document.errors.length || !isMap(document.contents) || document.contents.items.length !== 1 || rejectedFields(documentData(document)).length)
+/**
+ * An entry that is valid YAML and schema-valid on its own keeps its parsed
+ * node and comments. An entry with an alias cannot: its anchor belongs to the
+ * whole document.
+ */
+function strictEntry(document: Document): Pair | undefined {
+  if (document.errors.length || !isMap(document.contents) || document.contents.items.length !== 1 || aliasSources(document).length || rejectedFields(documentData(document)).length)
     return undefined
   const pair = document.contents.items[0]
   if (pair && document.commentBefore && isScalar(pair.key))
@@ -162,8 +185,12 @@ function recoverDocument(yamlText: string): { document: Document, blockers: stri
     throw new FrontmatterError('Unable to create a frontmatter mapping')
   const { entries, trailing, unplaced } = legacyEntries(yamlText)
   const repeated = new Set<string>()
+  const aliases: string[] = []
   for (const entry of entries) {
-    let pair = strictEntry(entry)
+    const parsed = parseDocument(entry.lines.join('\n'))
+    // Read as the literal text, as the old reader did; what the alias meant is a guess, so writes are refused.
+    aliases.push(...aliasSources(parsed).map(source => `YAML alias '*${source}' in '${entry.key}'`))
+    let pair = strictEntry(parsed)
     if (!pair) {
       pair = document.createPair(entry.key, legacyValue(entry))
       const comment = commentText(entry.lines.slice(0, entry.keyLine))
@@ -185,6 +212,7 @@ function recoverDocument(yamlText: string): { document: Document, blockers: stri
     document.comment = comment
   const blockers = [
     ...[...repeated].map(key => `repeated key '${key}'`),
+    ...aliases,
     ...unplaced.slice(0, 1).map(line => `text outside any field ('${line.trim().slice(0, 40)}')`),
     ...rejectedFields(documentData(document)).map(key => `'${key}' not matching the ticket schema`),
   ]
@@ -202,12 +230,14 @@ function alignWithLegacy(document: Document, yamlText: string): string[] {
   if (!isMap(document.contents))
     return []
   const entries = new Map(legacyEntries(yamlText).entries.map(entry => [entry.key, entry]))
+  // An anchor that an alias uses is YAML, not text: keep it, or the alias breaks.
+  const referenced = new Set(aliasSources(document))
   const changed: string[] = []
   for (const pair of document.contents.items) {
     const key = keyName(pair)
     const entry = entries.get(key)
     const node = pair.value
-    if (!entry || !STRING_FIELDS.has(key) || !isScalar(node) || node.type !== Scalar.PLAIN)
+    if (!entry || !STRING_FIELDS.has(key) || !isScalar(node) || node.type !== Scalar.PLAIN || (node.anchor && referenced.has(node.anchor)))
       continue
     const legacy = legacyValue(entry)
     if (node.value === null ? legacy === '' : node.value === legacy)
@@ -315,6 +345,12 @@ function serialize(document: Document, before: Record<string, unknown>, fields: 
 export function readFrontmatter(yamlText: string): FrontmatterReadResult {
   const { document, diagnostics } = loadDocument(yamlText)
   return { data: documentData(document), diagnostics }
+}
+
+/** Frontmatter of a complete markdown file; undefined when it has no frontmatter block. */
+export function readMarkdownFrontmatter(markdown: string): FrontmatterReadResult | undefined {
+  const yamlText = FRONTMATTER_BLOCK.exec(markdown)?.[2]
+  return yamlText === undefined ? undefined : readFrontmatter(yamlText)
 }
 
 /** Frontmatter YAML (without fences) for a new ticket. */

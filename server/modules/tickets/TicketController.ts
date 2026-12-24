@@ -29,15 +29,35 @@ function sendTicketIdentityConflict(error: unknown, res: Response): boolean {
   return true
 }
 
-/** The ticket file changed after it was read and every retry lost the race; nothing was written. */
+/**
+ * The ticket file changed after it was read and every retry lost the race, or
+ * another process holds its lock; nothing was written.
+ */
 function sendTicketWriteConflict(error: unknown, res: Response): boolean {
   if (typeof error !== 'object' || error === null || !('code' in error) || error.code !== 'ticket_write_conflict')
     return false
+  const lockFile = 'lockPath' in error && typeof error.lockPath === 'string' ? error.lockPath.split(/[\\/]/).pop() : undefined
   res.status(409).json({
     error: 'Conflict',
     code: 'ticket_write_conflict',
-    message: 'The ticket changed while this update was being written; nothing was changed. Reload and retry.',
+    message: lockFile
+      ? `Another process is writing this ticket (lock file ${lockFile}); nothing was changed. Retry later.`
+      : 'The ticket changed while this update was being written; nothing was changed. Reload and retry.',
   })
+  return true
+}
+
+/**
+ * MDT-300: the ticket file cannot be rewritten without losing or changing data
+ * (frontmatter to fix by hand, bytes that are not valid UTF-8); nothing was
+ * written. The shared message names the field or file, never its path.
+ */
+function sendTicketWriteRejected(error: unknown, res: Response): boolean {
+  if (!(error instanceof Error) || !('details' in error) || typeof error.details !== 'object' || error.details === null
+    || !('reason' in error.details) || error.details.reason !== 'ticket_write_rejected') {
+    return false
+  }
+  res.status(422).json({ error: 'Unprocessable Entity', code: 'ticket_write_rejected', message: error.message })
   return true
 }
 
@@ -257,7 +277,7 @@ export class TicketController {
       res.status(501).json({ error: 'Ticket service not available for CR updates' })
     }
     catch (error: unknown) {
-      if (sendTicketIdentityConflict(error, res) || sendTicketWriteConflict(error, res))
+      if (sendTicketIdentityConflict(error, res) || sendTicketWriteConflict(error, res) || sendTicketWriteRejected(error, res))
         return
       console.error('Error updating CR:', error)
       const err = error as Error
@@ -315,7 +335,7 @@ export class TicketController {
       res.status(501).json({ error: 'Ticket service not available for updating CR' })
     }
     catch (error: unknown) {
-      if (sendTicketIdentityConflict(error, res) || sendTicketWriteConflict(error, res))
+      if (sendTicketIdentityConflict(error, res) || sendTicketWriteConflict(error, res) || sendTicketWriteRejected(error, res))
         return
       console.error('Error updating CR:', error)
       const err = error as Error

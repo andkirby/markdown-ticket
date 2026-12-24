@@ -52,7 +52,8 @@ export class SectionEditor {
         return await this.modifyOnce(project, key, sectionPath, content, operation)
       }
       catch (error) {
-        const conflict = error instanceof Error && 'code' in error && error.code === TICKET_WRITE_CONFLICT
+        // A held lock or a different ticket at the path is not resolved by running the edit again.
+        const conflict = error instanceof Error && 'code' in error && error.code === TICKET_WRITE_CONFLICT && !('retryable' in error && error.retryable === false)
         if (!conflict || attempt >= CONFLICT_ATTEMPTS)
           throw error
       }
@@ -86,9 +87,9 @@ export class SectionEditor {
         break
     }
     const now = new Date().toISOString()
-    const frontmatter = snapshot.frontmatter.replace(/^lastModified:[^\r\n]*$/m, `lastModified: ${now}`)
+    const updated = MarkdownService.refreshLastModified(snapshot.frontmatter + updatedBody, now)
     // Atomic replace, refused if the file no longer holds the snapshot this edit was computed from.
-    await MarkdownService.writeFile(snapshot.filePath, frontmatter + updatedBody, snapshot.source)
+    await MarkdownService.writeFile(snapshot.filePath, updated, snapshot.source)
     return {
       success: true,
       key,

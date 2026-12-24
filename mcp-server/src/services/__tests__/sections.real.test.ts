@@ -4,6 +4,7 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { MarkdownSectionService } from '@mdt/shared/services/MarkdownSectionService.js'
 import { TestEnvironment } from '@mdt/shared/test-lib'
+import { parseDocument } from 'yaml'
 import { Sanitizer } from '../../utils/sanitizer'
 import { SectionService } from '../SectionManagement/SectionService'
 
@@ -237,5 +238,32 @@ describe('section edits and concurrent writers', () => {
     const after = await readFile(path, 'utf8')
     expect(after).toContain(`nonfunctional ${round}`)
     expect(after).not.toContain('appended')
+  })
+
+  it.each([
+    ['a block scalar', 'lastModified: |-\n  2026-01-01T00:00:00.000Z\n'],
+    ['a quoted value', 'lastModified: "2026-01-01T00:00:00.000Z"\n'],
+  ])('replaces %s lastModified whole with one valid timestamp and keeps the rest of the frontmatter', async (_label, field) => {
+    await writeFile(path, `---\ncode: TEST-001\n${field}# keep comment\nunknown: "preserve me"\n---\n${body}`)
+
+    await service.modifySection(project, 'TEST-001', 'Other/Functional', 'appended', 'append')
+
+    const after = await readFile(path, 'utf8')
+    const yamlText = after.slice(4, after.indexOf('\n---\n'))
+    const document = parseDocument(yamlText)
+    expect(document.errors).toEqual([])
+    const data = document.toJS() as Record<string, unknown>
+    expect(data).toMatchObject({ code: 'TEST-001', unknown: 'preserve me' })
+    expect(String(data.lastModified)).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/)
+    expect(Number.isNaN(Date.parse(String(data.lastModified)))).toBe(false)
+    expect(String(data.lastModified)).not.toBe('2026-01-01T00:00:00.000Z')
+    expect(yamlText).toContain('# keep comment')
+    expect(after).toMatch(/second\s+appended/)
+  })
+
+  it('leaves frontmatter without lastModified byte-for-byte unchanged', async () => {
+    await service.modifySection(project, 'TEST-001', 'Other/Functional', 'appended', 'append')
+
+    expect((await readFile(path, 'utf8')).startsWith(frontmatter)).toBe(true)
   })
 })

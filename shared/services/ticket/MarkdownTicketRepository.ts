@@ -10,7 +10,7 @@ import type { FrontmatterFields, FrontmatterFieldValue } from './frontmatterCode
 import type { TicketIdentityInventory } from './TicketIdentityService.js'
 import type { TicketRepository } from './TicketRepository.js'
 import type { ResolvedTicketLocation } from './types.js'
-import { readFile, realpath } from 'node:fs/promises'
+import { readdir, readFile, realpath } from 'node:fs/promises'
 import * as path from 'node:path'
 import {
   CoordinatorError,
@@ -23,7 +23,36 @@ import { DEFAULTS } from '../../utils/constants.js'
 
 import { scanTicketIdentities, TicketIdentityConflictError } from '../ticket/TicketIdentityService.js'
 import { renderFrontmatter, updateFrontmatter } from './frontmatterCodec.js'
-import { createTicketFile, moveTicketFile, replaceTicketFile, retryOnWriteConflict } from './ticketFile.js'
+import { completeTicketMove, createTicketFile, moveTicketFile, readTicketText, replaceTicketFile, retryOnWriteConflict, TicketWriteConflictError } from './ticketFile.js'
+
+const FRONTMATTER_PREFIX = /^\uFEFF?---[ \t]*\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/
+const FENCE = /^ {0,3}(`{3,}|~{3,})/
+const H1 = /^ {0,3}#[ \t]+\S/
+
+/**
+ * Replace the first H1 of the body (after the frontmatter, outside code
+ * fences) with `title`; content without one is returned unchanged.
+ */
+export function retitleTicketContent(content: string, title: string): string {
+  let offset = FRONTMATTER_PREFIX.exec(content)?.[0].length ?? 0
+  let fence: string | undefined
+  for (const line of content.slice(offset).split('\n')) {
+    const text = line.endsWith('\r') ? line.slice(0, -1) : line
+    const marker = FENCE.exec(text)?.[1]
+    if (fence) {
+      if (marker && marker[0] === fence[0] && marker.length >= fence.length && !text.slice(text.indexOf(marker) + marker.length).trim())
+        fence = undefined
+    }
+    else if (marker) {
+      fence = marker
+    }
+    else if (H1.test(text)) {
+      return `${content.slice(0, offset)}# ${title}${content.slice(offset + text.length)}`
+    }
+    offset += line.length + 1
+  }
+  return content
+}
 
 export class MarkdownTicketRepository implements TicketRepository {
   constructor(private config: Pick<ProjectService, 'getProjectConfig'>, private templateService: Pick<TemplateService, 'getTemplate'>) {}
@@ -52,7 +81,8 @@ export class MarkdownTicketRepository implements TicketRepository {
     return targetCR
   }
 
-  readContent(filePath: string): Promise<string> { return readFile(filePath, 'utf-8') }
+  /** Throws TicketFileEncodingError for a file that is not valid UTF-8: an edit would replace its other bytes. */
+  readContent(filePath: string): Promise<string> { return readTicketText(filePath) }
   async parseContent(content: string, filePath: string): Promise<Ticket | null> {
     const { MarkdownService } = await import('../MarkdownService.js')
     return MarkdownService.parseMarkdownContent(content, filePath)
@@ -97,34 +127,41 @@ export class MarkdownTicketRepository implements TicketRepository {
   }
 
   /**
-   * Retitle in place, then rename in one atomic step. An interruption between
-   * the two leaves one file with the new title under the old name; running the
-   * rename again completes it. Each step fails with TicketWriteConflictError
-   * when the file changed after it was read.
+   * Retitle the body H1 and rename to `<key>-<slug>.md`. The new file is
+   * written complete under the new name before the old name is removed, and
+   * never replaces an existing file; a failure before that leaves the source
+   * unchanged. An interruption between the two leaves both files, reported as
+   * ambiguous until the same rename is run again (completeInterruptedRename).
    */
   async rename(ticket: Ticket, key: string, title: string, newSlug?: string): Promise<void> {
     await retryOnWriteConflict(() => this.renameOnce(ticket, key, title, newSlug))
   }
 
   private async renameOnce(ticket: Ticket, key: string, title: string, newSlug?: string): Promise<void> {
-    const content = await readFile(ticket.filePath, 'utf-8')
-
-    // Replace first H1 with new title
-    const updatedContent = content.replace(
-      /^#\s+(?:\S.*|[\t\v\f \xA0\u1680\u2000-\u200A\u202F\u205F\u3000\uFEFF])$/m,
-      `# ${title}`,
-    )
-
-    // Determine new slug and filename
-    const slug = newSlug ?? this.slug(title)
-    const dir = path.dirname(ticket.filePath)
-    const newFilename = `${key}-${slug}.md`
-    const newFilePath = path.join(dir, newFilename)
-
-    if (updatedContent !== content)
-      await replaceTicketFile(ticket.filePath, updatedContent, { expected: content })
+    const content = await readTicketText(ticket.filePath)
+    const current = await this.parseContent(content, ticket.filePath)
+    if (!current || current.code.toUpperCase() !== key.toUpperCase() || current.creationId !== ticket.creationId)
+      throw new TicketWriteConflictError(ticket.filePath, 'was replaced by a different ticket after it was read', { retryable: false })
+    const updatedContent = retitleTicketContent(content, title)
+    const newFilePath = path.join(path.dirname(ticket.filePath), this.renamedFileName(key, title, newSlug))
     if (newFilePath !== ticket.filePath)
-      await moveTicketFile(ticket.filePath, newFilePath, { expected: updatedContent })
+      await moveTicketFile(ticket.filePath, newFilePath, { expected: content, content: updatedContent })
+    else if (updatedContent !== content)
+      await replaceTicketFile(ticket.filePath, updatedContent, { expected: content })
+  }
+
+  async completeInterruptedRename(directory: string, key: string, title: string, newSlug?: string): Promise<boolean> {
+    const destinationName = this.renamedFileName(key, title, newSlug)
+    const pattern = new RegExp(`^${key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:-.+)?\\.md$`, 'i')
+    const names = (await readdir(directory).catch(() => [] as string[])).filter(name => pattern.test(name))
+    const sourceName = names.find(name => name !== destinationName)
+    if (names.length !== 2 || !sourceName || !names.includes(destinationName))
+      return false
+    return completeTicketMove(path.join(directory, sourceName), path.join(directory, destinationName), (source, destination) => destination === source || destination === retitleTicketContent(source, title))
+  }
+
+  private renamedFileName(key: string, title: string, newSlug?: string): string {
+    return `${key}-${newSlug ?? this.slug(title)}.md`
   }
 
   format(

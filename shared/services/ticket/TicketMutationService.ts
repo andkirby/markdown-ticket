@@ -38,7 +38,7 @@ import { FrontmatterError } from '../ticket/frontmatterCodec.js'
 
 import { mutateReferences, referenceOperands } from '../ticket/referenceMutations.js'
 import { TicketIdentityConflictError } from '../ticket/TicketIdentityService.js'
-import { retryOnWriteConflict, TicketWriteConflictError } from './ticketFile.js'
+import { retryOnWriteConflict, TicketFileEncodingError, TicketWriteConflictError } from './ticketFile.js'
 
 const RELATION_FIELDS = ['relatedTickets', 'dependsOn', 'blocks', 'refs'] as const
 /** Ticket fields a mutation decides from; taken from the same read as the content it writes over. */
@@ -47,6 +47,20 @@ const SNAPSHOT_FIELDS = ['refs', 'creationId', 'status', 'type', 'priority', 'le
 interface TicketSnapshot {
   ticket: Ticket
   content: string
+}
+
+/** `details.reason` of the ServiceError for a write refused because the file cannot be rewritten safely. */
+export const TICKET_WRITE_REJECTED = 'ticket_write_rejected'
+
+function replacedTicket(filePath: string): TicketWriteConflictError {
+  return new TicketWriteConflictError(filePath, 'was replaced by a different ticket after it was read', { retryable: false })
+}
+
+/** The file holds frontmatter or bytes MDT cannot rewrite without losing data; nothing was written. */
+function rejectedWrite(key: string, error: unknown, fields?: string[]): ServiceError | undefined {
+  if (!(error instanceof FrontmatterError) && !(error instanceof TicketFileEncodingError))
+    return undefined
+  return ServiceError.validationError(`Ticket ${key} was not changed: ${error.message}`, { ticketKey: key, reason: TICKET_WRITE_REJECTED, ...(fields ? { fields } : {}) })
 }
 
 function normalizeValue(value: string | string[]): string | string[] {
@@ -70,10 +84,7 @@ export class TicketMutationService {
     // Each attempt computes the change from one read of the file and writes it
     // only if the file still holds that read, so a concurrent change is never
     // overwritten: the operation is recomputed on the latest content instead.
-    const changedFields = await retryOnWriteConflict(async () => {
-      const snapshot = await this.readSnapshot(project, request.ticketKey)
-      if (!snapshot)
-        throw ServiceError.ticketNotFound(request.ticketKey)
+    const changedFields = await this.withSnapshot(project, request.ticketKey, undefined, () => ServiceError.ticketNotFound(request.ticketKey), async (snapshot) => {
       this.validateAttrOperations(normalizedOperations)
       return this.applyAttrOperations(project, request.ticketKey, normalizedOperations, snapshot)
     })
@@ -208,11 +219,7 @@ export class TicketMutationService {
   ): Promise<boolean> {
     try {
       const options = { allowInheritedCopy: true }
-      await retryOnWriteConflict(async () => {
-        const snapshot = await this.readSnapshot(project, key, options)
-        if (!snapshot) {
-          throw new Error(`CR '${key}' not found in project '${project.id}'`)
-        }
+      await this.withSnapshot(project, key, options, () => new Error(`CR '${key}' not found in project '${project.id}'`), async (snapshot) => {
         const cr = snapshot.ticket
 
         // MDT-205: epic close guard — epics to Implemented need all children terminal.
@@ -306,12 +313,7 @@ export class TicketMutationService {
         await this.applyAttrs(project, key, attributes, preserveRefs, status, snapshot)
       }
       else {
-        await retryOnWriteConflict(async () => {
-          const current = await this.readSnapshot(project, key)
-          if (!current)
-            throw new Error(`CR '${key}' not found in project '${project.id}'`)
-          await this.applyAttrs(project, key, attributes, preserveRefs, status, current)
-        })
+        await this.withSnapshot(project, key, undefined, () => new Error(`CR '${key}' not found in project '${project.id}'`), current => this.applyAttrs(project, key, attributes, preserveRefs, status, current))
       }
       return true
     }
@@ -403,17 +405,44 @@ export class TicketMutationService {
   }
 
   /**
+   * Run `action` on a fresh snapshot, again after a concurrent change. Every
+   * attempt must resolve the ticket identity (creationId) the first one found:
+   * a different ticket now holding the key is rejected, never changed.
+   */
+  private async withSnapshot<T>(project: Project, key: string, options: { allowInheritedCopy: boolean } | undefined, notFound: () => Error, action: (snapshot: TicketSnapshot) => Promise<T>): Promise<T> {
+    let identity: { creationId?: string } | undefined
+    return retryOnWriteConflict(async () => {
+      const snapshot = await this.readSnapshot(project, key, options)
+      if (!snapshot)
+        throw notFound()
+      if (identity && identity.creationId !== snapshot.ticket.creationId)
+        throw replacedTicket(snapshot.ticket.filePath)
+      identity ??= { creationId: snapshot.ticket.creationId }
+      return action(snapshot)
+    })
+  }
+
+  /**
    * Read the located ticket file once. The change is computed from this
-   * ticket and written only if the file still holds this content.
+   * ticket and written only if the file still holds this content; the content
+   * must be the ticket the lookup found (same key and creationId).
    */
   private async readSnapshot(project: Project, key: string, options?: { allowInheritedCopy: boolean }): Promise<TicketSnapshot | null> {
     const located = await this.query.getCR(project, key, options)
     if (!located)
       return null
-    const content = await this.repository.readContent(located.filePath)
+    let content: string
+    try {
+      content = await this.repository.readContent(located.filePath)
+    }
+    catch (error) {
+      throw rejectedWrite(key, error) ?? error
+    }
     const parsed = await this.repository.parseContent(content, located.filePath)
     if (!parsed)
       throw new TicketWriteConflictError(located.filePath, 'changed after it was read')
+    if (parsed.code.toUpperCase() !== located.code.toUpperCase() || parsed.creationId !== located.creationId)
+      throw replacedTicket(located.filePath)
     const ticket: Ticket = { ...located }
     for (const field of SNAPSHOT_FIELDS)
       Object.assign(ticket, { [field]: parsed[field] })
@@ -427,16 +456,12 @@ export class TicketMutationService {
   private async writeFrontmatter(key: string, filePath: string, fields: FrontmatterFields, content: string): Promise<void> {
     if (Object.keys(fields).length === 0)
       return
-    let updatedContent: string
     try {
-      updatedContent = this.repository.updateFrontmatter(content, fields)
+      await this.repository.writeContent(filePath, this.repository.updateFrontmatter(content, fields), content)
     }
     catch (error) {
-      if (error instanceof FrontmatterError)
-        throw ServiceError.validationError(`Ticket ${key} was not changed: ${error.message}`, { ticketKey: key, fields: Object.keys(fields) })
-      throw error
+      throw rejectedWrite(key, error, Object.keys(fields)) ?? error
     }
-    await this.repository.writeContent(filePath, updatedContent, content)
   }
 
   private async resolvePhaseEpicTargetTicket(

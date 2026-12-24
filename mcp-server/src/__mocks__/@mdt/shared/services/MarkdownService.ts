@@ -14,6 +14,8 @@ export class MarkdownService {
   static parseMarkdownFile = jest.fn()
   static generateMarkdownContent = jest.fn()
   static writeMarkdownFile = jest.fn()
+  // Simulates the codec-backed update for one-line values; real behavior is covered by sections.real.test.ts.
+  static refreshLastModified = jest.fn((markdown: string, timestamp: string) => markdown.replace(/^lastModified:[^\r\n]*$/m, `lastModified: ${timestamp}`))
 
   // Instance methods
   parseMarkdownContent = jest.fn()

@@ -7,7 +7,7 @@ import type { Project } from '../../../models/Project.js'
 import type { Ticket, TicketData } from '../../../models/Ticket.js'
 import type { TicketRepository } from '../../../services/ticket/TicketRepository.js'
 import { spawn } from 'node:child_process'
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals'
@@ -144,8 +144,8 @@ describe('AC-2 rename never loses ticket content', () => {
     await expect(repository.rename(ticket, 'MDT-001', 'Renamed ticket')).rejects.toMatchObject({ code: 'EEXIST' })
 
     expect(readFileSync(other, 'utf8')).toBe('someone else\'s notes\n')
-    // The retitle step completed in place; the content is under the old name.
-    expect(readFileSync(original, 'utf8')).toBe(ticketText(HEADER, 'Renamed ticket'))
+    // MDT-300: a refused rename leaves the source unchanged, title included.
+    expect(readFileSync(original, 'utf8')).toBe(ticketText())
   })
 
   it('an interrupted rename (new title, old name) is completed by running the rename again', async () => {
@@ -162,6 +162,15 @@ describe('AC-2 rename never loses ticket content', () => {
     await expect(moveTicketFile(original, join(ticketsDir, 'MDT-001-x.md'), { expected: 'stale' })).rejects.toBeInstanceOf(TicketWriteConflictError)
 
     expect(readdirSync(ticketsDir)).toEqual(['MDT-001-sample.md'])
+  })
+
+  it('a rename that only changes letter case gives the file the new spelling and content', async () => {
+    const original = writeTicket('mdt-001-sample.md')
+
+    await moveTicketFile(original, join(ticketsDir, 'MDT-001-sample.md'), { expected: ticketText(), content: ticketText(HEADER, 'Recased') })
+
+    expect(readdirSync(ticketsDir)).toEqual(['MDT-001-sample.md'])
+    expect(readFileSync(join(ticketsDir, 'MDT-001-sample.md'), 'utf8')).toBe(ticketText(HEADER, 'Recased'))
   })
 })
 
@@ -260,35 +269,13 @@ describe('AC-3 a change made after the read is never silently dropped', () => {
     expect(readdirSync(ticketsDir)).toEqual(['MDT-001-sample.md'])
   })
 
-  it('a crashed writer\'s lock dated in the future (clock change) does not stay stuck', async () => {
+  it('a lock file from an earlier version (<ticket>.lock) does not block writes', async () => {
     const filePath = writeTicket()
-    const lock = `${filePath}.lock`
-    writeFileSync(lock, '999999 crashed\n')
-    const future = new Date(Date.now() + 3_600_000)
-    utimesSync(lock, future, future)
+    writeFileSync(`${filePath}.lock`, '999999 2026-01-01T00:00:00.000Z\n')
 
-    await replaceTicketFile(filePath, ticketText(HEADER, 'After future lock'), { expected: ticketText() })
+    await replaceTicketFile(filePath, ticketText(HEADER, 'After old lock'), { expected: ticketText() })
 
-    expect(readFileSync(filePath, 'utf8')).toContain('After future lock')
-    expect(existsSync(lock)).toBe(false)
-  })
-
-  it('a stale lock left by a crashed writer is removed; a held lock delays the writer until released', async () => {
-    const filePath = writeTicket()
-    const lock = `${filePath}.lock`
-    writeFileSync(lock, '999999 crashed\n')
-    const old = new Date(Date.now() - 60_000)
-    utimesSync(lock, old, old)
-
-    await replaceTicketFile(filePath, ticketText(HEADER, 'After stale lock'), { expected: ticketText() })
-    expect(readFileSync(filePath, 'utf8')).toContain('After stale lock')
-    expect(existsSync(lock)).toBe(false)
-
-    writeFileSync(lock, 'held\n')
-    setTimeout(() => rmSync(lock, { force: true }), 200)
-    await replaceTicketFile(filePath, ticketText(HEADER, 'After held lock'), { expected: ticketText(HEADER, 'After stale lock') })
-    expect(readFileSync(filePath, 'utf8')).toContain('After held lock')
-    expect(readdirSync(ticketsDir)).toEqual(['MDT-001-sample.md'])
+    expect(readFileSync(filePath, 'utf8')).toContain('After old lock')
   })
 
   it('writers in separate processes never lose an acknowledged change', async () => {

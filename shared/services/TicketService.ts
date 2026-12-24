@@ -65,6 +65,7 @@ import { buildCreationDiagnostics } from './ticket/content-inspection.js'
 import { FrontmatterError } from './ticket/frontmatterCodec.js'
 import { MarkdownTicketRepository } from './ticket/MarkdownTicketRepository.js'
 import { mutateReferences } from './ticket/referenceMutations.js'
+import { TicketWriteConflictError, withTicketLock } from './ticket/ticketFile.js'
 import { assertSafeTicketInventory, assertUnambiguousTicket, classifyTicketIdentity, repositoryRoots, TicketIdentityConflictError } from './ticket/TicketIdentityService.js'
 import { TicketLocationResolver } from './ticket/TicketLocationResolver.js'
 import { TicketMutationService } from './ticket/TicketMutationService.js'
@@ -326,7 +327,11 @@ export class TicketService {
 
       const connection = await this.resolveCloudConnection(project)
       if (connection.kind === 'absent') {
-        return finish(await this.createLocalTicketWithNumber(
+        // MDT-300: one local creator at a time per tickets directory, across
+        // processes, so the scanned number and its new file cannot race.
+        const ticketsDirectory = await this.getCRPath(project)
+        await fs.ensureDir(ticketsDirectory)
+        return finish(await withTicketLock(path.join(await realpath(ticketsDirectory), '.mdt-create'), async () => this.createLocalTicketWithNumber(
           project,
           crType,
           data,
@@ -335,7 +340,7 @@ export class TicketService {
           false,
           undefined,
           onBodySource,
-        ))
+        )))
       }
       if (connection.kind !== 'enabled') {
         // disabled / malformed / untrusted: fail closed (BR-4.2, BR-1.6). A
@@ -401,7 +406,7 @@ export class TicketService {
       // MDT-200: preserve typed domain errors so callers can distinguish a
       // cloud fail-closed (BR-1.5) from a generic create failure. CoordinatorError
       // must surface verbatim — never swallowed into a local-fallback path.
-      if (error instanceof CoordinatorError || error instanceof ServiceError || error instanceof TicketIdentityConflictError) {
+      if (error instanceof CoordinatorError || error instanceof ServiceError || error instanceof TicketIdentityConflictError || error instanceof TicketWriteConflictError) {
         throw error
       }
       throw new Error(`Failed to create CR: ${(error as Error).message}`)
@@ -915,7 +920,19 @@ export class TicketService {
     newTitle: string,
     newSlug?: string,
   ): Promise<Ticket> {
-    const ticket = await this.getCR(project, key)
+    let ticket: Ticket | null
+    try {
+      ticket = await this.getCR(project, key)
+    }
+    catch (error) {
+      // MDT-300: running an interrupted rename again finishes it.
+      if (!(error instanceof TicketIdentityConflictError))
+        throw error
+      const location = await this.ticketLocationResolver.resolve(project, key)
+      if (!await this.repository.completeInterruptedRename(path.resolve(location.projectRoot, location.ticketsPath), key, newTitle, newSlug))
+        throw error
+      ticket = await this.getCR(project, key)
+    }
     if (!ticket) {
       throw ServiceError.ticketNotFound(key)
     }

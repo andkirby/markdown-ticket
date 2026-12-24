@@ -57,18 +57,45 @@ the queue, and independent config resources progress independently.
 Ticket files are written only through `services/ticket/ticketFile.ts`
 (attribute/status edits, section edits, create, rename,
 `MarkdownService.writeMarkdownFile`). Content goes to a `.tmp` file beside the
-ticket and is renamed over it; a failed write removes the temp file. Create
-never replaces an existing file. Rename retitles in place, then renames in one
-step, so an interruption leaves one file (new title, old name) that running the
-rename again completes. A mutation passes the content its change was computed
-from; under a `<ticket>.lock` file held only for check-and-rename, the write is
-refused with `TicketWriteConflictError` (code `ticket_write_conflict`, REST
-409) if the file no longer holds it, and the mutation is recomputed on the
-latest content up to three times. The lock coordinates server, CLI and MCP
-processes on one host or shared mount; a lock older than 10 s is treated as
-left by a crash and removed. Writers that bypass MDT (editors, git, agents
-editing files) are detected up to the check; a change landing between the
-check and the rename is replaced.
+ticket and is renamed over it; a failed write removes the temp file. A new name
+(create, rename) is published with a hard link of the complete temp file, so
+it never replaces a file that appeared after any check (`EEXIST`). Without hard
+links the name is first claimed with an exclusive empty file that the temp file
+replaces. Rename writes the retitled file under the new name, then removes the
+old one: a refused rename leaves the source unchanged, and an interruption
+between the two leaves both files, reported as `ticket_key_ambiguous` with both
+paths until the same rename is run again (it removes the old file, or an empty
+claim). Rename edits the body's first H1 outside code fences, never the
+frontmatter.
+
+A mutation passes the content its change was computed from and is refused with
+`TicketWriteConflictError` (code `ticket_write_conflict`, REST 409) if the file
+no longer holds those bytes; it is then recomputed on the latest content up to
+three times. Every attempt must find the ticket identity (`creationId`) the
+first one found: a different ticket placed at the path is rejected, never
+changed. A file that is not valid UTF-8 is never rewritten
+(`TicketFileEncodingError`); like frontmatter the codec cannot rewrite safely,
+it surfaces as `ServiceError` `VALIDATION_ERROR` with
+`details.reason: 'ticket_write_rejected'` (REST 422).
+
+The check-and-replace step runs under `withTicketLock`, which coordinates
+server, CLI and MCP processes on one host or a shared mount. Each writer
+creates its own `<ticket>.<host>-<pid>-<start>-<random>.lock` entry and proceeds
+only when no other entry has a live owner. A waiting writer creates its entry
+only once the others are gone, and when entries collide the oldest stays while
+the others withdraw, so contention cannot starve every writer. A lock is taken
+over only when its owner is provably dead: same host identity (host name, plus
+boot id and pid namespace on Linux) and no process with that pid, or one with a
+different start time (when the start time cannot be read, as on Windows, a running pid counts
+as the owner). Age alone never breaks a lock, and an entry from another host or
+container is never broken. A writer waits up to 3 s for a live owner, then
+fails with a conflict that names the lock file; a leftover from another host is
+deleted by hand once no writer runs there. Local creates hold the
+`.mdt-create` lock of the tickets directory while they scan the next number and
+create its file, so concurrent processes never share a key. Lock files from
+earlier versions (`<ticket>.lock`) are ignored. Writers that bypass MDT
+(editors, git, agents editing files) are detected up to the check; a change
+landing between the check and the rename is replaced.
 
 Atomic replacement prevents torn config replacement. The queue does not lock
 another backend/CLI process or external editor, detect revisions, coordinate
