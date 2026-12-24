@@ -10,8 +10,9 @@ import { discoveryScanDepth } from '../services/project/ProjectScanner.js'
 import { ProjectService } from '../services/ProjectService.js'
 import { ServiceError } from '../services/ServiceError.js'
 import { CONFIG_FILES, DEFAULTS } from '../utils/constants.js'
-import { inspectGitWorktree } from '../utils/git-worktree.js'
+import { inspectGitWorktree, isRegistrationBlockingWorktree } from '../utils/git-worktree.js'
 import { calculatePathDepth, isPathWithinSearchPaths } from '../utils/path-resolver.js'
+import { projectIdForDirectory } from '../utils/project-validation-helpers.js'
 import { ensureProjectGitignore } from './projectGitignore.js'
 import { ProjectValidator } from './ProjectValidator.node.js'
 
@@ -70,10 +71,11 @@ export class ProjectManager {
     }
     const projectPath = pathResult.normalized!
 
-    // Project identity belongs to the canonical checkout (MDT-300 AC-11).
+    // Project identity belongs to the main checkout (MDT-300 AC-11); a
+    // worktree of a bare repository has none and may host the project.
     const checkout = inspectGitWorktree(projectPath)
-    if (checkout?.isLinkedWorktree) {
-      throw linkedWorktreeRegistrationError(projectPath, checkout.canonicalProjectPath)
+    if (isRegistrationBlockingWorktree(checkout)) {
+      throw linkedWorktreeRegistrationError(projectPath, checkout?.canonicalProjectPath)
     }
 
     // Check for existing projects
@@ -97,8 +99,23 @@ export class ProjectManager {
       projectId = existingProjectByPath.id
     }
     else {
-      // Generate unique project ID from directory name for consistency with listing
-      projectId = await this.projectService.generateProjectId(path.basename(projectPath))
+      // The id is the directory name, so discovery accepts it (MDT-300).
+      const directoryName = path.basename(projectPath)
+      const generatedId = projectIdForDirectory(directoryName)
+      if (!generatedId) {
+        throw ServiceError.validationError(
+          `Directory name "${directoryName}" cannot be used as a project id: use letters, digits, ".", "_" or "-", starting with a letter or digit. Rename the directory first.`,
+        )
+      }
+      projectId = generatedId
+      // Nothing is written yet: refuse an id another project already holds.
+      this.projectService.assertRegistryEntryAvailable(projectId, projectPath)
+      const sameId = allProjects.find(p => p.id.toLowerCase() === projectId)
+      if (sameId) {
+        throw ServiceError.validationError(
+          `Project id "${projectId}" is already used by project ${sameId.project.code} at ${sameId.project.path}. Rename this directory first.`,
+        )
+      }
     }
 
     // Validate description
@@ -293,8 +310,8 @@ export class ProjectManager {
       validatedUpdates.active = updates.active
     }
 
-    // Update project
-    this.projectService.updateProject(project.id, validatedUpdates)
+    // Update the project at the path it was loaded from (its registry entry may record another one)
+    this.projectService.updateVisibleProject(project, validatedUpdates)
 
     // Return updated project
     return this.getProject(codeOrId)
@@ -308,7 +325,7 @@ export class ProjectManager {
     const project = await this.getProject(codeOrId)
 
     // Delete project (registry entry and/or local config)
-    this.projectService.deleteProject(project.id, deleteLocalConfig)
+    await this.projectService.deleteProject(project.id, deleteLocalConfig)
   }
 
   /**

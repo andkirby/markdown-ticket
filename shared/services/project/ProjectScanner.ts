@@ -5,7 +5,7 @@ import path from 'node:path'
 import { GLOBAL_CONFIG_DEFAULTS } from '@mdt/domain-contracts'
 import { CONFIG_FILES } from '../../utils/constants.js'
 import { directoryExists, fileExists, readDirectory } from '../../utils/file-utils.js'
-import { isLinkedGitWorktree } from '../../utils/git-worktree.js'
+import { blocksProjectRegistration } from '../../utils/git-worktree.js'
 import { logQuiet } from '../../utils/logger.js'
 import {
   buildConfigFilePath,
@@ -144,7 +144,7 @@ export class ProjectScanner {
       dirPath = joinPaths(dirPath, segment)
     }
 
-    return this.readScannedConfig(dirPath)?.idMatches === true && !isLinkedGitWorktree(dirPath)
+    return this.readScannedConfig(dirPath)?.idMatches === true && !blocksProjectRegistration(dirPath)
   }
 
   /** The directory's config as the scan reads it, or null when the scan would not see one. */
@@ -182,10 +182,12 @@ export class ProjectScanner {
             return // Skip this project - ID must match directory
           }
 
-          // A linked Git worktree is never a project of its own (same-basename
-          // worktrees pass the id check). Nested directories are still scanned:
-          // each is judged by its own checkout.
-          if (isLinkedGitWorktree(dirPath)) {
+          // A linked Git worktree of a repository with a main checkout (or
+          // whose repository is gone) is never a project of its own
+          // (same-basename worktrees pass the id check); a worktree of a bare
+          // repository is. Nested directories are still scanned: each is
+          // judged by its own checkout.
+          if (blocksProjectRegistration(dirPath)) {
             logQuiet(this.quiet, `Skipping linked git worktree at ${dirPath}`)
             this.scanSubdirectories(dirPath, discovered, maxDepth)
             return

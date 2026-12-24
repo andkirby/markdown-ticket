@@ -1,9 +1,10 @@
 import type { Project } from '../../models/Project.js'
 import type { GitWorktreeInfo } from '../../utils/git-worktree.js'
+import type { RegistryEntryInUse } from './ProjectRegistry.js'
 import type { IProjectDiscoveryService, RegistryData } from './types.js'
 import { getDefaultPaths } from '../../utils/constants.js'
 import { directoryExists } from '../../utils/file-utils.js'
-import { inspectGitWorktree } from '../../utils/git-worktree.js'
+import { inspectGitWorktree, isRegistrationBlockingWorktree } from '../../utils/git-worktree.js'
 import { logQuiet } from '../../utils/logger.js'
 import {
   getBaseName,
@@ -17,7 +18,7 @@ import { ProjectScanner } from './ProjectScanner.js'
 
 interface LoadedRegistryEntry {
   project: Project
-  /** Set when the entry's path is inside a linked Git worktree. */
+  /** Set when the entry's path is inside a linked Git worktree that may not hold the entry (see isRegistrationBlockingWorktree). */
   linkedWorktree: GitWorktreeInfo | null
   file: string
   registryData: RegistryData
@@ -59,7 +60,7 @@ export class ProjectDiscoveryService implements IProjectDiscoveryService {
         const project = this.loadRegistryEntry(file, registryData, registryData.project.path)
         if (project) {
           const checkout = inspectGitWorktree(project.project.path)
-          loaded.push({ project, linkedWorktree: checkout?.isLinkedWorktree ? checkout : null, file, registryData })
+          loaded.push({ project, linkedWorktree: isRegistrationBlockingWorktree(checkout) ? checkout : null, file, registryData })
         }
       }
       catch (error) {
@@ -184,6 +185,11 @@ export class ProjectDiscoveryService implements IProjectDiscoveryService {
 
   mayDiscoverProjectContaining(searchPaths: string[], cwd: string, scanDepth?: number): boolean {
     return this.scanner.mayDiscoverContaining(searchPaths, cwd, scanDepth)
+  }
+
+  /** Another project's registry entry that registering `projectPath` under `projectId` would replace. */
+  findRegistryEntryInUse(projectId: string, projectPath: string): RegistryEntryInUse | null {
+    return this.registry.findEntryInUse(projectId, projectPath)
   }
 
   /**

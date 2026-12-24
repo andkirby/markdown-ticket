@@ -51,6 +51,8 @@ export interface ResolveCurrentProjectFoundContext {
   linkedWorktree?: boolean
   /** The worktree's counterpart in the main checkout, when Git metadata names one. */
   canonicalProjectPath?: string
+  /** The project was not registered: its id's registry entry belongs to another project that still exists. */
+  registryEntryInUse?: boolean
 }
 
 export interface ResolveCurrentProjectNoneContext {
@@ -90,10 +92,11 @@ export interface IProjectDiscoveryService {
     paths?: string[]
     maxDepth?: number
   }) => void
+  /** Another project's registry entry that registering `projectPath` under `projectId` would replace; null when there is none. */
+  findRegistryEntryInUse?: (projectId: string, projectPath: string) => { registryFile: string, recordedPath: string | null } | null
   // Additional methods from original ProjectService that weren't extracted:
   deleteProject?: (projectId: string, deleteLocalConfig?: boolean) => Promise<void>
   getProjectByCodeOrId?: (codeOrId: string) => Promise<Project | null>
-  generateProjectId?: (name: string) => Promise<string>
   getProjectCRs?: (project: Project) => Promise<Ticket[]>
 }
 
@@ -115,13 +118,14 @@ export interface IProjectConfigService {
   updateProject: (
     projectId: string,
     updates: ProjectUpdateFields,
+    loadedProjectPath?: string,
   ) => void
   updateProjectByPath: (
     projectId: string,
     projectPath: string,
     updates: ProjectUpdateFields,
   ) => void
-  resolveProjectWriteReference?: (projectId: string) => ProjectWriteReference
+  resolveProjectWriteReference?: (projectId: string, loadedProjectPath?: string) => ProjectWriteReference
   resolveProjectWriteReferenceByPath?: (projectId: string, projectPath: string) => ProjectWriteReference
   configureDocuments: (projectId: string, documentPaths: string[]) => Promise<void>
   configureDocumentsByPath: (projectId: string, projectPath: string, documentPaths: string[]) => Promise<void>

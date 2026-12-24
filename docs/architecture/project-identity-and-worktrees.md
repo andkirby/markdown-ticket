@@ -92,6 +92,14 @@ repository was removed. A project nested in a subdirectory of the worktree is
 inside it too; its canonical counterpart is the same relative path in the main
 checkout.
 
+A linked worktree of a bare repository (`git init --bare repo.git`, then
+`git worktree add`) has no main checkout. `inspectGitWorktree` marks it
+`bareRepository` when the common dir still exists and its `config` sets
+`core.bare = true`. `isRegistrationBlockingWorktree()` is the single test the
+registry rules below use: it is true for a linked worktree of a repository
+with a main checkout and for an orphaned worktree (repository gone), and false
+for a worktree of an existing bare repository.
+
 If Git metadata cannot be read, project discovery should degrade conservatively: keep existing path validation and avoid destructive registry rewrites.
 
 ## Resolution Flow
@@ -177,6 +185,21 @@ CONFIG_DIR/projects/{project.id}.toml
 
 Because the filename is stable, auto-registration from a linked worktree can overwrite the canonical path. Registry write paths must therefore check linked-worktree status before writing.
 
+Which worktrees the rule covers:
+
+| Checkout | Registered, discovered, `project init` |
+| --- | --- |
+| Main checkout, clone, submodule | Yes |
+| Linked worktree of a repository with a main checkout | No; the main checkout owns the identity |
+| Orphaned linked worktree (its repository was moved or deleted) | No |
+| Linked worktree of an existing bare repository (no main checkout) | Yes, like a main checkout |
+
+Several worktrees of one bare repository share the project. The first one to
+register holds the entry; another worktree with the same directory name does
+not take it while that worktree's directory exists (see the next rule). A
+worktree with another directory name does not match a committed `project.id`,
+so discovery skips it as for any directory.
+
 The check is applied in these places:
 
 - current-project fallback registration in `ProjectService.resolveCurrentProject()`: returns the worktree project unregistered
@@ -184,6 +207,23 @@ The check is applied in these places:
 - registry-backed loading in `ProjectDiscoveryService.getRegisteredProjects()`: see below
 - auto-discovery scanning in `ProjectScanner.scanDirectoryForConfigs()` and its reachability check `mayDiscover()`: a linked worktree is skipped; directories below it are still scanned and judged by their own checkout
 - the registry write itself, `ProjectRegistry.registerProject()`: refuses a path inside a linked worktree, so a new caller cannot bypass the rule
+
+A registry write also never replaces another project's entry. When
+`projects/{id}.toml` records a different directory that still exists (or
+cannot be read), `ProjectRegistry.registerProject()` refuses with
+`REGISTRY_ENTRY_IN_USE`. Automatic registration in `resolveCurrentProject()`
+checks first and returns the project unregistered, with
+`registryEntryInUse: true` in its context; as for a linked worktree,
+`getTicketProject()` and `getProjectByCodeOrIdFrom()` then use that project's
+own files. An entry whose directory no longer exists may be replaced.
+
+`project init` (`ProjectManager.createProject()`) writes the directory name in
+lower case as `project.id` (`projectIdForDirectory()`), so discovery's
+id/directory-name check accepts it: `My.Proj`, `my_proj` and `MyProj` get
+`my.proj`, `my_proj` and `myproj`. Before anything is written it refuses a
+directory name with other characters than letters, digits, `.`, `_` and `-`,
+an id whose registry entry belongs to another project, and an id another
+listed project already uses. Ids of existing projects are not changed.
 
 Registry entries written with a linked worktree path before these checks are
 never modified or deleted by loading:
@@ -196,6 +236,14 @@ never modified or deleted by loading:
 
 The file is corrected the next time the canonical checkout registers itself,
 for example by running a command there after the worktree is removed.
+
+Writes go to the path loading uses, never to the path the entry records when
+the two differ. `ProjectService.updateProject(id)`, `updateVisibleProject()`
+(REST `PUT /api/projects/:code/update`), `ProjectManager` update, enable,
+disable and delete, document settings and config selector writes all take the
+loaded project's path. `ProjectConfigService.updateProject()` then writes the
+local config there and leaves the registry file alone; called by id without a
+loaded path, it refuses an entry that points at a linked worktree.
 
 ## Ticket Worktree Routing
 

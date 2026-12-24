@@ -42,6 +42,29 @@ export function validateProjectIdMatchesDirectory(
   return id.toLowerCase() === directoryName.toLowerCase()
 }
 
+/** Characters a generated project id may hold: it names the registry file and appears in URLs. */
+const GENERATED_PROJECT_ID = /^[a-z0-9][a-z0-9._-]*$/
+
+/**
+ * The id `project init` writes for a project in a directory with this name:
+ * the name in lower case, so that validateProjectIdMatchesDirectory accepts it
+ * and discovery lists the project. Null when the name cannot be an id (it has
+ * characters other than letters, digits, ".", "_" and "-", or starts with one
+ * of the last three).
+ *
+ * @example
+ * ```ts
+ * projectIdForDirectory('MyProj') // 'myproj'
+ * projectIdForDirectory('My.Proj') // 'my.proj'
+ * projectIdForDirectory('my_proj') // 'my_proj'
+ * projectIdForDirectory('My Proj') // null
+ * ```
+ */
+export function projectIdForDirectory(directoryName: string): string | null {
+  const id = directoryName.toLowerCase()
+  return GENERATED_PROJECT_ID.test(id) ? id : null
+}
+
 /**
  * Validates no duplicate project code exists in the project list
  *

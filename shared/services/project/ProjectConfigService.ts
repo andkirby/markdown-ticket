@@ -12,6 +12,7 @@ import { validateTicketsPath } from '../../tools/ProjectValidator.js'
 import { getDefaultConfig as getDefaultConfigUtil, processConfig } from '../../utils/config-validator.js'
 import { CONFIG_FILES, DEFAULTS, getDefaultPaths } from '../../utils/constants.js'
 import { createDirectory, directoryExists, fileExists, readFile, writeFileAtomic } from '../../utils/file-utils.js'
+import { inspectGitWorktree, isRegistrationBlockingWorktree } from '../../utils/git-worktree.js'
 import { logQuiet } from '../../utils/logger.js'
 import {
   buildConfigFilePath,
@@ -323,13 +324,21 @@ export class ProjectConfigService implements IProjectConfigService {
     }
   }
 
-  /** Update existing project (local config + registry metadata) */
+  /**
+   * Update existing project (local config + registry metadata).
+   *
+   * `loadedProjectPath` is the path the project was loaded from. It can differ
+   * from the registry entry's path (an old entry that points at a linked
+   * worktree is loaded from the main checkout), so every write goes there and
+   * the registry file is then left as it is. See resolveProjectWriteReference.
+   */
   updateProject(
     projectId: string,
     updates: ProjectUpdateFields,
+    loadedProjectPath?: string,
   ): void {
     try {
-      const writeReference = this.resolveProjectWriteReference(projectId)
+      const writeReference = this.resolveProjectWriteReference(projectId, loadedProjectPath)
       const content = readFile(writeReference.registryPath!)
       const registryData = ProjectRegistryWriteFileSchema.parse(parseToml(content))
 
@@ -344,13 +353,15 @@ export class ProjectConfigService implements IProjectConfigService {
 
       if (writeReference.mode === ProjectConfigurationMode.GLOBAL_ONLY) {
         // Strategy 1: Global-Only - Update project details in global registry
+        // (the entry's path is not an update field, so it is kept).
         Object.assign(registryData.project, updates)
         writeFileAtomic(writeReference.registryPath!, stringify(registryData))
         logQuiet(this.quiet, `Updated project ${projectId} in global registry (global-only mode)`)
       }
       else {
         // Strategy 2: Project-First - Write registry metadata and update local config
-        writeFileAtomic(writeReference.registryPath!, stringify(registryData))
+        if (writeReference.writeTargets.includes(writeReference.registryPath!))
+          writeFileAtomic(writeReference.registryPath!, stringify(registryData))
 
         // Update local config
         if (localConfig && writeReference.localConfigPath) {
@@ -389,7 +400,18 @@ export class ProjectConfigService implements IProjectConfigService {
     }
   }
 
-  resolveProjectWriteReference(projectId: string): ProjectWriteReference {
+  /**
+   * Files a write for registry entry `projects/{projectId}.toml` changes.
+   *
+   * Loading may read an entry from another path than the one it records (an
+   * old entry that points at a linked worktree is loaded from the main
+   * checkout, or skipped), and only discovery knows which. Callers that loaded
+   * the project pass its path: the local config is written there, and the
+   * registry file only when it records that same path. Without a loaded path,
+   * an entry that points at a linked worktree is refused rather than written
+   * to a checkout loading does not use.
+   */
+  resolveProjectWriteReference(projectId: string, loadedProjectPath?: string): ProjectWriteReference {
     const registryPath = buildRegistryFilePath(this.projectsDir, projectId)
     if (!fileExists(registryPath)) {
       throw new Error(`Project ${projectId} not found in registry`)
@@ -400,20 +422,28 @@ export class ProjectConfigService implements IProjectConfigService {
       throw new Error(`Project ${projectId} registry entry missing project path`)
     }
 
+    const registeredPath = registryData.project.path
+    if (loadedProjectPath === undefined && isRegistrationBlockingWorktree(inspectGitWorktree(registeredPath))) {
+      throw new Error(`Project ${projectId} registry entry points at a linked git worktree (${registeredPath}); update the project through the project list, which loads it from the main checkout`)
+    }
+    const projectPath = loadedProjectPath ?? registeredPath
+    const recordsLoadedPath = path.resolve(projectPath) === path.resolve(registeredPath)
+
     const mode = registryData.metadata?.globalOnly === true || registryData.project.name !== undefined
       ? ProjectConfigurationMode.GLOBAL_ONLY
       : ProjectConfigurationMode.PROJECT_FIRST
     const localConfigPath = mode === ProjectConfigurationMode.PROJECT_FIRST
-      ? buildConfigFilePath(registryData.project.path, CONFIG_FILES.PROJECT_CONFIG)
+      ? buildConfigFilePath(projectPath, CONFIG_FILES.PROJECT_CONFIG)
       : undefined
+    const registryTargets = mode === ProjectConfigurationMode.GLOBAL_ONLY || recordsLoadedPath ? [registryPath] : []
 
     return {
       projectId,
-      projectPath: registryData.project.path,
+      projectPath,
       mode,
       registryPath,
       localConfigPath,
-      writeTargets: localConfigPath ? [registryPath, localConfigPath] : [registryPath],
+      writeTargets: localConfigPath ? [...registryTargets, localConfigPath] : registryTargets,
     }
   }
 
@@ -432,7 +462,7 @@ export class ProjectConfigService implements IProjectConfigService {
     }
   }
 
-  /** Configure document paths for a project (by registry lookup) */
+  /** Configure document paths for a project (by registry lookup; same path rule as resolveProjectWriteReference) */
   async configureDocuments(projectId: string, documentPaths: string[]): Promise<void> {
     try {
       const projectFile = buildRegistryFilePath(this.projectsDir, projectId)
@@ -440,12 +470,7 @@ export class ProjectConfigService implements IProjectConfigService {
         throw new Error('Project not found in registry')
       }
 
-      const registryData = ProjectRegistryWriteFileSchema.parse(parseToml(readFile(projectFile)))
-      if (!registryData.project?.path) {
-        throw new Error('Project registry entry missing project path')
-      }
-
-      return this.configureDocumentsByPath(projectId, registryData.project.path, documentPaths)
+      return this.configureDocumentsByPath(projectId, this.resolveProjectWriteReference(projectId).projectPath, documentPaths)
     }
     catch (error) {
       logQuiet(this.quiet, `Error configuring documents for project ${projectId}: ${error}`)

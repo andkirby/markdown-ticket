@@ -18,6 +18,8 @@ export interface GitWorktreeInfo {
   isLinkedWorktree: boolean
   /** For a linked worktree of a non-bare repository: the same relative path inside the main checkout. */
   canonicalProjectPath?: string
+  /** A linked worktree of a bare repository that still exists: there is no main checkout. */
+  bareRepository?: boolean
 }
 
 /** Real path of `target`, or of its nearest existing ancestor joined with the missing rest. */
@@ -108,12 +110,55 @@ function inspectGitFile(resolvedPath: string, checkoutRoot: string, gitFile: str
   if (!isLinkedWorktree)
     return { path: resolvedPath, checkoutRoot, gitDir, gitCommonDir, isLinkedWorktree: false }
 
+  if (isBareRepository(gitCommonDir))
+    return { path: resolvedPath, checkoutRoot, gitDir, gitCommonDir, isLinkedWorktree: true, bareRepository: true }
+
   // A non-bare repository keeps its common dir at `<main checkout>/.git`.
   const canonicalProjectPath = path.basename(gitCommonDir) === '.git'
     ? path.join(path.dirname(gitCommonDir), path.relative(checkoutRoot, resolvedPath))
     : undefined
 
   return { path: resolvedPath, checkoutRoot, gitDir, gitCommonDir, isLinkedWorktree: true, canonicalProjectPath }
+}
+
+/** `core.bare = true` in the repository's own config file; a missing or unreadable repository is not bare. */
+function isBareRepository(gitCommonDir: string): boolean {
+  let content: string
+  try {
+    content = fs.readFileSync(path.join(gitCommonDir, 'config'), 'utf8')
+  }
+  catch {
+    return false
+  }
+  let inCore = false
+  for (const raw of content.split(/\r?\n/)) {
+    const line = raw.trim()
+    const section = /^\[([^\]]*)\]/.exec(line)
+    if (section) {
+      inCore = section[1].trim().split(/[\s"]/)[0].toLowerCase() === 'core'
+      continue
+    }
+    const entry = inCore ? /^bare\s*=\s*(\S+)/i.exec(line) : null
+    if (entry)
+      return ['true', 'yes', 'on', '1'].includes(entry[1].toLowerCase())
+  }
+  return false
+}
+
+/**
+ * Whether the checkout may not hold a project's registry entry or be
+ * discovered as a project: a linked worktree whose repository has a main
+ * checkout (that checkout owns the identity), or whose repository is gone.
+ * A linked worktree of an existing bare repository has no main checkout, so
+ * it may host the project. See docs/architecture/project-identity-and-worktrees.md.
+ */
+export function isRegistrationBlockingWorktree(info: GitWorktreeInfo | null): boolean {
+  return info?.isLinkedWorktree === true && info.bareRepository !== true
+}
+
+/** isRegistrationBlockingWorktree for the checkout containing `targetPath`. */
+export function blocksProjectRegistration(targetPath: string): boolean {
+  return isRegistrationBlockingWorktree(inspectGitWorktree(targetPath))
 }
 
 /** Whether `targetPath` lies inside a linked Git worktree. Unreadable metadata counts as not linked. */

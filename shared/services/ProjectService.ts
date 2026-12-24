@@ -14,17 +14,18 @@ import type {
   ResolveCurrentProjectResult,
 } from './project/types.js'
 import process from 'node:process'
-import { CONFIG_FILES, DEFAULTS } from '../utils/constants.js'
+import { CONFIG_FILES, DEFAULTS, getDefaultPaths } from '../utils/constants.js'
 import { deleteFile, directoryExists, fileExists } from '../utils/file-utils.js'
-import { inspectGitWorktree, isLinkedGitWorktree } from '../utils/git-worktree.js'
+import { inspectGitWorktree, isLinkedGitWorktree, isRegistrationBlockingWorktree } from '../utils/git-worktree.js'
 import { logQuiet } from '../utils/logger.js'
-import { buildConfigFilePath, buildProjectPath, joinPaths, resolvePath } from '../utils/path-resolver.js'
+import { buildConfigFilePath, buildProjectPath, buildRegistryFilePath, getBaseName, joinPaths, resolvePath } from '../utils/path-resolver.js'
 import { detectProjectContext } from '../utils/projectDetector.js'
 import { ProjectCacheService } from './project/ProjectCacheService.js'
 import { ProjectConfigService } from './project/ProjectConfigService.js'
 import { ProjectDiscoveryService } from './project/ProjectDiscoveryService.js'
 import { ProjectFactory } from './project/ProjectFactory.js'
 import { isPathWithinProject, normalizeProjectPath as normalizePath } from './project/projectPath.js'
+import { registryEntryInUseError } from './project/ProjectRegistry.js'
 import { discoveryScanDepth } from './project/ProjectScanner.js'
 import { ServiceError } from './ServiceError.js'
 import { WorktreeService } from './WorktreeService.js'
@@ -94,8 +95,15 @@ export class ProjectService implements IProjectService {
     return this.config.createOrUpdateLocalConfig(projectId, projectPath, name, code, description, repository, globalOnly, ticketsPath)
   }
 
+  /**
+   * Update the project registered as `projects/{id}.toml`. The write goes to
+   * the path loading uses for that entry (docs/architecture/project-identity-and-worktrees.md),
+   * which is not always the path the entry records.
+   */
   updateProject(id: string, u: Parameters<IProjectConfigService['updateProject']>[1]) {
-    this.config.updateProject(id, u)
+    const registryFile = buildRegistryFilePath(getDefaultPaths().PROJECTS_REGISTRY, id)
+    const loaded = this.getRegisteredProjects().find(project => project.registryFile === registryFile)
+    this.config.updateProject(id, u, loaded?.project.path)
     this.clearCache()
   }
 
@@ -104,9 +112,10 @@ export class ProjectService implements IProjectService {
     this.clearCache()
   }
 
+  /** Update a project as listed: its own path is written, whatever its registry entry records. */
   updateVisibleProject(project: Project, u: Parameters<IProjectConfigService['updateProject']>[1]) {
     try {
-      this.config.updateProject(project.id, u)
+      this.config.updateProject(project.id, u, project.project.path || undefined)
     }
     catch (error) {
       if (!project.project.path || !(error instanceof Error) || !error.message.includes('not found in registry')) {
@@ -261,16 +270,30 @@ export class ProjectService implements IProjectService {
       const project = factory.createFromConfig(config, detection.projectRoot)
       project.autoDiscovered = true
 
-      // A linked Git worktree works from its own files but is never
-      // registered: its id is the canonical project's registry file name.
+      // A linked Git worktree works from its own files but is not
+      // registered while its repository has a main checkout (or is gone):
+      // its id is the canonical project's registry file name. A worktree of
+      // a bare repository has no main checkout and registers like any project.
       const checkout = inspectGitWorktree(detectedProjectRoot)
-      if (checkout?.isLinkedWorktree) {
+      if (isRegistrationBlockingWorktree(checkout)) {
         return {
           data: project,
           context: {
             detectedFrom: detection.projectRoot,
             linkedWorktree: true,
-            ...(checkout.canonicalProjectPath && { canonicalProjectPath: checkout.canonicalProjectPath }),
+            ...(checkout?.canonicalProjectPath && { canonicalProjectPath: checkout.canonicalProjectPath }),
+          },
+        }
+      }
+
+      // Automatic registration never takes another existing project's entry.
+      if (this.discovery.findRegistryEntryInUse?.(project.id, project.project.path)) {
+        return {
+          data: project,
+          context: {
+            detectedFrom: detection.projectRoot,
+            outOfDiscoveryRange: true,
+            registryEntryInUse: true,
           },
         }
       }
@@ -510,29 +533,32 @@ export class ProjectService implements IProjectService {
 
   /**
    * The project that ticket operations addressed by the current project's code
-   * use. A linked worktree has no registry entry, so it is used itself; any
-   * other project is looked up by code, keeping duplicate-code precedence.
+   * use. A linked worktree has no registry entry, nor has a project whose id's
+   * entry belongs to another project, so either is used itself; any other
+   * project is looked up by code, keeping duplicate-code precedence.
    */
   async getTicketProject(current: ReadResult<Project, ResolveCurrentProjectFoundContext>): Promise<Project | null> {
-    if (current.context?.linkedWorktree)
+    if (current.context?.linkedWorktree || current.context?.registryEntryInUse)
       return current.data
     return this.getProjectByCodeOrId(current.data.project.code)
   }
 
   /**
    * getProjectByCodeOrId for a command run in `cwd`. When no project has that
-   * code or id and `cwd` is in a linked worktree of a project with it, that
-   * worktree's own project is returned: a linked worktree is never registered,
-   * so the lookup cannot reach it otherwise.
+   * code or id and `cwd` is in a linked worktree of a project with it (or in a
+   * project whose id's registry entry belongs to another project), that
+   * checkout's own project is returned: it is never registered, so the lookup
+   * cannot reach it otherwise.
    */
   async getProjectByCodeOrIdFrom(codeOrId: string, cwd = process.cwd()): Promise<Project | null> {
     const found = await this.getProjectByCodeOrId(codeOrId)
     if (found)
       return found
 
-    // Resolve only inside a linked worktree: elsewhere resolution may register the cwd project.
+    // Resolve only where resolution never registers the cwd project: inside a
+    // linked worktree, or when its id's registry entry belongs to another project.
     const detection = detectProjectContext(cwd)
-    if (!detection.projectRoot || !isLinkedGitWorktree(detection.projectRoot))
+    if (!detection.projectRoot || !(isLinkedGitWorktree(detection.projectRoot) || this.registryEntryInUseAt(detection.projectRoot)))
       return null
     const current = await this.resolveCurrentProject({ cwd })
     return current.data && matchesCodeOrId(current.data, codeOrId) ? current.data : null
@@ -559,17 +585,18 @@ export class ProjectService implements IProjectService {
     return (await this.getAllProjects(true)).find(matches) || null
   }
 
-  async generateProjectId(name: string): Promise<string> {
-    let baseId = name.toLowerCase().trim().replace(/[^a-z0-9\s-]/g, '').replace(/\s+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '')
-    if (!baseId)
-      baseId = 'project'
-    const allProjects = await this.getAllProjects()
-    const existingIds = new Set(allProjects.map(p => p.id))
-    if (!existingIds.has(baseId))
-      return baseId
-    let counter = 2
-    while (existingIds.has(`${baseId}-${counter}`)) counter++
-    return `${baseId}-${counter}`
+  /** Whether the project configured at `projectRoot` cannot be registered because its id's entry belongs to another project. */
+  private registryEntryInUseAt(projectRoot: string): boolean {
+    const config = this.getProjectConfig(projectRoot)
+    const projectId = config?.project.id || getBaseName(projectRoot)
+    return Boolean(config && this.discovery.findRegistryEntryInUse?.(projectId, projectRoot))
+  }
+
+  /** Refuses when registering `projectPath` under `projectId` would replace another existing project's registry entry. */
+  assertRegistryEntryAvailable(projectId: string, projectPath: string): void {
+    const inUse = this.discovery.findRegistryEntryInUse?.(projectId, projectPath)
+    if (inUse)
+      throw registryEntryInUseError(projectId, inUse)
   }
 
   // FS

@@ -5,11 +5,12 @@ import { DEFAULTS, getDefaultPaths } from '../../utils/constants.js'
 import {
   createDirectory,
   directoryExists,
+  fileExists,
   listFiles,
   readFile,
   writeFileAtomic,
 } from '../../utils/file-utils.js'
-import { inspectGitWorktree } from '../../utils/git-worktree.js'
+import { inspectGitWorktree, isRegistrationBlockingWorktree } from '../../utils/git-worktree.js'
 import { logQuiet } from '../../utils/logger.js'
 import {
   buildRegistryFilePath,
@@ -17,6 +18,7 @@ import {
 } from '../../utils/path-resolver.js'
 import { parseToml, stringify } from '../../utils/toml.js'
 import { ServiceError } from '../ServiceError.js'
+import { normalizeProjectPath } from './projectPath.js'
 
 /** The error every registry write path reports for a linked Git worktree path. */
 export function linkedWorktreeRegistrationError(projectPath: string, canonicalProjectPath?: string): ServiceError {
@@ -24,6 +26,22 @@ export function linkedWorktreeRegistrationError(projectPath: string, canonicalPr
   return ServiceError.validationError(
     `Path is a linked git worktree and cannot be a registered project: ${projectPath}.${hint}`,
     { projectPath, canonicalProjectPath, reason: 'LINKED_GIT_WORKTREE' },
+  )
+}
+
+/** Another project's entry `projects/{projectId}.toml`, which registering a different path would replace. */
+export interface RegistryEntryInUse {
+  registryFile: string
+  /** The directory the entry records; null when the entry cannot be read. */
+  recordedPath: string | null
+}
+
+/** The error every registry write path reports when it would replace another project's entry. */
+export function registryEntryInUseError(projectId: string, inUse: RegistryEntryInUse): ServiceError {
+  const where = inUse.recordedPath ? ` at ${inUse.recordedPath}` : ''
+  return ServiceError.validationError(
+    `Project id "${projectId}" is already registered for another project${where} (${inUse.registryFile}). Rename this directory, or remove that registry entry if it is no longer used.`,
+    { projectId, ...inUse, reason: 'REGISTRY_ENTRY_IN_USE' },
   )
 }
 
@@ -83,15 +101,43 @@ export class ProjectRegistry {
    * Strategy 2 (Project-First): Store minimal reference: path for discovery, metadata for tracking
    * Complete definition remains in local config for Project-First strategy
    */
+  /**
+   * The entry `projects/{projectId}.toml` when it belongs to another project:
+   * it records a different directory that still exists, or it cannot be read.
+   * An entry for a directory that no longer exists is free to replace.
+   */
+  findEntryInUse(projectId: string, projectPath: string): RegistryEntryInUse | null {
+    const registryFile = buildRegistryFilePath(this.projectsDir, projectId)
+    if (!fileExists(registryFile))
+      return null
+    let recordedPath: string
+    try {
+      recordedPath = this.parseRegistryContent(this.readRegistryFile(registryFile)).project.path
+    }
+    catch {
+      return { registryFile, recordedPath: null }
+    }
+    if (normalizeProjectPath(recordedPath) === normalizeProjectPath(projectPath) || !directoryExists(recordedPath))
+      return null
+    return { registryFile, recordedPath }
+  }
+
   registerProject(project: Project, documentDiscoverySettings?: {
     paths?: string[]
     maxDepth?: number
   }): void {
-    // Project identity belongs to the canonical checkout: a linked worktree
-    // must never replace the canonical path under the same project id.
+    // Project identity belongs to the main checkout: a linked worktree of a
+    // repository with one must never replace its path under the same project
+    // id. A worktree of a bare repository has no main checkout and may.
     const checkout = inspectGitWorktree(project.project.path)
-    if (checkout?.isLinkedWorktree)
-      throw linkedWorktreeRegistrationError(project.project.path, checkout.canonicalProjectPath)
+    if (isRegistrationBlockingWorktree(checkout))
+      throw linkedWorktreeRegistrationError(project.project.path, checkout?.canonicalProjectPath)
+
+    // Never take the entry of another project that still exists, e.g. a
+    // same-named directory elsewhere or another worktree of one bare repository.
+    const inUse = this.findEntryInUse(project.id, project.project.path)
+    if (inUse)
+      throw registryEntryInUseError(project.id, inUse)
 
     try {
       // Ensure projects directory exists

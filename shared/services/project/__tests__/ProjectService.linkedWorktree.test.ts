@@ -12,6 +12,7 @@ import process from 'node:process'
 import { TestEnvironment } from '../../../test-lib/index.js'
 import { ProjectManager } from '../../../tools/ProjectManager.js'
 import { ProjectService } from '../../ProjectService.js'
+import { ProjectConfigService } from '../ProjectConfigService.js'
 import { ProjectRegistry } from '../ProjectRegistry.js'
 import { ProjectScanner } from '../ProjectScanner.js'
 
@@ -318,6 +319,235 @@ describe('linked git worktrees never reach the global registry (MDT-300 AC-11)',
 
       expect(new ProjectService(true).getRegisteredProjects().map(project => project.project.path)).toEqual([worktree])
       expect(registryFiles()).toEqual(before)
+    })
+  })
+
+  describe('writes for a registry entry that points at a linked worktree use the path loading uses', () => {
+    function configOf(dir: string): string {
+      return readFileSync(join(dir, '.mdt-config.toml'), 'utf8')
+    }
+
+    /** a/proj (main checkout) + b/proj (worktree), and proj.toml pointing at b/proj. */
+    function repairedEntry(code: string) {
+      const canonical = join(root, 'a', 'proj')
+      const worktree = join(root, 'b', 'proj')
+      makeRepoWithWorktree(canonical, worktree, code)
+      registerReference('proj', worktree)
+      writeGlobalConfig([join(root, 'elsewhere')])
+      return { canonical, worktree, worktreeConfig: configOf(worktree), registry: registryFiles() }
+    }
+
+    it('ProjectService.updateVisibleProject (REST PUT) writes the main checkout and leaves the registry file alone', async () => {
+      const { canonical, worktree, worktreeConfig, registry } = repairedEntry('PRJ')
+      const service = new ProjectService(true)
+      const loaded = (await service.getAllProjects(true)).find(project => project.id === 'proj')!
+      expect(loaded.project.path).toBe(canonical)
+
+      service.updateVisibleProject(loaded, { description: 'from rest' })
+
+      expect(configOf(canonical)).toContain('description = "from rest"')
+      expect(configOf(worktree)).toBe(worktreeConfig)
+      expect(registryFiles()).toEqual(registry)
+    })
+
+    it('ProjectService.updateProject by id writes the main checkout', async () => {
+      const { canonical, worktree, worktreeConfig, registry } = repairedEntry('PRJ')
+
+      new ProjectService(true).updateProject('proj', { description: 'by id' })
+
+      expect(configOf(canonical)).toContain('description = "by id"')
+      expect(configOf(worktree)).toBe(worktreeConfig)
+      expect(registryFiles()).toEqual(registry)
+    })
+
+    it('ProjectManager update, disable and enable write the main checkout', async () => {
+      const { canonical, worktree, worktreeConfig, registry } = repairedEntry('PRJ')
+      const manager = new ProjectManager(true)
+
+      await manager.updateProject('PRJ', { description: 'cli' })
+      expect(configOf(canonical)).toContain('description = "cli"')
+      await manager.disableProject('PRJ')
+      expect(configOf(canonical)).toContain('active = false')
+      await manager.enableProject('PRJ')
+      expect(configOf(canonical)).toContain('active = true')
+
+      expect(configOf(worktree)).toBe(worktreeConfig)
+      expect(registryFiles()).toEqual(registry)
+    })
+
+    it('document settings by project id write the main checkout', async () => {
+      const { canonical, worktree, worktreeConfig, registry } = repairedEntry('PRJ')
+
+      await new ProjectService(true).configureDocuments('proj', ['notes'])
+
+      expect(configOf(canonical)).toContain('"notes"')
+      expect(configOf(worktree)).toBe(worktreeConfig)
+      expect(registryFiles()).toEqual(registry)
+    })
+
+    it('the config service refuses an id-only write it cannot resolve the way loading does', async () => {
+      const { worktree, worktreeConfig, registry } = repairedEntry('PRJ')
+      const config = new ProjectConfigService(true)
+
+      expect(() => config.updateProject('proj', { description: 'raw' })).toThrow('linked git worktree')
+      await expect(config.configureDocuments('proj', ['notes'])).rejects.toThrow('linked git worktree')
+
+      expect(configOf(worktree)).toBe(worktreeConfig)
+      expect(registryFiles()).toEqual(registry)
+    })
+
+    it('a skipped worktree entry cannot be written by id', async () => {
+      const canonical = join(root, 'repos', 'beta')
+      const worktree = join(root, 'wt', 'beta')
+      makeRepoWithWorktree(canonical, worktree, 'BET')
+      registerReference('beta', canonical)
+      registerReference('beta-worktree', worktree)
+      const before = { registry: registryFiles(), worktree: configOf(worktree) }
+
+      expect(() => new ProjectService(true).updateProject('beta-worktree', { description: 'x' })).toThrow('linked git worktree')
+
+      expect(registryFiles()).toEqual(before.registry)
+      expect(configOf(worktree)).toBe(before.worktree)
+    })
+
+    it('ProjectManager.deleteProject removes the main checkout config, not the worktree one', async () => {
+      const { canonical, worktree, worktreeConfig, registry } = repairedEntry('PRJ')
+
+      await new ProjectManager(true).deleteProject('PRJ')
+
+      expect(existsSync(join(canonical, '.mdt-config.toml'))).toBe(false)
+      expect(configOf(worktree)).toBe(worktreeConfig)
+      expect(registryFiles()).toEqual(registry)
+    })
+  })
+
+  describe('a project whose checkouts are all worktrees of a bare repository', () => {
+    /** `git init --bare` plus `git worktree add` for each path; the first gets a committed config with `code`. */
+    function makeBareWithWorktrees(bare: string, worktrees: string[], code: string): void {
+      mkdirSync(join(bare, '..'), { recursive: true })
+      git(join(bare, '..'), 'init', '-q', '--bare', bare)
+      git(bare, 'worktree', 'add', '-q', worktrees[0])
+      writeConfig(worktrees[0], code)
+      writeFileSync(join(worktrees[0], 'README.md'), 'x')
+      git(worktrees[0], 'add', '.')
+      git(worktrees[0], 'commit', '-q', '-m', 'init')
+      worktrees.slice(1).forEach((worktree, index) => git(worktrees[0], 'worktree', 'add', '-q', '-b', `${code}-${index + 1}`, worktree))
+    }
+
+    it('`project init` in the worktree registers it', async () => {
+      const bare = join(root, 'repos', 'bareproj.git')
+      const worktree = join(root, 'repos', 'bareproj')
+      mkdirSync(join(root, 'repos'), { recursive: true })
+      git(join(root, 'repos'), 'init', '-q', '--bare', bare)
+      git(bare, 'worktree', 'add', '-q', worktree)
+      writeGlobalConfig([join(root, 'elsewhere')])
+
+      const project = await new ProjectManager(true).createProject({ name: 'Bare layout', code: 'BAR', path: worktree, ticketsPath: 'docs/CRs' })
+
+      expect(project.id).toBe('bareproj')
+      expect(registryPaths()).toEqual({ 'bareproj.toml': worktree })
+      expect((await new ProjectService(true).getAllProjects(true)).map(listed => listed.project.path)).toEqual([worktree])
+    })
+
+    it('registers the worktree automatically, and a second same-named worktree does not take its entry', async () => {
+      const bare = join(root, 'repos', 'bareproj.git')
+      const first = join(root, 'one', 'bareproj')
+      const second = join(root, 'two', 'bareproj')
+      makeBareWithWorktrees(bare, [first, second], 'BAR')
+      writeGlobalConfig([join(root, 'elsewhere')])
+
+      const firstResult = await resolve(first)
+      expect(firstResult.context).toEqual({ detectedFrom: first, outOfDiscoveryRange: true })
+      expect(registryPaths()).toEqual({ 'bareproj.toml': first })
+      const registered = registryFiles()
+
+      const secondResult = await resolve(second)
+      expect(secondResult.data?.project.path).toBe(second)
+      expect(secondResult.context).toEqual({ detectedFrom: second, outOfDiscoveryRange: true, registryEntryInUse: true })
+      expect(registryFiles()).toEqual(registered)
+
+      await expect(new ProjectManager(true).createProject({ name: 'Again', code: 'AGN', path: second, ticketsPath: 'docs/CRs' }))
+        .rejects
+        .toThrow('already')
+      expect(registryFiles()).toEqual(registered)
+
+      // The second worktree's ticket commands use its own files; a full key reaches the registered worktree.
+      const service = new ProjectService(true)
+      const current = await resolve(second, service)
+      expect((await service.getTicketProject(current as Parameters<ProjectService['getTicketProject']>[0]))?.project.path).toBe(second)
+      expect((await service.getProjectByCodeOrIdFrom('BAR', second))?.project.path).toBe(first)
+    })
+
+    it('takes over the entry when the worktree it records was removed', async () => {
+      const bare = join(root, 'repos', 'bareproj.git')
+      const first = join(root, 'one', 'bareproj')
+      const second = join(root, 'two', 'bareproj')
+      makeBareWithWorktrees(bare, [first, second], 'BAR')
+      writeGlobalConfig([join(root, 'elsewhere')])
+      await resolve(first)
+      git(bare, 'worktree', 'remove', '--force', first)
+
+      await resolve(second)
+
+      expect(registryPaths()).toEqual({ 'bareproj.toml': second })
+    })
+
+    it('discovers the worktree in the search paths, and keeps a registry entry that points at it', async () => {
+      const bare = join(root, 'search', 'bareproj.git')
+      const worktree = join(root, 'search', 'bareproj')
+      makeBareWithWorktrees(bare, [worktree], 'BAR')
+      writeGlobalConfig([join(root, 'search')])
+
+      expect((await new ProjectService(true).getAllProjects(true)).map(project => project.project.path)).toEqual([worktree])
+      expect(new ProjectScanner(true).mayDiscover([join(root, 'search')], worktree, 3)).toBe(true)
+
+      rmSync(join(configDir, 'config.toml'))
+      registerReference('bareproj', worktree)
+      expect(new ProjectService(true).getRegisteredProjects().map(project => project.project.path)).toEqual([worktree])
+    })
+
+    it('keeps an orphaned worktree unregistered when its bare repository is gone', async () => {
+      const bare = join(root, 'repos', 'bareproj.git')
+      const worktree = join(root, 'wt', 'bareproj')
+      makeBareWithWorktrees(bare, [worktree], 'BAR')
+      rmSync(bare, { recursive: true, force: true })
+      writeGlobalConfig([join(root, 'wt')])
+
+      const result = await resolve(worktree)
+
+      expect(result.data?.project.path).toBe(worktree)
+      expect(result.context).toMatchObject({ linkedWorktree: true })
+      expect(registryFiles()).toEqual({})
+      expect((await new ProjectService(true).getAllProjects(true))).toEqual([])
+      await expect(new ProjectManager(true).createProject({ name: 'Orphan', code: 'ORP', path: worktree, ticketsPath: 'docs/CRs' }))
+        .rejects
+        .toThrow('linked git worktree')
+    })
+  })
+
+  describe('automatic registration of an ordinary project', () => {
+    it('does not take the entry of a same-named project elsewhere that still exists', async () => {
+      const first = join(root, 'one', 'same')
+      const second = join(root, 'two', 'same')
+      writeConfig(first, 'ONE')
+      writeConfig(second, 'TWO')
+      writeGlobalConfig([join(root, 'elsewhere')])
+      await resolve(first)
+      const registered = registryFiles()
+
+      const result = await resolve(second)
+
+      expect(result.data).toMatchObject({ project: { code: 'TWO', path: second } })
+      expect(result.context).toMatchObject({ registryEntryInUse: true })
+      expect(registryFiles()).toEqual(registered)
+
+      // Ticket commands there still act on its own files.
+      const service = new ProjectService(true)
+      const current = await resolve(second, service)
+      expect((await service.getTicketProject(current as Parameters<ProjectService['getTicketProject']>[0]))?.project.path).toBe(second)
+      expect((await service.getProjectByCodeOrIdFrom('TWO', second))?.project.path).toBe(second)
+      expect(await service.getProjectByCodeOrIdFrom('TWO', first)).toBeNull()
+      expect(registryFiles()).toEqual(registered)
     })
   })
 
