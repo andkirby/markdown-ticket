@@ -58,7 +58,7 @@ test.describe('Subdocument SSE Events (MDT-142)', () => {
 
     await expect(detailPanel).toBeVisible()
     await expect(page).toHaveURL(new RegExp(`/prj/${project.key}/ticket/${ticketCode}/bbb\\.trace\\.md$`))
-    await expect(detailPanel.locator(mainPaneSelectors.pickerTrigger)).toContainText('Trace')
+    await expect(detailPanel.locator(mainPaneSelectors.currentDocument)).toContainText('Trace')
     await expect(content).toContainText('Initial trace marker')
 
     const refreshRequest = page.waitForRequest((request) => {
@@ -130,7 +130,7 @@ test.describe('Subdocument SSE Events (MDT-142)', () => {
 
     await expect(detailPanel).toBeVisible()
     await expect(page).toHaveURL(new RegExp(`/prj/${project.key}/ticket/${ticketCode}/architecture\\.md$`))
-    await expect(detailPanel.locator(mainPaneSelectors.pickerTrigger)).toContainText('Architecture')
+    await expect(detailPanel.locator(mainPaneSelectors.currentDocument)).toContainText('Architecture')
     await expect(content).toContainText('Initial architecture marker')
 
     const refreshRequest = page.waitForRequest((request) => {

@@ -690,6 +690,8 @@ export const mainPaneSelectors = {
   pickerRow: '[data-testid="main-doc-picker-row"]',
   pickerBeside: '[data-testid="main-doc-picker-beside"]',
   pickerEmpty: '[data-testid="main-doc-picker-empty"]',
+  /** MDT-248 r20: the current main-pane document is the toolbar's current shortcut (All documents keeps its own label). */
+  currentDocument: '[data-testid="main-doc-navigation"] [aria-current="page"]',
 }
 
 /** Shared file metadata, scoped to its document surface. */

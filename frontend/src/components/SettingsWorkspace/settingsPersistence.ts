@@ -6,7 +6,7 @@ import {
   fetchConfigSelectors,
 } from '../../config/configApiClient'
 import { notifyConfigConsumers } from '../../config/notifyConfigConsumers'
-import { SELECTOR_STATE_SYNC_EVENT } from '../ProjectSelector/selectorEvents'
+import { broadcastSelectorState } from '../ProjectSelector/selectorEvents'
 import { isWorkspaceScalar } from './catalog'
 
 export async function loadScalarDescriptors(
@@ -65,6 +65,9 @@ export function bindProjectAccent(
   onSaved: (state: Record<string, SelectorState>) => void,
 ) {
   const key = `accent:${projectCode}`
+  // Selector consumers (rail chips, browser cards) replace their snapshot only
+  // from an event that carries one; refresh hands them the write's response.
+  let savedState: Record<string, SelectorState> | undefined
   session.bind(key, confirmed, {
     write: async (accent) => {
       const response = await authFetch('/api/config/selector/accent', {
@@ -78,11 +81,13 @@ export function bindProjectAccent(
       const data = (await response.json()) as {
         selectorState: Record<string, SelectorState>
       }
+      savedState = data.selectorState
       onSaved(data.selectorState)
       return data.selectorState[projectCode]?.accent ?? null
     },
     refresh: () => {
-      window.dispatchEvent(new CustomEvent(SELECTOR_STATE_SYNC_EVENT))
+      if (savedState)
+        broadcastSelectorState(savedState)
     },
   })
   return key

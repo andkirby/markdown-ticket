@@ -8,17 +8,25 @@ const accentSelectors = {
   section: '[data-testid="project-accents-section"]',
   projectSelect: '[data-testid="accent-project-select"]',
   paletteToggle: '[data-testid="accent-palette-toggle"]',
-  palette: '[data-testid="accent-palette"]',
   presetGrid: '[data-testid="project-accent-presets"]',
   preset: (name: string) => `[data-testid="accent-preset-${name}"]`,
   allPresets: '[data-testid^="accent-preset-"]',
   customHexInput: '[data-testid="accent-custom-hex-input"]',
-  validationError: '[data-testid="accent-validation-error"]',
   chooseColorLink: '[data-testid="accent-choose-color-link"]',
   resetButton: '[data-testid="accent-reset-button"]',
-  saveButton: '[data-testid="save-accents-button"]',
   infoButton: '[data-testid="accents-info"]',
 } as const
+
+/**
+ * MDT-278 Settings workspace (347c34cb): a preset or valid hex commits
+ * immediately through the accent adapter's PATCH; there is no staged Save.
+ */
+function waitForAccentWrite(page: import('@playwright/test').Page) {
+  return page.waitForResponse(response =>
+    response.url().endsWith('/api/config/selector/accent')
+    && response.request().method() === 'PATCH',
+  )
+}
 
 async function readSelectorState(backendUrl: string) {
   const response = await fetch(`${backendUrl}/api/config/selector`)
@@ -47,7 +55,9 @@ async function openSettingsAccents(page: import('@playwright/test').Page) {
   await collapseChips(page)
   await page.click(sharingSelectors.settingsButton)
   await expect(page.locator(sharingSelectors.settingsModal)).toBeVisible()
-  // Appearance tab is the default
+  // MDT-278: Settings opens on General; project colors live in
+  // Appearance → Project navigation (docs/design/surfaces/settings.spec.md).
+  await page.getByRole('button', { name: 'Appearance', exact: true }).click()
   await expect(page.locator(accentSelectors.section)).toBeVisible()
 }
 
@@ -128,7 +138,6 @@ test.describe('Project accent colors - MDT-181', () => {
     // Open palette
     await collapseChips(page)
     await page.click(accentSelectors.paletteToggle)
-    await expect(page.locator(accentSelectors.palette)).toBeVisible()
     await expect(page.locator(accentSelectors.presetGrid)).toBeVisible()
     await expect(page.locator(accentSelectors.allPresets)).toHaveCount(16)
     await expect(page.locator(accentSelectors.customHexInput)).toBeVisible()
@@ -141,7 +150,7 @@ test.describe('Project accent colors - MDT-181', () => {
     await expect(page.locator(accentSelectors.chooseColorLink)).toHaveAttribute('rel', /noreferrer/)
   })
 
-  test('preset accent stages in settings, saves on button, renders on inactive chips and browser cards', async ({ page, e2eContext }) => {
+  test('preset accent commits from settings and renders on inactive chips and browser cards', async ({ page, e2eContext }) => {
     const activeProject = await buildScenario(e2eContext.projectFactory, 'simple')
     const secondProject = await e2eContext.projectFactory.createProject('empty', {
       name: 'Accent Target Project',
@@ -162,23 +171,13 @@ test.describe('Project accent colors - MDT-181', () => {
     // Open palette
     await collapseChips(page)
     await page.click(accentSelectors.paletteToggle)
-    await expect(page.locator(accentSelectors.palette)).toBeVisible()
+    await expect(page.locator(accentSelectors.presetGrid)).toBeVisible()
 
-    // Pick a preset — this stages but does NOT persist yet
+    // Pick a preset — MDT-278 commits the completed choice immediately
+    const persistResponse = waitForAccentWrite(page)
     await collapseChips(page)
     await page.click(accentSelectors.preset('blue'))
-
-    // Save button should appear
-    await expect(page.locator(accentSelectors.saveButton)).toBeVisible()
-
-    // Click Save — this persists
-    const persistResponse = page.waitForResponse(response =>
-      response.url().includes('/api/config/selector')
-      && response.request().method() === 'POST',
-    )
-    await collapseChips(page)
-    await page.click(accentSelectors.saveButton)
-    await persistResponse
+    expect((await persistResponse).ok()).toBe(true)
 
     const selectorState = await readSelectorState(e2eContext.backendUrl)
     expect(selectorState[activeProject.projectCode]?.accent).toBe('#2563eb')
@@ -203,26 +202,40 @@ test.describe('Project accent colors - MDT-181', () => {
     expect(await getAccentVariable(browserCard)).toBe('#2563eb')
   })
 
-  test('canceling settings discards staged accent changes', async ({ page, e2eContext }) => {
+  // MDT-278 replaced staged Save/Cancel with automatic commits; the color
+  // editor's dismissal contract (settings.interactions.md, Focused editors)
+  // is: Escape closes and discards invalid incomplete text without a write.
+  test('dismissing the color editor discards an incomplete hex draft', async ({ page, e2eContext }) => {
     const scenario = await buildScenario(e2eContext.projectFactory, 'simple')
+    const accentWrites: string[] = []
+    page.on('request', (request) => {
+      if (request.method() === 'PATCH' && request.url().endsWith('/api/config/selector/accent'))
+        accentWrites.push(request.url())
+    })
 
     await page.goto(`/prj/${scenario.projectCode}`)
     await waitForBoardReady(page)
 
     await openSettingsAccents(page)
 
-    // Open palette and pick a color
+    // Open palette and start typing a color
     await collapseChips(page)
     await page.click(accentSelectors.paletteToggle)
-    await collapseChips(page)
-    await page.click(accentSelectors.preset('blue'))
+    const automaticColor = await page.locator(accentSelectors.customHexInput).inputValue()
+    await page.locator(accentSelectors.customHexInput).fill('#12')
 
-    // Close settings without saving
-    await closeSettings(page)
+    // Dismiss the editor; Settings itself stays open
+    await page.keyboard.press('Escape')
+    await expect(page.locator(accentSelectors.presetGrid)).toBeHidden()
+    await expect(page.locator(sharingSelectors.settingsModal)).toBeVisible()
 
-    // Verify accent was NOT persisted
+    // Verify the draft was NOT persisted and is gone on reopen
+    await page.waitForTimeout(500)
+    expect(accentWrites).toHaveLength(0)
     const selectorState = await readSelectorState(e2eContext.backendUrl)
     expect(selectorState[scenario.projectCode]?.accent).toBeUndefined()
+    await page.click(accentSelectors.paletteToggle)
+    await expect(page.locator(accentSelectors.customHexInput)).toHaveValue(automaticColor)
   })
 
   test('invalid custom hex shows a field error and preserves the previous accent', async ({ page, e2eContext }) => {
@@ -249,7 +262,9 @@ test.describe('Project accent colors - MDT-181', () => {
     await page.locator(accentSelectors.customHexInput).fill('blue')
     await page.locator(accentSelectors.customHexInput).blur()
 
-    await expect(page.locator(accentSelectors.validationError)).toBeVisible()
+    // MDT-278 reports the invalid draft inline on the color control
+    await expect(page.locator(accentSelectors.section).getByRole('alert')).toContainText('valid hex color')
+    await expect(page.locator(accentSelectors.customHexInput)).toHaveAttribute('aria-invalid', 'true')
     await page.waitForTimeout(500)
 
     // Accent should not have changed
@@ -297,15 +312,10 @@ test.describe('Project accent colors - MDT-181', () => {
     await collapseChips(page)
     await page.click(accentSelectors.paletteToggle)
 
-    const persistResponse = page.waitForResponse(response =>
-      response.url().includes('/api/config/selector')
-      && response.request().method() === 'POST',
-    )
+    const persistResponse = waitForAccentWrite(page)
     await collapseChips(page)
     await page.click(accentSelectors.preset(overridePreset))
-    await collapseChips(page)
-    await page.click(accentSelectors.saveButton)
-    await persistResponse
+    expect((await persistResponse).ok()).toBe(true)
     await closeSettings(page)
 
     await collapseChips(page)
@@ -437,7 +447,7 @@ test.describe('Project accent colors - MDT-181', () => {
     expect(accentedCardBox?.height).toBe(fallbackCardBox?.height)
   })
 
-  test('settings saves selected accent and it renders on inactive chip and browser card', async ({ page, e2eContext }) => {
+  test('settings commits selected accent and it renders on inactive chip and browser card', async ({ page, e2eContext }) => {
     const activeProject = await buildScenario(e2eContext.projectFactory, 'simple')
     const secondProject = await e2eContext.projectFactory.createProject('empty', {
       name: 'Accent Render Target',
@@ -451,16 +461,10 @@ test.describe('Project accent colors - MDT-181', () => {
     await collapseChips(page)
     await page.click(accentSelectors.paletteToggle)
 
+    const persistResponse = waitForAccentWrite(page)
     await collapseChips(page)
     await page.click(accentSelectors.preset('green'))
-
-    const persistResponse = page.waitForResponse(response =>
-      response.url().includes('/api/config/selector')
-      && response.request().method() === 'POST',
-    )
-    await collapseChips(page)
-    await page.click(accentSelectors.saveButton)
-    await persistResponse
+    expect((await persistResponse).ok()).toBe(true)
 
     await closeSettings(page)
 
@@ -500,20 +504,17 @@ test.describe('Project accent colors - MDT-181', () => {
     await page.goto(`/prj/${activeProject.projectCode}`)
     await waitForBoardReady(page)
 
-    // Open settings — reset button should be visible
+    // Open settings and the color editor — reset button should be visible
     await openSettingsAccents(page)
-    await expect(page.locator('[data-testid="accent-reset-button"]')).toBeVisible()
+    await collapseChips(page)
+    await page.click(accentSelectors.paletteToggle)
+    await expect(page.locator(accentSelectors.resetButton)).toBeVisible()
 
-    // Click reset
-    const persistResponse = page.waitForResponse(response =>
-      response.url().includes('/api/config/selector')
-      && response.request().method() === 'POST',
-    )
+    // Click reset — MDT-278 commits it immediately
+    const persistResponse = waitForAccentWrite(page)
     await collapseChips(page)
-    await page.click('[data-testid="accent-reset-button"]')
-    await collapseChips(page)
-    await page.click(accentSelectors.saveButton)
-    await persistResponse
+    await page.click(accentSelectors.resetButton)
+    expect((await persistResponse).ok()).toBe(true)
 
     // Verify accent is cleared in persisted state
     const selectorState = await readSelectorState(e2eContext.backendUrl)

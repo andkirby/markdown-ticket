@@ -115,7 +115,11 @@ test.describe('MDT-252 external references', () => {
     expect((await request.patch(`${api}/${ticket.code}`, { data: { priority: 'High' } })).ok()).toBe(true)
     expect(await (await request.get(`${api}/${ticket.code}`)).json()).toMatchObject({ refs, priority: 'High' })
     expect(await (await request.get(api)).json()).toEqual(expect.arrayContaining([expect.objectContaining({ code: ticket.code, refs })]))
-    expect(await readFile(ticket.path, 'utf8')).toContain(JSON.stringify(refs))
+    // MDT-298 re-serializes the whole frontmatter on write (accepted F-W8 in
+    // MDT-299: `["a","b"]` becomes `["a", "b"]`), so compare the stored values,
+    // not the flow-sequence spacing.
+    const storedRefs = (await readFile(ticket.path, 'utf8')).match(/^refs: (.+)$/m)?.[1]
+    expect(storedRefs && JSON.parse(storedRefs)).toEqual(refs)
   })
 
   test('API creation, explicit replacement and clearing keep local identity', async ({ request, e2eContext }) => {

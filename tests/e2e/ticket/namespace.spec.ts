@@ -30,16 +30,21 @@ function createDotNotationFiles(
   }
 }
 
-/** Open the main-pane document picker (panel stays open). */
+/** Open the main-pane document picker (panel stays open) once its tree is known. */
 async function openPicker(page: Page): Promise<ReturnType<Page['locator']>> {
   const detail = page.locator('[data-testid="ticket-detail"]')
   await detail.locator('[data-testid="main-doc-picker-trigger"]').click()
   await expect(detail.page().locator('[data-testid="main-doc-picker-panel"]')).toBeVisible()
-  return detail.page().locator('[data-testid="main-doc-picker-row"]')
+  const rows = detail.page().locator('[data-testid="main-doc-picker-row"]')
+  await expect(rows.first()).toBeVisible()
+  return rows
 }
 
-/** Expand a folder row by its selection path (retries: the subdoc stream
- * can re-render rows between locate and click). */
+/** Expand a folder (or document-family disclosure) by its row's selection
+ * path (retries: the subdoc stream can re-render rows between locate and
+ * click). MDT-248 UAT r22: a family with a primary file renders that file's
+ * row (`{namespace}.main`) with a separate disclosure; a subtree with one
+ * readable file renders that file once, with no folder row to expand. */
 async function toggleFolder(page: Page, path: string): Promise<void> {
   const btn = page.locator(`[data-testid="main-doc-picker-row"][data-doc-path="${path}"] button.ticket-doc-picker__folder`)
   await expect(async () => {
@@ -112,10 +117,13 @@ test.describe('MDT-138: Dot-Notation Namespace Picker', () => {
       await page.goto(`/prj/${scenario.projectCode}/ticket/${ticketCode}`)
       await waitForBoardReady(page)
 
-      // Then: the 'a' namespace folder expands to child 'b.c' (dots preserved after first)
+      // Then: the singleton 'a' namespace renders its only file once, keeping
+      // the multi-dot sub-key 'b.c' and its 'a' ancestry (MDT-248 UAT r22)
       await openPicker(page)
-      await toggleFolder(page, 'a')
-      await expect(page.locator(`[data-testid="main-doc-picker-row"][data-doc-name="b.c"]`)).toBeVisible()
+      const row = page.locator(`[data-testid="main-doc-picker-row"][data-doc-path="a.b.c"]`)
+      await expect(row).toHaveAttribute('data-doc-name', 'b.c')
+      await expect(row.locator('button.ticket-doc-picker__file')).toContainText('A / B / C')
+      await expect(page.locator(`[data-testid="main-doc-picker-row"][data-doc-path="a"]`)).toHaveCount(0)
     })
   })
 
@@ -135,14 +143,15 @@ test.describe('MDT-138: Dot-Notation Namespace Picker', () => {
       await page.goto(`/prj/${scenario.projectCode}/ticket/${ticketCode}`)
       await waitForBoardReady(page)
 
-      // Then: the 'architecture' namespace folder holds the root file plus
-      // alpha and beta, sorted alphanumerically
+      // Then: the 'architecture' family is led by its root file and its
+      // disclosure reveals alpha and beta, sorted alphanumerically
       const rows = await openPicker(page)
-      await toggleFolder(page, 'architecture')
+      await toggleFolder(page, 'architecture.main')
       await expect(page.locator(`[data-testid="main-doc-picker-row"][data-doc-path="architecture.alpha"]`)).toBeVisible()
       const paths = await rows.evaluateAll(els => els.map(el => el.getAttribute('data-doc-path') ?? ''))
       // The namespace root file (architecture.md) groups in as 'architecture.main'
-      expect(paths).toEqual(['main', 'architecture', 'architecture.main', 'architecture.alpha', 'architecture.beta'])
+      // and, per MDT-248 UAT r22, is the family's actionable row
+      expect(paths).toEqual(['main', 'architecture.main', 'architecture.alpha', 'architecture.beta'])
     })
 
     test('namespace_selection_shows_first - Namespace selection shows first sub-document', async ({ page, e2eContext }) => {
@@ -188,8 +197,8 @@ test.describe('MDT-138: Dot-Notation Namespace Picker', () => {
       // When: I navigate to view 'requirements.scope.md' sub-document
       await page.goto(`/prj/${scenario.projectCode}/ticket/${ticketCode}`)
       await waitForBoardReady(page)
+      // (a singleton namespace renders its only file directly — MDT-248 UAT r22)
       await openPicker(page)
-      await toggleFolder(page, 'requirements')
       await page.locator(`[data-testid="main-doc-picker-row"][data-doc-path="requirements.scope"] button.ticket-doc-picker__file`).click()
 
       // Then: the URL shows the dot-notation path format for virtual folders '/prj/{project}/ticket/{ticket}/requirements.scope.md'
@@ -291,10 +300,11 @@ test.describe('MDT-138: Dot-Notation Namespace Picker', () => {
       await page.goto(`/prj/${scenario.projectCode}/ticket/${ticketCode}`)
       await waitForBoardReady(page)
       await openPicker(page)
-      await toggleFolder(page, 'tests')
 
-      // Then: the 'tests' folder expands to child 'e2e-smoke' (hyphen preserved)
+      // Then: the singleton 'tests' namespace renders its child 'e2e-smoke'
+      // directly (hyphen preserved; MDT-248 UAT r22 singleton flattening)
       await expect(page.locator(`[data-testid="main-doc-picker-row"][data-doc-name="e2e-smoke"]`)).toBeVisible()
+      await expect(page.locator(`[data-testid="main-doc-picker-row"][data-doc-name="e2e-smoke"]`)).toHaveAttribute('data-doc-path', 'tests.e2e-smoke')
     })
   })
 
@@ -332,14 +342,15 @@ test.describe('MDT-138: Dot-Notation Namespace Picker', () => {
       await page.goto(`/prj/${scenario.projectCode}/ticket/${ticketCode}`)
       await waitForBoardReady(page)
 
-      // Then: 'trace' does NOT appear as a top-level row; the 'bdd' namespace
-      // folder is present and expanding it reveals 'trace' as its child
+      // Then: 'trace' does NOT appear as a bare top-level row; the file appears
+      // exactly once under its 'bdd' namespace path. MDT-248 UAT r22 renders a
+      // one-file subtree as that file with its ancestry instead of a folder row.
       const rows = await openPicker(page)
       await expect(page.locator(`[data-testid="main-doc-picker-row"][data-doc-path="trace"]`)).toHaveCount(0)
-      await expect(page.locator(`[data-testid="main-doc-picker-row"][data-doc-path="bdd"]`)).toHaveCount(1)
-      await toggleFolder(page, 'bdd')
-      await expect(page.locator(`[data-testid="main-doc-picker-row"][data-doc-path="bdd.trace"]`)).toBeVisible()
-      void rows
+      await expect(page.locator(`[data-testid="main-doc-picker-row"][data-doc-path="bdd"]`)).toHaveCount(0)
+      await expect(page.locator(`[data-testid="main-doc-picker-row"][data-doc-path="bdd.trace"]`)).toHaveCount(1)
+      await expect(page.locator(`[data-testid="main-doc-picker-row"][data-doc-path="bdd.trace"]`)).toContainText('BDD / Trace')
+      expect(await rowPaths(rows)).toEqual(['main', 'bdd.trace'])
     })
 
     test('BR-CLICK-FORWARD - Virtual folder click navigates to root file', async ({ page, e2eContext }) => {
@@ -355,10 +366,10 @@ test.describe('MDT-138: Dot-Notation Namespace Picker', () => {
       // When: I click the '[bdd >]' namespace tab
       await page.goto(`/prj/${scenario.projectCode}/ticket/${ticketCode}`)
       await waitForBoardReady(page)
-      // When: I expand the 'bdd' namespace and select its root-file child
-      // (the namespace groups bdd.md in as 'bdd.main')
+      // When: I activate the 'bdd' family's name (the namespace groups bdd.md
+      // in as 'bdd.main'; MDT-248 UAT r22 makes the primary file the family's
+      // actionable name, separate from its disclosure)
       await openPicker(page)
-      await toggleFolder(page, 'bdd')
       await page.locator(`[data-testid="main-doc-picker-row"][data-doc-path="bdd.main"] button.ticket-doc-picker__file`).click()
       await expect(page).toHaveURL(/\/bdd\.md$/)
       await expect(page).not.toHaveURL(/\/bdd\.main\.md$/)
@@ -380,9 +391,9 @@ test.describe('MDT-138: Dot-Notation Namespace Picker', () => {
       // When: I click the namespace tab (which should navigate to root file)
       await page.goto(`/prj/${scenario.projectCode}/ticket/${ticketCode}`)
       await waitForBoardReady(page)
-      // When: I expand the namespace and select the root-file child
+      // When: I select the namespace's root-file row (MDT-248 UAT r22: the
+      // family's actionable name; companions sit behind its disclosure)
       await openPicker(page)
-      await toggleFolder(page, 'tests')
 
       // Then: selecting the namespace's root-file child lands on tests.md,
       // NOT dot-notation (tests.main.md)
@@ -402,8 +413,8 @@ test.describe('MDT-138: Dot-Notation Namespace Picker', () => {
       // When: I navigate to the subdocument
       await page.goto(`/prj/${scenario.projectCode}/ticket/${ticketCode}`)
       await waitForBoardReady(page)
+      // (a singleton namespace renders its only file directly — MDT-248 UAT r22)
       await openPicker(page)
-      await toggleFolder(page, 'requirements')
       await page.locator(`[data-testid="main-doc-picker-row"][data-doc-path="requirements.scope"] button.ticket-doc-picker__file`).click()
 
       // Then: URL uses dot notation (requirements.scope.md), NOT slash encoding
@@ -429,8 +440,8 @@ test.describe('MDT-138: Dot-Notation Namespace Picker', () => {
       // When: I navigate to the subdocument
       await page.goto(`/prj/${scenario.projectCode}/ticket/${ticketCode}`)
       await waitForBoardReady(page)
+      // (a singleton folder renders its only file directly — MDT-248 UAT r22)
       await openPicker(page)
-      await toggleFolder(page, 'bdd')
       await page.locator(`[data-testid="main-doc-picker-row"][data-doc-path="bdd/legacy"] button.ticket-doc-picker__file`).click()
 
       // Then: URL uses slash notation (bdd/legacy.md)

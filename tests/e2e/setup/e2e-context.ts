@@ -19,6 +19,8 @@
  */
 
 import type { PortConfig, ProjectFactory, TestEnvironment } from '@mdt/shared/test-lib'
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
 
 /** Duck-type-compatible, HTTP-backed replacement for the in-process FileWatcherService seam */
 export interface E2EFileWatcherAdmin {
@@ -83,6 +85,30 @@ function createFileWatcherAdmin(backendUrl: string): E2EFileWatcherAdmin {
   }
 }
 
+const CODE_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
+
+/**
+ * The shared factory draws `T` + three random letters (17,576 codes) with no
+ * uniqueness check, and reuses an existing project directory — resetting its
+ * ticket counter — when a code repeats. A run creates hundreds of projects in
+ * one CONFIG_DIR, so repeats are expected: two "independent" projects then
+ * share one ticket directory and every ticket key is claimed twice. Assign
+ * each generated code only while no project directory holds it; the
+ * directory check also covers projects created before a worker restart.
+ */
+function guardGeneratedProjectCodes(projectFactory: ProjectFactory): void {
+  const createProject = projectFactory.createProject.bind(projectFactory)
+  projectFactory.createProject = async (type, config = {}) => {
+    if (config.code)
+      return createProject(type, config)
+    let code: string
+    do {
+      code = `T${Array.from({ length: 3 }, () => CODE_LETTERS[Math.floor(Math.random() * CODE_LETTERS.length)]).join('')}`
+    } while (existsSync(join(projectFactory.getProjectsDir(), code)))
+    return createProject(type, { ...config, code })
+  }
+}
+
 /**
  * Get or create the E2E context singleton (per worker process)
  */
@@ -108,6 +134,7 @@ export async function getE2EContext(): Promise<E2EContext> {
 
   // 2. Project factory writes into the shared temp dir; the backend reads it
   const projectFactory = new ProjectFactory(testEnv)
+  guardGeneratedProjectCodes(projectFactory)
 
   // 3. URLs from wrapper env
   const ports = getPortConfig()

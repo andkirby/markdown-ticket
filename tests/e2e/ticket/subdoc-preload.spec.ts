@@ -60,8 +60,8 @@ test.describe('Sub-Document Preload', () => {
     await detailPanel.page().locator(mainPaneSelectors.pickerSearch).fill('requirements')
     await detailPanel.page().locator(`${mainPaneSelectors.pickerRow}[data-doc-path="requirements"] button.ticket-doc-picker__file`).first().click()
 
-    // Trigger reflects the selection
-    const requirementsTab = detailPanel.locator(mainPaneSelectors.pickerTrigger)
+    // The toolbar's current document reflects the selection
+    const requirementsTab = detailPanel.locator(mainPaneSelectors.currentDocument)
     await expect(requirementsTab).toContainText('Requirements')
 
     // Content should appear smoothly without a "loading" placeholder appearing AFTER tab switch
@@ -97,8 +97,8 @@ test.describe('Sub-Document Preload', () => {
     await detailPanel.page().locator(mainPaneSelectors.pickerSearch).fill('requirements')
     await detailPanel.page().locator(`${mainPaneSelectors.pickerRow}[data-doc-path="requirements"] button.ticket-doc-picker__file`).first().click()
 
-    // Trigger reflects the selection
-    const requirementsTab = detailPanel.locator(mainPaneSelectors.pickerTrigger)
+    // The toolbar's current document reflects the selection
+    const requirementsTab = detailPanel.locator(mainPaneSelectors.currentDocument)
     await expect(requirementsTab).toContainText('Requirements')
 
     // Loading indicator should be visible in the content area during fetch
@@ -129,7 +129,7 @@ test.describe('Sub-Document Preload', () => {
     }
 
     // Should settle on the last selection with correct content
-    await expect(detailPanel.locator(mainPaneSelectors.pickerTrigger)).toContainText('Tasks')
+    await expect(detailPanel.locator(mainPaneSelectors.currentDocument)).toContainText('Tasks')
     await expect(detailPanel.locator(subdocSelectors.content)).toContainText('Tasks')
   })
 
@@ -158,6 +158,6 @@ test.describe('Sub-Document Preload', () => {
     await expect(detailPanel.locator(subdocSelectors.error)).toBeVisible()
 
     // Tab should be active (not stuck in loading state)
-    await expect(detailPanel.locator(mainPaneSelectors.pickerTrigger)).toContainText('Requirements')
+    await expect(detailPanel.locator(mainPaneSelectors.currentDocument)).toContainText('Requirements')
   })
 })

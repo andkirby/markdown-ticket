@@ -359,9 +359,10 @@ async function generateInviteUrl(page: Page, name: string): Promise<string> {
 async function generateProjectShareLink(page: Page, projectCode: string): Promise<string> {
   await page.goto(`/prj/${projectCode}`)
   await waitForBoardReady(page)
+  // MDT-278 (740a6265): project visibility lives in Access, which
+  // openSharingSettings has already opened for the current project.
   await openSharingSettings(page)
 
-  await page.getByRole('button', { name: 'Projects', exact: true }).click()
   await page.getByRole('button', { name: 'Change', exact: true }).click()
   const existingMode = page.locator('[data-testid="settings-sharing-mode"]')
   await existingMode.selectOption('unlisted-readonly')
@@ -375,8 +376,8 @@ async function generateProjectShareLink(page: Page, projectCode: string): Promis
 async function makeProjectPublicReadonly(page: Page, projectCode: string): Promise<void> {
   await page.goto(`/prj/${projectCode}`)
   await waitForBoardReady(page)
+  // MDT-278 (740a6265): project visibility lives in Access (already open).
   await openSharingSettings(page)
-  await page.getByRole('button', { name: 'Projects', exact: true }).click()
   await page.getByRole('button', { name: 'Change', exact: true }).click()
   await page.locator('[data-testid="settings-sharing-mode"]').selectOption('public-readonly')
   await page.locator('[data-testid="settings-save-sharing"]').click()

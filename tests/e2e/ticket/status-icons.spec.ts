@@ -27,11 +27,15 @@ import { modifyTicketFile } from '../utils/sse-helpers.js'
 import { waitForBoardReady } from '../utils/helpers.js'
 import { boardSelectors, listSelectors, quickSearchSelectors, ticketSelectors } from '../utils/selectors.js'
 
-/** Seed a pin via the API (no-auth-dev E2E backend → no owner-intent needed). */
+/**
+ * Seed a pin via the API (no-auth-dev E2E backend → no owner-intent needed).
+ * Pin sets are project-scoped since MDT-197 da2d6dcd: the write names its project.
+ */
 async function seedPin(page: import('@playwright/test').Page, projectCode: string, ticketCode: string): Promise<void> {
-  await page.request.put('/api/pins', {
-    data: { pins: [{ projectCode, ticketCode, favoritedAt: new Date().toISOString() }] },
+  const response = await page.request.put('/api/pins', {
+    data: { projectId: projectCode, pins: [{ projectCode, ticketCode, favoritedAt: new Date().toISOString() }] },
   })
+  expect(response.ok()).toBe(true)
 }
 
 test.describe('Status icons (MDT-247)', () => {
@@ -46,11 +50,14 @@ test.describe('Status icons (MDT-247)', () => {
     const isMac = process.platform === 'darwin'
     await page.keyboard.press(`${isMac ? 'Meta' : 'Control'}+k`)
     await expect(page.locator(quickSearchSelectors.modal)).toBeVisible()
-    await page.locator(quickSearchSelectors.input).fill(code)
+    // A full ticket key is a cross-project identity lookup (MDT-136 92ac1766,
+    // quick-search.interactions.md "MDT-136 location precedence"), which hides
+    // current-project rows; search by title to get the current-project hit.
+    await page.locator(quickSearchSelectors.input).fill('Add User Authentication')
 
     // Current-project hit: the key strip (canonical <TicketCode>) carries the
     // status glyph between the priority glyph and the key text.
-    const hit = page.getByTestId('quick-search-result-item').first()
+    const hit = page.getByTestId('quick-search-result-item').filter({ hasText: code }).first()
     await expect(hit).toBeVisible({ timeout: 5000 })
     const hitCode = hit.locator(ticketSelectors.code)
     await expect(hitCode.locator('svg.ticket-code__status-icon[data-status="in-progress"]')).toBeVisible()
