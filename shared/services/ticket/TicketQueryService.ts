@@ -57,7 +57,8 @@ export class TicketQueryService {
 
   async getTicket(request: GetTicketRequest): Promise<TicketReadResult> {
     const project = await this.requireProject(request.projectRef)
-    const ticket = await this.getCR(project, request.ticketKey)
+    // MDT-292: a detail read accepts one clean inherited worktree copy, as the web read does.
+    const ticket = await this.getCR(project, request.ticketKey, { allowInheritedCopy: true })
 
     if (!ticket) {
       throw ServiceError.ticketNotFound(request.ticketKey)
