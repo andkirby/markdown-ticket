@@ -144,7 +144,7 @@ scanned projects in `getAllProjects()`.
 - When nothing registered matches, the crawl stays: which scanned project wins
   a duplicate code depends on scan order.
 - CLI ticket commands hand the project they already looked up to
-  `TicketService.useResolvedProject` (added for MDT-300 AC-11), so
+  `TicketService.pinResolvedProject` (added for MDT-300 AC-11), so
   `TicketService` does not look it up a second time. The handed project is the
   result of the same code lookup, so the selection does not change.
 
@@ -168,7 +168,7 @@ Registered, in-range project (`SUML`, real configuration, read-only):
 | `ticket get SUML-001 --json` | 2 | 1 | 0 |
 
 The pre-T1 column already includes the AC-11 commit, whose
-`useResolvedProject` hand-over removed `TicketService`'s second lookup.
+`pinResolvedProject` hand-over removed `TicketService`'s second lookup.
 
 ## Timing
 

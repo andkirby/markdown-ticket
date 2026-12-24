@@ -123,7 +123,7 @@ never returns a linked worktree, so the lookup needs no crawl.
 Because the worktree has no registry entry, a lookup by its code reaches the
 canonical project or nothing. Ticket commands therefore take their project
 from `ProjectService.getTicketProject()` (the worktree itself, otherwise the
-code lookup as before) and hand it to `TicketService.useResolvedProject()`.
+code lookup as before) and hand it to `TicketService.pinResolvedProject()`.
 `getProjectByCodeOrIdFrom()` returns the current linked worktree's project for
 its code or id only when no other project matches.
 

@@ -90,7 +90,7 @@ export async function ticketViewAction(key: string, options: ViewCommandOptions 
     // The ticket is read by code, as before; this also reaches the current linked worktree.
     const ticketProject = await projectService.getProjectByCodeOrIdFrom(projectCode)
     if (ticketProject)
-      ticketService.useResolvedProject(ticketProject)
+      ticketService.pinResolvedProject(ticketProject)
     try {
       ticketKey = resolveKeyInProject(key, projectCode)
     }
@@ -113,7 +113,7 @@ export async function ticketViewAction(key: string, options: ViewCommandOptions 
     const resolvedProject = await projectService.getProjectByCodeOrIdFrom(projectCode)
     if (resolvedProject) {
       project = resolvedProject
-      ticketService.useResolvedProject(resolvedProject)
+      ticketService.pinResolvedProject(resolvedProject)
     }
   }
   else {
@@ -132,7 +132,7 @@ export async function ticketViewAction(key: string, options: ViewCommandOptions 
     // A linked worktree reads its own tickets; see ProjectService.getTicketProject.
     const ticketProject = await projectService.getTicketProject(projectResult)
     if (ticketProject)
-      ticketService.useResolvedProject(ticketProject)
+      ticketService.pinResolvedProject(ticketProject)
 
     // Normalize the key using current project code
     try {

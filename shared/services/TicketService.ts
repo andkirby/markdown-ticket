@@ -124,7 +124,7 @@ export class TicketService {
   private referenceTrackers(project: Project): unknown { return this.projectService.getProjectConfig(project.project.path)?.trackers }
 
   private projectService: ProjectService
-  /** Projects an adapter already resolved; see useResolvedProject. */
+  /** Projects an adapter already resolved; see pinResolvedProject. */
   private resolvedProjects: Project[] = []
   private templateService: TemplateService
   private readonly ticketLocationResolver: TicketLocationResolver
@@ -157,7 +157,7 @@ export class TicketService {
    * files (it is never registered) and no second registry lookup or
    * discovery crawl runs. Lookups of other references are unchanged.
    */
-  useResolvedProject(project: Project): void {
+  pinResolvedProject(project: Project): void {
     this.resolvedProjects = [project, ...this.resolvedProjects.filter(known => known !== project)]
   }
 

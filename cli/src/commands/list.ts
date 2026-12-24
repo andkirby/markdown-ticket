@@ -175,7 +175,7 @@ export async function ticketListAction(
   if (!ticketProject)
     throw ServiceError.projectNotFound(projectCode)
   // Tickets come from the project found above; TicketService does not look it up again.
-  ticketService.useResolvedProject(ticketProject)
+  ticketService.pinResolvedProject(ticketProject)
 
   // Parse positional filter arguments
   const filters = parseFilters(filterArgs || [])

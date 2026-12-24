@@ -132,7 +132,7 @@ async function resolveProject(
     // Tickets are listed by code, as before; this also reaches the current linked worktree.
     const ticketProject = await projectService.getProjectByCodeOrIdFrom(resolved.project.code)
     if (ticketProject)
-      ticketService.useResolvedProject(ticketProject)
+      ticketService.pinResolvedProject(ticketProject)
     return {
       projectCode: resolved.project.code,
       projectPath: resolved.project.path,
@@ -149,7 +149,7 @@ async function resolveProject(
   // A linked worktree lists its own tickets; see ProjectService.getTicketProject.
   const ticketProject = await projectService.getTicketProject(projectResult)
   if (ticketProject)
-    ticketService.useResolvedProject(ticketProject)
+    ticketService.pinResolvedProject(ticketProject)
   return {
     projectCode: projectResult.data.project.code,
     projectPath: projectResult.data.project.path,

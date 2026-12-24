@@ -293,7 +293,7 @@ export async function ticketAttrAction(
     if (!project) {
       throw new CliCommandError('PROJECT_NOT_FOUND', `Project ${projectCode} not found`, { projectCode })
     }
-    ticketService.useResolvedProject(project)
+    ticketService.pinResolvedProject(project)
 
     // Get current ticket to capture old values for pipe format
     let currentTicket: import('@mdt/shared/models/Ticket.js').Ticket | null = null
