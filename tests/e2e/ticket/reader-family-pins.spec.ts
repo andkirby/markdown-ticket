@@ -190,6 +190,7 @@ test('reader_family_pin_menu works in the executable styleguide with one dialog 
 })
 
 test('reader_family_pin_edges returns safe focus when deletion leaves a Main-only ticket', async ({ page, e2eContext }) => {
+  test.setTimeout(60000)
   const scenario = await buildScenario(e2eContext.projectFactory, 'simple', e2eContext.fileWatcher)
   const code = scenario.crCodes[0]
   const dir = join(scenario.projectDir, 'docs/CRs', code)
@@ -199,8 +200,16 @@ test('reader_family_pin_edges returns safe focus when deletion leaves a Main-onl
   await open(page, scenario.projectCode, code)
   await page.locator(nav.mainShortcuts).getByRole('button', { name: /Architecture documents/ }).click()
   await expect(page.locator(nav.familyPanel).locator('.reader-family-menu__count')).toHaveText('2')
-  unlinkSync(join(dir, 'architecture.md'))
-  unlinkSync(join(dir, 'architecture.trace.md'))
+  // File watching starts with the first connection and misses earlier changes,
+  // so add documents until one shows up live before deleting them all.
+  const files = ['architecture.md', 'architecture.trace.md']
+  await expect(async () => {
+    const probe = `architecture.probe${files.length}.md`
+    writeFileSync(join(dir, probe), '# Architecture')
+    files.push(probe)
+    await expect(page.locator(nav.familyPanel).locator('.reader-family-menu__count')).not.toHaveText('2', { timeout: 2000 })
+  }).toPass({ timeout: 25000 })
+  for (const file of files) unlinkSync(join(dir, file))
   await expect(page.locator(nav.familyPanel)).toHaveCount(0, { timeout: 10000 })
   await expect(page.locator(main.pickerTrigger)).toHaveCount(0)
   await expect(page.getByRole('group', { name: 'Ticket document navigation', exact: true })).toBeFocused()

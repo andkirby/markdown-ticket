@@ -140,6 +140,18 @@ async function switchProjectViaSearch(
   await expect(page).toHaveURL(new RegExp(`/prj/${targetProjectCode}/ticket/${targetTicketCode}`))
 }
 
+/**
+ * Scroll as a reader would: a pane that has just appeared restores its saved
+ * position on the next frame, and the reader records a position only when the
+ * scroll event fires. Repeat until the position holds for two frames.
+ */
+async function scrollAndSettle(scroller: import('@playwright/test').Locator, top: number): Promise<void> {
+  await expect.poll(() => scroller.evaluate((el, value) => new Promise<number>((resolve) => {
+    el.scrollTop = value
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve(el.scrollTop)))
+  }), top)).toBe(top)
+}
+
 test.describe('MDT-248: ticket side reading pane', () => {
   test.beforeEach(async ({ page }) => {
     const response = await page.request.patch('/api/config', { headers: { 'X-MDT-Owner-Intent': '1' }, data: { selector: 'ui.reader.pinnedDocuments', value: [{ path: 'requirements.md' }, { path: 'tasks.md' }, { path: 'uat.md' }] } })
@@ -1782,10 +1794,10 @@ test.describe('MDT-248: ticket side reading pane', () => {
     await expect(switches.getByRole('button', { name: 'Show reference document' })).toHaveAttribute('aria-pressed', 'true')
     await switches.getByRole('button', { name: 'Show main document' }).click()
     const mainScroll = detail.locator(subdocSelectors.content)
-    await mainScroll.evaluate(el => { el.scrollTop = 240 })
+    await scrollAndSettle(mainScroll, 240)
     await switches.getByRole('button', { name: 'Show reference document' }).click()
     const refScroll = pane.locator(sidePaneSelectors.scroll)
-    await refScroll.evaluate(el => { el.scrollTop = 180 })
+    await scrollAndSettle(refScroll, 180)
     await switches.getByRole('button', { name: 'Show main document' }).click()
     await expect.poll(() => mainScroll.evaluate(el => el.scrollTop)).toBe(240)
     await switches.getByRole('button', { name: 'Show reference document' }).click()
