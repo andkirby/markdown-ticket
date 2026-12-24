@@ -171,8 +171,10 @@ export async function ticketRenameAction(key: string, tokens: string[]): Promise
 
     reportTicketFileDiagnostics(updated.filePath)
     // A finished interrupted rename: the old file, whatever its title, is gone.
+    // It sat beside the new one; the reported paths carry a checkout label
+    // (e.g. `main/`), so only their file name is used.
     const finished = interrupted?.paths.find(relative => path.basename(relative) !== path.basename(updated.filePath))
-    const oldPath = oldTicket?.filePath ?? (finished ? path.resolve(project.project.path, finished) : updated.filePath)
+    const oldPath = oldTicket?.filePath ?? (finished ? path.join(path.dirname(updated.filePath), path.basename(finished)) : updated.filePath)
     console.log(formatTicketRename(ticketKey, oldTicket?.title ?? updated.title, updated.title, oldPath, updated.filePath))
   }
   catch (error) {

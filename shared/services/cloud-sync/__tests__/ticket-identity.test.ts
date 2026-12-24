@@ -145,9 +145,58 @@ describe('canonical identity inventory', () => {
     const inventory = await scanTicketIdentities(projectPath, 'docs/CRs', 'MDT')
     expect(inventory.minimumTicketNumber).toBe(259)
     expect(inventory.files).toHaveLength(1)
-    expect(inventory.diagnostics).toEqual(expect.arrayContaining([expect.objectContaining({ cause: 'worktree_unavailable', filePath: 'worktree-1/docs/CRs', nextAction: expect.stringContaining('prune') })]))
-    expect(() => assertSafeTicketInventory(inventory)).toThrow('worktree-1/docs/CRs')
+    expect(inventory.diagnostics).toEqual(expect.arrayContaining([expect.objectContaining({ cause: 'worktree_unavailable', filePath: 'worktrees/unavailable/docs/CRs', nextAction: expect.stringContaining('prune') })]))
+    expect(() => assertSafeTicketInventory(inventory)).toThrow('worktrees/unavailable/docs/CRs')
     expect(run('worktree', 'list', '--porcelain').toString()).toContain(linked)
+  })
+  it('labels every checkout the same way whichever checkout reads it, and names the main checkout', async () => {
+    const run = (...args: string[]) => execFileSync('git', ['-C', projectPath, ...args], { stdio: 'pipe' })
+    run('init')
+    await ticket('MDT-258-original.md', 'MDT-258')
+    run('add', '.')
+    run('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '-m', 'fixture')
+    const feature = join(root, 'feature')
+    const other = join(root, 'other')
+    run('worktree', 'add', '--detach', feature)
+    run('worktree', 'add', '--detach', other)
+    await ticket('MDT-258-retitled.md', 'MDT-258', undefined, feature)
+    const ambiguity = async (cwd: string) => {
+      try {
+        assertUnambiguousTicket(await scanTicketIdentities(cwd, 'docs/CRs', 'MDT'), 'MDT-258')
+      }
+      catch (error) {
+        return (error as { paths: string[] }).paths
+      }
+      throw new Error('expected an ambiguity')
+    }
+    const expected = [
+      'main/docs/CRs/MDT-258-original.md',
+      'worktrees/feature/docs/CRs/MDT-258-original.md',
+      'worktrees/feature/docs/CRs/MDT-258-retitled.md',
+      'worktrees/other/docs/CRs/MDT-258-original.md',
+    ]
+    expect(await ambiguity(projectPath)).toEqual(expected)
+    expect(await ambiguity(feature)).toEqual(expected)
+    expect(await ambiguity(other)).toEqual(expected)
+  })
+  it('scans only the worktrees of a bare repository, never the repository itself', async () => {
+    const bare = join(root, 'bareproj.git')
+    const first = join(root, 'first', 'bareproj')
+    const second = join(root, 'second', 'bareproj')
+    execFileSync('git', ['init', '--bare', bare], { stdio: 'pipe' })
+    execFileSync('git', ['-C', bare, 'worktree', 'add', first], { stdio: 'pipe' })
+    await mkdir(join(first, 'docs/CRs'), { recursive: true })
+    await ticket('MDT-258-original.md', 'MDT-258', id, first)
+    execFileSync('git', ['-C', first, 'add', '.'], { stdio: 'pipe' })
+    execFileSync('git', ['-C', first, '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '-m', 'fixture'], { stdio: 'pipe' })
+    execFileSync('git', ['-C', first, 'worktree', 'add', '-b', 'second', second], { stdio: 'pipe' })
+
+    const inventory = await scanTicketIdentities(second, 'docs/CRs', 'MDT')
+
+    expect(inventory.diagnostics).toEqual([])
+    expect(() => assertSafeTicketInventory(inventory)).not.toThrow()
+    expect(inventory.labels).toEqual(['worktrees/bareproj1', 'worktrees/bareproj'])
+    expect(inventory.files.map(value => value.relativePath).sort()).toEqual(['worktrees/bareproj/docs/CRs/MDT-258-original.md', 'worktrees/bareproj1/docs/CRs/MDT-258-original.md'])
   })
 })
 

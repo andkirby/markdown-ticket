@@ -775,6 +775,13 @@ resolves only the configured root, scans a shared physical directory once across
 worktrees, and labels external diagnostic paths `tickets-root/<filename>` without
 absolute paths or `..`. Creation and lookup resolve the same configured root.
 
+Diagnostic and ambiguity paths (`ticket_key_ambiguous` `paths`) name the
+checkout the same way from every checkout (`repositoryRoots().labels`): no
+prefix when the repository has one checkout, `main/` for the main checkout and
+`worktrees/<name>/` for a linked worktree, `<name>` as in `.git/worktrees/<name>`.
+A bare repository is not a checkout and is not scanned. An external tickets
+root that all checkouts share has no checkout prefix.
+
 ### Stable Read-Only Identity Diagnostics
 
 Creation still fails closed on incomplete inventory. Scans retain valid entries

@@ -4,6 +4,7 @@
  * from fix-by-hand (ticket_write_rejected).
  */
 
+import { execFileSync } from 'node:child_process'
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 import { ProjectFactory, TestEnvironment } from '@mdt/shared/test-lib'
@@ -46,6 +47,25 @@ describe('ticket write safety through the CLI', () => {
     expect(result.exitCode).toBe(0)
     expect(readdirSync(ticketsDir()).filter(name => name.endsWith('.md'))).toEqual([basename(renamed)])
     expect(readFileSync(renamed, 'utf8')).toContain('# Killed rename')
+  })
+
+  test('finishing an interrupted rename in a repository with linked worktrees reports the old file of this checkout', async () => {
+    const git = (...args: string[]) => execFileSync('git', ['-C', projectDir, '-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { stdio: 'pipe' })
+    git('init', '-q')
+    git('add', '.mdt-config.toml')
+    git('commit', '-q', '-m', 'init')
+    git('worktree', 'add', '-q', '--detach', join(dirname(projectDir), 'linked-checkout'))
+    const source = readFileSync(ticketFilePath, 'utf8')
+    const renamed = join(ticketsDir(), `${ticketKey}-killed-rename.md`)
+    writeFileSync(renamed, source.replace(/^# Start$/m, '# Killed rename'))
+
+    const result = await runCli(['ticket', 'rename', ticketKey, 'Killed rename'], { cwd: projectDir })
+
+    expect(result.stderr).toBe('')
+    expect(result.exitCode).toBe(0)
+    expect(result.stdout).toContain(basename(ticketFilePath))
+    expect(result.stdout).not.toMatch(/main\/|worktrees\//)
+    expect(readdirSync(ticketsDir()).filter(name => name.endsWith('.md'))).toEqual([basename(renamed)])
   })
 
   test('attr --json reports ticket_write_conflict while another writer holds the ticket lock', async () => {

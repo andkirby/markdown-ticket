@@ -1078,7 +1078,10 @@ components:
                   MDT-001-sample.md.0123456789ab-1-12345-abcdef01.lock); nothing was changed. Retry later.
               paths:
                 type: array
-                description: Project-relative paths of the files that claim the key (ticket_key_ambiguous only)
+                description: >-
+                  Relative paths of the files that claim the key (ticket_key_ambiguous only). When the repository has
+                  linked worktrees each path starts with its checkout: main/ for the main checkout, worktrees/<name>/
+                  for a linked worktree
                 items:
                   type: string
     TicketWriteRejected:

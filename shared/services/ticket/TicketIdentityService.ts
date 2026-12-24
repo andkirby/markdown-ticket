@@ -22,9 +22,7 @@ export interface TicketIdentityFile {
   problem?: string
   contentHash?: string
 }
-export interface TicketIdentityInventory {
-  physicalRepoPath: string
-  roots: string[]
+export interface TicketIdentityInventory extends RepositoryLayout {
   minimumTicketNumber: number
   files: TicketIdentityFile[]
   diagnostics: TicketIdentityDiagnostic[]
@@ -45,7 +43,55 @@ export class TicketIdentityConflictError extends Error {
   }
 }
 
-export async function repositoryRoots(projectRoot: string): Promise<{ physicalRepoPath: string, roots: string[] }> {
+export interface RepositoryLayout {
+  physicalRepoPath: string
+  /** The project's directory in every checkout of the repository; the checkout of `projectRoot` comes first. */
+  roots: string[]
+  /**
+   * Label of each root's paths in messages, parallel to `roots`. It is the
+   * same from every checkout and never absolute: '' when the repository has a
+   * single checkout, 'main' for the main checkout, and 'worktrees/<name>' for
+   * a linked worktree (<name> as in `.git/worktrees/<name>`). A bare
+   * repository is not a checkout, so it has no root.
+   */
+  labels: string[]
+}
+
+interface WorktreeRecord {
+  path: string
+  bare: boolean
+}
+
+/** Records of `git worktree list --porcelain -z`; the first is the main worktree (or the bare repository). */
+function parseWorktreeList(stdout: string): WorktreeRecord[] {
+  const records: WorktreeRecord[] = []
+  for (const line of stdout.split('\0')) {
+    if (line.startsWith('worktree '))
+      records.push({ path: line.slice('worktree '.length), bare: false })
+    else if (line === 'bare' && records.length)
+      records[records.length - 1].bare = true
+  }
+  return records
+}
+
+/** Worktree checkout path -> its name under `<common dir>/worktrees/`, read from each `gitdir` file. */
+async function linkedWorktreeNames(physicalRepoPath: string): Promise<Map<string, string>> {
+  const names = new Map<string, string>()
+  const area = path.join(physicalRepoPath, 'worktrees')
+  const entries = await readdir(area, { withFileTypes: true }).catch(() => [])
+  await Promise.all(entries.filter(entry => entry.isDirectory()).map(async (entry) => {
+    const gitFile = (await readFile(path.join(area, entry.name, 'gitdir'), 'utf8').catch(() => '')).trim()
+    if (gitFile)
+      names.set(await realpathOrSelf(path.dirname(path.resolve(area, entry.name, gitFile))), entry.name)
+  }))
+  return names
+}
+
+async function realpathOrSelf(target: string): Promise<string> {
+  return realpath(target).catch(() => path.resolve(target))
+}
+
+export async function repositoryRoots(projectRoot: string): Promise<RepositoryLayout> {
   const root = await realpath(projectRoot)
   try {
     const { stdout } = await git('git', ['rev-parse', '--show-toplevel', '--git-common-dir'], { cwd: root })
@@ -55,15 +101,25 @@ export async function repositoryRoots(projectRoot: string): Promise<{ physicalRe
     const physicalRepoPath = await realpath(path.resolve(root, common))
     const offset = path.relative(top, root)
     const worktrees = await git('git', ['worktree', 'list', '--porcelain', '-z'], { cwd: root })
-    const roots = [...new Set(worktrees.stdout.split('\0').filter(line => line.startsWith('worktree ')).map(line => path.join(line.slice(9), offset)))]
-    return { physicalRepoPath, roots: [root, ...roots.filter(item => item !== root)] }
+    const records = parseWorktreeList(worktrees.stdout)
+    const names = await linkedWorktreeNames(physicalRepoPath)
+    const checkouts = await Promise.all(records.filter(record => !record.bare).map(async (record, index) => {
+      const checkout = await realpathOrSelf(record.path)
+      const isMain = index === 0 && !records[0].bare
+      return { root: path.join(checkout, offset), label: isMain ? 'main' : `worktrees/${names.get(checkout) ?? path.basename(checkout)}` }
+    }))
+    const unique = checkouts.filter((checkout, index) => checkouts.findIndex(other => other.root === checkout.root) === index)
+    const current = unique.find(checkout => checkout.root === root) ?? { root, label: unique.length ? 'current' : '' }
+    const ordered = [current, ...unique.filter(checkout => checkout.root !== root)]
+    const labels = ordered.length > 1 ? ordered.map(checkout => checkout.label) : ['']
+    return { physicalRepoPath, roots: ordered.map(checkout => checkout.root), labels }
   }
   catch (error) {
     // A non-Git project is supported. Permission, malformed output, or worktree
     // inventory errors must not silently turn a physical repository into one root.
     const stderr = error && typeof error === 'object' && 'stderr' in error ? String(error.stderr) : ''
     if (stderr.includes('not a git repository'))
-      return { physicalRepoPath: root, roots: [root] }
+      return { physicalRepoPath: root, roots: [root], labels: [''] }
     throw new CoordinatorError('reservation_state_conflict', { message: 'Cannot verify repository and worktree identity' })
   }
 }
@@ -77,15 +133,18 @@ export async function scanTicketIdentities(projectRoot: string, ticketsPath: str
   let highest = 0
   const escaped = projectCode.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   const pattern = new RegExp(`^(${escaped}-(\\d+))(?:-.+)?\\.md$`, 'i')
+  const ticketDirectories = await Promise.all(layout.roots.map(root => realpathOrSelf(path.resolve(root, ticketsPath))))
+  // A tickets directory outside the checkouts that every checkout shares belongs to none of them.
+  const sharedDirectory = new Set(ticketDirectories).size === 1
   for (const [index, root] of layout.roots.entries()) {
-    const configuredDir = path.resolve(root, ticketsPath)
-    const dir = await realpath(configuredDir).catch(() => configuredDir)
+    const dir = ticketDirectories[index]
     if (scannedDirectories.has(dir))
       continue
     scannedDirectories.add(dir)
     const relativeDirectory = path.relative(root, dir)
     const external = relativeDirectory === '..' || relativeDirectory.startsWith(`..${path.sep}`) || path.isAbsolute(relativeDirectory)
-    const label = (file: string) => `${index ? `worktree-${index}/` : ''}${external ? path.join('tickets-root', path.relative(dir, file)) : path.relative(root, file)}`.split(path.sep).join('/')
+    const prefix = layout.labels[index] && !(external && sharedDirectory) ? `${layout.labels[index]}/` : ''
+    const label = (file: string) => `${prefix}${external ? path.join('tickets-root', path.relative(dir, file)) : path.relative(root, file)}`.split(path.sep).join('/')
     let names
     try {
       names = await readdir(dir, { withFileTypes: true })

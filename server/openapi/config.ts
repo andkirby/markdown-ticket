@@ -146,7 +146,7 @@ All endpoints return consistent error responses with \`error\` and \`message\` f
               },
               paths: {
                 type: 'array',
-                description: 'Project-relative paths of the files that claim the key (ticket_key_ambiguous only)',
+                description: 'Relative paths of the files that claim the key (ticket_key_ambiguous only). When the repository has linked worktrees each path starts with its checkout: main/ for the main checkout, worktrees/<name>/ for a linked worktree',
                 items: { type: 'string' },
               },
             },
