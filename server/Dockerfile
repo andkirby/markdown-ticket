@@ -7,10 +7,11 @@ FROM oven/bun:alpine AS base
 WORKDIR /app
 
 # Copy workspace root package.json and shared package.json (workspace monorepo)
-COPY package*.json ./
+COPY package.json bun.lock ./
 COPY tsconfig.shared.json ./
-# Shared build verifies generated ticket templates against the catalog.
-COPY scripts/generate-ticket-templates.ts ./scripts/generate-ticket-templates.ts
+# The shared build verifies generated ticket templates against the catalog;
+# the package build records its build identity.
+COPY scripts/generate-ticket-templates.ts scripts/write-build-identity.ts ./scripts/
 
 # Development stage
 FROM base AS development
@@ -19,6 +20,9 @@ FROM base AS development
 COPY shared/package*.json ./shared/
 COPY server/package*.json ./server/
 COPY domain-contracts/package*.json ./domain-contracts/
+# Not built here, but bun resolves every workspace the lockfile lists.
+COPY cli/package.json ./cli/
+COPY cloud/package.json ./cloud/
 COPY mcp-server/package*.json ./mcp-server/
 
 # Copy all source code before installing
@@ -26,7 +30,7 @@ COPY shared ./shared
 COPY domain-contracts ./domain-contracts
 
 # Install all workspace dependencies at root level
-RUN bun install --frozen-lockfile
+RUN bun install --frozen-lockfile --ignore-scripts
 
 # Copy server source code
 COPY server ./server
@@ -69,6 +73,9 @@ FROM base AS build
 COPY shared/package*.json ./shared/
 COPY server/package*.json ./server/
 COPY domain-contracts/package*.json ./domain-contracts/
+# Not built here, but bun resolves every workspace the lockfile lists.
+COPY cli/package.json ./cli/
+COPY cloud/package.json ./cloud/
 COPY mcp-server/package*.json ./mcp-server/
 
 # Copy all source code before installing
@@ -77,7 +84,7 @@ COPY domain-contracts ./domain-contracts
 COPY server ./server
 
 # Install all workspace dependencies
-RUN bun install --frozen-lockfile
+RUN bun install --frozen-lockfile --ignore-scripts
 
 # Build domain-contracts and shared code first using workspace
 RUN cd domain-contracts && bun run build
@@ -93,17 +100,20 @@ FROM oven/bun:alpine AS production
 WORKDIR /app
 
 # Copy workspace root package.json
-COPY package*.json ./
+COPY package.json bun.lock ./
 COPY shared/package*.json ./shared/
 COPY server/package*.json ./server/
 COPY domain-contracts/package*.json ./domain-contracts/
+# Not built here, but bun resolves every workspace the lockfile lists.
+COPY cli/package.json ./cli/
+COPY cloud/package.json ./cloud/
 COPY mcp-server/package*.json ./mcp-server/
 
 # Copy node_modules from build stage (has all deps already installed)
 COPY --from=build /app/node_modules ./node_modules
 
 # Install only production dependencies (prunes dev deps from existing node_modules)
-RUN bun install --frozen-lockfile --production && \
+RUN bun install --frozen-lockfile --ignore-scripts --production && \
     bun pm cache rm
 
 # Copy built shared code
