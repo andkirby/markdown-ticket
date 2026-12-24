@@ -1,12 +1,13 @@
 ---
 code: MDT-299
 creationId: 27d5c303-99e8-47df-bf37-0396b18b189b
-status: Proposed
+status: Implemented
 dateCreated: 2026-12-06T18:38:26.427Z
 type: Technical Debt
 priority: Medium
 relatedTickets: MDT-298,MDT-192,MDT-209
 component: shared,cli,server,mcp-server,plugins
+implementationDate: 2026-12-24
 ---
 
 # Triage findings from the post-MDT-298 system review
@@ -84,19 +85,19 @@ Baseline: warm `mdt-cli ticket list` 0.26 s wall, `ticket get` 0.27 s wall (3 ru
 
 | ID | Finding | Evidence | Priority | Disposition |
 |----|---------|----------|----------|-------------|
-| F-S1 | Every CLI command crawls discovery search paths for `.mdt-config.toml`. `resolveCurrentProject` calls `getAllProjects(true)`, which bypasses the project cache. Largest single share of `ticket list` time. | `ProjectService.ts:209`, `:164`; `bun --cpu-prof-md` profiles | P2 | This ticket |
-| F-S2 | Module loading is about 23% of profiled `ticket list` time. | Same profiles | P3 | Follow-up: CLI per-call cost (measure a compiled CLI) |
-| F-S3 | BB native tools start a new `mdt-cli` process for every call, so each agent tool call pays full startup and discovery. | `plugins/bb/server.ts:19`, `:62` | P2 | Follow-up: CLI per-call cost |
-| F-S4 | The server re-scans ticket files on every list request; there is no in-memory index, and the file watcher only feeds SSE. | `ProjectService.ts:312` → `MarkdownService.scanMarkdownFiles` | P3 | Decide after F-S1 |
-| F-S5 | Each command performs a config-directory write test (creates and deletes `.write-test`) at module load, including read-only commands. | `constants.ts:47` | P3 | Follow-up: CLI per-call cost |
-| F-S6 | The built frontend main chunk is 1.95 MB. | `dist/assets/index-*.js` | P3 | Triage |
+| F-S1 | Every CLI command crawls discovery search paths for `.mdt-config.toml`. `resolveCurrentProject` calls `getAllProjects(true)`, which bypasses the project cache. Largest single share of `ticket list` time. | `ProjectService.ts:209`, `:164`; `bun --cpu-prof-md` profiles | P2 | Done here: no crawl for a registered project, about 20 ms saved per removed crawl ([result](MDT-299/result.md)) |
+| F-S2 | Module loading is about 23% of profiled `ticket list` time. | Same profiles | P3 | Accepted: a `ticket list` takes about 0.15–0.25 s. Revisit with a compiled CLI if that becomes a problem |
+| F-S3 | BB native tools start a new `mdt-cli` process for every call, so each agent tool call pays full startup and discovery. | `plugins/bb/server.ts:19`, `:62` | P2 | Accepted: F-S1 removed the discovery part; process startup remains. Revisit with F-S2 |
+| F-S4 | The server re-scans ticket files on every list request; there is no in-memory index, and the file watcher only feeds SSE. | `ProjectService.ts:312` → `MarkdownService.scanMarkdownFiles` | P3 | Accepted: parsing all tickets takes about 36 ms, too little to justify an index that can go stale |
+| F-S5 | Each command performs a config-directory write test (creates and deletes `.write-test`) at module load, including read-only commands. | `constants.ts:47` | P3 | Accepted: the test is small and decides the CONFIG_DIR fallback. MDT-300 made it safe for concurrent processes |
+| F-S6 | The built frontend main chunk is 1.95 MB. | `dist/assets/index-*.js` | P3 | Accepted: MDT is normally served locally, so load time is not dominated by download |
 
 ### Test Health (pre-existing)
 
 | ID | Finding | Evidence | Priority | Disposition |
 |----|---------|----------|----------|-------------|
 | F-T1 | Three release-discovery suites use `bun:test`, but Jest also collects them and fails type-checking. Under `bun test` 38/39 pass; the failure is a multi-process timing test. | `shared/tests/services/release-discovery/{discovery,policy,boundaries}.test.ts` | P2 | MDT-300 |
-| F-T2 | 4 server failures: pins/favorites adapters (expected message "Unknown project in pin set", received "Invalid request input"; `writeState` not called with `{ pins: [] }`) and DEV log batch handling. Not yet confirmed on the commit before MDT-298. | `server/tests/unit/DevLogBatch.boundaries.test.ts`, `Phase23.boundaries.test.ts`, `Phase23.compatibility.test.ts` (last changed `d76b9b9c`, MDT-266) | P2 | MDT-300 |
+| F-T2 | 4 server failures: pins/favorites adapters (expected message "Unknown project in pin set", received "Invalid request input"; `writeState` not called with `{ pins: [] }`) and DEV log batch handling. Reproduced at `51fa480b`, so they predate MDT-298; causes are MDT-197 and MDT-277 contract changes (commit `1933a391`). | `server/tests/unit/DevLogBatch.boundaries.test.ts`, `Phase23.boundaries.test.ts`, `Phase23.compatibility.test.ts` (last changed `d76b9b9c`, MDT-266) | P2 | MDT-300 |
 | F-T3 | `bun run check:boundaries` exits 1 with 32 findings in cloud-sync, pins, apiAuth and MCP HTTP code. | MDT-298 verification run | P3 | MDT-300 |
 
 ### Registry Hygiene
@@ -115,22 +116,22 @@ Baseline: warm `mdt-cli ticket list` 0.26 s wall, `ticket get` 0.27 s wall (3 ru
 
 | ID | Finding | Evidence | Priority | Disposition |
 |----|---------|----------|----------|-------------|
-| F-A1 | No shared in-memory ticket index; CLI, server, MCP and the BB plugin each re-read and re-parse files. | F-S3, F-S4 | P3 | Input to the CLI per-call cost follow-up |
-| F-A2 | Server state lives in per-hook instances: three `useProjectManager` instances each fetched and handled SSE events; the incident was fixed by request dedupe, not by a single store. | `incidents/2026-06-05-sse-reconnect-cascade.md` | P3 | Triage |
-| F-A3 | `cli` and `server` consume `shared/dist`, so shared changes are invisible until `bun run build:shared`. | Profile frames under `shared/dist/`; `AGENTS.md` | P3 | Triage |
-| F-A4 | 58 configuration settings across 5 exposure classes; a dedicated tool is needed to locate them. | `bun run inspect:config --summary` | P3 | Triage |
+| F-A1 | No shared in-memory ticket index; CLI, server, MCP and the BB plugin each re-read and re-parse files. | F-S3, F-S4 | P3 | Accepted with F-S4 |
+| F-A2 | Server state lives in per-hook instances: three `useProjectManager` instances each fetched and handled SSE events; the incident was fixed by request dedupe, not by a single store. | `incidents/2026-06-05-sse-reconnect-cascade.md` | P3 | Accepted: the incident is fixed; revisit if duplicate event handling returns |
+| F-A3 | `cli` and `server` consume `shared/dist`, so shared changes are invisible until `bun run build:shared`. | Profile frames under `shared/dist/`; `AGENTS.md` | P3 | Accepted: documented in `AGENTS.md`; `dev:full` builds shared code first |
+| F-A4 | 58 configuration settings across 5 exposure classes; a dedicated tool is needed to locate them. | `bun run inspect:config --summary` | P3 | Accepted: `inspect:config` locates settings, and MDT-278 shows each setting's scope |
 
 ## 5. Acceptance Criteria
 
 ### Functional
-- [ ] Every F-* row has a disposition: follow-up ticket key, existing ticket key, accepted, or won't fix with reason
+- [x] Every F-* row has a disposition: follow-up ticket key, existing ticket key, accepted, or won't fix with reason
 - [x] MDT-300 covers F-W1–F-W5, F-C1, F-T1–F-T3 and F-R1; the remaining CLI per-call cost items (F-S2, F-S3, F-S5) have a disposition
-- [ ] F-S1: a command run inside a registered project resolves it without crawling discovery search paths, with the same resolution result and registry writes as before
-- [ ] F-T2 is confirmed pre-existing or attributed by running the three suites at `51fa480b`
-- [ ] The Rust decision and its revisit condition stay recorded in Section 2
+- [x] F-S1: a command run inside a registered project resolves it without crawling discovery search paths, with the same resolution result and registry writes as before
+- [x] F-T2 is confirmed pre-existing or attributed by running the three suites at `51fa480b`
+- [x] The Rust decision and its revisit condition stay recorded in Section 2
 
 ### Non-Functional
-- [ ] Each follow-up ticket carries its finding's evidence and baseline (e.g. `ticket list` 0.26 s wall)
+- [x] Each follow-up ticket carries its finding's evidence and baseline (e.g. `ticket list` 0.26 s wall)
 
 ### Testing
 - Manual: re-run the commands in Section 6 when a follow-up closes, and update its baseline
