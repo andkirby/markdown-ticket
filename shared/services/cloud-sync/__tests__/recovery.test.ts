@@ -608,6 +608,20 @@ describe('review: explicit terminal archive retains original evidence', () => {
     expect(await readFile(join(archive, 'original.json'))).toEqual(seeded.bytes)
   })
 
+  // MDT-300 AC-9: a replayed decision must decode to an object whose
+  // members match; any other JSON is a conflict that keeps the evidence.
+  it.each(['null', '[]', '"archive-terminal"', '{broken'])('rejects a replay whose stored decision is %s and keeps the archived original', async (text) => {
+    const seeded = await seedOriginalDraft()
+    const service = await explicitRecovery({ journal, cloudProjectId: 'p1', resumeOperation: async () => ({ recovered: [], failed: [] }), verifyTerminal: async (op: PendingOperation) => verifiedTerminal(op, 'acknowledged') })
+    const input = reconcileInput(seeded.input)
+    const result = await service.reconcile(input)
+    const archive = join(root, result.archiveId!)
+    await writeFile(join(archive, 'decision.json'), text)
+    await expect(service.reconcile(input)).rejects.toMatchObject({ code: 'reservation_state_conflict' })
+    expect(await readFile(join(archive, 'original.json'))).toEqual(seeded.bytes)
+    expect(await readFile(join(archive, 'decision.json'), 'utf8')).toBe(text)
+  })
+
   it('requires fresh terminal proof even when local journal already says acknowledged', async () => {
     const seeded = await seedOriginalDraft()
     await journal.recordAcknowledged('p1')

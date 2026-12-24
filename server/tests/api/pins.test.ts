@@ -4,6 +4,7 @@ import type { Express } from 'express'
 import type { SuperAgentTest } from 'supertest'
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import request from 'supertest'
 import { PinStateService } from '../../services/PinStateService'
 import { assertBadRequest, assertSuccess } from './helpers'
 import {
@@ -229,6 +230,30 @@ describe('pins API (MDT-197, project-scoped per UAT 2026-10-30)', () => {
     const response = await authRequest.get(`/api/pins?projectId=${projectCodeA}`)
     assertSuccess(response, 200)
     expect(response.body.pins).toEqual([])
+  })
+
+  // MDT-300 AC-9: the visibility gate reads only a tolerant projectId
+  // projection of the body. A missing, non-string or empty reference falls
+  // through to the controller's full validation (400); visibility (404)
+  // still runs before the full body is validated.
+  it('visibility gate: an anonymous caller never reaches pin state', async () => {
+    const anonymous = await request(app).get(`/api/pins?projectId=${projectCodeA}`)
+    expect(anonymous.status).toBe(401)
+    expect(anonymous.body.pins).toBeUndefined()
+  })
+
+  it.each([
+    ['numeric projectId', { projectId: 5, pins: [] }],
+    ['empty projectId', { projectId: '', pins: [] }],
+    ['array body', [{ projectId: 'PINA' }]],
+  ])('visibility gate: %s falls through to body validation (400)', async (_label, body) => {
+    const response = await authRequest.put('/api/pins').send(body as object)
+    assertBadRequest(response)
+  })
+
+  it('visibility gate: unknown project is 404 even when the rest of the body is invalid', async () => {
+    const response = await authRequest.put('/api/pins').send({ projectId: 'NOPE', pins: 'not-an-array' })
+    expect(response.status).toBe(404)
   })
 
   it('PinStateService state path is per-project under CONFIG_DIR/projects/{id}', async () => {

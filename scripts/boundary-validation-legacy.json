@@ -420,10 +420,30 @@
       "file": "server/security/apiAuth.ts",
       "function": "createApiAuthMiddleware/<callback>",
       "kind": "request-delegation",
-      "expression": "requiresCookieMutationIntent(req)",
+      "expression": "isMutationRequest(req)",
       "count": 1,
-      "delegate": "server/security/apiAuth.ts#requiresCookieMutationIntent",
-      "reason": "Existing controller/security Request delegation; exact callee retained for review",
+      "delegate": "server/security/apiAuth.ts#isMutationRequest",
+      "reason": "MDT-300 re-identified: 04b84a72 renamed requiresCookieMutationIntent to isMutationRequest with an identical body; it reads only req.method. Covered by server/tests/security/apiAuth.test.ts.",
+      "phase": 5
+    },
+    {
+      "file": "server/security/apiAuth.ts",
+      "function": "createApiAuthMiddleware/<callback>",
+      "kind": "request-delegation",
+      "expression": "isCrossSiteMutation(req, originPolicy)",
+      "count": 2,
+      "delegate": "server/security/apiAuth.ts#isCrossSiteMutation",
+      "reason": "MDT-300: same-file security guard added by 04b84a72 (cross-site writes under the loopback bypass); reads only req.method and the Origin/Host headers, no body/params/query. Covered by server/tests/security/apiAuth.test.ts.",
+      "phase": 5
+    },
+    {
+      "file": "server/security/apiAuth.ts",
+      "function": "isCrossSiteMutation",
+      "kind": "request-delegation",
+      "expression": "isMutationRequest(req)",
+      "count": 1,
+      "delegate": "server/security/apiAuth.ts#isMutationRequest",
+      "reason": "MDT-300: same-file security guard added by 04b84a72 (cross-site writes under the loopback bypass); reads only req.method and the Origin/Host headers, no body/params/query. Covered by server/tests/security/apiAuth.test.ts.",
       "phase": 5
     },
     {
@@ -564,24 +584,6 @@
       "phase": 4
     },
     {
-      "file": "server/services/DocumentFavStateService.ts",
-      "function": "DocumentFavStateService/readStateFile",
-      "kind": "decoder",
-      "expression": "JSON.parse(content)",
-      "count": 1,
-      "reason": "Existing file decoder or typed decoder consumption; preserve documented fallback until phase 4",
-      "phase": 4
-    },
-    {
-      "file": "server/services/PinStateService.ts",
-      "function": "PinStateService/readState",
-      "kind": "decoder",
-      "expression": "JSON.parse(content)",
-      "count": 1,
-      "reason": "Existing file decoder or typed decoder consumption; preserve documented fallback until phase 4",
-      "phase": 4
-    },
-    {
       "file": "server/services/TraceStoreService.ts",
       "function": "TraceStoreService/read",
       "kind": "decoder",
@@ -613,24 +615,6 @@
       "function": "serializeRecord",
       "kind": "decoder-cast",
       "expression": "parseToml(out) as Partial<MachineCredentialRecord>",
-      "count": 1,
-      "reason": "Existing file decoder or typed decoder consumption; preserve documented fallback until phase 4",
-      "phase": 4
-    },
-    {
-      "file": "shared/services/cloud-sync/operation-journal.ts",
-      "function": "CloudOperationJournal/acquireLock",
-      "kind": "decoder-cast",
-      "expression": "JSON.parse(await readFile(lockPath, 'utf8')) as {\n    pid?: unknown;\n}",
-      "count": 1,
-      "reason": "Existing file decoder or typed decoder consumption; preserve documented fallback until phase 4",
-      "phase": 4
-    },
-    {
-      "file": "shared/services/cloud-sync/operation-journal.ts",
-      "function": "CloudOperationJournal/acquireLock",
-      "kind": "decoder",
-      "expression": "JSON.parse(await readFile(lockPath, 'utf8'))",
       "count": 1,
       "reason": "Existing file decoder or typed decoder consumption; preserve documented fallback until phase 4",
       "phase": 4
@@ -804,6 +788,45 @@
       "count": 1,
       "delegate": "server/modules/system/router.ts#requireMaintenanceEnabled",
       "reason": "Existing owner/maintenance guard on the additive accent mutation; strict canonical body parse remains mandatory (MDT-278)",
+      "phase": 5
+    },
+    {
+      "file": "shared/services/cloud-sync/operation-journal.ts",
+      "function": "decodeRecord",
+      "kind": "decoder",
+      "expression": "JSON.parse(text)",
+      "count": 1,
+      "reason": "MDT-300 replaces the four lock/decision readers (old acquireLock spelling included): syntax plus object-shape decoder returning Record<string, unknown> | null; callers narrow pid (positive safe integer), token (exact match), createdAt (CreationRecoveryLockSchema) and every decision member, and treat null or a throw as unverifiable. Fixtures: operation-journal.test.ts (lock metadata) and recovery.test.ts (replayed decision).",
+      "phase": 4
+    },
+    {
+      "file": "server/modules/tickets/pins.ts",
+      "function": "createPinRouter/requireVisibleProject",
+      "kind": "request-delegation",
+      "expression": "projectAccess.ensureProjectVisible(projectId, req, res)",
+      "count": 1,
+      "delegate": "../../http/projectAccess.js#ProjectAccess.ensureProjectVisible",
+      "reason": "MDT-300: same exact visibility owner as createDocumentRouter/requireVisibleProject; resolveVisibleProject returns 404 for unknown or invisible projects before the controller parses the body. Covered by server/tests/api/pins.test.ts (unknown project 404, anonymous 401, invalid reference falls through to 400).",
+      "phase": 5
+    },
+    {
+      "file": "server/modules/tickets/cloudCreationRecovery.ts",
+      "function": "createCloudCreationRecoveryRouter/recovery.use()",
+      "kind": "request-delegation",
+      "expression": "getRequestAccess(req)",
+      "count": 1,
+      "delegate": "../../security/apiAuth.js#getRequestAccess",
+      "reason": "MDT-300: made visible when the scanner learned untyped trackRequest callbacks; getRequestAccess reads only the access context the /api auth middleware attached, not body/params/query (same owner as the other getRequestAccess entries).",
+      "phase": 5
+    },
+    {
+      "file": "server/modules/tickets/ticketIdentities.ts",
+      "function": "createTicketIdentityRouter/router.get(\"/:projectId/ticket-identities\")",
+      "kind": "request-delegation",
+      "expression": "getRequestAccess(req)",
+      "count": 1,
+      "delegate": "../../security/apiAuth.js#getRequestAccess",
+      "reason": "MDT-300: made visible when the scanner learned untyped trackRequest callbacks; getRequestAccess reads only the access context the /api auth middleware attached, not body/params/query (same owner as the other getRequestAccess entries).",
       "phase": 5
     }
   ],

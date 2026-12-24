@@ -200,7 +200,9 @@ export class CloudOperationJournal {
       }
       if (decisionBytes) {
         try {
-          const decision = JSON.parse(decisionBytes.toString('utf8')) as Record<string, unknown>
+          const decision = decodeRecord(decisionBytes.toString('utf8'))
+          if (!decision)
+            throw recoveryConflict()
           const archived = await readBounded(original)
           const archivedOp = archived ? parseOperation(archived, cloudProjectId) : null
           if (decision.cloudProjectId !== cloudProjectId || decision.disposition !== 'archive-terminal'
@@ -362,7 +364,7 @@ export class CloudOperationJournal {
     finally {
       try {
         const bytes = await readBounded(lockPath, 4096)
-        const owner = bytes ? JSON.parse(bytes.toString('utf8')) as { token?: string } : null
+        const owner = bytes ? decodeRecord(bytes.toString('utf8')) : null
         if (owner?.token === token)
           await unlink(lockPath)
       }
@@ -432,8 +434,8 @@ export class CloudOperationJournal {
       if (!bytes)
         throw new Error('Unverified lock owner')
       previous = bytes.toString('utf8')
-      const lock = JSON.parse(previous) as { pid?: unknown }
-      if (typeof lock.pid !== 'number' || !Number.isSafeInteger(lock.pid) || lock.pid <= 0)
+      const lock = decodeRecord(previous)
+      if (!lock || typeof lock.pid !== 'number' || !Number.isSafeInteger(lock.pid) || lock.pid <= 0)
         throw new Error('Unverified lock owner')
       ownerPid = lock.pid
     }
@@ -532,10 +534,24 @@ async function readBounded(file: string, limit = MAX_JOURNAL_BYTES): Promise<Buf
   }
 }
 
+/**
+ * Syntax and object-shape decoder for lock and archive-decision metadata.
+ * Members stay unknown: each caller narrows the fields it trusts, and
+ * malformed or non-object JSON is unverifiable (null or a throw).
+ */
+function decodeRecord(text: string): Record<string, unknown> | null {
+  const value: unknown = JSON.parse(text)
+  return isRecord(value) ? value : null
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
 function parseOperation(bytes: Buffer, cloudProjectId: string): PendingOperation | null {
   try {
-    const result = PendingOperationFileSchema.safeParse(JSON.parse(bytes.toString('utf8')))
-    return result.success && result.data.cloudProjectId === cloudProjectId ? result.data : null
+    const operation = PendingOperationFileSchema.parse(JSON.parse(bytes.toString('utf8')))
+    return operation.cloudProjectId === cloudProjectId ? operation : null
   }
   catch {
     return null
@@ -552,8 +568,8 @@ async function inspectLock(file: string): Promise<CreationRecoveryLock | undefin
   }
   const result: CreationRecoveryLock = { status: 'unverifiable' }
   try {
-    const value: unknown = bytes ? JSON.parse(bytes.toString('utf8')) : null
-    if (!value || typeof value !== 'object')
+    const value = bytes ? decodeRecord(bytes.toString('utf8')) : null
+    if (!value)
       return result
     if ('pid' in value && typeof value.pid === 'number' && Number.isSafeInteger(value.pid) && value.pid > 0) {
       result.pid = value.pid

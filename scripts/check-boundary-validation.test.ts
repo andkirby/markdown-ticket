@@ -54,6 +54,13 @@ describe('boundary convention fixtures', () => {
     const legacy = sites.map(site => ({ ...site, reason: 'Exact wrapped route', phase: 5 }))
     expect(compareManifest(scanSources({ [file]: source.replace('/one', '/two') }), legacy).length).toBeGreaterThan(0)
   })
+  it('discovers the untyped Request parameter of a canonically wrapped route callback', () => {
+    const file = 'server/routes/fixture.ts'
+    const sites = scanSources({ [file]: 'import {trackRequest as wrap} from \'../http/requestWork.js\'; router.post(\'/x\', wrap((input, res) => save(input.body)))' })
+    expect(sites).toHaveLength(1)
+    expect(sites[0]).toMatchObject({ kind: 'request-read', function: 'router.post("/x")' })
+    expect(scanSources({ [file]: 'import {trackRequest} from \'../http/requestWork.js\'; router.post(\'/x\', trackRequest((input, res) => controller.handle(input, res)))' })[0]).toMatchObject({ kind: 'request-delegation', function: 'router.post("/x")' })
+  })
   it('does not give an unrelated same-name wrapper the canonical route identity', () => {
     const sites = scanSources({ 'server/routes/fixture.ts': 'import {trackRequest} from \'./unrelated.js\'; router.patch(\'/one\', trackRequest((input: Request) => save(input.body)))' })
     expect(sites[0].function).toBe('trackRequest()')
@@ -79,6 +86,13 @@ describe('boundary convention fixtures', () => {
     expect(scanSources({ 'shared/new-loader.ts': 'const config: Config = JSON.parse(text)' })).toHaveLength(1)
     expect(scanSources({ 'shared/new-loader.ts': 'import {parseToml as parse} from \'./toml\'; const config = parse(text) as Config' })).toHaveLength(1)
     expect(scanSources({ 'shared/new-loader.ts': 'const config = JSON[\'parse\'](text) as Config' })).toHaveLength(1)
+  })
+  it('treats an unknown-annotated decoded value as opaque, not as a trusted-type promotion', () => {
+    expect(scanSources({ 'shared/new-loader.ts': 'function load() {const raw: unknown = JSON.parse(text); return Array.isArray(raw) ? raw : []}' })).toEqual([])
+    expect(scanSources({ 'shared/new-loader.ts': 'const raw: Config = JSON.parse(text)' })).toHaveLength(1)
+    expect(scanSources({ 'shared/new-loader.ts': 'const raw: any = JSON.parse(text)' })).toHaveLength(1)
+    expect(scanSources({ 'shared/new-loader.ts': 'function load() {const raw: unknown = JSON.parse(text); return raw as Config}' })).toHaveLength(1)
+    expect(scanSources({ 'shared/new-loader.ts': 'function load() {const raw: unknown = JSON.parse(text); const alias: Config = raw; return alias}' })).toHaveLength(1)
   })
   it('allows syntax-only unknown-returning decoders outside finite ingress registry', () => expect(scanSources({ 'shared/trace.ts': 'function read(): unknown {return JSON.parse(text)}' })).toEqual([]))
   it('accepts a direct throwing canonical write-file parse in a registered loader', () => {
@@ -121,6 +135,14 @@ describe('phase 4 persisted parser recognition', () => {
     expect(scan('const raw=JSON.parse(text); schema.parse(raw); return raw').length).toBeGreaterThan(0)
     expect(scan('function read(schema: unknown) {return schema.parse(JSON.parse(text))}').length).toBeGreaterThan(0)
     expect(scanSources({ [file]: `import {${schema} as schema} from './fake'; schema.parse(JSON.parse(text))` }, new Set([file])).length).toBeGreaterThan(0)
+  })
+  it.each(['parsePinStateOrDefault', 'parseDocumentFavStateOrDefault'])('accepts the canonical tolerant parser %s consuming the decoded value directly', (parser) => {
+    const scan = (body: string) => scanSources({ [file]: body }, new Set([file]))
+    expect(scan(`import {${parser} as parse} from '@mdt/domain-contracts'; function read() {return parse(JSON.parse(text))}`)).toEqual([])
+    expect(scan(`import {${parser} as parse} from './fake'; function read() {return parse(JSON.parse(text))}`).length).toBeGreaterThan(0)
+    expect(scan(`import {${parser} as parse} from '@mdt/domain-contracts'; function read(parse: unknown) {return parse(JSON.parse(text))}`).length).toBeGreaterThan(0)
+    expect(scan(`import {${parser} as parse} from '@mdt/domain-contracts'; function read() {const raw = JSON.parse(text); parse(raw); return raw}`).length).toBeGreaterThan(0)
+    expect(scan(`import {${parser} as parse} from '@mdt/domain-contracts'; function read() {return parse(other, JSON.parse(text))}`).length).toBeGreaterThan(0)
   })
   it('recognizes gray-matter .data only inside a canonical frontmatter parse', () => {
     const prefix = 'import matter from "gray-matter"; import {PersistedTicketFrontmatterSchema as schema} from "@mdt/domain-contracts";'

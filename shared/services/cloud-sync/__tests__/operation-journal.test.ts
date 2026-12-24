@@ -39,6 +39,26 @@ describe('operation journal recovery (BR-1.4, Edge-2)', () => {
     expect(entered).toBe(false)
     expect(await readFile(lock, 'utf8')).toBe('')
   })
+  // MDT-300 AC-9: lock metadata is decoded as an unknown record; only a
+  // positive safe-integer pid and an exact token are trusted.
+  it.each(['null', '[]', '"owner"', '{"pid":"123"}', '{"pid":-1}'])('treats lock metadata %s as an unverified owner and keeps the lock', async (text) => {
+    await mkdir(journal.directory, { recursive: true })
+    const lock = join(journal.directory, 'p1.json.lock')
+    await writeFile(lock, text)
+    let entered = false
+    await expect(journal.withLock('p1', async () => {
+      entered = true
+    })).rejects.toThrow('ownership is unverified')
+    expect(entered).toBe(false)
+    expect(await readFile(lock, 'utf8')).toBe(text)
+  })
+  it.each(['null', '[]', '{"token":5}', '{broken'])('does not release a lock replaced by unverifiable metadata %s', async (text) => {
+    const lock = join(journal.directory, 'p1.json.lock')
+    await journal.withLock('p1', async () => {
+      await writeFile(lock, text)
+    })
+    expect(await readFile(lock, 'utf8')).toBe(text)
+  })
   it('does not release a lock replaced by a different owner', async () => {
     const lock = join(journal.directory, 'p1.json.lock')
     await journal.withLock('p1', async () => {
@@ -227,7 +247,7 @@ describe('review: bounded read-only creation journal inspection', () => {
     expect(await readFile(lock, 'utf8')).toBe(lockBytes)
   })
 
-  it.each(['', '{broken', '{"createdAt":"2000-01-01T00:00:00.000Z","token":"DO_NOT_EXPOSE"}'])('reports lock-only unverified state without stealing incomplete locks: %s', async (bytes) => {
+  it.each(['', '{broken', 'null', '[1234]', '{"createdAt":"2000-01-01T00:00:00.000Z","token":"DO_NOT_EXPOSE"}'])('reports lock-only unverified state without stealing incomplete locks: %s', async (bytes) => {
     await mkdir(journal.directory, { recursive: true })
     const lock = join(journal.directory, 'p1.json.lock')
     await writeFile(lock, bytes)

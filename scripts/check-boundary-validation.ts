@@ -32,6 +32,9 @@ const helperFile = 'server/http/parseRequest.ts'
 const wrapperFile = 'mcp-server/src/tools/defineTool.ts'
 const printer = ts.createPrinter({ removeComments: true })
 const sourceFields = new Set(['body', 'params', 'query'])
+// MDT-300: domain-contracts parsers that safeParse their input and return the
+// validated value or a fixed default; their result is the only consumption.
+const TOLERANT_PARSERS = new Set(['parsePinStateOrDefault', 'parseDocumentFavStateOrDefault'])
 
 function walk(node: ts.Node, visit: (node: ts.Node) => void): void {
   visit(node)
@@ -119,12 +122,15 @@ export function scanSources(sources: Record<string, string>, decoderFiles: Reado
     const parsers = importedName(sf, helperFile, 'parseRequest')
     const decoderNames = new Set<string>()
     const writeSchemas = new Set<string>()
+    const tolerantParsers = new Set<string>()
     for (const statement of sf.statements) {
       if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier) || statement.moduleSpecifier.text !== '@mdt/domain-contracts')
         continue
       const bindings = statement.importClause?.namedBindings
       if (bindings && ts.isNamedImports(bindings)) {
         for (const binding of bindings.elements) {
+          if (TOLERANT_PARSERS.has((binding.propertyName ?? binding.name).text))
+            tolerantParsers.add(binding.name.text)
           if (['ProjectConfigWriteFileSchema', 'ProjectDocumentWriteFileSchema', 'ProjectRegistryWriteFileSchema', 'ProjectConfigReadFileSchema', 'ProjectRegistryReadFileSchema', 'ProjectRegistrySharingFileSchema', 'ProjectDocumentReadFileSchema', 'ProjectConfigDisplayFileSchema', 'PersistedTicketFrontmatterSchema', 'TemplatesFileSchema', 'PendingOperationFileSchema', 'PendingProjectionFileSchema', 'ProjectionReadModelFileSchema', 'GlobalConfigSchema'].includes((binding.propertyName ?? binding.name).text))
             writeSchemas.add(binding.name.text)
         }
@@ -139,13 +145,20 @@ export function scanSources(sources: Record<string, string>, decoderFiles: Reado
         ? node.parent
         : node
       const parent = value.parent
-      if (!ts.isCallExpression(parent) || parent.arguments[0] !== value || !ts.isPropertyAccessExpression(parent.expression) || parent.expression.name.text !== 'parse')
+      if (!ts.isCallExpression(parent) || parent.arguments[0] !== value)
+        return false
+      const imported = (name: ts.Identifier) => !checker.getSymbolAtLocation(name)?.declarations?.some(decl => !ts.isImportSpecifier(decl))
+      // A canonical tolerant parser returns validated data or its default.
+      if (ts.isIdentifier(parent.expression) && tolerantParsers.has(parent.expression.text))
+        return imported(parent.expression)
+      if (!ts.isPropertyAccessExpression(parent.expression) || parent.expression.name.text !== 'parse')
         return false
       const schema = parent.expression.expression
       return ts.isIdentifier(schema) && writeSchemas.has(schema.text)
         && !checker.getSymbolAtLocation(schema)?.declarations?.some(decl => !ts.isImportSpecifier(decl))
     }
     const requestTypes = new Set(['Request', 'AuthenticatedRequest'])
+    const trackRequestNames = importedName(sf, 'server/http/requestWork.ts', 'trackRequest')
     for (const statement of sf.statements) {
       if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier))
         continue
@@ -222,9 +235,15 @@ export function scanSources(sources: Record<string, string>, decoderFiles: Reado
         return
       const type = node.type?.getText(sf) ?? ''
       const parent = node.parent
-      const route = (ts.isArrowFunction(parent) || ts.isFunctionExpression(parent)) && ts.isCallExpression(parent.parent)
-        && /\.(?:get|post|put|patch|delete|use|all)$/.test(parent.parent.expression.getText(sf))
-        && parent.parameters[0] === node
+      const callback = (ts.isArrowFunction(parent) || ts.isFunctionExpression(parent)) && parent.parameters[0] === node
+      const routeCall = (call: ts.Node): boolean => ts.isCallExpression(call) && /\.(?:get|post|put|patch|delete|use|all)$/.test(call.expression.getText(sf))
+      // An untyped callback given to the canonical trackRequest wrapper inside
+      // a route call receives the route's Request, like a direct callback.
+      const wrapped = callback && ts.isCallExpression(parent.parent) && ts.isIdentifier(parent.parent.expression)
+        && trackRequestNames.has(parent.parent.expression.text)
+        && !checker.getSymbolAtLocation(parent.parent.expression)?.declarations?.some(decl => !ts.isImportSpecifier(decl))
+        && routeCall(parent.parent.parent)
+      const route = callback && (routeCall(parent.parent) || wrapped)
       // JsonRpcRequest is a transport envelope, not an Express Request.
       const httpFile = /^(?:server\/|mcp-server\/src\/transports\/)/.test(sf.fileName)
       const requestType = (/\b\w*Request\b/.test(type) || [...requestTypes].some(name => type === name || type.startsWith(`${name}<`)))
@@ -306,7 +325,9 @@ export function scanSources(sources: Record<string, string>, decoderFiles: Reado
         add(node, 'tool-destructure')
       if (ts.isParameter(node) && ts.isObjectBindingPattern(node.name) && (/Request/.test(node.type?.getText(sf) ?? '') || requestTypes.has(node.type?.getText(sf) ?? '') || (ts.isArrowFunction(node.parent) && ts.isCallExpression(node.parent.parent) && /\.(?:get|post|put|patch|delete|use|all)$/.test(node.parent.parent.expression.getText(sf)))))
         add(node, 'request-destructure')
-      if (ts.isVariableDeclaration(node) && node.type && node.initializer && (decoderCall(unwrap(node.initializer)) || symbolIn(node.initializer, decodedSymbols)))
+      // An `unknown` annotation keeps the value opaque: it crosses no trusted-type
+      // boundary. A later assertion of that alias is still a decoder-cast.
+      if (ts.isVariableDeclaration(node) && node.type && node.type.kind !== ts.SyntaxKind.UnknownKeyword && node.initializer && (decoderCall(unwrap(node.initializer)) || symbolIn(node.initializer, decodedSymbols)))
         add(node, 'decoder-cast')
       if (ts.isVariableDeclaration(node) && node.initializer && ts.isObjectBindingPattern(node.name) && symbolIn(node.initializer, requestSymbols))
         add(node, 'request-destructure')

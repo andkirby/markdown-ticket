@@ -99,7 +99,11 @@ function ticketContext(document: string, ticketKey: string, filePath: string): {
       try {
         if (!quoted)
           throw new Error('unclosed quoted scalar')
-        value = JSON.parse(quoted[1]!) as string
+        // The regex admits only a JSON string literal; still narrow the result.
+        const decoded: unknown = JSON.parse(quoted[1]!)
+        if (typeof decoded !== 'string')
+          throw new Error('quoted scalar is not a string')
+        value = decoded
       }
       catch {
         throw new StagedTicketValidationError(`Cannot validate ${filePath}: malformed ${key} frontmatter. Correct the scalar value and retry.`)

@@ -8,6 +8,14 @@ import { OptionalProjectRefQuerySchema } from '../../http/readSchemas.js'
 import { trackRequest } from '../../http/requestWork.js'
 
 /**
+ * Tolerant projection of the PUT body for the visibility gate: a missing,
+ * non-string or empty projectId yields undefined, so the controller's full
+ * body validation reports it (400). It never fails, so visibility (404)
+ * still runs before full-body validation.
+ */
+const PinVisibilityBodySchema = z.object({ projectId: z.string().min(1) }).optional().catch(undefined)
+
+/**
  * Router for pin-rail endpoints (MDT-197, project-scoped per UAT 2026-10-30).
  *
  * @param pinController - Pin controller instance.
@@ -25,7 +33,10 @@ export function createPinRouter(pinController: PinController, projectAccess: Pro
     const query = parseRequest(OptionalProjectRefQuerySchema, req.query, res, 'query')
     if (!query.success)
       return
-    const projectId = query.data.projectId ?? z.object({ projectId: z.string().min(1) }).safeParse(req.body ?? {}).data?.projectId
+    const body = parseRequest(PinVisibilityBodySchema, req.body, res, 'body')
+    if (!body.success)
+      return
+    const projectId = query.data.projectId ?? body.data?.projectId
 
     if (typeof projectId !== 'string' || projectId.length === 0) {
       next()
