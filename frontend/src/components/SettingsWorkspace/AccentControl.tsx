@@ -10,6 +10,9 @@ import {
 import { AccentProjectPicker } from './AccentProjectPicker'
 import { ScalarFeedback } from './ScalarField'
 
+/** MDT-181: an external colour picker for finding a custom hex value. */
+const CHOOSE_COLOR_URL = 'https://www.figma.com/colors/'
+
 export function AccentControl({
   projects,
   code,
@@ -148,6 +151,15 @@ export function AccentControl({
                 }}
                 aria-invalid={!!state?.error}
               />
+              <a
+                className="settings-workspace__external-link"
+                data-testid="accent-choose-color-link"
+                href={CHOOSE_COLOR_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Choose a color ↗
+              </a>
               <button
                 className="settings-action-btn"
                 data-testid="accent-reset-button"

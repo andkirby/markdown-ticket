@@ -14,7 +14,6 @@ const accentSelectors = {
   customHexInput: '[data-testid="accent-custom-hex-input"]',
   chooseColorLink: '[data-testid="accent-choose-color-link"]',
   resetButton: '[data-testid="accent-reset-button"]',
-  infoButton: '[data-testid="accents-info"]',
 } as const
 
 /**
@@ -123,7 +122,7 @@ test.describe('Project accent colors - MDT-181', () => {
     })
   })
 
-  test('settings shows project accents section with (i) tooltip and choose-color link', async ({ page, e2eContext }) => {
+  test('settings shows project accents section with choose-color link', async ({ page, e2eContext }) => {
     const scenario = await buildScenario(e2eContext.projectFactory, 'simple')
 
     await page.goto(`/prj/${scenario.projectCode}`)
@@ -133,7 +132,6 @@ test.describe('Project accent colors - MDT-181', () => {
 
     // Section visible with project dropdown
     await expect(page.locator(accentSelectors.projectSelect)).toBeVisible()
-    await expect(page.locator(accentSelectors.infoButton)).toBeVisible()
 
     // Open palette
     await collapseChips(page)

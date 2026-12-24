@@ -76,7 +76,7 @@ The existing menu Settings entry remains recognizable. Normal entry opens the la
 | Theme/default view | Settings → Appearance/General → inline choice → Close Settings |
 | Existing Advanced type/link setting | Search the old selector or its plain-language label → relevant Appearance/Links row → automatic commit |
 | Badge visibility | Settings → Appearance → Ticket cards. Change badge choices next to the preview. At least one badge remains. |
-| Project colors | Settings → Appearance → Project navigation. Find the color target by project name or code. Options show the custom or automatic color. Compare the card and chip with the same project color and accent style. |
+| Project colors | Settings → Appearance → Project navigation. Find the color target by project name or code. Options show the custom or automatic color. Compare the card and chip with the same project color and accent style. The color palette keeps the MDT-181 **Choose a color ↗** link to an external picker (new tab). |
 | Configure reader pins | All documents → Configure pinned tabs → same focused editor inside Settings; close returns to the source pane's surviving trigger and preserves reading position |
 | Edit project details | Projects → Edit project details → shared editor above Settings → return to the same details view. |
 | Change project visibility | Projects → Manage access, or open Access directly → select project → Change → Apply. |

@@ -315,6 +315,16 @@
   .settings-workspace__sample-link:active {
     color: var(--state-active-fg);
   }
+  .settings-workspace__external-link {
+    align-self: flex-start;
+    color: var(--primary-text);
+    text-decoration: underline;
+    text-decoration-color: currentColor;
+    text-underline-offset: 0.18em;
+  }
+  .settings-workspace__external-link:active {
+    color: var(--state-active-fg);
+  }
   .settings-workspace__badges {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -498,7 +508,7 @@
   }
   .settings-workspace :is(button, input, select):focus-visible,
   .settings-editor :is(button, input, select):focus-visible,
-  .settings-workspace__palette :is(button, input):focus-visible {
+  .settings-workspace__palette :is(a, button, input):focus-visible {
     outline: 2px solid oklch(var(--ring));
     outline-offset: 2px;
   }
