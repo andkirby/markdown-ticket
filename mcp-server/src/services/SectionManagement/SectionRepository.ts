@@ -12,6 +12,9 @@ export interface CRFileContent {
   markdownBody: string
   /** Exact file content read; writes are refused once the file no longer holds it. */
   source: string
+  /** Key and creationId of the ticket the lookup found; a write is refused when `source` is another ticket. */
+  code?: string
+  creationId?: string
 }
 
 /** Fresh source snapshots. A cached body cannot establish current section identity. */
@@ -50,6 +53,8 @@ export class SectionRepository {
       frontmatter,
       markdownBody: source.slice(frontmatter.length),
       source,
+      code: ticket.code,
+      creationId: ticket.creationId,
     }
   }
 }

@@ -215,6 +215,37 @@ describe('AC-3 a mutation never lands in a different ticket at the same path', (
 
     expect(readFileSync(filePath, 'utf8')).not.toContain('Alice')
   })
+
+  /** The lookup finds MDT-001; right after it, another ticket takes the path. */
+  const replaceAfterGetCR = (service: TicketService, filePath: string) => {
+    const getCR = service.getCR.bind(service)
+    jest.spyOn(service, 'getCR').mockImplementation(async (...args: Parameters<TicketService['getCR']>) => {
+      const located = await getCR(...args)
+      writeFileSync(filePath, ticketText('Replacement', CREATION_B))
+      return located
+    })
+  }
+
+  it('deleteCR leaves a ticket with another creationId placed at the path after lookup', async () => {
+    const filePath = writeTicket()
+    const service = new TicketService(true)
+    replaceAfterGetCR(service, filePath)
+
+    const error = await service.deleteCR(project, 'MDT-001').catch((caught: unknown) => caught)
+
+    expect(error).toBeInstanceOf(TicketWriteConflictError)
+    expect((error as Error).message).toContain('replaced by a different ticket')
+    expect(readFileSync(filePath, 'utf8')).toBe(ticketText('Replacement', CREATION_B))
+  })
+
+  it('deleteCR removes the ticket the lookup found and leaves no lock file', async () => {
+    const filePath = writeTicket()
+
+    await expect(new TicketService(true).deleteCR(project, 'MDT-001')).resolves.toBe(true)
+
+    expect(existsSync(filePath)).toBe(false)
+    expect(readdirSync(ticketsDir)).toEqual([])
+  })
 })
 
 describe('AC-1 body bytes are preserved or the write is refused', () => {

@@ -53,4 +53,22 @@ describe('ticket write conflicts through HTTP', () => {
     })
     expect(JSON.stringify(response.body)).not.toContain('/private/root')
   })
+
+  it('delete answers 409 ticket_write_conflict, without file paths, when a different ticket took the path after lookup', async () => {
+    const deleteCR = jest.fn().mockRejectedValue(new TicketWriteConflictError('/private/root/docs/CRs/TEST-001-a.md', 'was replaced by a different ticket after it was read', { retryable: false }))
+    const controller = new TicketController(createMockProjectService() as never, { deleteCR } as unknown as TicketService)
+    const app = express()
+    app.use((req, _res, next) => {
+      Object.assign(req, { mdtAccess: { canWrite: true, mode: 'owner-admin', projectRefs: [], shareIds: [] } })
+      next()
+    })
+    app.delete('/:projectId/crs/:crId', (req, res) => controller.deleteCR(req, res))
+
+    const response = await request(app).delete('/fixture/crs/TEST-001')
+
+    expect(deleteCR).toHaveBeenCalled()
+    expect(response.status).toBe(409)
+    expect(response.body).toMatchObject({ error: 'Conflict', code: 'ticket_write_conflict' })
+    expect(JSON.stringify(response.body)).not.toContain('/private/root')
+  })
 })

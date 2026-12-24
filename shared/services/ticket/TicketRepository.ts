@@ -12,7 +12,8 @@ export interface TicketRepository {
   parseContent: (content: string, filePath: string) => Promise<Ticket | null>
   /** With `expected`, fails with TicketWriteConflictError when the file no longer holds that content. */
   writeContent: (filePath: string, content: string, expected?: string) => Promise<void>
-  remove: (filePath: string) => Promise<void>
+  /** Delete the located ticket's file; TicketWriteConflictError when another ticket now holds the path. */
+  remove: (ticket: Ticket) => Promise<void>
   scan: (directory: string, root: string) => Promise<Ticket[]>
   updateFrontmatter: (content: string, fields: FrontmatterFields) => string
   slug: (title: string) => string

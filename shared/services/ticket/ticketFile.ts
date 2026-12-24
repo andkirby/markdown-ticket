@@ -54,6 +54,19 @@ export class TicketWriteConflictError extends Error {
   }
 }
 
+/** Key and creation id: what makes the file read for a change the ticket that change was meant for. */
+export interface TicketFileIdentity { code?: string, creationId?: string }
+
+/** Whether `recorded` (parsed from the file) is the ticket `located` names: same key and creationId. */
+export function isSameTicket(recorded: TicketFileIdentity | null | undefined, located: TicketFileIdentity): boolean {
+  return !!recorded && (recorded.code ?? '').toUpperCase() === (located.code ?? '').toUpperCase() && recorded.creationId === located.creationId
+}
+
+/** A different ticket now holds the path; running the change again cannot help. */
+export function ticketReplaced(filePath: string): TicketWriteConflictError {
+  return new TicketWriteConflictError(filePath, 'was replaced by a different ticket after it was read', { retryable: false })
+}
+
 /** The file is not valid UTF-8, so a text edit would change bytes it did not mean to; nothing was written. */
 export class TicketFileEncodingError extends Error {
   readonly code = TICKET_FILE_ENCODING
@@ -502,6 +515,25 @@ export async function completeTicketMove(source: string, destination: string, is
     await assertHeld()
     await unlink(source)
     return true
+  })
+}
+
+/**
+ * Delete a ticket file under its lock, only while `isTicket(currentText)`
+ * holds; otherwise TicketWriteConflictError and the file stays. A symlinked
+ * ticket loses its link, not the file it points to.
+ */
+export async function removeTicketFile(filePath: string, isTicket: (text: string) => Promise<boolean>): Promise<void> {
+  await withTicketLock(await resolveTarget(filePath), async (assertHeld) => {
+    const text = await readFile(filePath, 'utf8').catch((error: unknown) => {
+      if (errorCode(error) === 'ENOENT')
+        throw new TicketWriteConflictError(filePath, 'was moved or deleted after it was read', { advice: 'Look the ticket up again.' })
+      throw error
+    })
+    if (!await isTicket(text))
+      throw ticketReplaced(filePath)
+    await assertHeld()
+    await unlink(filePath)
   })
 }
 

@@ -571,12 +571,12 @@ export class TicketService {
         return false
       }
 
-      await this.repository.remove(cr.filePath)
+      await this.repository.remove(cr)
       await this.syncTicketProjectionBestEffort(project, cr, cr, 'deleted')
       return true
     }
     catch (error) {
-      if (error instanceof TicketIdentityConflictError)
+      if (error instanceof TicketIdentityConflictError || error instanceof TicketWriteConflictError)
         throw error
       return false
     }

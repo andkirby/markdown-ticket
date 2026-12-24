@@ -1,8 +1,10 @@
 import type { Project } from '@mdt/shared/models/Project.js'
 import type { CRService } from '../crService'
+import { writeFileSync } from 'node:fs'
 import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { MarkdownSectionService } from '@mdt/shared/services/MarkdownSectionService.js'
+import { MarkdownService } from '@mdt/shared/services/MarkdownService.js'
 import { TestEnvironment } from '@mdt/shared/test-lib'
 import { parseDocument } from 'yaml'
 import { Sanitizer } from '../../utils/sanitizer'
@@ -24,7 +26,7 @@ beforeEach(async () => {
   await env.setup()
   path = join(env.getTempDirectory(), 'TEST-001-sections.md')
   await writeFile(path, frontmatter + body)
-  crService = { getCR: jest.fn().mockResolvedValue({ filePath: path, title: 'Ticket' }) } as unknown as CRService
+  crService = { getCR: jest.fn().mockResolvedValue({ filePath: path, title: 'Ticket', code: 'TEST-001' }) } as unknown as CRService
   service = new SectionService(crService, MarkdownSectionService)
 })
 afterEach(async () => {
@@ -265,5 +267,36 @@ describe('section edits and concurrent writers', () => {
     await service.modifySection(project, 'TEST-001', 'Other/Functional', 'appended', 'append')
 
     expect((await readFile(path, 'utf8')).startsWith(frontmatter)).toBe(true)
+  })
+})
+
+describe('MDT-300 a section edit never lands in a different ticket at the same path', () => {
+  const CREATION_A = '11111111-1111-4111-8111-111111111111'
+  const CREATION_B = '22222222-2222-4222-8222-222222222222'
+  const ticketWith = (creationId: string) => `---\ncode: TEST-001\ncreationId: ${creationId}\n---\n${body}`
+  const located = (creationId: string) => ({ filePath: path, title: 'Ticket', code: 'TEST-001', creationId })
+
+  it('refuses a ticket with another creationId placed at the path after lookup', async () => {
+    await writeFile(path, ticketWith(CREATION_B))
+    jest.mocked(crService.getCR).mockResolvedValue(located(CREATION_A) as never)
+
+    await expect(service.modifySection(project, 'TEST-001', 'Other/Functional', 'not here', 'replace')).rejects.toMatchObject({ code: 'ticket_write_conflict', retryable: false })
+
+    expect(await readFile(path, 'utf8')).toBe(ticketWith(CREATION_B))
+  })
+
+  it('a retry after a concurrent change still edits only the ticket the first lookup found', async () => {
+    await writeFile(path, ticketWith(CREATION_A))
+    jest.mocked(crService.getCR).mockResolvedValueOnce(located(CREATION_A) as never).mockResolvedValue(located(CREATION_B) as never)
+    const refresh = MarkdownService.refreshLastModified.bind(MarkdownService)
+    // Between the first read and its write, another ticket takes the path (and the key).
+    jest.spyOn(MarkdownService, 'refreshLastModified').mockImplementationOnce((markdown: string, timestamp: string) => {
+      writeFileSync(path, ticketWith(CREATION_B))
+      return refresh(markdown, timestamp)
+    })
+
+    await expect(service.modifySection(project, 'TEST-001', 'Other/Functional', 'not here', 'replace')).rejects.toMatchObject({ code: 'ticket_write_conflict', retryable: false })
+
+    expect(await readFile(path, 'utf8')).toBe(ticketWith(CREATION_B))
   })
 })

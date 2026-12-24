@@ -38,7 +38,7 @@ import { FrontmatterError } from '../ticket/frontmatterCodec.js'
 
 import { mutateReferences, referenceOperands } from '../ticket/referenceMutations.js'
 import { TicketIdentityConflictError } from '../ticket/TicketIdentityService.js'
-import { retryOnWriteConflict, TicketFileEncodingError, TicketWriteConflictError } from './ticketFile.js'
+import { isSameTicket, retryOnWriteConflict, TicketFileEncodingError, ticketReplaced, TicketWriteConflictError } from './ticketFile.js'
 
 const RELATION_FIELDS = ['relatedTickets', 'dependsOn', 'blocks', 'refs'] as const
 /** Ticket fields a mutation decides from; taken from the same read as the content it writes over. */
@@ -51,10 +51,6 @@ interface TicketSnapshot {
 
 /** `details.reason` of the ServiceError for a write refused because the file cannot be rewritten safely. */
 export const TICKET_WRITE_REJECTED = 'ticket_write_rejected'
-
-function replacedTicket(filePath: string): TicketWriteConflictError {
-  return new TicketWriteConflictError(filePath, 'was replaced by a different ticket after it was read', { retryable: false })
-}
 
 /** The file holds frontmatter or bytes MDT cannot rewrite without losing data; nothing was written. */
 function rejectedWrite(key: string, error: unknown, fields?: string[]): ServiceError | undefined {
@@ -416,7 +412,7 @@ export class TicketMutationService {
       if (!snapshot)
         throw notFound()
       if (identity && identity.creationId !== snapshot.ticket.creationId)
-        throw replacedTicket(snapshot.ticket.filePath)
+        throw ticketReplaced(snapshot.ticket.filePath)
       identity ??= { creationId: snapshot.ticket.creationId }
       return action(snapshot)
     })
@@ -441,8 +437,8 @@ export class TicketMutationService {
     const parsed = await this.repository.parseContent(content, located.filePath)
     if (!parsed)
       throw new TicketWriteConflictError(located.filePath, 'changed after it was read')
-    if (parsed.code.toUpperCase() !== located.code.toUpperCase() || parsed.creationId !== located.creationId)
-      throw replacedTicket(located.filePath)
+    if (!isSameTicket(parsed, located))
+      throw ticketReplaced(located.filePath)
     const ticket: Ticket = { ...located }
     for (const field of SNAPSHOT_FIELDS)
       Object.assign(ticket, { [field]: parsed[field] })

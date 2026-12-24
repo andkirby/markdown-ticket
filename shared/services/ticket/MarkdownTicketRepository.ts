@@ -23,7 +23,7 @@ import { DEFAULTS } from '../../utils/constants.js'
 
 import { scanTicketIdentities, TicketIdentityConflictError } from '../ticket/TicketIdentityService.js'
 import { renderFrontmatter, updateFrontmatter } from './frontmatterCodec.js'
-import { completeTicketMove, createTicketFile, moveTicketFile, readTicketText, replaceTicketFile, retryOnWriteConflict, TicketWriteConflictError } from './ticketFile.js'
+import { completeTicketMove, createTicketFile, isSameTicket, moveTicketFile, readTicketText, removeTicketFile, replaceTicketFile, retryOnWriteConflict, ticketReplaced } from './ticketFile.js'
 
 const FRONTMATTER_PREFIX = /^\uFEFF?---[ \t]*\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/
 const FENCE = /^ {0,3}(`{3,}|~{3,})/
@@ -93,7 +93,11 @@ export class MarkdownTicketRepository implements TicketRepository {
     return replaceTicketFile(filePath, content, { expected })
   }
 
-  async remove(filePath: string): Promise<void> { await fs.remove(filePath) }
+  /** Delete the located ticket's file; refused when another ticket now holds the path. */
+  async remove(ticket: Ticket): Promise<void> {
+    await removeTicketFile(ticket.filePath, async text => isSameTicket(await this.parseContent(text, ticket.filePath), ticket))
+  }
+
   async scan(directory: string, root: string): Promise<Ticket[]> {
     const { MarkdownService } = await import('../MarkdownService.js')
     return MarkdownService.scanMarkdownFiles(directory, root)
@@ -140,8 +144,8 @@ export class MarkdownTicketRepository implements TicketRepository {
   private async renameOnce(ticket: Ticket, key: string, title: string, newSlug?: string): Promise<void> {
     const content = await readTicketText(ticket.filePath)
     const current = await this.parseContent(content, ticket.filePath)
-    if (!current || current.code.toUpperCase() !== key.toUpperCase() || current.creationId !== ticket.creationId)
-      throw new TicketWriteConflictError(ticket.filePath, 'was replaced by a different ticket after it was read', { retryable: false })
+    if (!isSameTicket(current, { code: key, creationId: ticket.creationId }))
+      throw ticketReplaced(ticket.filePath)
     const updatedContent = retitleTicketContent(content, title)
     const newFilePath = path.join(path.dirname(ticket.filePath), this.renamedFileName(key, title, newSlug))
     if (newFilePath !== ticket.filePath)

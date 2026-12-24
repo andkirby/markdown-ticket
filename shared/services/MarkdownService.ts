@@ -1,5 +1,6 @@
 import type { Ticket, TicketMetadata } from '../models/Ticket.js'
 import type { FrontmatterFieldValue } from './ticket/frontmatterCodec.js'
+import type { TicketFileIdentity } from './ticket/ticketFile.js'
 import * as fs from 'node:fs'
 import * as path from 'node:path'
 import { PersistedTicketFrontmatterSchema } from '@mdt/domain-contracts'
@@ -7,7 +8,7 @@ import { normalizeTicket, normalizeTicketMetadata } from '../models/Ticket.js'
 import { PATTERNS } from '../utils/constants.js'
 import { CRService } from './CRService.js'
 import { FrontmatterError, readFrontmatter, readMarkdownFrontmatter, renderFrontmatter, updateFrontmatter } from './ticket/frontmatterCodec.js'
-import { replaceTicketFile } from './ticket/ticketFile.js'
+import { isSameTicket, replaceTicketFile, ticketReplaced } from './ticket/ticketFile.js'
 import { isTicketFileName, MISSING_FRONTMATTER_MESSAGE, recordTicketFileDiagnostics } from './ticket/ticketFileDiagnostics.js'
 
 /** F-W5: a ticket-named file without frontmatter is reported instead of silently skipped. */
@@ -173,9 +174,14 @@ export class MarkdownService {
    * @param content - Content to write
    * @param expected - Content the change was computed from; when the file no
    *   longer holds it, nothing is written and TicketWriteConflictError is thrown
+   * @param identity - Key and creationId of the ticket the change is for; when
+   *   `expected` is a different ticket, nothing is written and a
+   *   non-retryable TicketWriteConflictError is thrown
    * @throws Error with context (path, operation) if fs fails
    */
-  static async writeFile(filePath: string, content: string, expected?: string): Promise<void> {
+  static async writeFile(filePath: string, content: string, expected?: string, identity?: TicketFileIdentity): Promise<void> {
+    if (identity && expected !== undefined && !isSameTicket(await this.parseMarkdownContent(expected, filePath), identity))
+      throw ticketReplaced(filePath)
     await replaceTicketFile(filePath, content, { expected })
   }
 

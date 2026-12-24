@@ -12,6 +12,9 @@ const CONFLICT_ATTEMPTS = 3
 
 export type ModifyOperation = 'replace' | 'append' | 'prepend'
 
+/** Key and creationId of the ticket an edit is for (TicketFileIdentity in shared/services/ticket/ticketFile.ts). */
+interface TicketIdentity { code?: string, creationId?: string }
+
 export interface ModifyResult {
   success: boolean
   key: string
@@ -45,11 +48,16 @@ export class SectionEditor {
     return this.modify(project, key, section, content, 'prepend')
   }
 
-  /** Applied to the latest file: a concurrent change makes the edit run again on the new content. */
+  /**
+   * Applied to the latest file: a concurrent change makes the edit run again
+   * on the new content, but only on the ticket (key and creationId) the first
+   * lookup found.
+   */
   private async modify(project: Project, key: string, sectionPath: string, content: string, operation: ModifyOperation): Promise<ModifyResult> {
+    let identity: TicketIdentity | undefined
     for (let attempt = 1; ; attempt++) {
       try {
-        return await this.modifyOnce(project, key, sectionPath, content, operation)
+        return await this.modifyOnce(project, key, sectionPath, content, operation, found => identity ??= found)
       }
       catch (error) {
         // A held lock or a different ticket at the path is not resolved by running the edit again.
@@ -60,8 +68,9 @@ export class SectionEditor {
     }
   }
 
-  private async modifyOnce(project: Project, key: string, sectionPath: string, content: string, operation: ModifyOperation): Promise<ModifyResult> {
+  private async modifyOnce(project: Project, key: string, sectionPath: string, content: string, operation: ModifyOperation, pin: (found: TicketIdentity) => TicketIdentity): Promise<ModifyResult> {
     const snapshot = await this.sectionRepository.readCR(project, key)
+    const identity = pin({ code: snapshot.code, creationId: snapshot.creationId })
     const matchedSection = this.sectionRepository.resolve(snapshot, sectionPath, key)
     const processed = ContentProcessor.processContent(content, { operation })
     if (processed.warnings.length)
@@ -88,8 +97,9 @@ export class SectionEditor {
     }
     const now = new Date().toISOString()
     const updated = MarkdownService.refreshLastModified(snapshot.frontmatter + updatedBody, now)
-    // Atomic replace, refused if the file no longer holds the snapshot this edit was computed from.
-    await MarkdownService.writeFile(snapshot.filePath, updated, snapshot.source)
+    // Atomic replace, refused if the file no longer holds the snapshot this edit was computed from,
+    // or if that snapshot is not the pinned ticket.
+    await MarkdownService.writeFile(snapshot.filePath, updated, snapshot.source, identity)
     return {
       success: true,
       key,

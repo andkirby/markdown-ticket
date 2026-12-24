@@ -71,12 +71,14 @@ frontmatter.
 A mutation passes the content its change was computed from and is refused with
 `TicketWriteConflictError` (code `ticket_write_conflict`, REST 409) if the file
 no longer holds those bytes; it is then recomputed on the latest content up to
-three times. Every attempt must find the ticket identity (`creationId`) the
-first one found: a different ticket placed at the path is rejected, never
-changed. A file that is not valid UTF-8 is never rewritten
-(`TicketFileEncodingError`); like frontmatter the codec cannot rewrite safely,
-it surfaces as `ServiceError` `VALIDATION_ERROR` with
-`details.reason: 'ticket_write_rejected'` (REST 422).
+three times. Every attempt must find the ticket identity (key and
+`creationId`) the first lookup found: a different ticket placed at the path is
+rejected, never changed. This holds for attribute and status edits, section
+edits (`MarkdownService.writeFile` with an identity), rename, and delete (which
+checks under the ticket lock before removing the file). A file that is not
+valid UTF-8 is never rewritten (`TicketFileEncodingError`); like frontmatter
+the codec cannot rewrite safely, it surfaces as `ServiceError`
+`VALIDATION_ERROR` with `details.reason: 'ticket_write_rejected'` (REST 422).
 
 The check-and-replace step runs under `withTicketLock`, which coordinates
 server, CLI and MCP processes on one host or a shared mount. Each writer
