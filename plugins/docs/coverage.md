@@ -18,7 +18,7 @@ BB and DSH share these 11 tool definitions. Native output is CLI JSON except tic
 | `project`, `project current` | `mdt_project_current` | Current workspace project |
 | `project ls`, `project list` | `mdt_project_list` | Registered projects |
 | `project get`, `project info` | `mdt_project_get` | `code`; both CLI spellings have identical semantics |
-| `project init` | `mdt_project_init` | `code`, `name`, optional `dir`, `ticketsPath`; target directory must already exist |
+| `project init` | `mdt_project_init` | `code`, `name`, optional `dir`, `ticketsPath`; target directory must already exist; safe to run again with the same code, refuses to change an existing project's code or tickets path |
 
 Native operations choose JSON where supported. CLI `--yaml`, human colors, `--no-color`, shortcuts and `--guide` remain CLI presentation/discovery conveniences. `--stdin` is represented by the create tool's `content` parameter. Ticket rename does not rename a ticket key; key-renaming workflow is outside the CLI rename command.
 

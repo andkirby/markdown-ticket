@@ -5,6 +5,8 @@ import type {
 import type { Project } from '../models/Project.js'
 import * as fs from 'node:fs'
 import * as path from 'node:path'
+import { ProjectConfigLoader } from '../services/project/ProjectConfigLoader.js'
+import { normalizeProjectPath } from '../services/project/projectPath.js'
 import { linkedWorktreeRegistrationError } from '../services/project/ProjectRegistry.js'
 import { discoveryScanDepth } from '../services/project/ProjectScanner.js'
 import { ProjectService } from '../services/ProjectService.js'
@@ -33,34 +35,28 @@ export type ProjectCreateInput = RegisterProjectInput
  */
 export class ProjectManager {
   private projectService: ProjectService
+  private configLoader: ProjectConfigLoader
 
   constructor(quiet: boolean = false) {
     this.projectService = new ProjectService(quiet)
+    this.configLoader = new ProjectConfigLoader(quiet)
   }
 
   /**
-   * Create new project with three-strategy architecture support
+   * Create new project with three-strategy architecture support.
+   *
+   * With `reinitialize`, running it again for a project that has a local config
+   * refreshes that config, the counter file and the managed .gitignore block
+   * instead of failing. Neither mode changes the code or tickets path of an
+   * existing project: its tickets are named and located by them.
    */
-  async createProject(input: ProjectCreateInput): Promise<Project> {
+  async createProject(input: ProjectCreateInput, options: { reinitialize?: boolean } = {}): Promise<Project> {
     // Validate name
     const nameResult = ProjectValidator.validateName(input.name)
     if (!nameResult.valid) {
       throw ServiceError.validationError(nameResult.error!)
     }
     const name = nameResult.normalized!
-
-    // Validate or generate code
-    let code: string
-    if (input.code) {
-      const codeResult = ProjectValidator.validateCode(input.code)
-      if (!codeResult.valid) {
-        throw ServiceError.validationError(codeResult.error!)
-      }
-      code = codeResult.normalized!
-    }
-    else {
-      code = ProjectValidator.generateCodeFromName(name)
-    }
 
     // Validate path (require existence unless createProjectPath flag is set)
     const pathResult = ProjectValidator.validatePath(input.path, {
@@ -70,6 +66,20 @@ export class ProjectManager {
       throw ServiceError.validationError(pathResult.error!)
     }
     const projectPath = pathResult.normalized!
+    const localProject = this.configLoader.peekProjectConfig(projectPath)?.project
+
+    // Validate, keep or generate code
+    let code: string
+    if (input.code) {
+      const codeResult = ProjectValidator.validateCode(input.code)
+      if (!codeResult.valid) {
+        throw ServiceError.validationError(codeResult.error!)
+      }
+      code = codeResult.normalized!
+    }
+    else {
+      code = localProject?.code ?? ProjectValidator.generateCodeFromName(name)
+    }
 
     // Project identity belongs to the main checkout (MDT-300 AC-11); a
     // worktree of a bare repository has none and may host the project.
@@ -81,16 +91,24 @@ export class ProjectManager {
     // Check for existing projects
     const allProjects = await this.projectService.getAllProjects()
 
+    // Check if there's an existing project at the same path
+    const existingProjectByPath = allProjects.find(p => normalizeProjectPath(p.project.path) === normalizeProjectPath(projectPath))
+    const existingCode = localProject?.code ?? existingProjectByPath?.project.code
+    if (existingCode && existingCode.toUpperCase() !== code.toUpperCase()) {
+      throw ServiceError.validationError(
+        `The project at ${projectPath} already uses the code "${existingCode}", and its tickets are named after it. Use "${existingCode}" instead of "${code}".`,
+      )
+    }
+    const isRefresh = Boolean(options.reinitialize && !input.globalOnly && localProject && existingProjectByPath)
+
     // Check if code is already used by another project
     const existingProjectByCode = allProjects.find(p => p.project.code === code)
-    if (existingProjectByCode) {
+    if (existingProjectByCode && !isRefresh) {
       throw ServiceError.validationError(
         `Project with code "${code}" already exists. To modify this project, use the update command: npm run project:update -- ${code}`,
       )
     }
 
-    // Check if there's an existing project at the same path
-    const existingProjectByPath = allProjects.find(p => p.project.path === projectPath)
     let projectId: string
 
     if (existingProjectByPath) {
@@ -145,6 +163,12 @@ export class ProjectManager {
       }
       ticketsPath = ticketsPathResult.normalized!
     }
+    const existingTicketsPath = localProject && (localProject.ticketsPath || DEFAULTS.TICKETS_PATH)
+    if (existingTicketsPath && ticketsPath && path.resolve(projectPath, ticketsPath) !== path.resolve(projectPath, existingTicketsPath)) {
+      throw ServiceError.validationError(
+        `The project at ${projectPath} already keeps its tickets in "${existingTicketsPath}". Leave the tickets path out, or move the tickets and change ticketsPath in ${CONFIG_FILES.PROJECT_CONFIG}.`,
+      )
+    }
 
     // Validate an existing local file before directory/registry/counter writes.
     if (!input.globalOnly) {
@@ -191,12 +215,12 @@ export class ProjectManager {
         code,
         path: projectPath,
         configFile: input.globalOnly ? '' : path.join(projectPath, CONFIG_FILES.PROJECT_CONFIG),
-        active: true,
-        description,
-        repository,
+        active: localProject?.active !== false,
+        description: description || localProject?.description || '',
+        repository: repository || localProject?.repository || '',
         startNumber: 1,
-        counterFile: CONFIG_FILES.COUNTER_FILE,
-        ticketsPath: ticketsPath || DEFAULTS.TICKETS_PATH,
+        counterFile: localProject?.counterFile || CONFIG_FILES.COUNTER_FILE,
+        ticketsPath: ticketsPath || existingTicketsPath || DEFAULTS.TICKETS_PATH,
       },
       metadata: {
         dateRegistered: new Date().toISOString().split('T')[0],
@@ -206,8 +230,8 @@ export class ProjectManager {
       autoDiscovered: isAutoDiscovery,
     }
 
-    // Register project in global registry only if NOT auto-discovery
-    if (!isAutoDiscovery) {
+    // Register project in global registry only if NOT auto-discovery; a refresh keeps the entry as it is
+    if (!isAutoDiscovery && !isRefresh) {
       // For global-only projects, pass document discovery settings
       const documentDiscoverySettings = input.globalOnly
         ? {
@@ -235,7 +259,7 @@ export class ProjectManager {
       )
 
       // Create counter file
-      const counterFile = path.join(projectPath, CONFIG_FILES.COUNTER_FILE)
+      const counterFile = path.join(projectPath, localProject?.counterFile || CONFIG_FILES.COUNTER_FILE)
       if (!fs.existsSync(counterFile)) {
         fs.writeFileSync(counterFile, '1', 'utf8')
       }

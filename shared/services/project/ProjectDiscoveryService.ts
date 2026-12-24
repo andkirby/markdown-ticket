@@ -203,4 +203,9 @@ export class ProjectDiscoveryService implements IProjectDiscoveryService {
   }): void {
     this.registry.registerProject(project, documentDiscoverySettings)
   }
+
+  /** Remove the registry entry a project was loaded from. */
+  unregisterProject(registryFile: string): void {
+    this.registry.unregisterProject(registryFile)
+  }
 }

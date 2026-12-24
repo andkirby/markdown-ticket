@@ -4,6 +4,7 @@ import { ProjectRegistryReadFileSchema } from '@mdt/domain-contracts'
 import { DEFAULTS, getDefaultPaths } from '../../utils/constants.js'
 import {
   createDirectory,
+  deleteFile,
   directoryExists,
   fileExists,
   listFiles,
@@ -204,6 +205,11 @@ export class ProjectRegistry {
       logQuiet(this.quiet, 'Error registering project:', error)
       throw error
     }
+  }
+
+  /** Remove the registry entry a project was loaded from. The project's own files are not touched. */
+  unregisterProject(registryFile: string): void {
+    deleteFile(registryFile)
   }
 
   /**

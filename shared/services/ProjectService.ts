@@ -511,10 +511,17 @@ export class ProjectService implements IProjectService {
     }
   }
 
+  /**
+   * Remove a project from the global registry and, with `deleteLocal`, its
+   * config and counter files. Tickets stay. The registry entry goes first: the
+   * project could no longer be found to retry once its config is gone.
+   */
   async deleteProject(id: string, deleteLocal = true): Promise<void> {
     try {
       const allProjects = await this.getAllProjects()
       const project = allProjects.find(p => p.id === id || p.project.code === id)
+      if (project?.registryFile)
+        this.discovery.unregisterProject?.(project.registryFile)
       if (project?.project.path && deleteLocal) {
         const configPath = buildConfigFilePath(project.project.path, CONFIG_FILES.PROJECT_CONFIG)
         if (fileExists(configPath))

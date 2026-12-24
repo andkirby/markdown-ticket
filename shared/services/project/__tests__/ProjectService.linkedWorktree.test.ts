@@ -411,13 +411,13 @@ describe('linked git worktrees never reach the global registry (MDT-300 AC-11)',
     })
 
     it('ProjectManager.deleteProject removes the main checkout config, not the worktree one', async () => {
-      const { canonical, worktree, worktreeConfig, registry } = repairedEntry('PRJ')
+      const { canonical, worktree, worktreeConfig } = repairedEntry('PRJ')
 
       await new ProjectManager(true).deleteProject('PRJ')
 
       expect(existsSync(join(canonical, '.mdt-config.toml'))).toBe(false)
       expect(configOf(worktree)).toBe(worktreeConfig)
-      expect(registryFiles()).toEqual(registry)
+      expect(registryFiles()).toEqual({})
     })
   })
 

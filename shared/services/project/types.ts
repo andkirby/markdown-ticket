@@ -92,6 +92,8 @@ export interface IProjectDiscoveryService {
     paths?: string[]
     maxDepth?: number
   }) => void
+  /** Remove the registry entry a project was loaded from. */
+  unregisterProject?: (registryFile: string) => void
   /** Another project's registry entry that registering `projectPath` under `projectId` would replace; null when there is none. */
   findRegistryEntryInUse?: (projectId: string, projectPath: string) => { registryFile: string, recordedPath: string | null } | null
   // Additional methods from original ProjectService that weren't extracted:

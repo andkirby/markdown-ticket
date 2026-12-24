@@ -150,7 +150,7 @@ export async function projectInitAction(
       code,
       path: targetDir,
       ...(options.ticketsPath && { ticketsPath: options.ticketsPath }),
-    })
+    }, { reinitialize: true })
 
     const outputFormat = getOutputFormat(options)
     if (outputFormat !== 'human') {

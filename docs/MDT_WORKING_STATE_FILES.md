@@ -50,6 +50,8 @@ The block `mdt-cli project init` ensures in the target `.gitignore` — marker-d
 # <<< MDT working state <<<
 ```
 
+**Existing projects:** the block is updated only by `project init`. After an MDT update that changes the list, run `mdt-cli project init {CODE} '{Name}'` again in the project; it updates the block and refuses to change the project's code or tickets path.
+
 **Pattern-depth convention** (why every pattern carries an explicit anchor): in gitignore semantics a pattern *without* a slash already matches at any depth — git documents `**/foo` as "the same as pattern `foo`", so the bare and `**/` forms are functionally identical. But the bare form *reads* as root-only to humans. This list therefore always spells depth out: a leading `/` anchors to the project root (`.mdt-next` counter, `.mdt/` context — both live only at the root), and `**/` marks anything that appears at any depth (per-ticket working state). Do not "simplify" the prefixes away; the explicit form is the point. The ticket leftover entries need neither prefix: their middle slash already anchors them to the project root, and they apply only in the top level of the tickets folder, where tickets and the ticket negation live.
 
 The final negation line is load-bearing: it must come **after** the ignore entries (last match wins) so a ticket whose slug contains `prompt` (or later report-style patterns a project adds) can never be silently ignored.

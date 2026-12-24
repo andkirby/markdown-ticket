@@ -99,10 +99,26 @@ describe('project init gitignore scaffold', () => {
     expect(afterFirst).toContain('!docs/CRs/MRG-*.md')
 
     // a second init run must leave the file byte-identical
-    // (the re-run may be rejected because the code is already registered —
-    // either way the managed file must not change)
-    await runCli(['project', 'init', 'MRG', 'Merge Project'], { cwd: tempDir })
+    const second = await runCli(['project', 'init', 'MRG', 'Merge Project'], { cwd: tempDir })
+    expect(second.exitCode).toBe(0)
     const afterSecond = await readGitignore(tempDir)
     expect(afterSecond).toBe(afterFirst)
+  })
+
+  test('running init again updates an outdated managed block and keeps the custom tickets path', async () => {
+    const tempDir = join(testEnv.getTempDirectory(), 'init-git-outdated')
+    await mkdir(tempDir, { recursive: true })
+    const first = await runCli(['project', 'init', 'OLD', 'Old Block', '--tickets-path', 'issues/tickets'], { cwd: tempDir })
+    expect(first.exitCode).toBe(0)
+    const current = await readGitignore(tempDir)
+    const outdated = current.split('\n').filter(line => !/\.(?:tmp|lock)$/.test(line)).join('\n')
+    expect(outdated).not.toBe(current)
+    await writeFile(join(tempDir, '.gitignore'), outdated, 'utf8')
+
+    const second = await runCli(['project', 'init', 'OLD', 'Old Block'], { cwd: tempDir })
+
+    expect(second.exitCode).toBe(0)
+    expect(second.stdout).toContain('issues/tickets')
+    expect(await readGitignore(tempDir)).toBe(current)
   })
 })
