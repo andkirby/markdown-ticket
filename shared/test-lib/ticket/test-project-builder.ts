@@ -7,11 +7,15 @@
 
 import type { Project } from '../../models/Project.js'
 import type { ProjectConfig, ProjectData } from '../project-factory-types.js'
+import { randomInt } from 'node:crypto'
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { ProjectConfigService } from '../../services/project/ProjectConfigService.js'
 import { ProjectRegistry } from '../../services/project/ProjectRegistry.js'
 import { withRetry } from '../utils/retry-helper.js'
+
+const CODE_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
+const CODE_CLAIM_ATTEMPTS = 1000
 
 /** Error class for TestProjectBuilder operations */
 export class TestProjectBuilderError extends Error {
@@ -22,6 +26,29 @@ export class TestProjectBuilderError extends Error {
     super(message)
     this.name = 'TestProjectBuilderError'
   }
+}
+
+/**
+ * Claim a fresh `T` + four-letter project code in `projectsDir`. The code's
+ * project directory is created here without `recursive`, so mkdir fails with
+ * EEXIST when it already exists, including one that another worker sharing
+ * this projects dir just created. A code is therefore never handed out
+ * twice, within a process or across processes.
+ */
+export function claimProjectCode(projectsDir: string): string {
+  mkdirSync(projectsDir, { recursive: true })
+  for (let attempt = 0; attempt < CODE_CLAIM_ATTEMPTS; attempt++) {
+    const code = `T${Array.from({ length: 4 }, () => CODE_LETTERS[randomInt(CODE_LETTERS.length)]).join('')}`
+    try {
+      mkdirSync(join(projectsDir, code))
+      return code
+    }
+    catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'EEXIST')
+        throw error
+    }
+  }
+  throw new TestProjectBuilderError(`No free project code in ${projectsDir} after ${CODE_CLAIM_ATTEMPTS} attempts`)
 }
 
 /** Builder for creating test project structures */
@@ -52,10 +79,9 @@ export class TestProjectBuilder {
     return { key: projectCode, path: projectPath, config: finalConfig }
   }
 
-  /** Generate unique project code using T{random} pattern */
+  /** Claim a fresh project code in this builder's projects dir (see claimProjectCode). */
   generateUniqueProjectCode(): string {
-    const randomPart = Math.random().toString(36).replace(/[^a-z]/g, '').toUpperCase().substr(0, 3) || 'AAA'
-    return `T${randomPart}`.substr(0, 5)
+    return claimProjectCode(this.projectsDir)
   }
 
   /** Create the project directory structure and configuration files */

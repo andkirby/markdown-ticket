@@ -69,7 +69,7 @@ export { type ProjectConfig, type ProjectData } from './project-factory-types.js
 export type { ProjectConfig as TestProjectBuilderConfig, ProjectData as TestProjectData } from './project-factory-types.js'
 
 export { FileTicketCreator, type TicketCreationConfig, type TicketCreationResult } from './ticket/file-ticket-creator.js'
-export { TestProjectBuilder, TestProjectBuilderError } from './ticket/test-project-builder.js'
+export { claimProjectCode, TestProjectBuilder, TestProjectBuilderError } from './ticket/test-project-builder.js'
 
 export { type TestCRData, TestTicketBuilder } from './ticket/test-ticket-builder.js'
 

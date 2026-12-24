@@ -14,7 +14,7 @@ import type {
   TestCRData,
   TestScenario,
 } from './types/project-factory-types'
-import { ProjectFactoryError } from '@mdt/shared/test-lib'
+import { claimProjectCode, ProjectFactoryError } from '@mdt/shared/test-lib'
 import { ConfigurationGenerator } from './config/configuration-generator'
 import { ProjectSetup } from './core/project-setup'
 import { ScenarioBuilder } from './core/scenario-builder'
@@ -82,9 +82,9 @@ export class ProjectFactory {
     return { key: projectCode, path: projectPath, config: finalConfig }
   }
 
+  /** Claims the code's directory where ProjectSetup creates it (shared rule). */
   private generateUniqueProjectCode(): string {
-    const randomPart = Math.random().toString(36).replace(/[^a-z]/g, '').toUpperCase().substr(0, 3) || 'AAA'
-    return `T${randomPart}`.substr(0, 5)
+    return claimProjectCode(FileHelper.joinPath(this.testEnv.getTempDir(), 'projects'))
   }
 
   async createProjectStructure(
