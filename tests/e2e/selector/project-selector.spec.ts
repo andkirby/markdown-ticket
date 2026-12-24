@@ -185,7 +185,7 @@ test.describe('Project Selector - Inactive Projects Display', () => {
 
     // Compact mode (default) shows project codes as text in chips
     const firstChip = inactiveCards.first()
-    await expect(firstChip).toHaveText(/^[A-Z]{4}$/, { timeout: 5000 })
+    await expect(firstChip).toHaveText(/^[A-Z]{5}$/, { timeout: 5000 })
   })
 })
 

@@ -1,6 +1,7 @@
 import { readFile, writeFile } from 'node:fs/promises'
 
 import type { ProjectFactory } from '@mdt/shared/test-lib'
+import type { Page } from '@playwright/test'
 import { expect, test } from '../fixtures/test-fixtures.js'
 import { waitForBoardReady } from '../utils/helpers.js'
 import { boardSelectors, swimlaneSelectors } from '../utils/selectors.js'
@@ -8,6 +9,16 @@ import { boardSelectors, swimlaneSelectors } from '../utils/selectors.js'
 async function addLevel(filePath: string, level: 'epic' | 'ticket' = 'epic'): Promise<void> {
   const content = await readFile(filePath, 'utf8')
   await writeFile(filePath, content.replace('priority: Medium\n', `priority: Medium\nlevel: ${level}\n`), 'utf8')
+}
+
+/**
+ * "Expand all" expands the lanes on screen at that moment, so clicking before
+ * the epics have loaded would leave them collapsed.
+ */
+async function expandAllLanes(page: Page, epics: { alphaEpic: string, betaEpic: string }): Promise<void> {
+  await expect(page.locator(swimlaneSelectors.laneByKey(epics.alphaEpic))).toBeVisible()
+  await expect(page.locator(swimlaneSelectors.laneByKey(epics.betaEpic))).toBeVisible()
+  await page.click(swimlaneSelectors.expandAll)
 }
 
 async function createEpicProject(projectFactory: ProjectFactory) {
@@ -137,7 +148,7 @@ test.describe('Epic swimlane board (MDT-206)', () => {
     await expect(page.locator(swimlaneSelectors.laneByKey('__none'))).toBeVisible()
 
     // Lanes are collapsed by default; expand to inspect ticket contents.
-    await page.click(swimlaneSelectors.expandAll)
+    await expandAllLanes(page, scenario)
     await expect(page.locator(swimlaneSelectors.laneByKey(scenario.alphaEpic)).locator(boardSelectors.ticketByCode(scenario.alphaOpen))).toBeVisible()
     await expect(page.locator(swimlaneSelectors.laneByKey('__none')).locator(boardSelectors.ticketByCode(scenario.orphan))).toBeVisible()
     await expect(page.locator(swimlaneSelectors.board).locator(boardSelectors.ticketByCode(scenario.alphaEpic))).toHaveCount(0)
@@ -155,7 +166,7 @@ test.describe('Epic swimlane board (MDT-206)', () => {
 
     await page.getByTestId('search-input').fill('Alpha Done Child')
     await page.click(swimlaneSelectors.modeToggle)
-    await page.click(swimlaneSelectors.expandAll)
+    await expandAllLanes(page, scenario)
 
     await expect(page.locator(swimlaneSelectors.laneByKey(scenario.alphaEpic))).toBeVisible()
     await expect(page.locator(swimlaneSelectors.laneByKey(scenario.alphaEpic)).locator(boardSelectors.ticketByCode(scenario.alphaDone))).toBeVisible()
@@ -169,7 +180,7 @@ test.describe('Epic swimlane board (MDT-206)', () => {
     await page.goto(`/prj/${scenario.projectCode}`)
     await waitForBoardReady(page)
     await page.click(swimlaneSelectors.modeToggle)
-    await page.click(swimlaneSelectors.expandAll)
+    await expandAllLanes(page, scenario)
 
     const betaTicket = page.locator(swimlaneSelectors.laneByKey(scenario.betaEpic)).locator(boardSelectors.ticketByCode(scenario.betaChild))
     await betaTicket.dragTo(page.locator(swimlaneSelectors.laneColumn(scenario.alphaEpic, 'Approved')))
@@ -196,7 +207,7 @@ test.describe('Epic swimlane board (MDT-206)', () => {
 
     await page.click(swimlaneSelectors.collapseAll)
     await expect(page.locator(swimlaneSelectors.laneBodyByKey(scenario.alphaEpic))).toBeHidden()
-    await page.click(swimlaneSelectors.expandAll)
+    await expandAllLanes(page, scenario)
     await expect(page.locator(swimlaneSelectors.laneBodyByKey(scenario.alphaEpic))).toBeVisible()
   })
 
@@ -228,7 +239,7 @@ test.describe('Epic swimlane board (MDT-206)', () => {
     await page.click(swimlaneSelectors.modeToggle)
     // Expand lanes so the expanded-layout CSS assertions (title wrap, column
     // scroll) resolve against the expanded state.
-    await page.click(swimlaneSelectors.expandAll)
+    await expandAllLanes(page, scenario)
 
     const lane = page.locator(swimlaneSelectors.laneByKey(scenario.alphaEpic))
 
@@ -302,7 +313,7 @@ test.describe('Epic swimlane board (MDT-206)', () => {
       .evaluate(el => getComputedStyle(el).alignSelf)
     expect(keyAlign).toBe('center')
 
-    await page.click(swimlaneSelectors.expandAll)
+    await expandAllLanes(page, scenario)
     await expect(label).toHaveAttribute('aria-expanded', 'true')
     await expect(label).toHaveCSS('flex-direction', 'column')
 
@@ -342,7 +353,7 @@ test.describe('Epic swimlane board (MDT-206)', () => {
     await page.goto(`/prj/${scenario.projectCode}/epics`)
     await expect(page.locator(swimlaneSelectors.board)).toBeVisible()
     // Lanes are collapsed by default; expand so lane-body cells are present.
-    await page.click(swimlaneSelectors.expandAll)
+    await expandAllLanes(page, scenario)
 
     // Clear any shared column-collapse state so the test starts from a clean
     // baseline (the key is shared with the flat board).
@@ -351,7 +362,7 @@ test.describe('Epic swimlane board (MDT-206)', () => {
       window.dispatchEvent(new CustomEvent('markdown-ticket:settings:collapsed-columns-change', { detail: { columns: [] } }))
     })
     // Re-expand lanes (the evaluate above re-rendered the board).
-    await page.click(swimlaneSelectors.expandAll)
+    await expandAllLanes(page, scenario)
 
     // The "Done" column (Implemented status) has a collapse chevron.
     const doneCollapse = page.locator(swimlaneSelectors.colCollapseByStatus('Implemented'))
@@ -400,7 +411,7 @@ test.describe('Epic swimlane board (MDT-206)', () => {
     await page.goto(`/prj/${scenario.projectCode}`)
     await waitForBoardReady(page)
     await page.click(swimlaneSelectors.modeToggle)
-    await page.click(swimlaneSelectors.expandAll)
+    await expandAllLanes(page, scenario)
 
     const alphaLane = page.locator(swimlaneSelectors.laneByKey(scenario.alphaEpic))
     const alphaOpenCard = alphaLane.locator(boardSelectors.ticketByCode(scenario.alphaOpen))
