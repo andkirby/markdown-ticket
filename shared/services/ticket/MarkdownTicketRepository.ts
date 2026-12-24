@@ -24,6 +24,7 @@ import { DEFAULTS } from '../../utils/constants.js'
 import { scanTicketIdentities, TicketIdentityConflictError } from '../ticket/TicketIdentityService.js'
 import { renderFrontmatter, updateFrontmatter } from './frontmatterCodec.js'
 import { completeTicketMove, createTicketFile, isSameTicket, moveTicketFile, readTicketText, removeTicketFile, replaceTicketFile, retryOnWriteConflict, ticketReplaced, TicketWriteConflictError } from './ticketFile.js'
+import { ticketFileName, ticketFilePath } from './ticketFileName.js'
 
 const FRONTMATTER_PREFIX = /^\uFEFF?---[ \t]*\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/
 const FENCE = /^ {0,3}(`{3,}|~{3,})/
@@ -150,7 +151,7 @@ export class MarkdownTicketRepository implements TicketRepository {
     if (!isSameTicket(current, { code: key, creationId: ticket.creationId }))
       throw ticketReplaced(ticket.filePath)
     const updatedContent = retitleTicketContent(content, title)
-    const newFilePath = path.join(path.dirname(ticket.filePath), this.renamedFileName(key, title, newSlug))
+    const newFilePath = ticketFilePath(path.dirname(ticket.filePath), ticketFileName(key, title, newSlug))
     if (newFilePath !== ticket.filePath)
       await moveTicketFile(ticket.filePath, newFilePath, { expected: content, content: updatedContent })
     else if (updatedContent !== content)
@@ -158,17 +159,13 @@ export class MarkdownTicketRepository implements TicketRepository {
   }
 
   async completeInterruptedRename(directory: string, key: string, title: string, newSlug?: string): Promise<boolean> {
-    const destinationName = this.renamedFileName(key, title, newSlug)
+    const destinationName = ticketFileName(key, title, newSlug)
     const pattern = new RegExp(`^${key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:-.+)?\\.md$`, 'i')
     const names = (await readdir(directory).catch(() => [] as string[])).filter(name => pattern.test(name))
     const sourceName = names.find(name => name !== destinationName)
     if (names.length !== 2 || !sourceName || !names.includes(destinationName))
       return false
-    return completeTicketMove(path.join(directory, sourceName), path.join(directory, destinationName), (source, destination) => destination === source || destination === retitleTicketContent(source, title))
-  }
-
-  private renamedFileName(key: string, title: string, newSlug?: string): string {
-    return `${key}-${newSlug ?? this.slug(title)}.md`
+    return completeTicketMove(path.join(directory, sourceName), ticketFilePath(directory, destinationName), (source, destination) => destination === source || destination === retitleTicketContent(source, title))
   }
 
   format(
@@ -256,15 +253,5 @@ export class MarkdownTicketRepository implements TicketRepository {
   /** MDT-298: edit through the shared codec; throws FrontmatterError instead of returning invalid content. */
   updateFrontmatter(content: string, fields: FrontmatterFields): string {
     return updateFrontmatter(content, fields)
-  }
-
-  slug(title: string): string {
-    return title
-      .toLowerCase()
-      .replace(/[^a-z0-9\s-]/g, '')
-      .replace(/\s+/g, '-')
-      .replace(/-+/g, '-')
-      .replace(/^-|-$/g, '')
-      .substring(0, 50)
   }
 }

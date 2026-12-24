@@ -6,6 +6,7 @@ import { createMockProjectService } from '../utils/setupTests.js'
 
 // The real shared error, not the server Jest shared-service mock.
 const { TicketWriteConflictError } = jest.requireActual<typeof import('@mdt/shared/services/ticket/ticketFile.js')>('../../../shared/services/ticket/ticketFile.ts')
+const { TicketFileNameError } = jest.requireActual<typeof import('@mdt/shared/services/ticket/ticketFileName.js')>('../../../shared/services/ticket/ticketFileName.ts')
 
 describe('ticket write conflicts through HTTP', () => {
   it.each(['patch', 'put'] as const)('%s answers 409 ticket_write_conflict without file paths when the ticket changed during the write', async (method) => {
@@ -70,5 +71,20 @@ describe('ticket write conflicts through HTTP', () => {
     expect(response.status).toBe(409)
     expect(response.body).toMatchObject({ error: 'Conflict', code: 'ticket_write_conflict' })
     expect(JSON.stringify(response.body)).not.toContain('/private/root')
+  })
+
+  it('create answers 400 invalid_ticket_file_name when the key cannot be part of a ticket file name', async () => {
+    const message = 'Ticket key "../x-001" cannot be used in a ticket file name: it is not a canonical key such as MDT-001. Nothing was written.'
+    const createCR = jest.fn().mockRejectedValue(new TicketFileNameError('key', message))
+    const controller = new TicketController(createMockProjectService() as never, { createCR } as unknown as TicketService)
+    const app = express()
+    app.use(express.json())
+    app.post('/:projectId/crs', (req, res) => controller.createCR(req as never, res))
+
+    const response = await request(app).post('/fixture/crs').send({ title: 'Escape', type: 'Bug Fix' })
+
+    expect(createCR).toHaveBeenCalled()
+    expect(response.status).toBe(400)
+    expect(response.body).toEqual({ error: 'Bad Request', code: 'invalid_ticket_file_name', message })
   })
 })

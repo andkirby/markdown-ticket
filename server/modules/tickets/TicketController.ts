@@ -61,6 +61,17 @@ function sendTicketWriteRejected(error: unknown, res: Response): boolean {
   return true
 }
 
+/**
+ * MDT-300: a slug or key that cannot be part of a ticket file name (it would
+ * leave the tickets directory, or is empty or too long); nothing was written.
+ */
+function sendInvalidTicketFileName(error: unknown, res: Response): boolean {
+  if (!(error instanceof Error) || !('code' in error) || error.code !== 'invalid_ticket_file_name')
+    return false
+  res.status(400).json({ error: 'Bad Request', code: 'invalid_ticket_file_name', message: error.message })
+  return true
+}
+
 export class TicketController {
   private access: ReturnType<typeof createProjectAccess>
   private resolveVisibleProject(...args: Parameters<typeof this.access.resolveVisibleProject>) { return this.access.resolveVisibleProject(...args) }
@@ -233,7 +244,7 @@ export class TicketController {
       res.status(501).json({ error: 'Ticket service not available for creating CR' })
     }
     catch (error: unknown) {
-      if (sendTicketIdentityConflict(error, res) || sendTicketWriteConflict(error, res))
+      if (sendTicketIdentityConflict(error, res) || sendTicketWriteConflict(error, res) || sendInvalidTicketFileName(error, res))
         return
       console.error('Error creating CR:', error)
       const err = error as Error

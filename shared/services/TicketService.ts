@@ -66,6 +66,7 @@ import { FrontmatterError } from './ticket/frontmatterCodec.js'
 import { MarkdownTicketRepository } from './ticket/MarkdownTicketRepository.js'
 import { mutateReferences } from './ticket/referenceMutations.js'
 import { TicketWriteConflictError, withTicketLock } from './ticket/ticketFile.js'
+import { ticketFileName, TicketFileNameError, ticketFilePath } from './ticket/ticketFileName.js'
 import { assertSafeTicketInventory, assertUnambiguousTicket, classifyTicketIdentity, repositoryRoots, TicketIdentityConflictError } from './ticket/TicketIdentityService.js'
 import { TicketLocationResolver } from './ticket/TicketLocationResolver.js'
 import { TicketMutationService } from './ticket/TicketMutationService.js'
@@ -311,6 +312,9 @@ export class TicketService {
     crType: string,
     data: TicketData,
   ): Promise<TicketCreationResult> {
+    // MDT-300: an unsafe slug or project code is refused before a number or cloud reservation is taken
+    // (the number does not change what is checked; a title-derived slug is always safe).
+    ticketFileName(formatCrKey(project.project.code, 1), '', data.slug)
     if (data.refs !== undefined)
       data = { ...data, refs: mutateReferences([], { field: 'refs', op: 'replace', value: data.refs }, this.referenceTrackers(project)) }
     let bodySource: 'generated' | 'supplied' | 'recovered' = 'recovered'
@@ -406,7 +410,7 @@ export class TicketService {
       // MDT-200: preserve typed domain errors so callers can distinguish a
       // cloud fail-closed (BR-1.5) from a generic create failure. CoordinatorError
       // must surface verbatim — never swallowed into a local-fallback path.
-      if (error instanceof CoordinatorError || error instanceof ServiceError || error instanceof TicketIdentityConflictError || error instanceof TicketWriteConflictError) {
+      if (error instanceof CoordinatorError || error instanceof ServiceError || error instanceof TicketIdentityConflictError || error instanceof TicketWriteConflictError || error instanceof TicketFileNameError) {
         throw error
       }
       throw new Error(`Failed to create CR: ${(error as Error).message}`)
@@ -426,9 +430,8 @@ export class TicketService {
     const crKey = formatCrKey(project.project.code, ticketNumber)
     const location = await this.ticketLocationResolver.resolve(project, crKey)
     const crPath = path.resolve(location.projectRoot, location.ticketsPath)
-    const titleSlug = data.slug ?? this.repository.slug(data.title)
-    const filename = `${crKey}-${titleSlug}.md`
-    const filePath = path.join(crPath, filename)
+    const filename = ticketFileName(crKey, data.title, data.slug)
+    const filePath = ticketFilePath(crPath, filename)
 
     if (exclusive) {
       const inventory = await this.readIdentityInventory(project)

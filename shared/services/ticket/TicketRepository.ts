@@ -16,7 +16,6 @@ export interface TicketRepository {
   remove: (ticket: Ticket) => Promise<void>
   scan: (directory: string, root: string) => Promise<Ticket[]>
   updateFrontmatter: (content: string, fields: FrontmatterFields) => string
-  slug: (title: string) => string
   create: (ticket: Ticket, data: TicketData, exclusive: boolean, onBodySource?: (source: 'generated' | 'supplied') => void) => Promise<Ticket>
   rename: (ticket: Ticket, key: string, title: string, slug?: string) => Promise<void>
   /** Finish a rename of `key` in `directory` that stopped after publishing the new name; false when the files are not that state. */

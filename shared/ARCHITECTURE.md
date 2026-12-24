@@ -18,6 +18,7 @@ I/O adapters used by REST, CLI and MCP. Canonical schemas/types belong to
 | `services/ticket/TicketRepository.ts` | Ticket-specific persistence port |
 | `services/ticket/MarkdownTicketRepository.ts` | Identified Markdown reads, byte-preserving field edits, rendering, exclusive creation/replay, rename and removal |
 | `services/ticket/ticketFile.ts` | The single ticket-file writer: atomic replace, no-overwrite create, one-step rename, change-since-read conflicts and their retry |
+| `services/ticket/ticketFileName.ts` | The one place a ticket file name `<key>-<slug>.md` is built (create and rename): canonical key, safe user slug, path kept inside the tickets directory |
 | `services/ticket/ticketFileDiagnostics.ts` | Per-file read problems (legacy frontmatter, ticket-named file without frontmatter); logged once per change, or collected for the CLI to render |
 | `services/search/SearchService.ts` | Project scoring and ticket matching/ranking/ties/deduplication/limits, including retained unified grouping semantics |
 | `services/ticket/TicketLocationResolver.ts`, identity/subdocument helpers | Existing physical ticket routing, ambiguity rejection and subdocument policy |
@@ -69,6 +70,16 @@ claim; `mdt-cli ticket rename` does this). A lookup that sees both names while a
 live rename holds their locks waits for it and looks again, so only an
 interrupted rename or a real duplicate is reported as ambiguous. Rename edits the body's first H1 outside code fences, never the
 frontmatter.
+
+Create and rename build the file name only through
+`services/ticket/ticketFileName.ts`. The key must be a canonical ticket key; a
+user-supplied slug is kept as given (non-ASCII included) unless it is empty,
+contains a path separator or a control character, is a dot segment, or is
+longer than 176 UTF-8 bytes (so the name and its lock and temp names fit the
+255-byte limit). Such a name is refused with `TicketFileNameError` (code
+`invalid_ticket_file_name`, REST 400, CLI exit 1) before anything is written;
+create checks it before a number or cloud reservation is taken. The resolved
+path must also stay directly inside the tickets directory.
 
 A mutation passes the content its change was computed from and is refused with
 `TicketWriteConflictError` (code `ticket_write_conflict`, REST 409) if the file
