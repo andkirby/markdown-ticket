@@ -33,7 +33,7 @@ const H1 = /^ {0,3}#[ \t]+\S/
  * Replace the first H1 of the body (after the frontmatter, outside code
  * fences) with `title`; content without one is returned unchanged.
  */
-export function retitleTicketContent(content: string, title: string): string {
+function retitleTicketContent(content: string, title: string): string {
   let offset = FRONTMATTER_PREFIX.exec(content)?.[0].length ?? 0
   let fence: string | undefined
   for (const line of content.slice(offset).split('\n')) {

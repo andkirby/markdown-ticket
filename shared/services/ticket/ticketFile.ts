@@ -37,7 +37,7 @@ const START_TOLERANCE_MS = 2_000
 const NO_HARD_LINKS = new Set(['EPERM', 'ENOTSUP', 'EOPNOTSUPP', 'ENOSYS'])
 
 export const TICKET_WRITE_CONFLICT = 'ticket_write_conflict'
-export const TICKET_FILE_ENCODING = 'ticket_file_encoding'
+const TICKET_FILE_ENCODING = 'ticket_file_encoding'
 
 /** The ticket changed, moved, or is being written by another process; nothing was written. */
 export class TicketWriteConflictError extends Error {
@@ -378,7 +378,7 @@ async function assertHolds(target: string, expected: string): Promise<void> {
     throw new TicketWriteConflictError(target, 'changed after it was read')
 }
 
-export interface ReplaceTicketFileOptions {
+interface ReplaceTicketFileOptions {
   /** Content the new content was computed from; the write fails with TicketWriteConflictError if the file differs. */
   expected?: string
 }
@@ -455,7 +455,7 @@ export async function createTicketFile(filePath: string, content: string): Promi
   }
 }
 
-export interface MoveTicketFileOptions {
+interface MoveTicketFileOptions {
   /** Content the move was computed from; the source must still hold it. */
   expected: string
   /** Content for the new name (a retitle); defaults to `expected`. */

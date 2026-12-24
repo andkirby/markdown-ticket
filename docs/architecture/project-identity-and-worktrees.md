@@ -226,7 +226,7 @@ Expected behavior:
 
 This separation lets Codex work on a ticket in a linked worktree without making that worktree the project.
 
-Detail reads (web, and `TicketService.getTicket`, which backs CLI `ticket get`) and status-only updates can accept one inherited legacy copy when the identity inventory is complete. The existing route still picks the target. Both checkouts must track the same path without committed changes since a common base or staged changes; the non-target file must still match that base byte-for-byte. The target can have unstaged edits. Unresolved conflicts still fail closed. This rule does not change cloud identity or allocation, or allow other mutations to bypass the strict guard.
+Detail reads (web; `TicketService.getTicket`, which backs CLI `ticket get`; and the read-only MCP tools `get_cr`, `suggest_cr_improvements` and `manage_cr_sections` list and get, through `CRService.getCRForRead`) and status-only updates can accept one inherited legacy copy when the identity inventory is complete. The existing route still picks the target. Both checkouts must track the same path without committed changes since a common base or staged changes; the non-target file must still match that base byte-for-byte. The target can have unstaged edits. Unresolved conflicts still fail closed. This rule does not change cloud identity or allocation, or allow other mutations to bypass the strict guard: `manage_cr_sections` edits still look the ticket up strictly.
 
 ## Document Discovery
 

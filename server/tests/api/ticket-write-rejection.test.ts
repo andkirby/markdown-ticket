@@ -1,7 +1,8 @@
 /**
  * MDT-300: PATCH and PUT on a ticket file that cannot be rewritten safely
  * (frontmatter to fix by hand, or bytes that are not valid UTF-8) answer one
- * 4xx with a stable code and leave the file untouched.
+ * 4xx with a stable code and leave the file untouched; a write that meets a
+ * held lock or an ambiguous key answers 409 with the documented body.
  */
 
 /// <reference types="jest" />
@@ -72,4 +73,30 @@ describe('rejected ticket writes through REST (MDT-300)', () => {
     expect(readdirSync(ticketsDir).filter(name => name.endsWith('.md'))).toEqual([])
     expect(response).toSatisfyApiSpec()
   }, 30_000)
+
+  it.each(['patch', 'put', 'delete'] as const)('%s answers 409 ticket_write_conflict naming the lock file when another process holds the ticket lock', async (method) => {
+    const { projectKey, code, filePath, bytes } = await ticketFile(code => frontmatter(code, ''))
+    // A writer on another host or container: its lock is never taken over.
+    const lock = `${code}-rejected-write.md.0123456789ab-1-12345-abcdef01.lock`
+    writeFileSync(join(filePath, '..', lock), '')
+
+    const response = await authRequest[method](`/api/projects/${projectKey}/crs/${code}`).send({ priority: 'High' })
+
+    expect(response.status).toBe(409)
+    expect(response.body).toEqual({ error: 'Conflict', code: 'ticket_write_conflict', message: expect.stringContaining(`lock file ${lock}`) })
+    expect(readFileSync(filePath)).toEqual(bytes)
+    expect(response).toSatisfyApiSpec()
+  }, 30_000)
+
+  it.each(['patch', 'put', 'delete'] as const)('%s answers 409 ticket_key_ambiguous listing the relative paths when the key resolves to two files', async (method) => {
+    const { projectKey, code, filePath, bytes } = await ticketFile(code => frontmatter(code, ''))
+    writeFileSync(join(filePath, '..', `${code}-duplicate.md`), frontmatter(code, ''))
+
+    const response = await authRequest[method](`/api/projects/${projectKey}/crs/${code}`).send({ priority: 'High' })
+
+    expect(response.status).toBe(409)
+    expect(response.body).toEqual({ error: 'Conflict', code: 'ticket_key_ambiguous', message: expect.any(String), paths: [`docs/CRs/${code}-duplicate.md`, `docs/CRs/${code}-rejected-write.md`] })
+    expect(readFileSync(filePath)).toEqual(bytes)
+    expect(response).toSatisfyApiSpec()
+  })
 })

@@ -30,7 +30,7 @@ export class SectionService {
 
   /** List all sections in a CR */
   async listSections(project: Project, key: string): Promise<string> {
-    const { title, markdownBody } = await this.sectionRepository.readCR(project, key)
+    const { title, markdownBody } = await this.sectionRepository.readCRForRead(project, key)
     const sections = this.markdownSectionService.findSection(markdownBody, '')
     return SectionPresenter.formatList(key, title, sections)
   }

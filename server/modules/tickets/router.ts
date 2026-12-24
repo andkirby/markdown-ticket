@@ -119,6 +119,8 @@ export function createTicketRouter(ticketController: Pick<TicketController, 'get
    *         $ref: '#/components/responses/BadRequest'
    *       404:
    *         $ref: '#/components/responses/NotFound'
+   *       409:
+   *         $ref: '#/components/responses/TicketWriteConflict'
    */
   router.post('/:projectId/crs', trackRequest(ticketController.createCR.bind(ticketController)))
 
@@ -141,7 +143,9 @@ export function createTicketRouter(ticketController: Pick<TicketController, 'get
    *       404:
    *         $ref: '#/components/responses/NotFound'
    *       409:
-   *         description: The ticket key resolves to more than one file (code ticket_key_ambiguous), or the ticket file changed while the update was being written and nothing was changed (code ticket_write_conflict)
+   *         $ref: '#/components/responses/TicketWriteConflict'
+   *       422:
+   *         $ref: '#/components/responses/TicketWriteRejected'
    */
   router.patch('/:projectId/crs/:crId', trackRequest(ticketController.patchCR.bind(ticketController)))
 
@@ -164,7 +168,9 @@ export function createTicketRouter(ticketController: Pick<TicketController, 'get
    *       404:
    *         $ref: '#/components/responses/NotFound'
    *       409:
-   *         description: The ticket key resolves to more than one file (code ticket_key_ambiguous), or the ticket file changed while the update was being written and nothing was changed (code ticket_write_conflict)
+   *         $ref: '#/components/responses/TicketWriteConflict'
+   *       422:
+   *         $ref: '#/components/responses/TicketWriteRejected'
    */
   router.put('/:projectId/crs/:crId', trackRequest(ticketController.updateCR.bind(ticketController)))
 
@@ -182,6 +188,8 @@ export function createTicketRouter(ticketController: Pick<TicketController, 'get
    *         description: CR deleted
    *       404:
    *         $ref: '#/components/responses/NotFound'
+   *       409:
+   *         $ref: '#/components/responses/TicketWriteConflict'
    */
   router.delete('/:projectId/crs/:crId', trackRequest(ticketController.deleteCR.bind(ticketController)))
   return router

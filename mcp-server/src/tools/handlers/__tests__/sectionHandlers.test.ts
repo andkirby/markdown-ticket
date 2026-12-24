@@ -68,6 +68,8 @@ describe('sectionHandlers - Behavioral Preservation Tests', () => {
     mockCrServiceInstance = {
       listCRs: jest.fn(),
       getCR: jest.fn(),
+      // list and get look the ticket up with getCRForRead (MDT-300); it answers from the getCR setup.
+      getCRForRead: jest.fn((...args: Parameters<CRService['getCR']>) => mockCrServiceInstance.getCR(...args)),
       createCR: jest.fn(),
       updateCRStatus: jest.fn(),
       updateCRAttrs: jest.fn(),
@@ -565,7 +567,7 @@ describe('sectionHandlers - Behavioral Preservation Tests', () => {
   })
 
   describe('handleManageCRSections - CR service integration (MDT-102 refactoring)', () => {
-    it('should call crService.getCR to retrieve ticket with filePath', async () => {
+    it('should call crService.getCRForRead to retrieve ticket with filePath for list', async () => {
       mockCrServiceInstance.getCR.mockResolvedValue(mockTicket);
       (MarkdownService.readFile as jest.MockedFunction<typeof MarkdownService.readFile>).mockResolvedValue(mockFullFileContent)
 
@@ -577,9 +579,21 @@ describe('sectionHandlers - Behavioral Preservation Tests', () => {
         'list',
       )
 
-      // Verify crService.getCR was called with project and CR key
+      // MDT-300: a read accepts a clean inherited worktree copy (getCRForRead)
+      expect(mockCrServiceInstance.getCRForRead).toHaveBeenCalledWith(mockProject, 'MDT-001')
+      expect(mockCrServiceInstance.getCRForRead).toHaveBeenCalledTimes(1)
+    })
+
+    it('should look an edited ticket up with the strict crService.getCR, never getCRForRead', async () => {
+      mockCrServiceInstance.getCR.mockResolvedValue(mockTicket);
+      (MarkdownService.readFile as jest.MockedFunction<typeof MarkdownService.readFile>).mockResolvedValue(mockFullFileContent);
+      (MarkdownService.writeFile as jest.MockedFunction<typeof MarkdownService.writeFile>).mockResolvedValue(undefined)
+      MockMarkdownSectionService.findSection.mockReturnValue([{ headerText: '## 1. Description', headerLevel: 2, startLine: 9, endLine: 13, content: 'Old content', hierarchicalPath: '## 1. Description' }])
+
+      await sectionHandlers.handleManageCRSections(mockProject, 'MDT-001', 'replace', '1. Description', 'New content')
+
       expect(mockCrServiceInstance.getCR).toHaveBeenCalledWith(mockProject, 'MDT-001')
-      expect(mockCrServiceInstance.getCR).toHaveBeenCalledTimes(1)
+      expect(mockCrServiceInstance.getCRForRead).not.toHaveBeenCalled()
     })
 
     it('should throw error when crService.getCR returns null (ticket not found)', async () => {

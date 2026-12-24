@@ -131,9 +131,26 @@ All endpoints return consistent error responses with \`error\` and \`message\` f
           description: 'Project updated successfully',
           content: { 'application/json': { schema: { $ref: '#/components/schemas/Project' } } },
         },
-        // Ticket PATCH/PUT write outcomes (MDT-300); routes reference these by $ref.
+        // Ticket write outcomes (MDT-300); routes reference these by $ref.
         TicketWriteConflict: {
-          description: 'The ticket key resolves to more than one file (code ticket_key_ambiguous), or the ticket file changed while the update was being written, or another process holds its lock, and nothing was changed (code ticket_write_conflict)',
+          description: 'Nothing was changed: the ticket key resolves to more than one file (code ticket_key_ambiguous, with their relative paths), or the ticket file changed, moved or was replaced by a different ticket while the change was being written, or another process holds its lock (for a create, the create lock of the tickets directory); the message names a held lock file (code ticket_write_conflict)',
+          content: { 'application/json': { schema: {
+            type: 'object',
+            required: ['error', 'code', 'message'],
+            properties: {
+              error: { type: 'string', example: 'Conflict' },
+              code: { type: 'string', enum: ['ticket_key_ambiguous', 'ticket_write_conflict'] },
+              message: {
+                type: 'string',
+                example: 'Another process is writing this ticket (lock file MDT-001-sample.md.0123456789ab-1-12345-abcdef01.lock); nothing was changed. Retry later.',
+              },
+              paths: {
+                type: 'array',
+                description: 'Project-relative paths of the files that claim the key (ticket_key_ambiguous only)',
+                items: { type: 'string' },
+              },
+            },
+          } } },
         },
         TicketWriteRejected: {
           description: 'The ticket file cannot be rewritten without losing or changing data (frontmatter that must be fixed by hand, or a file that is not valid UTF-8); nothing was changed (code ticket_write_rejected)',

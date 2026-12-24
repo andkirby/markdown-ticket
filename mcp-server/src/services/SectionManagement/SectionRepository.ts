@@ -1,11 +1,12 @@
 import type { Project } from '@mdt/shared/models/Project.js'
+import type { Ticket } from '@mdt/shared/models/Ticket.js'
 import type { MarkdownSectionService, SectionMatch } from '@mdt/shared/services/MarkdownSectionService.js'
 import type { CRService } from '../../services/crService.js'
 import { MarkdownService } from '@mdt/shared/services/MarkdownService.js'
 import { ToolError } from '../../utils/toolError.js'
 import { PathResolver } from './PathResolver.js'
 
-export interface CRFileContent {
+interface CRFileContent {
   filePath: string
   title: string
   frontmatter: string
@@ -26,7 +27,7 @@ export class SectionRepository {
   }
 
   async find(project: Project, key: string, path: string): Promise<SectionMatch> {
-    return this.resolve(await this.readCR(project, key), path, key)
+    return this.resolve(await this.readCRForRead(project, key), path, key)
   }
 
   resolve(snapshot: CRFileContent, path: string, key?: string): SectionMatch {
@@ -34,13 +35,26 @@ export class SectionRepository {
   }
 
   async listAll(project: Project, key: string): Promise<SectionMatch[]> {
-    const snapshot = await this.readCR(project, key)
+    const snapshot = await this.readCRForRead(project, key)
     return this.pathResolver.resolveAll(snapshot.markdownBody)
   }
 
+  /** Snapshot an edit writes against: every file that claims the key counts. */
   async readCR(project: Project, key: string): Promise<CRFileContent> {
-    // Preserve shared key-wide ambiguity checks before touching the selected file.
-    const ticket = await this.crService.getCR(project, key)
+    return this.snapshot(key, await this.crService.getCR(project, key))
+  }
+
+  /**
+   * Snapshot for list and get only: a ticket a linked worktree inherited
+   * unchanged does not make the key ambiguous (CRService.getCRForRead). Never
+   * write against it.
+   */
+  async readCRForRead(project: Project, key: string): Promise<CRFileContent> {
+    return this.snapshot(key, await this.crService.getCRForRead(project, key))
+  }
+
+  // The lookup runs first, so shared key-wide ambiguity checks apply before the selected file is read.
+  private async snapshot(key: string, ticket: Ticket | null): Promise<CRFileContent> {
     if (!ticket)
       throw ToolError.toolExecution(`CR '${key}' not found in project`)
     const source = await MarkdownService.readFile(ticket.filePath)

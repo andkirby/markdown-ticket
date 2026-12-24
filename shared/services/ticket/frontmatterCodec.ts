@@ -26,7 +26,7 @@ export type FrontmatterFieldValue = string | readonly string[]
 /** New fields are appended in insertion order. */
 export type FrontmatterFields = Readonly<Record<string, FrontmatterFieldValue>>
 
-export interface FrontmatterReadResult {
+interface FrontmatterReadResult {
   data: Record<string, unknown>
   diagnostics: string[]
 }

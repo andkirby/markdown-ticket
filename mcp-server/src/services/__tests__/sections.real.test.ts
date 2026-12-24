@@ -6,12 +6,14 @@ import { join } from 'node:path'
 import { MarkdownSectionService } from '@mdt/shared/services/MarkdownSectionService.js'
 import { MarkdownService } from '@mdt/shared/services/MarkdownService.js'
 import { TestEnvironment } from '@mdt/shared/test-lib'
-import { parseDocument } from 'yaml'
 import { Sanitizer } from '../../utils/sanitizer'
 import { SectionService } from '../SectionManagement/SectionService'
 
 jest.mock('@mdt/shared/services/MarkdownSectionService.js', () => jest.requireActual('../../../../shared/services/MarkdownSectionService'))
 jest.mock('@mdt/shared/services/MarkdownService.js', () => jest.requireActual('../../../../shared/services/MarkdownService'))
+
+// The shared YAML codec (source; this Jest cannot load the ESM-only shared/dist).
+const { readFrontmatter } = jest.requireActual<typeof import('../../../../shared/services/ticket/frontmatterCodec')>('../../../../shared/services/ticket/frontmatterCodec')
 
 const body = '# Ticket\n\n## Acceptance\n\n### Functional\nfirst\n\n### Non-Functional\nnonfunctional\n\n## Other\n\n### Functional\nsecond\n'
 const frontmatter = '---\ncode: TEST-001\n# keep comment\nunknown: "preserve me"\n---\n'
@@ -26,7 +28,9 @@ beforeEach(async () => {
   await env.setup()
   path = join(env.getTempDirectory(), 'TEST-001-sections.md')
   await writeFile(path, frontmatter + body)
-  crService = { getCR: jest.fn().mockResolvedValue({ filePath: path, title: 'Ticket', code: 'TEST-001' }) } as unknown as CRService
+  const getCR = jest.fn().mockResolvedValue({ filePath: path, title: 'Ticket', code: 'TEST-001' })
+  // list and get look the ticket up with getCRForRead (MDT-300); it answers from the getCR setup.
+  crService = { getCR, getCRForRead: jest.fn((...args: unknown[]) => getCR(...args)) } as unknown as CRService
   service = new SectionService(crService, MarkdownSectionService)
 })
 afterEach(async () => {
@@ -252,9 +256,8 @@ describe('section edits and concurrent writers', () => {
 
     const after = await readFile(path, 'utf8')
     const yamlText = after.slice(4, after.indexOf('\n---\n'))
-    const document = parseDocument(yamlText)
-    expect(document.errors).toEqual([])
-    const data = document.toJS() as Record<string, unknown>
+    const { data, diagnostics } = readFrontmatter(yamlText)
+    expect(diagnostics).toEqual([])
     expect(data).toMatchObject({ code: 'TEST-001', unknown: 'preserve me' })
     expect(String(data.lastModified)).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/)
     expect(Number.isNaN(Date.parse(String(data.lastModified)))).toBe(false)
