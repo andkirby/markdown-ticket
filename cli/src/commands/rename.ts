@@ -6,6 +6,7 @@
  */
 
 import type { Project } from '@mdt/shared/models/Project.js'
+import path from 'node:path'
 import process from 'node:process'
 import { TICKET_KEY_INPUT_PATTERN } from '@mdt/domain-contracts'
 import { ProjectService } from '@mdt/shared/services/ProjectService.js'
@@ -146,14 +147,20 @@ export async function ticketRenameAction(key: string, tokens: string[]): Promise
     }
     ticketService.pinResolvedProject(project)
 
-    const oldTicket = await ticketService.getCR(project, ticketKey)
-    if (!oldTicket) {
+    // An interrupted rename leaves the ticket under both names, so this lookup
+    // reports it as ambiguous; renameTicket below finishes such a rename, or
+    // reports the ambiguity itself.
+    let interrupted: { paths: string[] } | undefined
+    const oldTicket = await ticketService.getCR(project, ticketKey).catch((error: unknown) => {
+      if (!(error instanceof Error && 'code' in error && error.code === 'ticket_key_ambiguous' && 'paths' in error && Array.isArray(error.paths)))
+        throw error
+      interrupted = { paths: error.paths as string[] }
+      return undefined
+    })
+    if (oldTicket === null) {
       console.error(`Error: Ticket ${ticketKey} not found`)
       process.exit(1)
     }
-
-    const oldTitle = oldTicket.title
-    const oldPath = oldTicket.filePath
 
     const updated = await ticketService.renameTicket(
       project,
@@ -163,7 +170,10 @@ export async function ticketRenameAction(key: string, tokens: string[]): Promise
     )
 
     reportTicketFileDiagnostics(updated.filePath)
-    console.log(formatTicketRename(ticketKey, oldTitle, updated.title, oldPath, updated.filePath))
+    // A finished interrupted rename: the old file, whatever its title, is gone.
+    const finished = interrupted?.paths.find(relative => path.basename(relative) !== path.basename(updated.filePath))
+    const oldPath = oldTicket?.filePath ?? (finished ? path.resolve(project.project.path, finished) : updated.filePath)
+    console.log(formatTicketRename(ticketKey, oldTicket?.title ?? updated.title, updated.title, oldPath, updated.filePath))
   }
   catch (error) {
     const message = error instanceof Error ? error.message : String(error)

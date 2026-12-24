@@ -23,6 +23,10 @@ import { ServiceError } from '../ServiceError.js'
 import { ticketSearchProvenance } from '../ticket/referenceSearch.js'
 
 import { assertRoutedTicket, assertUnambiguousTicket, TicketIdentityConflictError } from '../ticket/TicketIdentityService.js'
+import { TicketWriteConflictError, waitForTicketWriters } from './ticketFile.js'
+
+/** Lookups of a ticket that moves (a concurrent rename) while it is being found. */
+const LOOKUP_ATTEMPTS = 3
 
 function fuzzyMatch(haystack: string, needle: string): boolean {
   if (!needle)
@@ -114,6 +118,36 @@ export class TicketQueryService {
   }
 
   async getCR(project: Project, key: string, options?: { allowInheritedCopy: boolean }): Promise<Ticket | null> {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await this.findCR(project, key, options)
+      }
+      catch (error) {
+        // The file found moved before it was read (TicketWriteConflictError), or the key showed two files.
+        const moved = error instanceof TicketWriteConflictError
+        if (attempt < LOOKUP_ATTEMPTS && (moved || (error instanceof TicketIdentityConflictError && await this.ambiguityMayClear(project, key))))
+          continue
+        if (moved)
+          return null
+        throw error
+      }
+    }
+  }
+
+  /**
+   * MDT-300: a rename shows the ticket under both names between publishing the
+   * new name and removing the old one, holding the lock on both. A lookup that
+   * saw both looks again once that writer is done, or at once if the files
+   * already changed. Without a live writer (duplicates, or a rename that was
+   * interrupted and must be run again) the ambiguity stands.
+   */
+  private async ambiguityMayClear(project: Project, key: string): Promise<boolean> {
+    const code = key.toUpperCase()
+    const claims = (await this.repository.inventory(project)).files.filter(file => file.code.toUpperCase() === code || file.claimedCode === code)
+    return claims.length < 2 || waitForTicketWriters(claims.map(file => file.absolutePath))
+  }
+
+  private async findCR(project: Project, key: string, options?: { allowInheritedCopy: boolean }): Promise<Ticket | null> {
     try {
       const inventory = await this.repository.inventory(project)
       if (!options?.allowInheritedCopy)
@@ -136,7 +170,7 @@ export class TicketQueryService {
       }
     }
     catch (error) {
-      if (error instanceof TicketIdentityConflictError)
+      if (error instanceof TicketIdentityConflictError || error instanceof TicketWriteConflictError)
         throw error
       return null
     }

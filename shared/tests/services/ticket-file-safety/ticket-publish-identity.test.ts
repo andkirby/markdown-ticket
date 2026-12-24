@@ -9,7 +9,7 @@ import type { Project } from '../../../models/Project.js'
 import type { TicketData } from '../../../models/Ticket.js'
 import type { TicketRepository } from '../../../services/ticket/TicketRepository.js'
 import { Buffer } from 'node:buffer'
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import fsp from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -167,6 +167,78 @@ describe('AC-2 an interrupted rename is completed by running it again', () => {
 
     expect(readFileSync(join(ticketsDir, 'MDT-001-sample.md'), 'utf8')).toBe(ticketText())
     expect(readFileSync(join(ticketsDir, 'MDT-001-renamed-ticket.md'), 'utf8')).toBe(ticketText('Other edit'))
+  })
+})
+
+describe('AC-2 a lookup during a live rename', () => {
+  it('waits for the rename and finds the ticket under its new name instead of reporting the key as ambiguous', async () => {
+    const original = writeTicket()
+    const service = new TicketService(true)
+    const repository = repositoryOf(service)
+    // Pause the rename after it published the new name, before it removes the old one.
+    let reached!: () => void
+    const paused = new Promise<void>((resolvePromise) => {
+      reached = resolvePromise
+    })
+    let release!: () => void
+    const gate = new Promise<void>((resolvePromise) => {
+      release = resolvePromise
+    })
+    const unlink = fsp.unlink.bind(fsp)
+    jest.spyOn(fsp, 'unlink').mockImplementation(async (target) => {
+      if (String(target) === original) {
+        reached()
+        await gate
+      }
+      return unlink(target)
+    })
+    const renaming = service.renameTicket(project, 'MDT-001', 'Renamed ticket')
+    await paused
+    // The lookup sees both names; the rename may finish once it has.
+    const inventory = repository.inventory.bind(repository)
+    jest.spyOn(repository, 'inventory').mockImplementationOnce(async (...args: Parameters<TicketRepository['inventory']>) => {
+      const result = await inventory(...args)
+      release()
+      return result
+    })
+
+    const found = await service.getCR(project, 'MDT-001')
+    await renaming
+
+    expect(found?.filePath).toBe(join(ticketsDir, 'MDT-001-renamed-ticket.md'))
+    expect(readdirSync(ticketsDir)).toEqual(['MDT-001-renamed-ticket.md'])
+  })
+
+  it('a lookup whose file is moved by a rename before it is read finds the ticket under its new name', async () => {
+    const original = writeTicket()
+    const moved = join(ticketsDir, 'MDT-001-renamed-ticket.md')
+    const service = new TicketService(true)
+    const parse = MarkdownService.parseMarkdownFile.bind(MarkdownService)
+    jest.spyOn(MarkdownService, 'parseMarkdownFile').mockImplementationOnce(async (...args: Parameters<typeof MarkdownService.parseMarkdownFile>) => {
+      renameSync(original, moved)
+      return parse(...args)
+    })
+
+    const found = await service.getCR(project, 'MDT-001')
+
+    expect(found?.filePath).toBe(moved)
+  })
+
+  it('an attribute update whose file is moved by a rename after the lookup is applied to the moved ticket', async () => {
+    const original = writeTicket()
+    const moved = join(ticketsDir, 'MDT-001-renamed-ticket.md')
+    const service = new TicketService(true)
+    const repository = repositoryOf(service)
+    const read = repository.readContent.bind(repository)
+    jest.spyOn(repository, 'readContent').mockImplementationOnce(async (path: string) => {
+      renameSync(original, moved)
+      return read(path)
+    })
+
+    await service.updateCRAttrs(project, 'MDT-001', { assignee: 'Alice' } as Partial<TicketData>)
+
+    expect(readFileSync(moved, 'utf8')).toContain('assignee: Alice')
+    expect(existsSync(original)).toBe(false)
   })
 })
 

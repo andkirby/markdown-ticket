@@ -432,6 +432,9 @@ export class TicketMutationService {
       content = await this.repository.readContent(located.filePath)
     }
     catch (error) {
+      // MDT-300: moved by a concurrent rename after the lookup; the change runs again on a new lookup.
+      if (error && typeof error === 'object' && 'code' in error && error.code === 'ENOENT')
+        throw new TicketWriteConflictError(located.filePath, 'was moved or deleted after it was read')
       throw rejectedWrite(key, error) ?? error
     }
     const parsed = await this.repository.parseContent(content, located.filePath)

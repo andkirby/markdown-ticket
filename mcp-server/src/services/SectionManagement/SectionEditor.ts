@@ -60,8 +60,9 @@ export class SectionEditor {
         return await this.modifyOnce(project, key, sectionPath, content, operation, found => identity ??= found)
       }
       catch (error) {
-        // A held lock or a different ticket at the path is not resolved by running the edit again.
-        const conflict = error instanceof Error && 'code' in error && error.code === TICKET_WRITE_CONFLICT && !('retryable' in error && error.retryable === false)
+        // A held lock or a different ticket at the path is not resolved by running the edit again. A file
+        // that vanished after the lookup (ENOENT: a concurrent rename moved it) is looked up again.
+        const conflict = error instanceof Error && 'code' in error && ((error.code === TICKET_WRITE_CONFLICT && !('retryable' in error && error.retryable === false)) || error.code === 'ENOENT')
         if (!conflict || attempt >= CONFLICT_ATTEMPTS)
           throw error
       }

@@ -325,6 +325,20 @@ async function acquire(target: string, self: LockOwner): Promise<string> {
 }
 
 /**
+ * Wait until no MDT writer holds the lock on any of `filePaths`, as a rename
+ * does on both names while it moves a ticket. False at once when none is held,
+ * and when the wait ends in a conflict.
+ */
+export async function waitForTicketWriters(filePaths: readonly string[]): Promise<boolean> {
+  const self = await lockOwner()
+  const targets = [...new Set(await Promise.all(filePaths.map(resolveTarget)))]
+  const held = await Promise.all(targets.map(async target => (await liveEntries(path.dirname(target), path.basename(target), '', self, new Map()).catch(() => [])).length > 0))
+  if (!held.includes(true))
+    return false
+  return withTicketLock(targets, async () => true).catch(() => false)
+}
+
+/**
  * Run `action` holding the cross-process lock on every path in `targets`
  * (taken in sorted order). `action` receives `assertHeld`, which fails with a
  * conflict if one of this writer's lock entries was removed: call it right
@@ -452,8 +466,9 @@ export interface MoveTicketFileOptions {
  * Rename a ticket file, optionally with new content, holding the lock on both
  * names. The complete new file is published under `to` (never replacing an
  * existing file: EEXIST, and the source stays unchanged), then the source is
- * removed. An interruption between the two leaves the source and its finished
- * copy; completeTicketMove recognizes that state. A case-only rename on a
+ * removed. Lookups that see both names meanwhile wait (waitForTicketWriters).
+ * An interruption between the two leaves the source and its finished copy;
+ * completeTicketMove recognizes that state. A case-only rename on a
  * case-insensitive filesystem renames the same file in place.
  */
 export async function moveTicketFile(from: string, to: string, options: MoveTicketFileOptions): Promise<void> {

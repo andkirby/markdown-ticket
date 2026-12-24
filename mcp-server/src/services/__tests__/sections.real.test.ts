@@ -1,6 +1,6 @@
 import type { Project } from '@mdt/shared/models/Project.js'
 import type { CRService } from '../crService'
-import { writeFileSync } from 'node:fs'
+import { renameSync, writeFileSync } from 'node:fs'
 import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { MarkdownSectionService } from '@mdt/shared/services/MarkdownSectionService.js'
@@ -298,5 +298,18 @@ describe('MDT-300 a section edit never lands in a different ticket at the same p
     await expect(service.modifySection(project, 'TEST-001', 'Other/Functional', 'not here', 'replace')).rejects.toMatchObject({ code: 'ticket_write_conflict', retryable: false })
 
     expect(await readFile(path, 'utf8')).toBe(ticketWith(CREATION_B))
+  })
+
+  it('a ticket moved by a concurrent rename after the lookup is edited under its new name', async () => {
+    const moved = join(env.getTempDirectory(), 'TEST-001-renamed.md')
+    await writeFile(path, ticketWith(CREATION_A))
+    jest.mocked(crService.getCR).mockImplementationOnce(async () => {
+      renameSync(path, moved)
+      return located(CREATION_A) as never
+    }).mockResolvedValue({ ...located(CREATION_A), filePath: moved } as never)
+
+    await service.modifySection(project, 'TEST-001', 'Other/Functional', 'moved edit', 'replace')
+
+    expect(await readFile(moved, 'utf8')).toContain('moved edit')
   })
 })

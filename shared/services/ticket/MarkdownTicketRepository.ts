@@ -23,7 +23,7 @@ import { DEFAULTS } from '../../utils/constants.js'
 
 import { scanTicketIdentities, TicketIdentityConflictError } from '../ticket/TicketIdentityService.js'
 import { renderFrontmatter, updateFrontmatter } from './frontmatterCodec.js'
-import { completeTicketMove, createTicketFile, isSameTicket, moveTicketFile, readTicketText, removeTicketFile, replaceTicketFile, retryOnWriteConflict, ticketReplaced } from './ticketFile.js'
+import { completeTicketMove, createTicketFile, isSameTicket, moveTicketFile, readTicketText, removeTicketFile, replaceTicketFile, retryOnWriteConflict, ticketReplaced, TicketWriteConflictError } from './ticketFile.js'
 
 const FRONTMATTER_PREFIX = /^\uFEFF?---[ \t]*\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/
 const FENCE = /^ {0,3}(`{3,}|~{3,})/
@@ -73,6 +73,9 @@ export class MarkdownTicketRepository implements TicketRepository {
     const targetCR = await MarkdownService.parseMarkdownFile(logicalPath, location.projectRoot)
 
     if (!targetCR) {
+      // MDT-300: moved (a concurrent rename) after the scan found it; the lookup runs again.
+      if (!await fs.pathExists(logicalPath))
+        throw new TicketWriteConflictError(logicalPath, 'was moved or deleted after it was read')
       return null
     }
     if (targetCR.code.toUpperCase() !== key.toUpperCase() || targetCR.creationId !== candidate.creationId)

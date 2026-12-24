@@ -162,9 +162,8 @@ export class MarkdownService {
       return await fs.readFile(filePath, 'utf-8')
     }
     catch (error) {
-      throw new Error(
-        `Failed to read file ${filePath}: ${(error as Error).message}`,
-      )
+      // Keep the fs code (ENOENT: moved or deleted) for callers that look the ticket up again.
+      throw Object.assign(new Error(`Failed to read file ${filePath}: ${(error as Error).message}`), { code: (error as NodeJS.ErrnoException).code })
     }
   }
 

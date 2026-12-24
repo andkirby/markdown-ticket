@@ -233,7 +233,7 @@ export class TicketController {
       res.status(501).json({ error: 'Ticket service not available for creating CR' })
     }
     catch (error: unknown) {
-      if (sendTicketIdentityConflict(error, res))
+      if (sendTicketIdentityConflict(error, res) || sendTicketWriteConflict(error, res))
         return
       console.error('Error creating CR:', error)
       const err = error as Error

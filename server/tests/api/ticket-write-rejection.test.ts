@@ -9,7 +9,7 @@
 import type { ProjectFactory } from '@mdt/shared/test-lib'
 import type { SuperAgentTest } from 'supertest'
 import { Buffer } from 'node:buffer'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { cleanupAuthenticatedTestEnvironment, setupAuthenticatedTestEnvironment } from './setup'
 
@@ -55,4 +55,21 @@ describe('rejected ticket writes through REST (MDT-300)', () => {
       expect(response).toSatisfyApiSpec()
     }
   })
+
+  it('POST answers 409 ticket_write_conflict naming the lock file when another creator holds the create lock', async () => {
+    const project = await projectFactory.createProject('empty')
+    const ticketsDir = join(project.path, 'docs/CRs')
+    mkdirSync(ticketsDir, { recursive: true })
+    // A creator on another host or container: its lock is never taken over.
+    const lock = '.mdt-create.0123456789ab-1-12345-abcdef01.lock'
+    writeFileSync(join(ticketsDir, lock), '')
+
+    const response = await authRequest.post(`/api/projects/${project.key}/crs`).send({ title: 'Blocked create', type: 'Bug Fix' })
+
+    expect(response.status).toBe(409)
+    expect(response.body).toEqual({ error: 'Conflict', code: 'ticket_write_conflict', message: expect.stringContaining(`lock file ${lock}`) })
+    expect(response.body.message).not.toContain(project.path)
+    expect(readdirSync(ticketsDir).filter(name => name.endsWith('.md'))).toEqual([])
+    expect(response).toSatisfyApiSpec()
+  }, 30_000)
 })

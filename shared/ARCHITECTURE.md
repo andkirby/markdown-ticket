@@ -65,7 +65,9 @@ replaces. Rename writes the retitled file under the new name, then removes the
 old one: a refused rename leaves the source unchanged, and an interruption
 between the two leaves both files, reported as `ticket_key_ambiguous` with both
 paths until the same rename is run again (it removes the old file, or an empty
-claim). Rename edits the body's first H1 outside code fences, never the
+claim; `mdt-cli ticket rename` does this). A lookup that sees both names while a
+live rename holds their locks waits for it and looks again, so only an
+interrupted rename or a real duplicate is reported as ambiguous. Rename edits the body's first H1 outside code fences, never the
 frontmatter.
 
 A mutation passes the content its change was computed from and is refused with

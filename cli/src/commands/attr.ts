@@ -16,6 +16,7 @@ import { TICKET_KEY_INPUT_PATTERN } from '@mdt/domain-contracts'
 import { ProjectService } from '@mdt/shared/services/ProjectService.js'
 import { ServiceError } from '@mdt/shared/services/ServiceError.js'
 import { resolveAttrValue } from '@mdt/shared/services/ticket/attrResolver.js'
+import { TICKET_WRITE_REJECTED } from '@mdt/shared/services/ticket/TicketMutationService.js'
 import { TicketService } from '@mdt/shared/services/TicketService.js'
 import { KeyNormalizationError, normalizeKey, resolveKeyInProject } from '@mdt/shared/utils/keyNormalizer.js'
 import { formatTicketAttrPipe } from '../output/formatter.js'
@@ -400,6 +401,15 @@ export async function ticketAttrAction(
       if (error.code === 'INVALID_OPERATION') {
         throw error
       }
+      // MDT-300: fix-by-hand, as REST reports it (422 ticket_write_rejected).
+      if (error.details?.reason === TICKET_WRITE_REJECTED) {
+        throw new CliCommandError(TICKET_WRITE_REJECTED, error.message, error.details)
+      }
+    }
+
+    // MDT-300: retry-later (ticket_write_conflict) and ticket_key_ambiguous keep their stable codes, as in `ticket create`.
+    if (error instanceof Error && 'code' in error && (error.code === 'ticket_write_conflict' || error.code === 'ticket_key_ambiguous')) {
+      throw error
     }
 
     // Generic error
