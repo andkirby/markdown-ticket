@@ -60,28 +60,15 @@ export async function ticketRenameAction(key: string, tokens: string[]): Promise
     process.exit(1)
   }
 
-  let newTitle: string | null = null
-  let newSlug: string | null = null
-
-  for (const token of tokens) {
-    // Quoted text → title
-    if ((token.startsWith('\'') && token.endsWith('\''))
-      || (token.startsWith('"') && token.endsWith('"'))) {
-      newTitle = token.slice(1, -1)
-      continue
-    }
-
-    // Unquoted token with dashes → slug (only if we already have a title)
-    if (newTitle && token.includes('-')) {
-      newSlug = token
-      continue
-    }
-
-    // First unquoted token → title
-    if (!newTitle) {
-      newTitle = token
-    }
+  if (tokens.length > 2) {
+    console.error(`Error: Unexpected argument '${tokens[2]}'. Put a title with spaces in quotes. Usage: mdt-cli ticket rename <key> 'New Title' [new-slug]`)
+    process.exit(1)
   }
+
+  // The title comes first and the slug, if any, second. The shell normally removes the title's quotes.
+  const [titleToken, newSlug] = tokens
+  const isQuoted = titleToken.length > 1 && ['\'', '"'].some(quote => titleToken.startsWith(quote) && titleToken.endsWith(quote))
+  const newTitle = isQuoted ? titleToken.slice(1, -1) : titleToken
 
   if (!newTitle) {
     console.error('Error: No title specified. Usage: mdt-cli ticket rename <key> \'New Title\' [new-slug]')
@@ -166,7 +153,7 @@ export async function ticketRenameAction(key: string, tokens: string[]): Promise
       project,
       ticketKey,
       newTitle,
-      newSlug ?? undefined,
+      newSlug,
     )
 
     reportTicketFileDiagnostics(updated.filePath)

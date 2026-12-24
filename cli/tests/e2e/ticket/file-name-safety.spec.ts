@@ -11,8 +11,6 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { runCli } from '../helpers/cli-runner.js'
 
 const TRAVERSAL = 'a/../../../../escaped'
-// `ticket rename` takes a token after the title as the slug only when it contains a dash.
-const RENAME_TRAVERSAL = 'a-b/../../../../escaped'
 
 describe('ticket file names stay inside the tickets directory', () => {
   let testEnv: TestEnvironment
@@ -58,13 +56,25 @@ describe('ticket file names stay inside the tickets directory', () => {
     const source = readFileSync(ticketFilePath)
     const before = allFiles()
 
-    const result = await runCli(['ticket', 'rename', ticketKey, 'T', RENAME_TRAVERSAL], { cwd: projectDir })
+    const result = await runCli(['ticket', 'rename', ticketKey, 'T', TRAVERSAL], { cwd: projectDir })
 
     expect(result.exitCode).toBe(1)
     expect(result.stderr).toContain('cannot be used in a ticket file name: it contains a path separator')
     expect(allFiles()).toEqual(before)
     expect(readdirSync(dirname(ticketFilePath))).toContain(ticketFilePath.split('/').pop()!)
     expect(readFileSync(ticketFilePath)).toEqual(source)
+  })
+
+  test('rename uses a slug without a dash, and refuses extra arguments', async () => {
+    const before = allFiles()
+    const refused = await runCli(['ticket', 'rename', ticketKey, 'New', 'title', 'words'], { cwd: projectDir })
+    expect(refused.exitCode).toBe(1)
+    expect(refused.stderr).toContain('Unexpected argument \'words\'')
+    expect(allFiles()).toEqual(before)
+
+    const renamed = await runCli(['ticket', 'rename', ticketKey, 'New title', 'login'], { cwd: projectDir })
+    expect(renamed.exitCode).toBe(0)
+    expect(readdirSync(dirname(ticketFilePath))).toContain(`${ticketKey}-login.md`)
   })
 
   test('create and rename keep accepting a non-ASCII slug', async () => {
