@@ -15,6 +15,7 @@ import readline from 'node:readline'
 import { TICKET_KEY_INPUT_PATTERN } from '@mdt/domain-contracts'
 import { ProjectService } from '@mdt/shared/services/ProjectService.js'
 import { TicketService } from '@mdt/shared/services/TicketService.js'
+import { KeyNormalizationError, normalizeKey } from '@mdt/shared/utils/keyNormalizer.js'
 import { formatTicketDelete, formatTicketDeleteCancelled, formatTicketDeletePrompt } from '../output/formatter.js'
 import { CliCommandError, getOutputFormat, pathObject, writeStructuredSuccess } from '../output/structured.js'
 
@@ -30,6 +31,22 @@ async function resolveCurrentProject(): Promise<Project> {
   }
 
   return result.data
+}
+
+/**
+ * The ticket key in stored form: numeric shorthand ("2") gets the current
+ * project's code. A key that cannot be normalized is passed on unchanged, so
+ * it still ends in the usual not-found error.
+ */
+function ticketKeyInProject(key: string, projectCode: string): string {
+  try {
+    return normalizeKey(key, projectCode)
+  }
+  catch (error) {
+    if (error instanceof KeyNormalizationError)
+      return key
+    throw error
+  }
 }
 
 /**
@@ -88,9 +105,12 @@ export async function ticketDeleteAction(
 ): Promise<void> {
   const project = await resolveCurrentProject()
   const ticketService = new TicketService(true)
+  // The resolved project is used as is; in a linked worktree that is the worktree itself.
+  ticketService.pinResolvedProject(project)
+  const ticketKey = ticketKeyInProject(key, project.project.code)
 
   // Resolve the ticket to get its title and path
-  const ticket = await ticketService.getCR(project, key)
+  const ticket = await ticketService.getCR(project, ticketKey)
   if (!ticket) {
     throw new CliCommandError('TICKET_NOT_FOUND', `Ticket ${key} not found`, { ticketKey: key })
   }
@@ -99,7 +119,7 @@ export async function ticketDeleteAction(
   const needsConfirm = process.stdin.isTTY && !options.force
 
   if (needsConfirm) {
-    const confirmed = await confirmDelete(key, ticket.title)
+    const confirmed = await confirmDelete(ticketKey, ticket.title)
     if (!confirmed) {
       console.log(formatTicketDeleteCancelled())
       return
@@ -107,7 +127,7 @@ export async function ticketDeleteAction(
   }
 
   // Delete via shared service
-  const deleted = await ticketService.deleteCR(project, key)
+  const deleted = await ticketService.deleteCR(project, ticketKey)
   if (!deleted) {
     throw new CliCommandError('TICKET_NOT_FOUND', `Ticket ${key} not found`, { ticketKey: key })
   }
@@ -137,5 +157,5 @@ export async function ticketDeleteAction(
     return
   }
 
-  console.log(formatTicketDelete(key, ticket.filePath, projectPath))
+  console.log(formatTicketDelete(ticketKey, ticket.filePath, projectPath))
 }

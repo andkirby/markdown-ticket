@@ -232,7 +232,7 @@ export async function ticketCreateAction(
   const projectService = new ProjectService(true) // quiet=true
   let project: Project
   if (options.project) {
-    const resolved = await projectService.getProjectByCodeOrId(options.project)
+    const resolved = await projectService.getProjectByCodeOrIdFrom(options.project)
     if (!resolved) {
       throw new CliCommandError('PROJECT_NOT_FOUND', `Project ${options.project} not found`, { projectCode: options.project })
     }

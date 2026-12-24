@@ -127,6 +127,13 @@ code lookup as before) and hand it to `TicketService.pinResolvedProject()`.
 `getProjectByCodeOrIdFrom()` returns the current linked worktree's project for
 its code or id only when no other project matches.
 
+In the CLI this gives one rule for `ticket list`, `get`, `attr`, `rename`,
+`deps`, `delete` and `create --project`: a shorthand key (`2`) acts on the
+worktree's own files; a full key (`DEMO-002`) or `--project CODE` goes through
+`getProjectByCodeOrIdFrom()`, so it reaches the registered canonical project
+when there is one and the worktree otherwise. `delete` always acts on the
+current project.
+
 ### Lookup source
 
 `resolveCurrentProject()` reads the registry and configuration fresh on every

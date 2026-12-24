@@ -61,7 +61,19 @@ describe('commands in a linked git worktree (MDT-300 AC-11)', () => {
     return Object.fromEntries(files.sort().map(file => [file, readFileSync(join(dir, file), 'utf8')]))
   }
 
+  /** Every file under the canonical checkout's tickets folder, with its bytes. */
+  function canonicalTickets(): Record<string, string> {
+    const dir = join(canonical, 'docs', 'CRs')
+    return Object.fromEntries(readdirSync(dir).sort().map(file => [file, readFileSync(join(dir, file), 'utf8')]))
+  }
+
+  function worktreeTicketFiles(): string[] {
+    return readdirSync(join(worktree, 'docs', 'CRs')).filter(file => file.endsWith('.md')).sort()
+  }
+
   async function expectWorktreeCommandsWork(): Promise<void> {
+    const canonicalBefore = canonicalTickets()
+
     const current = await cli(['project', 'current', '--json'])
     expect(current.exitCode).toBe(0)
     expect(JSON.parse(current.stdout).data.project.paths.root).toBe(worktree)
@@ -83,6 +95,26 @@ describe('commands in a linked git worktree (MDT-300 AC-11)', () => {
     expect(readFileSync(join(worktree, 'docs', 'CRs', 'DEMO-002-worktree-two.md'), 'utf8')).toContain('assignee: Alice')
 
     expect((await cli(['ticket', 'deps', '2'])).exitCode).toBe(0)
+
+    // rename: shorthand and full key both act on the worktree's own file
+    const rename = await cli(['ticket', 'rename', '2', 'Renamed two'])
+    expect(rename.stderr).toBe('')
+    expect(rename.exitCode).toBe(0)
+    expect(worktreeTicketFiles()).toEqual(['DEMO-001-canonical-one.md', 'DEMO-002-renamed-two.md'])
+    expect(readFileSync(join(worktree, 'docs', 'CRs', 'DEMO-002-renamed-two.md'), 'utf8')).toContain('# Renamed two')
+
+    const renameFull = await cli(['ticket', 'rename', 'DEMO-002', 'Renamed again'])
+    expect(renameFull.stderr).toBe('')
+    expect(renameFull.exitCode).toBe(0)
+    expect(worktreeTicketFiles()).toEqual(['DEMO-001-canonical-one.md', 'DEMO-002-renamed-again.md'])
+
+    // delete: removes the worktree's own file
+    const remove = await cli(['ticket', 'delete', '2', '--force'])
+    expect(remove.stderr).toBe('')
+    expect(remove.exitCode).toBe(0)
+    expect(worktreeTicketFiles()).toEqual(['DEMO-001-canonical-one.md'])
+
+    expect(canonicalTickets()).toEqual(canonicalBefore)
   }
 
   test('canonical project unregistered: works and registers nothing', async () => {
@@ -103,6 +135,18 @@ describe('commands in a linked git worktree (MDT-300 AC-11)', () => {
     rmSync(join(canonical, '.mdt-config.toml'))
 
     await expectWorktreeCommandsWork()
+    expect(registry()).toEqual({})
+  })
+
+  test('ticket create --project with the worktree code creates in the worktree and registers nothing', async () => {
+    const canonicalBefore = canonicalTickets()
+
+    const create = await cli(['ticket', 'create', '--project', 'DEMO', '--json', 'feature', 'Made in worktree'])
+
+    expect(create.stderr).toBe('')
+    expect(create.exitCode).toBe(0)
+    expect(worktreeTicketFiles().some(file => file.endsWith('-made-in-worktree.md'))).toBe(true)
+    expect(canonicalTickets()).toEqual(canonicalBefore)
     expect(registry()).toEqual({})
   })
 

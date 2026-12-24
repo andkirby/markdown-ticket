@@ -63,6 +63,20 @@ describe('Ticket Delete', () => {
     expect(existsSync(ticketPath)).toBe(false)
   })
 
+  test('should delete a ticket by numeric shorthand', async () => {
+    const createResult = await runCli(['create', 'feature', 'Shorthand delete'], { cwd: projectDir })
+    expect(createResult.exitCode).toBe(0)
+    const ticketKey = createResult.stdout.match(new RegExp(`(${projectCode}-\\d+)`))![1]
+    const ticketPath = join(projectDir, createResult.stdout.match(new RegExp(`(docs/CRs/${projectCode}-\\d+[^\\s]*)`))![1])
+
+    const result = await runCli(['ticket', 'delete', String(Number(ticketKey.split('-')[1])), '--force'], { cwd: projectDir })
+
+    expect(result.stderr).toBe('')
+    expect(result.exitCode).toBe(0)
+    expect(result.stdout).toContain(ticketKey)
+    expect(existsSync(ticketPath)).toBe(false)
+  })
+
   test('should delete a ticket through top-level delete alias with --force', async () => {
     const createResult = await runCli(
       ['create', 'bug', 'Bug to delete'],

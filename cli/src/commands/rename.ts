@@ -5,6 +5,7 @@
  * Usage: mdt-cli ticket rename <key> 'New Title' [new-slug]
  */
 
+import type { Project } from '@mdt/shared/models/Project.js'
 import process from 'node:process'
 import { TICKET_KEY_INPUT_PATTERN } from '@mdt/domain-contracts'
 import { ProjectService } from '@mdt/shared/services/ProjectService.js'
@@ -91,6 +92,7 @@ export async function ticketRenameAction(key: string, tokens: string[]): Promise
 
   let projectCode: string
   let ticketKey: string
+  let currentTicketProject: Project | null = null
 
   const parsed = parseTicketKey(key)
 
@@ -107,6 +109,8 @@ export async function ticketRenameAction(key: string, tokens: string[]): Promise
     }
 
     projectCode = projectResult.data.project.code
+    // A linked worktree renames its own tickets; see ProjectService.getTicketProject.
+    currentTicketProject = await projectService.getTicketProject(projectResult)
 
     try {
       ticketKey = normalizeKey(key, projectCode)
@@ -135,12 +139,12 @@ export async function ticketRenameAction(key: string, tokens: string[]): Promise
   }
 
   try {
-    const projects = await projectService.getAllProjects()
-    const project = projects.find(p => p.project.code === projectCode)
+    const project = currentTicketProject ?? await projectService.getProjectByCodeOrIdFrom(projectCode)
     if (!project) {
       console.error(`Error: Project '${projectCode}' not found`)
       process.exit(1)
     }
+    ticketService.pinResolvedProject(project)
 
     const oldTicket = await ticketService.getCR(project, ticketKey)
     if (!oldTicket) {
