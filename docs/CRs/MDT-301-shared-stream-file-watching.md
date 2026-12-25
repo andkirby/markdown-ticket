@@ -48,15 +48,15 @@ Each step is a separate change that passes the checks on its own.
 
 ## 4. Acceptance Criteria
 
-- [ ] AC-1: On macOS, 1,200 watched projects deliver live updates without watcher errors.
-- [ ] AC-2: No create, edit, delete or rename is missed while watchers are being added and removed.
-- [ ] AC-3: No final file state is missed when many files change at once, including when the system drops events.
-- [ ] AC-4: A rescan after dropped events leads to one browser resync, and the board then matches the files on disk.
-- [ ] AC-5: On macOS, the number of open streams does not grow with the number of projects under a shared root.
-- [ ] AC-6: Idle CPU, memory and start-up time at 1,200 projects and 50,000 files are measured with the benchmark, recorded in the ticket, and no worse than the current watcher at sizes both can handle.
-- [ ] AC-7: Watchers still start with the first live-update client, and worktree and exclusion rules are unchanged.
-- [ ] AC-8: Linux and Windows keep using chokidar, with unchanged behavior.
-- [ ] AC-9: Open watchers, dropped events and rescans can be read from the running backend.
+- [x] AC-1: On macOS, 1,200 watched projects deliver live updates without watcher errors.
+- [x] AC-2: No create, edit, delete or rename is missed while watchers are being added and removed.
+- [x] AC-3: No final file state is missed when many files change at once, including when the system drops events.
+- [x] AC-4: A rescan after dropped events leads to one browser resync, and the board then matches the files on disk.
+- [x] AC-5: On macOS, the number of open streams does not grow with the number of projects under a shared root.
+- [x] AC-6: Idle CPU, memory and start-up time at 1,200 projects and 50,000 files are measured with the benchmark, recorded in the ticket, and no worse than the current watcher at sizes both can handle.
+- [x] AC-7: Watchers still start with the first live-update client, and worktree and exclusion rules are unchanged.
+- [x] AC-8: Linux and Windows keep using chokidar, with unchanged behavior.
+- [x] AC-9: Open watchers, dropped events and rescans can be read from the running backend.
 
 ## 5. Verification
 
@@ -64,3 +64,27 @@ Each step is a separate change that passes the checks on its own.
 - Churn and flood tests on macOS cover AC-2 and AC-3.
 - Server tests, the browser live-update specs and `bun run check` pass.
 - `docs/architecture/event-system/EVENT_SYSTEM.md` describes the new design.
+
+## 6. Result
+
+macOS uses the shared-stream backend. `MDT_WATCH_BACKEND=chokidar` switches back without a new release. The server declares `fsevents` as an optional dependency; if it cannot be loaded, the server falls back to chokidar and its stream limit.
+
+### Measurements
+
+Two runs each, on a machine with a load average of 11 to 19 on 10 cores. Full results are in `scripts/watch-bench/README.md`.
+
+| Scenario | Start-up before | Start-up after | Added memory before | Added memory after |
+|---|---|---|---|---|
+| 100 projects | 85–105 ms | 41–49 ms | 12.5–12.8 MB | up to 5.5 MB |
+| 1,200 projects | 1.3–1.4 s | 157–193 ms | 135 MB | 40–41 MB |
+| 10,000 files | 200 ms | 114–119 ms | 16 MB | 13 MB |
+| 50,000 files | 817–843 ms | 597–606 ms | 67–70 MB | 60 MB |
+
+- Missed changes at 1,200 projects: 2,752 of 4,800 per run before, 0 of 9,600 over two runs after.
+- Idle CPU is at most 0.2% for both.
+- A burst of 20,000 writes into `node_modules` costs more: 1.5–1.6 s of CPU against 0.17–0.21 s, and a p95 delay of 1.3–1.5 s against 209–254 ms for edits made during it. The new backend missed 0 of 67 of those edits; chokidar missed 17 of 69.
+
+### Limits
+
+- AC-8 rests on the platform selector and the unchanged chokidar options. The branch was not run on Linux or Windows.
+- `EVENT_SYSTEM.md` lists the known limits of the shared-stream backend.
