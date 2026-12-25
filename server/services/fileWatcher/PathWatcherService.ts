@@ -1,4 +1,5 @@
 /* eslint-disable ts/no-unsafe-type-assertion -- MDT-258 baseline: pre-existing casts, strip as they are rewritten */
+import type { WatchBackend, WatchHandle, WatchTarget } from './watchBackend.js'
 import { EventEmitter } from 'node:events'
 import * as fs from 'node:fs'
 import * as path from 'node:path'
@@ -6,7 +7,7 @@ import process from 'node:process'
 import { PROJECT_CODE_PATTERN_BODY, TICKET_NUMBER_MAX_DIGITS, TICKET_NUMBER_MIN_DIGITS } from '@mdt/domain-contracts'
 import { WorktreeService } from '@mdt/shared/services/WorktreeService.js'
 import { getConfigDir } from '@mdt/shared/utils/constants.js'
-import * as chokidar from 'chokidar'
+import { ChokidarWatchBackend } from './chokidarBackend.js'
 
 // Ticket folder ("MDT-142") and ticket slug file ("MDT-142-title.md") shapes,
 // derived from the canonical key contract (MDT-254) so alphanumeric project
@@ -22,7 +23,7 @@ export interface WorktreeWatcherEntry {
   ticketCode: string
   worktreePath: string
   watchPath: string
-  watcher: chokidar.FSWatcher
+  watcher: WatchHandle
 }
 
 /** Subdocument metadata extracted from file path */
@@ -52,16 +53,10 @@ export interface DocumentChangeEventPayload {
   timestamp: number
 }
 
-// ponytail: followSymlinks:false avoids ELOOP crashes when a watched tree contains
-// recursive symlinks (e.g. Xcode's Ruby.framework/Headers/ruby/ruby/...). MDT only
-// needs markdown files, never symlink targets. Re-enable per-watcher if a project
-// legitimately stores tickets behind symlinks.
-const OPTS = { ignoreInitial: true, persistent: true, followSymlinks: false, awaitWriteFinish: { stabilityThreshold: 100, pollInterval: 100 } }
-
 export class PathWatcherService extends EventEmitter {
   private readonly discoveries = new Set<Promise<void>>()
   private readonly closing = new Set<Promise<void>>()
-  private watchers = new Map<string, chokidar.FSWatcher>()
+  private watchers = new Map<string, WatchHandle>()
   private worktreeWatchers = new Map<string, WorktreeWatcherEntry>()
   private worktreeHeads = new Map<string, WorktreeWatcherEntry>()
   private worktreeLifetime = Symbol('worktree service lifetime')
@@ -74,16 +69,20 @@ export class PathWatcherService extends EventEmitter {
   /** Active worktree ticket codes to exclude from main watcher (MDT-142 C2) */
   private activeWorktreeExclusions = new Set<string>()
 
+  constructor(private readonly backend: WatchBackend = new ChokidarWatchBackend()) {
+    super()
+  }
+
   initMultiProjectWatcher(projectPaths: ProjectPath[]): this {
     for (const p of projectPaths) {
       if (this.watchers.has(p.id))
         continue
-      const { basePath, watchPattern } = this.buildTwoLevelWatchPath(p.path)
+      const { basePath, target } = this.buildTwoLevelWatchPath(p.path)
       this.watchPaths.set(p.id, basePath)
       if (p.projectRoot)
         this.projectRoots.set(p.id, p.projectRoot)
       this.ticketPaths.set(p.id, this.getRelativeTicketPath(p.path, p.projectRoot))
-      this.createWatcher(p.id, watchPattern, (w) => {
+      this.createWatcher(p.id, target, (w) => {
         w.on('add', fp => this.handleFileEvent('add', fp, p.id, 'main'))
           .on('change', fp => this.handleFileEvent('change', fp, p.id, 'main'))
           .on('unlink', fp => this.handleFileEvent('unlink', fp, p.id, 'main'))
@@ -121,11 +120,11 @@ export class PathWatcherService extends EventEmitter {
       // .html/.htm document events since MDT-221, but this pattern was
       // **/*.md, so external HTML edits never reached the SSE refresh path
       // (BR-1.9 was shipped but inert).
-      const watchPattern = normalizedPath.endsWith('.md')
-        ? absolutePath
-        : path.join(absolutePath, '**/*.{md,html,htm}')
+      const target: WatchTarget = normalizedPath.endsWith('.md')
+        ? { path: absolutePath }
+        : { path: absolutePath, files: '**/*.{md,html,htm}' }
 
-      this.createWatcher(watcherId, watchPattern, (w) => {
+      this.createWatcher(watcherId, target, (w) => {
         w.on('add', fp => this.handleDocumentEvent('add', fp, projectId, projectRoot))
           .on('change', fp => this.handleDocumentEvent('change', fp, projectId, projectRoot))
           .on('unlink', fp => this.handleDocumentEvent('unlink', fp, projectId, projectRoot))
@@ -167,7 +166,7 @@ export class PathWatcherService extends EventEmitter {
     // registration deaf until a restart (MDT-183 UAT, BR-7).
     if (!fs.existsSync(rp))
       fs.mkdirSync(rp, { recursive: true })
-    this.createWatcher('__global_registry__', path.join(rp, '*.toml'), (w) => {
+    this.createWatcher('__global_registry__', { path: rp, files: '*.toml' }, (w) => {
       w.on('add', fp => this.handleRegistryEvent('add', fp))
         .on('change', fp => this.handleRegistryEvent('change', fp))
         .on('unlink', fp => this.handleRegistryEvent('unlink', fp))
@@ -248,10 +247,9 @@ export class PathWatcherService extends EventEmitter {
       console.warn(`[Worktree] Failed to scan HEAD identities for ${projectId}:`, error)
     }
 
-    const headPattern = path.join(worktreesDir, '*', 'HEAD')
     console.warn(`[Worktree] Watching ${worktreesDir}/*/HEAD for ${projectId}`)
 
-    this.createWatcher(watcherId, headPattern, (w) => {
+    this.createWatcher(watcherId, { path: worktreesDir, files: '*/HEAD' }, (w) => {
       w.on('add', (fp: string) => {
         if (ownsProject())
           this.handleWorktreeHeadEvent('add', fp, projectId, projectCode, projectPath)
@@ -403,7 +401,7 @@ export class PathWatcherService extends EventEmitter {
 
       // MDT-142 C1: Use recursive pattern for worktree watcher too
       const recursivePath = path.join(wp, '**/*.md')
-      const w = chokidar.watch(recursivePath, OPTS)
+      const w = this.backend.watch({ path: wp, files: '**/*.md' })
         .on('add', fp => this.handleFileEvent('add', fp, pid, 'worktree'))
         .on('change', fp => this.handleFileEvent('change', fp, pid, 'worktree'))
         .on('unlink', fp => this.handleFileEvent('unlink', fp, pid, 'worktree'))
@@ -615,9 +613,9 @@ export class PathWatcherService extends EventEmitter {
     return relativePath === '' || (!relativePath.startsWith('..') && !path.isAbsolute(relativePath))
   }
 
-  private createWatcher(id: string, wp: string, init: (w: chokidar.FSWatcher) => void): void {
+  private createWatcher(id: string, target: WatchTarget, init: (w: WatchHandle) => void): void {
     try {
-      const w = chokidar.watch(wp, OPTS)
+      const w = this.backend.watch(target)
       init(w)
       this.watchers.set(id, w)
     }
@@ -631,19 +629,19 @@ export class PathWatcherService extends EventEmitter {
    * Build a recursive watch pattern from a project watch path.
    * Supports arbitrary nesting depth (e.g., MDT-142/prep/architecture.md).
    */
-  private buildTwoLevelWatchPath(watchPath: string): { basePath: string, watchPattern: string } {
+  private buildTwoLevelWatchPath(watchPath: string): { basePath: string, target: WatchTarget } {
     if (watchPath.endsWith('.md') && !watchPath.includes('*')) {
       const lastSlash = watchPath.lastIndexOf('/')
       return {
         basePath: lastSlash === -1 ? '' : watchPath.slice(0, lastSlash + 1),
-        watchPattern: watchPath,
+        target: { path: watchPath },
       }
     }
 
     const basePath = this.normalizeBasePath(watchPath)
     return {
       basePath,
-      watchPattern: `${basePath}**/*.md`,
+      target: { path: basePath, files: '**/*.md' },
     }
   }
 
@@ -666,7 +664,7 @@ export class PathWatcherService extends EventEmitter {
   async stopProject(projectId: string): Promise<void> {
     // Relinquish ownership before any await so old cleanup cannot affect a restart.
     this.projectLifetimes.delete(projectId)
-    const ownedWatchers: Array<[string, chokidar.FSWatcher]> = []
+    const ownedWatchers: Array<[string, WatchHandle]> = []
     for (const [id, watcher] of this.watchers) {
       if (id === projectId || id === `${projectId}__worktree_heads`
         || id.startsWith(`${projectId}__document__`) || id.startsWith(`${projectId}__worktree__`)) {
@@ -705,9 +703,9 @@ export class PathWatcherService extends EventEmitter {
 
   stop(): Promise<void> {
     this.worktreeLifetime = Symbol('worktree service lifetime')
-    const ownedWatchers: Array<[string, chokidar.FSWatcher]> = [
+    const ownedWatchers: Array<[string, WatchHandle]> = [
       ...this.watchers,
-      ...Array.from(this.worktreeWatchers, ([id, entry]): [string, chokidar.FSWatcher] => [id, entry.watcher]),
+      ...Array.from(this.worktreeWatchers, ([id, entry]): [string, WatchHandle] => [id, entry.watcher]),
     ]
     this.watchers.clear()
     this.worktreeWatchers.clear()
@@ -721,10 +719,10 @@ export class PathWatcherService extends EventEmitter {
     const closes = ownedWatchers.map(async ([id, watcher]) => {
       await this.closeWatcher(watcher).catch(error => console.error(`Error closing watcher ${id}:`, error))
     })
-    return Promise.all([...closes, ...this.closing, ...this.discoveries, this.worktreeService.whenIdle()]).then(() => {})
+    return Promise.all([...closes, ...this.closing, ...this.discoveries, this.worktreeService.whenIdle()]).then(() => this.backend.close())
   }
 
-  private closeWatcher(watcher: chokidar.FSWatcher): Promise<void> {
+  private closeWatcher(watcher: WatchHandle): Promise<void> {
     const work = watcher.close()
     // Callers retain their existing error reporting; disposal drains settlement.
     const settled = work.then(() => {}, () => {})

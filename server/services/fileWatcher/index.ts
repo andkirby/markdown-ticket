@@ -1,6 +1,7 @@
 /* eslint-disable ts/no-unsafe-type-assertion -- MDT-258 baseline: pre-existing casts, strip as they are rewritten */
 import type { DocumentChangeEventPayload, FileChangeEventPayload, ProjectPath, WorktreeWatcherEntry } from './PathWatcherService.js'
 import type { FileChangeEvent, ResponseLike, SSEEvent, TicketData } from './SSEBroadcaster.js'
+import type { WatchBackend, WatchHandle } from './watchBackend.js'
 import type { ProjectRegistration } from './WatcherLifecycleManager.js'
 import { EventEmitter } from 'node:events'
 import * as fs from 'node:fs'
@@ -51,7 +52,7 @@ class FileWatcherService extends EventEmitter {
   private fileInvoker: FileInvoker | null = null
 
   /** Watcher inspection for runtime tests */
-  get watchers(): Map<string, import('chokidar').FSWatcher> {
+  get watchers(): Map<string, WatchHandle> {
     return (this.pathWatcher as any).watchers
   }
 
@@ -65,9 +66,9 @@ class FileWatcherService extends EventEmitter {
     return (this.pathWatcher as any).watchPaths
   }
 
-  constructor() {
+  constructor(backend?: WatchBackend) {
     super()
-    this.pathWatcher = new PathWatcherService()
+    this.pathWatcher = new PathWatcherService(backend)
     this.sseBroadcaster = new SSEBroadcaster()
     this.lifecycleManager = new WatcherLifecycleManager(this.pathWatcher)
     this.setupEventForwarding()
