@@ -44,7 +44,7 @@ each stage?
 
 | Module | Responsibility |
 |--------|----------------|
-| `PathWatcherService` | Owns chokidar watchers: per-project ticket globs, document paths, worktrees, and the global registry watcher (`~config/projects/*.toml`). Emits raw file/document/registry events. On macOS the first 100 watchers use FSEvents and the rest `fs.watch`: a process gets at most 512 FSEvents streams, and later ones deliver nothing without reporting an error. |
+| `PathWatcherService` | Owns chokidar watchers: per-project ticket globs, document paths, worktrees, and the global registry watcher (`~config/projects/*.toml`). Emits raw file/document/registry events. |
 | `WatcherLifecycleManager` | Lazy lifecycle: per-project refcount, provision watchers on first SSE subscriber, stop (debounced 5s) on last unsubscribe. Late registration provisions waiting subscribers (BR-7). |
 | `projectRegistrationIntegration` | Runtime-owned wiring used by the common app: boot-time metadata registration + registry watcher init + runtime (registry-change) project registration with bounded retry; returns an owned disposal callback. |
 | `SSEBroadcaster` | Client set, per-event scope filtering, 100ms debounce, 30s heartbeat with write-error zombie detection, last-50-event queue. |

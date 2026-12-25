@@ -58,27 +58,6 @@ export interface DocumentChangeEventPayload {
 // legitimately stores tickets behind symlinks.
 const OPTS = { ignoreInitial: true, persistent: true, followSymlinks: false, awaitWriteFinish: { stabilityThreshold: 100, pollInterval: 100 } }
 
-/**
- * macOS gives one process at most 512 FSEvents streams; later ones open
- * without an error and never deliver an event. chokidar opens a stream per
- * watched directory and its own guard (128, then polling) misses watchers
- * created in one burst, because streams open asynchronously. So this many
- * watchers use FSEvents and the rest use fs.watch, where all directories
- * share a single stream.
- */
-export const MAX_FSEVENTS_WATCHERS = 100
-const fsEventsWatchers = new Set<chokidar.FSWatcher>()
-
-function openWatcher(pattern: string): chokidar.FSWatcher {
-  if (process.platform !== 'darwin')
-    return chokidar.watch(pattern, OPTS)
-  if (fsEventsWatchers.size >= MAX_FSEVENTS_WATCHERS)
-    return chokidar.watch(pattern, { ...OPTS, useFsEvents: false, usePolling: false })
-  const watcher = chokidar.watch(pattern, OPTS)
-  fsEventsWatchers.add(watcher)
-  return watcher
-}
-
 export class PathWatcherService extends EventEmitter {
   private readonly discoveries = new Set<Promise<void>>()
   private readonly closing = new Set<Promise<void>>()
@@ -424,7 +403,7 @@ export class PathWatcherService extends EventEmitter {
 
       // MDT-142 C1: Use recursive pattern for worktree watcher too
       const recursivePath = path.join(wp, '**/*.md')
-      const w = openWatcher(recursivePath)
+      const w = chokidar.watch(recursivePath, OPTS)
         .on('add', fp => this.handleFileEvent('add', fp, pid, 'worktree'))
         .on('change', fp => this.handleFileEvent('change', fp, pid, 'worktree'))
         .on('unlink', fp => this.handleFileEvent('unlink', fp, pid, 'worktree'))
@@ -638,7 +617,7 @@ export class PathWatcherService extends EventEmitter {
 
   private createWatcher(id: string, wp: string, init: (w: chokidar.FSWatcher) => void): void {
     try {
-      const w = openWatcher(wp)
+      const w = chokidar.watch(wp, OPTS)
       init(w)
       this.watchers.set(id, w)
     }
@@ -748,9 +727,7 @@ export class PathWatcherService extends EventEmitter {
   private closeWatcher(watcher: chokidar.FSWatcher): Promise<void> {
     const work = watcher.close()
     // Callers retain their existing error reporting; disposal drains settlement.
-    const settled = work.then(() => {}, () => {}).then(() => {
-      fsEventsWatchers.delete(watcher)
-    })
+    const settled = work.then(() => {}, () => {})
     this.closing.add(settled)
     void settled.then(() => this.closing.delete(settled))
     return work
