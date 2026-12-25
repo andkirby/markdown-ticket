@@ -10,6 +10,7 @@
 
 import { EventEmitter } from 'node:events'
 import chokidar from 'chokidar'
+import { ChokidarWatchBackend } from '../services/fileWatcher/chokidarBackend'
 import FileWatcherService from '../services/fileWatcher/index.js'
 
 // Mock chokidar
@@ -23,7 +24,7 @@ describe('FileWatcherService - Subdocument Support (MDT-142)', () => {
 
   beforeEach(() => {
     jest.clearAllMocks()
-    fileWatcher = new FileWatcherService()
+    fileWatcher = new FileWatcherService(new ChokidarWatchBackend())
     mockWatcher = {
       ...new EventEmitter(),
       close: jest.fn().mockResolvedValue(undefined),

@@ -36,6 +36,8 @@ export interface RuntimeConfig {
   readTokens: {
     staticScopes: ReturnType<typeof parseReadTokenScopes>
   }
+  /** MDT-301: `MDT_WATCH_BACKEND=chokidar` keeps chokidar on macOS. Unset means the platform default. */
+  watchBackend?: 'chokidar'
 }
 
 export function buildRuntimeConfig(env: NodeJS.ProcessEnv = process.env): RuntimeConfig {
@@ -46,6 +48,7 @@ export function buildRuntimeConfig(env: NodeJS.ProcessEnv = process.env): Runtim
     cloud: { projectionStreamRolloutEnabled: env.MDT_PROJECTION_STREAM_ROLLOUT === 'true' },
     configDir: resolveConfigDir(env),
     nodeEnv: env.NODE_ENV,
+    watchBackend: env.MDT_WATCH_BACKEND === 'chokidar' ? 'chokidar' : undefined,
     auth,
     origins: {
       // MDT_ALLOWED_ORIGINS adds origins independently of PUBLIC_ORIGIN —

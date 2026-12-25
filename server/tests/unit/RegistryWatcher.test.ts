@@ -1,4 +1,5 @@
 import * as chokidar from 'chokidar'
+import { ChokidarWatchBackend } from '../../services/fileWatcher/chokidarBackend'
 import { PathWatcherService } from '../../services/fileWatcher/PathWatcherService.js'
 
 // Mock chokidar
@@ -39,7 +40,7 @@ describe('RegistryWatcher (BR-1.6)', () => {
 
   beforeEach(() => {
     mockExistsSync.mockReturnValue(true)
-    service = new PathWatcherService()
+    service = new PathWatcherService(new ChokidarWatchBackend())
     mockWatcher = {
       on: jest.fn().mockReturnThis(),
       close: jest.fn().mockResolvedValue(undefined),

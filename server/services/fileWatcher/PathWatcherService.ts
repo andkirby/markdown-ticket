@@ -7,7 +7,7 @@ import process from 'node:process'
 import { PROJECT_CODE_PATTERN_BODY, TICKET_NUMBER_MAX_DIGITS, TICKET_NUMBER_MIN_DIGITS } from '@mdt/domain-contracts'
 import { WorktreeService } from '@mdt/shared/services/WorktreeService.js'
 import { getConfigDir } from '@mdt/shared/utils/constants.js'
-import { ChokidarWatchBackend } from './chokidarBackend.js'
+import { createWatchBackend } from './createWatchBackend.js'
 
 // Ticket folder ("MDT-142") and ticket slug file ("MDT-142-title.md") shapes,
 // derived from the canonical key contract (MDT-254) so alphanumeric project
@@ -69,7 +69,7 @@ export class PathWatcherService extends EventEmitter {
   /** Active worktree ticket codes to exclude from main watcher (MDT-142 C2) */
   private activeWorktreeExclusions = new Set<string>()
 
-  constructor(private readonly backend: WatchBackend = new ChokidarWatchBackend()) {
+  constructor(private readonly backend: WatchBackend = createWatchBackend()) {
     super()
   }
 

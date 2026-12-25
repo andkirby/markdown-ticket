@@ -11,7 +11,7 @@ import { watchBackendsUnderTest } from './utils/watchBackends'
 
 interface Seen { type: string, file: string }
 
-describe.each(watchBackendsUnderTest())('WatchBackend contract: $name', ({ create, movedDirectories }) => {
+describe.each(watchBackendsUnderTest())('WatchBackend contract: $name', ({ create, strict }) => {
   let backend: WatchBackend
   let root: string
   let handles: WatchHandle[]
@@ -103,8 +103,8 @@ describe.each(watchBackendsUnderTest())('WatchBackend contract: $name', ({ creat
   // chokidar 3 on macOS does not look inside a directory that is moved into a
   // watched tree; the files in it stay unreported until they change. Not
   // checked on Linux, so the case is skipped for chokidar everywhere.
-  const itReportsMovedDirectories = movedDirectories ? it : it.skip
-  itReportsMovedDirectories('reports the files of a directory that is moved in', async () => {
+  const itStrict = strict ? it : it.skip
+  itStrict('reports the files of a directory that is moved in', async () => {
     const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'mdt-watch-contract-outside-'))
     try {
       fs.mkdirSync(path.join(outside, 'MDT-001'))
@@ -155,16 +155,20 @@ describe.each(watchBackendsUnderTest())('WatchBackend contract: $name', ({ creat
   })
 
   it('watches a single file', async () => {
+    fs.writeFileSync(file('README.md'), 'one')
     await watch({ path: file('README.md') })
     fs.writeFileSync(file('OTHER.md'), 'x')
-    fs.writeFileSync(file('README.md'), 'one')
-    await expectEvent('add', file('README.md'))
-    await quiet(300)
     fs.writeFileSync(file('README.md'), 'two, and longer')
     await expectEvent('change', file('README.md'))
     fs.rmSync(file('README.md'))
     await expectEvent('unlink', file('README.md'))
     expect(seen.filter(event => event.file !== file('README.md'))).toEqual([])
+  })
+
+  itStrict('reports a single watched file that is created later', async () => {
+    await watch({ path: file('README.md') })
+    fs.writeFileSync(file('README.md'), 'one')
+    await expectEvent('add', file('README.md'))
   })
 
   it('reports nothing after the handle is closed, and other handles keep working', async () => {

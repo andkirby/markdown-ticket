@@ -20,7 +20,10 @@ each stage?
  .md file changed on disk
         │
         ▼
- PathWatcherService (chokidar, per project)
+ WatchBackend (shared FSEvents streams on macOS, chokidar elsewhere)
+        │  reports add / change / unlink per watched target
+        ▼
+ PathWatcherService (targets per project)
         │  emits raw events, parses subdocument info
         ▼
  FileWatcherService facade (server/services/fileWatcher/index.ts)
@@ -44,7 +47,11 @@ each stage?
 
 | Module | Responsibility |
 |--------|----------------|
-| `PathWatcherService` | Owns chokidar watchers: per-project ticket globs, document paths, worktrees, and the global registry watcher (`~config/projects/*.toml`). Emits raw file/document/registry events. |
+| `PathWatcherService` | Decides what is watched: per-project ticket globs, document paths, worktrees, and the global registry watcher (`~config/projects/*.toml`). Turns backend events into raw file/document/registry events. Does not know which library watches. |
+| `watchBackend.ts` | The `WatchBackend` port: `watch({ path, files })` returns a handle that emits `add`, `change`, `unlink`, `error` and `ready`. |
+| `chokidarBackend.ts` | One chokidar watcher per target. Used on Linux and Windows, and on macOS when `fsevents` cannot be loaded or `MDT_WATCH_BACKEND=chokidar` is set. |
+| `sharedStreamBackend.ts` | macOS: all targets share a small pool of FSEvents streams. See [Watch backends](#watch-backends-mdt-301). |
+| `createWatchBackend.ts` | Picks the backend for the platform. |
 | `WatcherLifecycleManager` | Lazy lifecycle: per-project refcount, provision watchers on first SSE subscriber, stop (debounced 5s) on last unsubscribe. Late registration provisions waiting subscribers (BR-7). |
 | `projectRegistrationIntegration` | Runtime-owned wiring used by the common app: boot-time metadata registration + registry watcher init + runtime (registry-change) project registration with bounded retry; returns an owned disposal callback. |
 | `SSEBroadcaster` | Client set, per-event scope filtering, 100ms debounce, 30s heartbeat with write-error zombie detection, last-50-event queue. |
@@ -56,6 +63,50 @@ each stage?
 - Watchers are provisioned on the first subscriber for a project and released (after a 5s debounce) when the last subscriber disconnects.
 - **Runtime project registration (BR-7, UAT 2026-09-02)**: a project whose registry `.toml` appears while the server runs is discovered by the global registry watcher, registered into the lifecycle (bounded retry covers a tickets dir that appears after the `.toml`), and connected write-access clients are re-subscribed without a reconnect. `ensureWatchers` never silently skips an unknown project — it logs and holds the subscription.
 - Invariants and design decisions (D1–D5): see [MDT-183 architecture.md](../../CRs/MDT-183/architecture.md).
+
+### Watch backends (MDT-301)
+
+`PathWatcherService` asks a `WatchBackend` to watch a directory and a glob.
+The lifecycle above is unchanged: no client, no targets.
+
+**Why macOS has its own backend.** macOS delivers file events to at most 512
+streams per process and shares a pool of about 1,024 between all processes.
+A stream opened past the limit reports no error and no events. chokidar 3
+opens about one stream per watched path, so many projects, document paths and
+worktrees ran into the limit. Falling back to `fs.watch` for the overflow was
+tried and reverted: it lost about one new file in five while watchers were
+being added. Measurements: `scripts/watch-bench/README.md`.
+
+**How the macOS backend works.**
+
+- **Shared streams.** A target attaches to a stream whose root is its
+  directory or an ancestor. Attaching changes nothing in the system, so adding
+  or removing a target cannot disturb another one. A stream is opened only
+  when none covers the directory. Above 64 streams, the two roots with the
+  deepest common ancestor are replaced by one stream on that ancestor; the old
+  streams keep running for one second beside it.
+- **Events come from state.** Each target keeps a signature (modification
+  time, size, inode) for every matching file, read once when watching starts.
+  A system event only says "look at this path". Whether that is an add, a
+  change or an unlink comes from comparing a fresh `lstat` with the signature,
+  100 ms after the last event for the path. Duplicate, late or merged system
+  events are harmless.
+- **Rescan.** When the system reports dropped events, or a directory appears,
+  moves or goes away, the affected subtree is compared again. Changes arrive
+  late, not never. Rescans caused by dropped events are at least one second
+  apart per target.
+- **Fallback.** If the `fsevents` module cannot be loaded, every target is
+  handed to the chokidar backend. `fsevents` is installed as an optional
+  dependency of chokidar 3; the server does not list it itself.
+
+**Known limits.**
+
+- A stream that the system silently refuses (the shared pool is exhausted by
+  other applications) is not detected.
+- A file that is moved into a directory during the few milliseconds of that
+  target's first scan is recorded as existing and not reported.
+- Memory grows with the number of matching files (about 0.6 KB per file), not
+  with the number of projects.
 
 ## SSE Protocol (`GET /api/events`)
 
@@ -93,6 +144,8 @@ AGENTS-level summaries must not claim a polling backup.
 ## Testing
 
 - Unit: `server/tests/watcherLifecycle.test.ts`, `sseBroadcaster.zombie.test.ts`, `tests/unit/RegistryWatcher.test.ts`.
+- Backend contract, run against every backend with real files: `server/tests/watchBackend.contract.test.ts`. Tests that mock chokidar pass `new ChokidarWatchBackend()` to the service.
+- macOS backend under churn, flood, dropped events and 1,200 projects: `server/tests/watchBackend.scale.macos.test.ts` (skipped on other platforms). Two of its cases run `scripts/watch-bench/worker.mjs`, the harness that caught the reverted fallback.
 - E2E (production path, no manual watcher init): `tests/e2e/sse/late-registration.spec.ts` — runtime-created projects, including a client connected before registration.
 - E2E (admin seam `/_e2e/watchers/*`, eager init for pre-existing scenario setups): `tests/e2e/sse/updates.spec.ts`. New specs should follow the production-path pattern.
 

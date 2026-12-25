@@ -7,6 +7,7 @@
 
 import { EventEmitter } from 'node:events'
 import chokidar from 'chokidar'
+import { ChokidarWatchBackend } from '../services/fileWatcher/chokidarBackend'
 import FileWatcherService from '../services/fileWatcher/index.js'
 
 // Mock chokidar
@@ -21,7 +22,7 @@ describe('FileWatcherService - Worktree Extensions (MDT-095)', () => {
   beforeEach(() => {
     jest.clearAllMocks()
 
-    fileWatcher = new FileWatcherService()
+    fileWatcher = new FileWatcherService(new ChokidarWatchBackend())
 
     mockWatcher = {
       ...new EventEmitter(),
@@ -271,7 +272,7 @@ describe('FileWatcherService - Worktree Auto-Discovery (MDT-142)', () => {
 
   beforeEach(() => {
     jest.clearAllMocks()
-    fileWatcher = new FileWatcherService()
+    fileWatcher = new FileWatcherService(new ChokidarWatchBackend())
     mockWatcher = {
       ...new EventEmitter(),
       close: jest.fn().mockResolvedValue(undefined),

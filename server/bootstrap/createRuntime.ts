@@ -24,6 +24,7 @@ import { ProjectionStreamManager } from '../services/cloud-sync/ProjectionStream
 import { TicketIdentityObservation } from '../services/cloud-sync/TicketIdentityObservation.js'
 import { GlobalConfigStorageAdapter } from '../services/config/adapters/GlobalConfigStorageAdapter.js'
 import { DocumentService } from '../services/DocumentService.js'
+import { createWatchBackend } from '../services/fileWatcher/createWatchBackend.js'
 import FileWatcherService from '../services/fileWatcher/index.js'
 
 import { initializeProjectWatcherIntegration } from '../services/fileWatcher/projectRegistrationIntegration.js'
@@ -48,7 +49,7 @@ export function createRuntime(options: RuntimeOptions) {
     readEnabled: async () => (await releaseConfig.read()).updates.enabled,
   })
   // Core services
-  const fileWatcher = options.fileWatcher ?? new FileWatcherService()
+  const fileWatcher = options.fileWatcher ?? new FileWatcherService(createWatchBackend(options.runtimeConfig.watchBackend))
   const projectDiscovery = options.projectDiscovery ?? new SharedProjectService()
   const cloudConfigDir = options.runtimeConfig.configDir
   /**

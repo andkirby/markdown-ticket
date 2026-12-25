@@ -244,8 +244,37 @@ function hub(options) {
   }
 }
 
+/**
+ * A backend the server ships, loaded from its sources (MDT-301), so the
+ * numbers describe the code that runs and not a prototype of it.
+ */
+async function shipped(file, exported) {
+  const { tsImport } = load('tsx/esm/api')
+  const module = await tsImport(path.join(here, '../../server/services/fileWatcher', file), import.meta.url)
+  const backend = new module[exported]()
+  const handles = new Map()
+  return {
+    add(id, dir, onEvent) {
+      return new Promise((resolve) => {
+        const handle = backend.watch({ path: dir, files: '**/*.md' })
+        handles.set(id, handle)
+        handle.on('add', onEvent).on('change', onEvent).on('unlink', onEvent).on('error', noteError).on('ready', resolve)
+      })
+    },
+    async remove(id) {
+      const handle = handles.get(id)
+      handles.delete(id)
+      await handle?.close()
+    },
+    close: () => backend.close(),
+    stats: backend.stats ? () => backend.stats() : undefined,
+  }
+}
+
 function makeBackend(name, root) {
   switch (name) {
+    case 'mdt-shared-stream': return shipped('sharedStreamBackend.ts', 'SharedStreamWatchBackend')
+    case 'mdt-chokidar': return shipped('chokidarBackend.ts', 'ChokidarWatchBackend')
     case 'chokidar3': // the platform default: FSEvents on macOS, inotify on Linux
     case 'chokidar3-fsevents': return chokidar3('fsevents')
     case 'chokidar3-hybrid': return chokidar3('hybrid')
@@ -583,7 +612,7 @@ const root = fs.realpathSync(process.env.WATCH_BENCH_ROOT ?? fs.mkdtempSync(path
 const result = { ...cfg, platform: process.platform, node: process.version, loadStart: load1() }
 let backend
 try {
-  backend = makeBackend(cfg.backend, root)
+  backend = await makeBackend(cfg.backend, root)
   const scenario = { settled, churn, large }[cfg.scenario]
   Object.assign(result, await scenario(root, backend))
   if (backend.stats)

@@ -1,4 +1,5 @@
 import * as chokidar from 'chokidar'
+import { ChokidarWatchBackend } from '../../services/fileWatcher/chokidarBackend'
 import { PathWatcherService } from '../../services/fileWatcher/PathWatcherService.js'
 import { WatcherLifecycleManager } from '../../services/fileWatcher/WatcherLifecycleManager.js'
 
@@ -48,7 +49,7 @@ describe('PathWatcherService', () => {
     mockReaddirSync.mockReturnValue([])
     mockExistsSync.mockReturnValue(true)
     mockDetectWorktrees.mockReset().mockResolvedValue(new Map())
-    service = new PathWatcherService()
+    service = new PathWatcherService(new ChokidarWatchBackend())
     mockWatcher = {
       on: jest.fn().mockReturnThis(),
       close: jest.fn().mockResolvedValue(undefined),
