@@ -80,6 +80,15 @@ describe('project init again and project delete', () => {
     expect(readdirSync(dir)).toEqual([])
   })
 
+  it('reports an existing project when one manager creates it twice in a row', async () => {
+    const manager = new ProjectManager(true)
+    const create = (name: string) => manager.createProject({ name, code: 'OLD', path: dir })
+    await create('First')
+
+    await expect(create('Second')).rejects.toThrow('already exists')
+    expect(read('.mdt-config.toml')).toContain('name = "First"')
+  })
+
   it('refuses a configured code that differs from another project only in case', async () => {
     await init('OLD')
     const config = read('.mdt-config.toml').replace('"OLD"', '"old"')

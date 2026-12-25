@@ -94,8 +94,8 @@ export class ProjectManager {
       throw linkedWorktreeRegistrationError(projectPath, checkout?.canonicalProjectPath)
     }
 
-    // Check for existing projects
-    const allProjects = await this.projectService.getAllProjects()
+    // Check for existing projects. A cached list can miss one created moments ago.
+    const allProjects = await this.projectService.getAllProjects(true)
 
     // Check if there's an existing project at the same path
     const existingProjectByPath = allProjects.find(p => normalizeProjectPath(p.project.path) === normalizeProjectPath(projectPath))
