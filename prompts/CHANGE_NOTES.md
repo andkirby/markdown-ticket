@@ -2,6 +2,10 @@
 
 ## Recent Updates
 
+### 2026-12-25 — Simplify and review steps in implementation
+
+`implement` now simplifies its own diff before verification. It gets an independent read-only review when requested or when the change matches a listed risk trigger, fixes confirmed findings, and replays acceptance. Changes that match no trigger skip the review, and the report says so.
+
 ### 2026-12-17 — Versioned legacy workflow archive
 
 The bundled review command checks the exact candidate and replays acceptance after repairs. Explicit legacy pipeline requests resolve the recorded state against a pinned release. The archive retains the previous stage contracts, agents, and hooks.

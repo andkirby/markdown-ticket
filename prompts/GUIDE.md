@@ -28,13 +28,13 @@ MDT writes the ticket in the selected project, assigns a key, and returns the ke
 /mdt:implement APP-104
 ```
 
-The assistant reads the ticket, repository guidance, affected code, and existing tests. It checks which callers need to change, makes the patch, and runs the project's relevant checks through the real entry points. For this example, the check should exercise the board action and confirm that results are refreshed with the saved query and without the label filter.
+The assistant reads the ticket, repository guidance, affected code, and existing tests. It checks which callers need to change, makes the patch, removes duplication and unneeded complexity from its diff, and runs the project's relevant checks through the real entry points. For this example, the check should exercise the board action and confirm that results are refreshed with the saved query and without the label filter.
 
 For routine work, proceed to handoff after verification. [Implementation](mdt/commands/implement.md)
 
 ## 3. Review when the change warrants it
 
-Ask for independent review when requested by the team or when a missed regression would be costly. Use a fresh session or human reviewer. Supply the ticket, patch or PR revision, base, and how to run the relevant checks.
+`/mdt:implement` gets an independent review when you ask for one or when the change affects a shared contract, stored data, access control, or more than one package. The [implementation prompt](mdt/commands/implement.md) lists the triggers. To review a change separately, use a fresh session or human reviewer. Supply the ticket, patch or PR revision, base, and how to run the relevant checks.
 
 ```text
 /mdt:review APP-104 against the current worktree diff from HEAD
