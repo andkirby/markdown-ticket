@@ -127,7 +127,7 @@ parent of several projects). Updates are then late by the rescan, not lost.
   other applications) is not detected.
 - A file that is moved into a directory during the few milliseconds of that
   target's first scan is recorded as existing and not reported.
-- Memory grows with the number of matching files (about 0.6 KB per file), not
+- Memory grows with the number of matching files (about 1.2 KB per file: +13 MB at 10,000 files, +60 MB at 50,000), not
   with the number of projects.
 
 ## SSE Protocol (`GET /api/events`)

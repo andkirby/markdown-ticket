@@ -163,6 +163,50 @@ happened once to `chokidar3-hybrid` (table above). The cause of those two
 runs is not confirmed; a reader starved of CPU would produce the same drop
 notices.
 
+### The shipped backends (MDT-301, `mdt-chokidar` before, `mdt-shared-stream` after)
+
+`results/macos-mdt301-quiet.jsonl`, two runs each, load average 11 to 19 on
+10 cores (another workload was running; the machine was not idle). Missed is
+over all four kinds of change. p95 is the slowest kind.
+
+| Scenario | Backend | Missed | Start-up | Memory | Open files | Streams | p95 |
+|---|---|---|---|---|---|---|---|
+| 100 projects | chokidar | 0/800 | 85 to 105 ms | +12.5 to 12.8 MB | 1,599 | 100 | 211 to 292 ms |
+| 100 projects | shared stream | 0/800 | 41 to 49 ms | -0.8 to +5.5 MB | 13 | 1 | 211 to 212 ms |
+| 1,200 projects | chokidar | 2,752/4,800 per run | 1.3 to 1.4 s | +135 MB | 19,199 | 1,200 asked | n/a |
+| 1,200 projects | shared stream | 0/9,600 | 157 to 193 ms | +40 to 41 MB | 13 | 1 | 224 to 239 ms |
+| 10,000 files | chokidar | 0/400 | 200 ms | +16 MB | 13 | 1 | 210 to 212 ms |
+| 10,000 files | shared stream | 0/400 | 114 to 119 ms | +13 MB | 14 | 1 | 209 to 214 ms |
+| 50,000 files | chokidar | 0/400 | 817 to 843 ms | +67 to 70 MB | 13 | 1 | 218 to 283 ms |
+| 50,000 files | shared stream | 0/400 | 597 to 606 ms | +60 MB | 14 | 1 | 210 to 217 ms |
+| 10,000 files + node_modules | chokidar | 0/400 | 1.4 s | +55 to 57 MB | 13 | 1 | 222 to 276 ms |
+| 10,000 files + node_modules | shared stream | 0/400 | 538 to 570 ms | +21 MB | 14 | 1 | 222 to 229 ms |
+| churn (watchers added and removed) | chokidar | 0/1,600 | | | | 350 | 219 to 245 ms |
+| churn (watchers added and removed) | shared stream | 0/1,600 | | | | 1 | 211 to 214 ms |
+
+Idle CPU was 0 to 0.2% for both. The chokidar row for 1,200 projects is from
+`results/macos-mdt301.jsonl` (load 11, two runs): 688 of 1,200 projects
+delivered nothing, for every kind of change.
+
+During the burst of 20,000 writes into `node_modules`, with edits to watched
+files made at the same time:
+
+| Backend | Edits missed | Edit p95 | Watcher CPU |
+|---|---|---|---|
+| chokidar | 8/35 and 9/34 | 209 to 254 ms | 0.17 to 0.21 s |
+| shared stream | 0/33 and 0/34 | 1.3 to 1.5 s | 1.5 to 1.6 s |
+
+The system dropped events in every one of these bursts (6 to 13 notices). The
+shared stream backend rescans after a drop notice, which is where its extra
+CPU and delay come from; chokidar does not, and loses the edits.
+
+At 1,200 projects one drop notice on the shared stream rescans every target
+(1,200 rescans per notice).
+
+`results/macos-mdt301.jsonl` holds earlier runs of the same suite at load 11
+to 40. Its start-up and delay figures for the shared stream backend are
+distorted by that load and are not used above.
+
 ### Linux (Docker Desktop VM, Node 22.20)
 
 Limits in the VM: `max_user_watches` 1,048,576, `max_user_instances` 8,192,
