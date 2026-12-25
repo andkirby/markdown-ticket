@@ -103,8 +103,8 @@ being added. Measurements: `scripts/watch-bench/README.md`.
   project (300 ms debounce). The registry and worktree `HEAD` targets do not
   listen for `resync` and get each difference as a single event.
 - **Fallback.** If the `fsevents` module cannot be loaded, every target is
-  handed to the chokidar backend. `fsevents` is installed as an optional
-  dependency of chokidar 3; the server does not list it itself.
+  handed to the chokidar backend. The server declares `fsevents` as an
+  optional dependency, so other platforms install without it.
 
 **Counters.** `GET /api/status` returns `watchers`:
 
