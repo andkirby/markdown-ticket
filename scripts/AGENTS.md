@@ -30,6 +30,7 @@ Guidance for agents working in this directory.
 | `check-module-boundaries.ts`, `check-module-boundaries.test.ts`, `module-boundary-exceptions.json` | Resolved import/ownership and runtime-cycle gate, rejecting fixtures and exact compatibility exceptions; separate from the request/decoder gate | `check:modules`, `test:modules`, CI |
 | `check-frontend-boundaries.test.ts`, `frontend-boundaries.fixtures.ts` | Real dependency-cruiser fixtures and CLI-exit checks for the root `.dependency-cruiser.cjs` frontend policy; backend rules remain separate | `test:frontend:modules`, CI |
 | `eslint-coverage.test.ts` | Guards that the CLI and root ESLint configs still lint `cli/src/output` and its tests (antfu's default `**/output` exclude is removed) | `test:lint-coverage`, CI |
+| `watch-bench/` | File-watcher benchmark (macOS FSEvents stream limit, many and large projects): candidates, scenarios, measured results and the prototype shared-stream watcher — see [watch-bench/README.md](watch-bench/README.md) | `docs/architecture/event-system/EVENT_SYSTEM.md`, `PathWatcherService.ts` |
 | `check-shared-usage.sh` | Dead-code check in shared/ via `scip-finder` | — |
 | `sync-dates.ts` | Frontmatter dates ← git history | `docs/review-dates-*.md` |
 | `build-trace-store.ts`, `render-traceability-view.ts`, `render-verification-report.ts` | Spec-trace store + report renderers | spec-trace workflow |
