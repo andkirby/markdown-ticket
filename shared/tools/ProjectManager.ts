@@ -109,8 +109,8 @@ export class ProjectManager {
     code = existingCode ?? code
     const isRefresh = Boolean(options.reinitialize && !input.globalOnly && localProject && existingProjectByPath)
 
-    // Check if code is already used by another project
-    const existingProjectByCode = allProjects.find(p => p.project.code === code)
+    // Check if code is already used by another project, whatever its case
+    const existingProjectByCode = allProjects.find(p => p.project.code?.toUpperCase() === code.toUpperCase())
     if (existingProjectByCode && !isRefresh) {
       throw ServiceError.validationError(
         `Project with code "${code}" already exists. To modify this project, use the update command: npm run project:update -- ${code}`,

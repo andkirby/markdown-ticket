@@ -80,6 +80,19 @@ describe('project init again and project delete', () => {
     expect(readdirSync(dir)).toEqual([])
   })
 
+  it('refuses a configured code that differs from another project only in case', async () => {
+    await init('OLD')
+    const config = read('.mdt-config.toml').replace('"OLD"', '"old"')
+    expect(config).toContain('"old"')
+    dir = join(root, 'second')
+    mkdirSync(dir)
+    writeFileSync(join(dir, '.mdt-config.toml'), config)
+
+    await expect(init('old')).rejects.toThrow('already exists')
+    expect(read('.mdt-config.toml')).toBe(config)
+    expect(readdirSync(registry())).toEqual(['demo.toml'])
+  })
+
   it('keeps the spelling of the code and tickets path, and creates a missing counter folder', async () => {
     await init('OLD', { ticketsPath: 'issues' })
     writeFileSync(join(dir, '.mdt-config.toml'), read('.mdt-config.toml')
