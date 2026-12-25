@@ -15,6 +15,7 @@ import {
   lookupLevelToken,
   lookupStatusToken,
 } from '@mdt/shared/services/ticket/attrResolver.js'
+import { lookupCreateEnumToken } from '@mdt/shared/services/ticket/createMarker.js'
 import { DEFAULT_LIST_LIMIT } from '@mdt/shared/services/ticket/types.js'
 import { TicketService } from '@mdt/shared/services/TicketService.js'
 import {
@@ -30,7 +31,6 @@ import {
   writeStructuredSuccess,
 } from '../output/structured.js'
 import { reportTicketFileDiagnosticsSummary } from '../output/ticketFileDiagnostics.js'
-import { PRIORITY_TOKENS, TYPE_TOKENS } from '../utils/aliases.js'
 
 /**
  * List command options
@@ -94,19 +94,12 @@ function parseFilters(filterArgs: string[]): Record<string, string | string[]> {
         .map(v => lookupStatusToken(v) ?? v.trim())
       filters[filterField] = values
     }
-    else if (filterField === 'priority') {
-      const values = value.split(',').map((v) => {
-        const normalized = v.trim().toLowerCase()
-        return PRIORITY_TOKENS[normalized] || v.trim()
+    else if (filterField === 'type' || filterField === 'priority') {
+      // The same aliases as `ticket create`; an unknown value stays as typed.
+      filters[filterField] = value.split(',').map((v) => {
+        const token = lookupCreateEnumToken(v)
+        return token?.kind === filterField ? token.value : v.trim()
       })
-      filters[filterField] = values
-    }
-    else if (filterField === 'type') {
-      const values = value.split(',').map((v) => {
-        const normalized = v.trim().toLowerCase()
-        return TYPE_TOKENS[normalized] || v.trim()
-      })
-      filters[filterField] = values
     }
     else if (filterField === 'level') {
       // Level tokens resolve through the shared gate (e→epic, t→ticket).

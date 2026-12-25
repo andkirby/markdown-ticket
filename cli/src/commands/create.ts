@@ -11,12 +11,12 @@ import type { TicketData } from '@mdt/shared/models/Ticket.js'
 import type { CreateTokenRejection } from '@mdt/shared/services/ticket/createMarker.js'
 import type { StructuredOutputOptions } from '../output/structured.js'
 import process from 'node:process'
+import { CRPriority, CRType } from '@mdt/domain-contracts/types'
 import { ProjectService } from '@mdt/shared/services/ProjectService.js'
 import { conflictingCreateToken, isCreateMarkerShape, lookupCreateEnumToken, resolveCreateMarker, unknownCreateToken } from '@mdt/shared/services/ticket/createMarker.js'
 import { TicketService } from '@mdt/shared/services/TicketService.js'
 import { formatTicketCreate, formatTicketDiagnostics } from '../output/formatter.js'
 import { CliCommandError, formatTicketForStructured, getOutputFormat, writeStructuredSuccess } from '../output/structured.js'
-import { DEFAULT_PRIORITY, DEFAULT_TYPE } from '../utils/aliases.js'
 import { readStdin } from '../utils/stdin.js'
 
 function createTokenError(rejection: CreateTokenRejection): CliCommandError {
@@ -211,8 +211,8 @@ export function resolveCreateInput(tokens: string[], options: CreateFieldOptions
   }
 
   return {
-    type: fields.type ?? DEFAULT_TYPE,
-    priority: fields.priority ?? DEFAULT_PRIORITY,
+    type: fields.type ?? CRType.FEATURE_ENHANCEMENT,
+    priority: fields.priority ?? CRPriority.MEDIUM,
     title: fields.title,
     slug: fields.slug ?? null,
   }
