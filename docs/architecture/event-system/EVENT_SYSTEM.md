@@ -106,6 +106,21 @@ being added. Measurements: `scripts/watch-bench/README.md`.
   handed to the chokidar backend. `fsevents` is installed as an optional
   dependency of chokidar 3; the server does not list it itself.
 
+**Counters.** `GET /api/status` returns `watchers`:
+
+| Field | Meaning |
+|-------|---------|
+| `backend` | `shared-stream`, `chokidar`, or `shared-stream (chokidar)` when the fallback is in use |
+| `targets` | open watch targets: one per ticket folder, document path, worktree, worktree `HEAD` folder and the registry |
+| `streams` | system watchers behind them. On macOS each counts against the 512 streams of the process; with the shared backend the number stays at 64 or below, plus streams being replaced |
+| `droppedEvents` | times the system reported dropped events; `null` for chokidar, which hides them |
+| `rescans` | directories compared again after dropped events or directory changes; `null` for chokidar |
+| `streamsOpened`, `merges`, `rawEvents` | shared backend only: streams opened so far, root merges, system events received |
+
+A rising `droppedEvents` means the server could not keep up with file changes
+under a watched root (a build or install inside a project, or under a common
+parent of several projects). Updates are then late by the rescan, not lost.
+
 **Known limits.**
 
 - A stream that the system silently refuses (the shared pool is exhausted by

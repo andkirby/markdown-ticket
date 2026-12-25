@@ -1,4 +1,4 @@
-import type { WatchBackend, WatchHandle, WatchTarget } from './watchBackend.js'
+import type { WatchBackend, WatchBackendStats, WatchHandle, WatchTarget } from './watchBackend.js'
 import * as path from 'node:path'
 import * as chokidar from 'chokidar'
 
@@ -18,9 +18,26 @@ export function chokidarPattern(target: WatchTarget): string {
 /** One chokidar watcher per target. */
 export class ChokidarWatchBackend implements WatchBackend {
   readonly name = 'chokidar'
+  private readonly open = new Set<chokidar.FSWatcher>()
 
   watch(target: WatchTarget): WatchHandle {
-    return chokidar.watch(chokidarPattern(target), OPTS)
+    const watcher = chokidar.watch(chokidarPattern(target), OPTS)
+    this.open.add(watcher)
+    return {
+      on(event: string, listener: (...args: any[]) => void) {
+        watcher.on(event, listener)
+        return this
+      },
+      close: () => {
+        this.open.delete(watcher)
+        return watcher.close()
+      },
+    }
+  }
+
+  /** chokidar opens about one system watcher per target and hides dropped events. */
+  stats(): WatchBackendStats {
+    return { backend: this.name, targets: this.open.size, streams: this.open.size, droppedEvents: null, rescans: null }
   }
 
   async close(): Promise<void> {}

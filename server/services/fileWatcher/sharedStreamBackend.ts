@@ -22,7 +22,7 @@
  *   away, the affected subtree is compared again. Nothing is lost, only late.
  *   What a rescan after dropped events finds is reported as one `resync`.
  */
-import type { WatchBackend, WatchChange, WatchFileEvent, WatchHandle, WatchTarget } from './watchBackend.js'
+import type { WatchBackend, WatchBackendStats, WatchChange, WatchFileEvent, WatchHandle, WatchTarget } from './watchBackend.js'
 import { EventEmitter } from 'node:events'
 import * as fs from 'node:fs'
 import * as os from 'node:os'
@@ -550,9 +550,17 @@ export class SharedStreamWatchBackend implements WatchBackend {
     }
   }
 
-  /** Open streams and what happened so far. */
-  stats(): { streams: number, targets: number } & SharedStreamWatchBackend['counters'] {
-    return { streams: this.streams.size + this.retiring.size, targets: this.subscriptions.size, ...this.counters }
+  /** Open streams and what happened since the backend was created. */
+  stats(): WatchBackendStats & { streamsOpened: number, merges: number, rawEvents: number } {
+    const { dropped, rescans, ...rest } = this.counters
+    return {
+      backend: this.fsevents ? this.name : `${this.name} (${this.fallback.name})`,
+      targets: this.subscriptions.size,
+      streams: this.fsevents ? this.streams.size + this.retiring.size : this.fallback.stats().streams,
+      droppedEvents: dropped,
+      rescans,
+      ...rest,
+    }
   }
 
   /** Run after `ms`, unless the backend or the caller cancels first. */

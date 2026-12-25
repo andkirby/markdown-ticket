@@ -41,6 +41,13 @@ describe('system Endpoint Tests (MDT-106)', () => {
       expect(response.body.status).toBe('ok')
       expect(typeof response.body.timestamp).toBe('string')
       expect(typeof response.body.sseClients).toBe('number')
+      // MDT-301 (AC-9): watcher counts are readable from the running backend.
+      const { backend, targets, streams, droppedEvents, rescans, ...other } = response.body.watchers
+      expect(typeof backend).toBe('string')
+      expect([typeof targets, typeof streams]).toEqual(['number', 'number'])
+      expect(droppedEvents === null || typeof droppedEvents === 'number').toBe(true)
+      expect(rescans === null || typeof rescans === 'number').toBe(true)
+      expect(Object.keys(other).every(key => typeof other[key] === 'number')).toBe(true)
     })
 
     it('should return valid ISO timestamp', async () => {

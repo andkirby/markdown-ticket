@@ -106,6 +106,15 @@ export function createSystemRouter(
    *                 tasksDir: { type: string }
    *                 timestamp: { type: string, format: date-time }
    *                 sseClients: { type: integer }
+   *                 watchers:
+   *                   type: object
+   *                   description: File watcher counts for diagnosis (MDT-301)
+   *                   properties:
+   *                     backend: { type: string, example: shared-stream }
+   *                     targets: { type: integer, description: Open watch targets }
+   *                     streams: { type: integer, description: System watchers behind the targets }
+   *                     droppedEvents: { type: integer, nullable: true, description: Times the system reported dropped file events }
+   *                     rescans: { type: integer, nullable: true, description: Directories compared again }
    */
   router.get('/status', trackRequest((_req: Request, res: Response) => {
     res.json({
@@ -113,6 +122,7 @@ export function createSystemRouter(
       message: 'Ticket board server is running',
       timestamp: new Date().toISOString(),
       sseClients: fileWatcher.getClientCount(),
+      watchers: fileWatcher.getWatchStats(),
     })
   }))
 

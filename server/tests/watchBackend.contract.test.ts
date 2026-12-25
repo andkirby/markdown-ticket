@@ -184,6 +184,20 @@ describe.each(watchBackendsUnderTest())('WatchBackend contract: $name', ({ creat
     expect(seen.map(event => path.relative(root, event.file))).toEqual(['two/seen.md'])
   })
 
+  it('counts open targets and system watchers (AC-9)', async () => {
+    expect(backend.stats()).toMatchObject({ backend: backend.name, targets: 0, streams: 0 })
+    fs.mkdirSync(file('one'))
+    fs.mkdirSync(file('two'))
+    const first = await watch({ path: file('one'), files: '**/*.md' })
+    await watch({ path: file('two'), files: '**/*.md' })
+    const open = backend.stats()
+    expect(open.targets).toBe(2)
+    expect(open.streams).toBeGreaterThanOrEqual(1)
+    expect(open.streams).toBeLessThanOrEqual(2)
+    await first.close()
+    expect(backend.stats().targets).toBe(1)
+  })
+
   it('gives two handles on the same directory their own events', async () => {
     const other: Seen[] = []
     await watch({ path: root, files: '**/*.md' })

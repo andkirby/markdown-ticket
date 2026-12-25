@@ -1,5 +1,5 @@
 /* eslint-disable ts/no-unsafe-type-assertion -- MDT-258 baseline: pre-existing casts, strip as they are rewritten */
-import type { WatchBackend, WatchChange, WatchHandle, WatchTarget } from './watchBackend.js'
+import type { WatchBackend, WatchBackendStats, WatchChange, WatchHandle, WatchTarget } from './watchBackend.js'
 import { EventEmitter } from 'node:events'
 import * as fs from 'node:fs'
 import * as path from 'node:path'
@@ -458,6 +458,11 @@ export class PathWatcherService extends EventEmitter {
 
   getProjectWorktreeWatchers(pid: string): WorktreeWatcherEntry[] {
     return Array.from(this.worktreeWatchers.values()).filter(e => e.projectId === pid)
+  }
+
+  /** MDT-301: open targets, system watchers, dropped events and rescans of the backend. */
+  getWatchStats(): WatchBackendStats {
+    return this.backend.stats()
   }
 
   getWorktreeWatcherCount(): number {

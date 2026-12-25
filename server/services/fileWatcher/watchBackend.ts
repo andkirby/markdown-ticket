@@ -40,10 +40,24 @@ export interface WatchHandle {
   close: () => Promise<void>
 }
 
+/** Counts for diagnosis (MDT-301). Read through `GET /api/status`. */
+export interface WatchBackendStats {
+  backend: string
+  /** Open watch targets: one per watched ticket folder, document path, worktree or registry. */
+  targets: number
+  /** System watchers behind the targets. On macOS each one counts against the 512 streams of the process. */
+  streams: number
+  /** Times the system reported dropped events, or null when the backend cannot see that. */
+  droppedEvents: number | null
+  /** Directories compared again after dropped events or directory changes, or null when the backend never rescans. */
+  rescans: number | null
+}
+
 export interface WatchBackend {
   /** Short name for logs and diagnostics. */
   readonly name: string
   watch: (target: WatchTarget) => WatchHandle
+  stats: () => WatchBackendStats
   /** Release everything the backend still holds. Handles must be closed first. */
   close: () => Promise<void>
 }

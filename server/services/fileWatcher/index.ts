@@ -1,7 +1,7 @@
 /* eslint-disable ts/no-unsafe-type-assertion -- MDT-258 baseline: pre-existing casts, strip as they are rewritten */
 import type { DocumentChangeEventPayload, FileChangeEventPayload, ProjectPath, ResyncEventPayload, WorktreeWatcherEntry } from './PathWatcherService.js'
 import type { FileChangeEvent, ResponseLike, SSEEvent, TicketData } from './SSEBroadcaster.js'
-import type { WatchBackend, WatchHandle } from './watchBackend.js'
+import type { WatchBackend, WatchBackendStats, WatchHandle } from './watchBackend.js'
 import type { ProjectRegistration } from './WatcherLifecycleManager.js'
 import { EventEmitter } from 'node:events'
 import * as fs from 'node:fs'
@@ -452,6 +452,11 @@ class FileWatcherService extends EventEmitter {
    */
   getClientCount(): number {
     return this.sseBroadcaster.getClientCount()
+  }
+
+  /** MDT-301: watcher counts for `GET /api/status`. */
+  getWatchStats(): WatchBackendStats {
+    return this.pathWatcher.getWatchStats()
   }
 
   /**

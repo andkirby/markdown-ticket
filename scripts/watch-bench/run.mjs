@@ -5,7 +5,7 @@
  *
  *   node scripts/watch-bench/run.mjs <suite> [--out results.jsonl] [--repeat 2] [--only backend,backend] [--max-load 15] [--max-wait 180]
  *
- * Suites: settled, churn, large, flood, linux, custom. See README.md in this directory.
+ * Suites: settled, churn, large, flood, linux, mdt301, custom. See README.md in this directory.
  */
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
@@ -36,6 +36,17 @@ const suites = {
     // Created gradually, chokidar's own guard switches to polling at 128 streams.
     { scenario: 'settled', backend: 'chokidar3-fsevents', projects: 600, gapMs: 20 },
   ],
+  // MDT-301: the backends the server ships. `mdt-chokidar` is what ran on
+  // macOS before, `mdt-shared-stream` is what runs now.
+  mdt301: () => ['mdt-chokidar', 'mdt-shared-stream'].flatMap(backend => [
+    { scenario: 'settled', backend, projects: 100 },
+    { scenario: 'settled', backend, projects: 1200 },
+    { scenario: 'large', backend, files: 10_000 },
+    { scenario: 'large', backend, files: 50_000 },
+    { scenario: 'large', backend, files: 10_000, nodeModules: 2000, probe: true },
+    { scenario: 'churn', backend },
+    { scenario: 'settled', backend, projects: 200, flood: 20_000, floodInside: true, probe: true },
+  ]),
   churn: () => [
     ...[...PER_WATCHER_STREAMS, ...SHARED].map(backend => ({ scenario: 'churn', backend })),
     { scenario: 'churn', backend: 'hub', maxStreams: 16 },

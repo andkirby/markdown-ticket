@@ -111,7 +111,7 @@ describe('shared stream backend with a controlled event stream', () => {
 
     // No `resync` listener: each difference arrives as its own event.
     expect(sorted(seen)).toEqual(allFour)
-    expect(backend.stats()).toMatchObject({ dropped: 1, rescans: 1 })
+    expect(backend.stats()).toMatchObject({ droppedEvents: 1, rescans: 1 })
   })
 
   it('reports a rescan after dropped events as one resync (AC-4)', async () => {
@@ -143,7 +143,7 @@ describe('shared stream backend with a controlled event stream', () => {
     streams.send(dir, MUST_SCAN_SUBDIRS | USER_DROPPED)
     await until(() => backend.stats().rescans === 1)
 
-    expect(backend.stats()).toMatchObject({ dropped: 1, rescans: 1 })
+    expect(backend.stats()).toMatchObject({ droppedEvents: 1, rescans: 1 })
     expect(resyncs).toEqual([])
   })
 
@@ -184,6 +184,7 @@ describe('shared stream backend with a controlled event stream', () => {
       fsevents: async () => { throw new Error('not installed') },
       fallback: {
         name: 'stub',
+        stats: () => ({ backend: 'stub', targets: 1, streams: 1, droppedEvents: null, rescans: null }),
         watch: (target) => {
           watched.push(target)
           return fallbackHandle
