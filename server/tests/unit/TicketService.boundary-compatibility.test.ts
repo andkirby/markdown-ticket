@@ -125,7 +125,7 @@ describe('MDT-292 legacy worktree detail and status through HTTP', () => {
       const endpoint = '/legacy-http/crs/TEST-258'
       await request(app).get(endpoint).expect(200)
       const inventory = await scanTicketIdentities(base, 'docs/CRs', 'TEST')
-      expect(() => assertSafeTicketInventory(inventory)).toThrow(/ambiguous/)
+      await expect(assertSafeTicketInventory(inventory)).resolves.toBeUndefined()
       for (const status of ['In Progress', 'On Hold']) {
         await request(app).patch(endpoint).send({ status }).expect(200)
         const detail = await request(app).get(endpoint).expect(200)

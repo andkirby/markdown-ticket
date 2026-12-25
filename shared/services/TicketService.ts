@@ -356,7 +356,7 @@ export class TicketService {
       project = this.canonicalCloudProject(project)
       const binding = bindingFromEnabledConnection(connection.connection)
       const inventory = await this.readIdentityInventory(project)
-      assertSafeTicketInventory(inventory)
+      await assertSafeTicketInventory(inventory)
 
       const globalConfig = this.projectService.getGlobalConfig()
       const effectiveConfig = buildEffectiveCloudSyncConfig(
@@ -435,7 +435,7 @@ export class TicketService {
 
     if (exclusive) {
       const inventory = await this.readIdentityInventory(project)
-      assertSafeTicketInventory(inventory)
+      await assertSafeTicketInventory(inventory)
       const occupied = inventory.files.filter(file => file.code === crKey)
       const physicalFilePath = path.join(await realpath(crPath), filename)
       const physicalRoot = await realpath(location.projectRoot)
@@ -607,7 +607,7 @@ export class TicketService {
 
   private async verifyCloudCreation(project: Project, ticketNumber: number, creationId: string): Promise<void> {
     const current = await this.readIdentityInventory(project)
-    assertSafeTicketInventory(current)
+    await assertSafeTicketInventory(current)
     const matches = current.files.filter(file => file.code === formatCrKey(project.project.code, ticketNumber))
     if (!matches.length || matches.some(file => file.creationId !== creationId))
       throw new CoordinatorError('reservation_state_conflict', { message: 'Canonical file does not match its reserved creation identity' })

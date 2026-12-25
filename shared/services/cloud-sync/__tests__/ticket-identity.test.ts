@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import process from 'node:process'
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { CLOUD_SYNC_CONNECTION_VERSION, CoordinatorError } from '@mdt/domain-contracts'
 import { assertSafeTicketInventory, assertUnambiguousTicket, classifyTicketIdentity, scanTicketIdentities } from '../../ticket/TicketIdentityService'
@@ -60,7 +61,7 @@ describe('canonical identity inventory', () => {
     const inventory = await scanTicketIdentities(projectPath, 'docs/CRs', 'MDT')
     expect(() => assertUnambiguousTicket(inventory, 'MDT-259')).toThrow('ambiguous')
     expect(inventory.files).toHaveLength(2)
-    expect(() => assertSafeTicketInventory(inventory)).toThrow('incomplete')
+    await expect(assertSafeTicketInventory(inventory)).rejects.toThrow('incomplete')
   })
   it('blocks both keys claimed by a mismatched file without blocking unrelated keys', async () => {
     await ticket('MDT-258-foreign.md', 'MDT-259', id)
@@ -84,7 +85,7 @@ describe('canonical identity inventory', () => {
     const before = await readFile(a, 'utf8')
     const inventory = await scanTicketIdentities(projectPath, 'docs/CRs', 'MDT')
     expect(() => assertUnambiguousTicket(inventory, 'MDT-258')).toThrow('ambiguous')
-    expect(() => assertSafeTicketInventory(inventory)).toThrow('ambiguous')
+    await expect(assertSafeTicketInventory(inventory)).rejects.toThrow('ambiguous')
     expect(await readFile(a, 'utf8')).toBe(before)
     expect(await readFile(b, 'utf8')).toBe(before)
     expect(inventory.files.every(value => !value.relativePath.startsWith(root))).toBe(true)
@@ -94,12 +95,12 @@ describe('canonical identity inventory', () => {
     await writeFile(join(projectPath, 'docs/CRs/MDT-260-partial.md'), '---\ncode:')
     const inventory = await scanTicketIdentities(projectPath, 'docs/CRs', 'MDT')
     expect(inventory.diagnostics).toHaveLength(2)
-    expect(() => assertSafeTicketInventory(inventory)).toThrow('incomplete')
+    await expect(assertSafeTicketInventory(inventory)).rejects.toThrow('incomplete')
     await ticket('MDT-9007199254740991-overflow.md', 'MDT-9007199254740991', id)
     const overflow = await scanTicketIdentities(projectPath, 'docs/CRs', 'MDT')
     expect(overflow.files.some(value => value.code === 'MDT-258')).toBe(true)
     expect(overflow.diagnostics).toEqual(expect.arrayContaining([expect.objectContaining({ filePath: 'docs/CRs/MDT-9007199254740991-overflow.md', cause: 'unsupported_ticket_number', nextAction: expect.any(String) })]))
-    expect(() => assertSafeTicketInventory(overflow)).toThrow('MDT-9007199254740991-overflow.md')
+    await expect(assertSafeTicketInventory(overflow)).rejects.toThrow('MDT-9007199254740991-overflow.md')
   })
   it('uses one physical identity and observes all Git worktrees', async () => {
     const run = (...args: string[]) => execFileSync('git', ['-C', projectPath, ...args], { stdio: 'pipe' })
@@ -122,7 +123,7 @@ describe('canonical identity inventory', () => {
     expect(externalInventory.files).toHaveLength(1)
     expect(externalInventory.minimumTicketNumber).toBe(263)
     expect(externalInventory.files[0].relativePath).toBe('tickets-root/MDT-262-external.md')
-    expect(() => assertSafeTicketInventory(externalInventory)).not.toThrow()
+    await expect(assertSafeTicketInventory(externalInventory)).resolves.toBeUndefined()
     const relativeExternal = await scanTicketIdentities(projectPath, '../external-tickets', 'MDT')
     expect(relativeExternal.files).toHaveLength(1)
     expect(relativeExternal.files[0].relativePath).toBe('tickets-root/MDT-262-external.md')
@@ -132,6 +133,129 @@ describe('canonical identity inventory', () => {
     const externalTicket = await new TicketService(true).getCR(project, 'MDT-262')
     expect(externalTicket?.code).toBe('MDT-262')
     expect(externalTicket?.inWorktree).toBe(true)
+  })
+  describe('tickets without a creation identity in several checkouts', () => {
+    const run = (cwd: string, ...args: string[]) => execFileSync('git', ['-C', cwd, '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', ...args], { stdio: 'pipe' })
+    const inventory = () => scanTicketIdentities(projectPath, 'docs/CRs', 'MDT')
+    let first: string
+    let second: string
+    beforeEach(async () => {
+      first = join(root, 'first')
+      second = join(root, 'second')
+      run(projectPath, 'init')
+      await ticket('MDT-258-legacy.md', 'MDT-258')
+      run(projectPath, 'add', '.')
+      run(projectPath, 'commit', '-m', 'fixture')
+      run(projectPath, 'worktree', 'add', '--detach', first)
+    })
+
+    it('accepts a ticket that every checkout inherited, also after one copy was edited', async () => {
+      await ticket('MDT-259-later.md', 'MDT-259')
+      run(projectPath, 'add', '.')
+      run(projectPath, 'commit', '-m', 'later')
+      run(projectPath, 'worktree', 'add', '--detach', second)
+      await expect(assertSafeTicketInventory(await inventory())).resolves.toBeUndefined()
+
+      await writeFile(join(first, 'docs/CRs/MDT-258-legacy.md'), '---\ncode: MDT-258\n---\n# Edited\n')
+      run(first, 'commit', '-am', 'edited')
+      await expect(assertSafeTicketInventory(await inventory())).resolves.toBeUndefined()
+    })
+    it('rejects the same file name created separately in two checkouts', async () => {
+      await ticket('MDT-259-same.md', 'MDT-259')
+      await ticket('MDT-259-same.md', 'MDT-259', undefined, first)
+      await expect(assertSafeTicketInventory(await inventory())).rejects.toThrow('MDT-259 is ambiguous')
+      for (const checkout of [projectPath, first]) {
+        run(checkout, 'add', '.')
+        run(checkout, 'commit', '-m', `separate in ${checkout}`)
+      }
+      await expect(assertSafeTicketInventory(await inventory())).rejects.toThrow('MDT-259 is ambiguous')
+    })
+    it('rejects a ticket that was deleted and created again at the same path, from every checkout', async () => {
+      const name = 'docs/CRs/MDT-258-legacy.md'
+      run(projectPath, 'rm', '-q', name)
+      run(projectPath, 'commit', '-m', 'delete')
+      run(projectPath, 'worktree', 'add', '--detach', second)
+      for (const checkout of [projectPath, second]) {
+        await mkdir(join(checkout, 'docs/CRs'), { recursive: true })
+        await writeFile(join(checkout, name), `---\ncode: MDT-258\n---\n# Another in ${checkout}\n`)
+      }
+      run(second, 'add', '.')
+      run(second, 'commit', '-m', 'create again')
+      for (const checkout of [projectPath, first, second])
+        await expect(assertSafeTicketInventory(await scanTicketIdentities(checkout, 'docs/CRs', 'MDT'))).rejects.toThrow('MDT-258 is ambiguous')
+
+      run(projectPath, 'worktree', 'remove', '--force', second)
+      run(projectPath, 'add', '.')
+      run(projectPath, 'commit', '-m', 'create again in main')
+      for (const checkout of [projectPath, first])
+        await expect(assertSafeTicketInventory(await scanTicketIdentities(checkout, 'docs/CRs', 'MDT'))).rejects.toThrow('MDT-258 is ambiguous')
+    })
+    it('compares the checkouts themselves when Git hook variables are set', async () => {
+      await ticket('MDT-259-same.md', 'MDT-259')
+      await ticket('MDT-259-same.md', 'MDT-259', undefined, first)
+      for (const checkout of [projectPath, first]) {
+        run(checkout, 'add', '.')
+        run(checkout, 'commit', '-m', `separate in ${checkout}`)
+      }
+      const nested = join(projectPath, 'packages', 'app')
+      await mkdir(join(nested, 'docs/CRs'), { recursive: true })
+      await ticket('MDT-300-nested.md', 'MDT-300', undefined, nested)
+      const previous = process.env.GIT_DIR
+      process.env.GIT_DIR = run(first, 'rev-parse', '--absolute-git-dir').toString().trim()
+      try {
+        await expect(assertSafeTicketInventory(await inventory())).rejects.toThrow('MDT-259 is ambiguous')
+        expect((await scanTicketIdentities(nested, 'docs/CRs', 'MDT')).minimumTicketNumber).toBe(301)
+      }
+      finally {
+        if (previous === undefined)
+          delete process.env.GIT_DIR
+        else
+          process.env.GIT_DIR = previous
+      }
+    })
+    it('sees a deletion made in a merge whatever log.diffMerges is set to', async () => {
+      run(projectPath, 'config', 'log.diffMerges', 'first-parent')
+      run(projectPath, 'checkout', '-q', '-b', 'side')
+      run(projectPath, 'rm', '-q', 'docs/CRs/MDT-258-legacy.md')
+      await mkdir(join(projectPath, 'docs/CRs'), { recursive: true })
+      await ticket('MDT-259-side.md', 'MDT-259')
+      run(projectPath, 'add', '.')
+      const tree = run(projectPath, 'write-tree').toString().trim()
+      const head = run(projectPath, 'rev-parse', 'HEAD').toString().trim()
+      const other = run(projectPath, 'commit-tree', `${head}^{tree}`, '-p', head, '-m', 'other').toString().trim()
+      // First parent never had the file's deletion on its own: only the diff against each parent shows it.
+      const emptied = run(projectPath, 'commit-tree', tree, '-m', 'unrelated root').toString().trim()
+      const merge = run(projectPath, 'commit-tree', tree, '-p', emptied, '-p', other, '-m', 'merge').toString().trim()
+      run(projectPath, 'reset', '-q', '--hard', merge)
+      await ticket('MDT-258-legacy.md', 'MDT-258')
+      run(projectPath, 'add', '.')
+      run(projectPath, 'commit', '-m', 'create again')
+      await expect(assertSafeTicketInventory(await inventory())).rejects.toThrow('MDT-258 is ambiguous')
+    })
+    it('accepts inherited tickets of a project in a repository subdirectory', async () => {
+      const nested = join(projectPath, 'packages', 'app')
+      await mkdir(join(nested, 'docs/CRs'), { recursive: true })
+      await ticket('MDT-258-legacy.md', 'MDT-258', undefined, nested)
+      run(projectPath, 'add', '.')
+      run(projectPath, 'commit', '-m', 'nested')
+      run(projectPath, 'worktree', 'remove', first)
+      run(projectPath, 'worktree', 'add', '--detach', second)
+      const nestedInventory = () => scanTicketIdentities(nested, 'docs/CRs', 'MDT')
+      await expect(assertSafeTicketInventory(await nestedInventory())).resolves.toBeUndefined()
+
+      run(second, 'rm', '-q', 'packages/app/docs/CRs/MDT-258-legacy.md')
+      run(second, 'commit', '-m', 'delete')
+      await mkdir(join(second, 'packages/app/docs/CRs'), { recursive: true })
+      await ticket('MDT-258-legacy.md', 'MDT-258', undefined, join(second, 'packages/app'))
+      await expect(assertSafeTicketInventory(await nestedInventory())).rejects.toThrow('MDT-258 is ambiguous')
+    })
+    it('rejects a renamed copy and a copy that gained a creation identity', async () => {
+      await ticket('MDT-258-legacy.md', 'MDT-258', id, first)
+      await expect(assertSafeTicketInventory(await inventory())).rejects.toThrow('MDT-258 is ambiguous')
+      run(first, 'checkout', '.')
+      run(first, 'mv', 'docs/CRs/MDT-258-legacy.md', 'docs/CRs/MDT-258-renamed.md')
+      await expect(assertSafeTicketInventory(await inventory())).rejects.toThrow('MDT-258 is ambiguous')
+    })
   })
   it('retains named unavailable-worktree evidence without pruning or accepting an incomplete floor', async () => {
     const run = (...args: string[]) => execFileSync('git', ['-C', projectPath, ...args], { stdio: 'pipe' })
@@ -146,7 +270,7 @@ describe('canonical identity inventory', () => {
     expect(inventory.minimumTicketNumber).toBe(259)
     expect(inventory.files).toHaveLength(1)
     expect(inventory.diagnostics).toEqual(expect.arrayContaining([expect.objectContaining({ cause: 'worktree_unavailable', filePath: 'worktrees/unavailable/docs/CRs', nextAction: expect.stringContaining('prune') })]))
-    expect(() => assertSafeTicketInventory(inventory)).toThrow('worktrees/unavailable/docs/CRs')
+    await expect(assertSafeTicketInventory(inventory)).rejects.toThrow('worktrees/unavailable/docs/CRs')
     expect(run('worktree', 'list', '--porcelain').toString()).toContain(linked)
   })
   it('labels every checkout the same way whichever checkout reads it, and names the main checkout', async () => {
@@ -194,7 +318,7 @@ describe('canonical identity inventory', () => {
     const inventory = await scanTicketIdentities(second, 'docs/CRs', 'MDT')
 
     expect(inventory.diagnostics).toEqual([])
-    expect(() => assertSafeTicketInventory(inventory)).not.toThrow()
+    await expect(assertSafeTicketInventory(inventory)).resolves.toBeUndefined()
     expect(inventory.labels).toEqual(['worktrees/bareproj1', 'worktrees/bareproj'])
     expect(inventory.files.map(value => value.relativePath).sort()).toEqual(['worktrees/bareproj/docs/CRs/MDT-258-original.md', 'worktrees/bareproj1/docs/CRs/MDT-258-original.md'])
   })

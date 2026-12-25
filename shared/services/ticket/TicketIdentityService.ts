@@ -3,11 +3,19 @@ import { execFile } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { readdir, readFile, realpath, stat } from 'node:fs/promises'
 import * as path from 'node:path'
+import process from 'node:process'
 import { promisify } from 'node:util'
 import { CoordinatorError, CreationIdSchema } from '@mdt/domain-contracts'
 import { MarkdownService } from '../MarkdownService.js'
 
 const git = promisify(execFile)
+
+/** Variables Git sets for hooks. They would point every command at the hook's own checkout instead of `cwd`. */
+const HOOK_VARIABLES = ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_COMMON_DIR', 'GIT_INDEX_FILE', 'GIT_PREFIX']
+
+function gitEnvironment(): NodeJS.ProcessEnv {
+  return Object.fromEntries(Object.entries(process.env).filter(([name]) => !HOOK_VARIABLES.includes(name)))
+}
 
 export interface TicketIdentityFile {
   code: string
@@ -93,14 +101,15 @@ async function realpathOrSelf(target: string): Promise<string> {
 
 export async function repositoryRoots(projectRoot: string): Promise<RepositoryLayout> {
   const root = await realpath(projectRoot)
+  const env = gitEnvironment()
   try {
-    const { stdout } = await git('git', ['rev-parse', '--show-toplevel', '--git-common-dir'], { cwd: root })
+    const { stdout } = await git('git', ['rev-parse', '--show-toplevel', '--git-common-dir'], { cwd: root, env })
     const [top, common] = stdout.trim().split('\n')
     if (!top || !common)
       throw new Error('Invalid repository identity')
     const physicalRepoPath = await realpath(path.resolve(root, common))
     const offset = path.relative(top, root)
-    const worktrees = await git('git', ['worktree', 'list', '--porcelain', '-z'], { cwd: root })
+    const worktrees = await git('git', ['worktree', 'list', '--porcelain', '-z'], { cwd: root, env })
     const records = parseWorktreeList(worktrees.stdout)
     const names = await linkedWorktreeNames(physicalRepoPath)
     const checkouts = await Promise.all(records.filter(record => !record.bare).map(async (record, index) => {
@@ -280,7 +289,7 @@ async function hasInheritedCopy(inventory: TicketIdentityInventory, key: string,
       return false
     const gitPath = relative.split(path.sep).join('/')
 
-    const run = async (cwd: string, ...args: string[]) => (await git('git', ['--literal-pathspecs', ...args], { cwd, timeout: 2000 })).stdout.trim()
+    const run = async (cwd: string, ...args: string[]) => (await git('git', ['--literal-pathspecs', ...args], { cwd, env: gitEnvironment(), timeout: 2000 })).stdout.trim()
     const [head, copyHead] = await Promise.all([run(target.root, 'rev-parse', 'HEAD'), run(copy.root, 'rev-parse', 'HEAD')])
     const base = await run(target.root, 'merge-base', '--all', head, copyHead)
     if (!/^[\da-f]{40}(?:[\da-f]{24})?$/.test(base))
@@ -297,7 +306,7 @@ async function hasInheritedCopy(inventory: TicketIdentityInventory, key: string,
     if (changes || !blob)
       return false
     const [original, current] = await Promise.all([
-      git('git', ['cat-file', 'blob', blob], { cwd: target.root, encoding: 'buffer', timeout: 2000 }),
+      git('git', ['cat-file', 'blob', blob], { cwd: target.root, env: gitEnvironment(), encoding: 'buffer', timeout: 2000 }),
       readFile(copy.absolutePath),
     ])
     return original.stdout.equals(current)
@@ -307,11 +316,76 @@ async function hasInheritedCopy(inventory: TicketIdentityInventory, key: string,
   }
 }
 
-export function assertSafeTicketInventory(inventory: TicketIdentityInventory): void {
+type InheritedPaths = (roots: string[], directory: string) => Promise<Set<string>>
+
+/**
+ * True when every copy of a ticket without a creation identity is the same
+ * committed ticket: one valid copy per checkout, all at the same path, and
+ * that path was inherited by all of them (see `readInheritedPaths`). Later
+ * edits to a copy do not change which ticket it is.
+ */
+async function isInheritedLegacyTicket(inventory: TicketIdentityInventory, code: string, inheritedPaths: InheritedPaths): Promise<boolean> {
+  const copies = inventory.files.filter(file => file.code === code || file.claimedCode === code)
+  const relatives = new Set(copies.map(file => path.relative(file.root, file.absolutePath)))
+  const roots = [...new Set(copies.map(file => file.root))].sort()
+  if (copies.length < 2 || roots.length !== copies.length || relatives.size !== 1
+    || copies.some(file => !file.valid || file.code !== code || file.creationId)) {
+    return false
+  }
+  const [relative] = relatives
+  const directory = path.dirname(relative).split(path.sep).join('/')
+  return (await inheritedPaths(roots, directory)).has(relative.split(path.sep).join('/'))
+}
+
+/**
+ * Files below `directory` that exist in the newest commit all checkouts share
+ * and that no checkout has deleted in a commit since: a file deleted and
+ * created again may be another ticket. A replacement without a separate
+ * deleting commit cannot be told from an edit. Empty when Git cannot answer.
+ */
+async function readInheritedPaths(roots: string[], directory: string): Promise<Set<string>> {
+  const env = gitEnvironment()
+  const run = async (cwd: string, ...args: string[]) =>
+    (await git('git', ['--literal-pathspecs', ...args], { cwd, env, timeout: 10_000, maxBuffer: 64 * 1024 * 1024 })).stdout
+  const names = (output: string) => output.split('\0').map(name => name.replace(/^\n+/, '')).filter(Boolean)
+  try {
+    const heads = await Promise.all(roots.map(async root => (await run(root, 'rev-parse', 'HEAD')).trim()))
+    const base = (await run(roots[0], 'merge-base', '--octopus', ...heads)).trim()
+    if (!base)
+      return new Set()
+    const [present, deleted] = await Promise.all([
+      run(roots[0], 'ls-tree', '-r', '-z', '--name-only', base, '--', `${directory}/`),
+      run(roots[0], '-c', 'log.diffMerges=separate', 'log', '-m', '--full-history', '--no-renames', '--diff-filter=D', '--name-only', '--relative', '--format=', '-z', ...heads, `^${base}`, '--', directory),
+    ])
+    const inherited = new Set(names(present))
+    names(deleted).forEach(name => inherited.delete(name))
+    return inherited
+  }
+  catch {
+    return new Set()
+  }
+}
+
+/** Gate for creating a cloud-numbered ticket: the inventory is complete and every key in it names one ticket. */
+export async function assertSafeTicketInventory(inventory: TicketIdentityInventory): Promise<void> {
   if (inventory.diagnostics.length)
     throw new CoordinatorError('reservation_state_conflict', { message: `Canonical ticket inventory is incomplete or invalid: ${inventory.diagnostics.slice(0, 4).map(item => `${item.filePath} (${item.cause ?? 'invalid_ticket'}): ${item.nextAction ?? item.message}`).join('; ')}` })
-  for (const file of inventory.files)
-    assertUnambiguousTicket(inventory, file.code)
+  const cache = new Map<string, Promise<Set<string>>>()
+  const inheritedPaths: InheritedPaths = (roots, directory) => {
+    const key = [...roots, directory].join('\0')
+    const paths = cache.get(key) ?? readInheritedPaths(roots, directory)
+    cache.set(key, paths)
+    return paths
+  }
+  for (const code of new Set(inventory.files.map(file => file.code))) {
+    try {
+      assertUnambiguousTicket(inventory, code)
+    }
+    catch (error) {
+      if (!(error instanceof TicketIdentityConflictError) || !await isInheritedLegacyTicket(inventory, code, inheritedPaths))
+        throw error
+    }
+  }
 }
 
 /** Observation never creates/acks/publishes. A number alone is not provenance. */

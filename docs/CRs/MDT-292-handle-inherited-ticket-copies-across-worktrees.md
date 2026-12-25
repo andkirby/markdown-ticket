@@ -39,3 +39,13 @@ implementationDate: 2026-11-22
 - The frontend suite passed 1,617 tests. The 8 focused Chromium checks include the failed move on a live board and the conflict in the reader body. The scoped server, shared identity and MCP suites passed 73 tests.
 - Full build, changed-file TypeScript, scoped ESLint, and frontend dependency boundaries passed.
 - Review tightened the exception to reject incomplete inventories, and removed the move toast's claim about the prior status, which could come from an earlier optimistic move. The new regression case covers an unavailable third worktree. The exception is intentionally conservative: committed or staged ticket changes may still require resolving the copies before editing.
+
+## 6. Update, 2026-12-25: allocation accepts inherited copies
+
+"Strict allocation still rejects the legacy pair" (section 3) no longer applies. It stopped cloud-connected projects from creating any ticket while a linked worktree existed.
+
+- Creating a ticket now accepts a legacy key present in several checkouts when each checkout has exactly one valid copy, no copy has a creation identity, all copies have the same path, that path exists in the newest commit all those checkouts share, and no checkout has deleted it in a commit since. Edited copies are accepted, because an edit does not change which ticket it is.
+- Still rejected: renamed copies, copies where only some have a creation identity, files created separately (including by cherry-pick), files deleted and created again in commits, incomplete inventories, and histories Git cannot compare.
+- Limits: a file replaced without a separate commit that deletes it looks like an edit and is accepted. So are two files created separately at the same path on two branches that then merged each other, each keeping its own version.
+- Git variables set by hooks no longer affect the scan. Before, creating a ticket from a hook in a linked worktree could scan the wrong folder and miss used numbers.
+- The new number is still above every number found in any checkout. Read, write and delete rules are unchanged.
