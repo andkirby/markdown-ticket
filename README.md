@@ -204,6 +204,7 @@ markdown-ticket/
 
 ## What's New
 
+- **v0.36.0** (2026-12-26): Reliable live updates on macOS with many projects; faster start-up; cloud ticket creation alongside Git worktrees
 - **v0.35.1** (2026-12-25): Repeatable `project init`; complete project deletion; ticket rename accepts one-word slugs
 - **v0.35.0** (2026-12-24): Searchable settings workspace; document search in Quick Search; safer simultaneous ticket edits; pins per project; optional update checks
 - **v0.34.0** (2026-10-28): Jira, GitHub, and GitLab issue references; native agent tools for BB and DeepSeek Harness; Quick Search scoped to the current project

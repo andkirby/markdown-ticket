@@ -1,5 +1,28 @@
 # Release Notes
 
+## v0.36.0 (2026-12-26)
+
+### Improvements
+
+**Live Updates on macOS (MDT-301)**
+
+- Live updates keep working with many projects, documents, and worktrees. Before, macOS stopped reporting changes for some projects once MDT watched more than about 512 locations, with no error shown.
+- Watching starts faster and uses less memory. With 1,200 projects, start-up dropped from about 1.3 seconds to 0.2 seconds and added memory from 135 MB to 41 MB.
+- When macOS drops file events during a large burst of changes, MDT compares the files again and refreshes the board once. Updates can arrive a little later during the burst, for example while packages install inside a project.
+- `GET /api/status` has a new `watchers` section with open watchers, dropped events, and rescans.
+- Linux and Windows keep the current file watcher.
+
+### Bug Fixes
+
+- Projects connected to MDT cloud can create tickets while a linked Git worktree exists. Older tickets present in both checkouts blocked every new ticket. (MDT-292)
+- Creating a ticket from a Git hook in a linked worktree no longer risks missing numbers that are already in use. (MDT-292)
+- Creating the same project twice in a row in the web app reports that it exists. The second attempt replaced its name.
+
+### Upgrade Notes
+
+- Restart running backend and MCP servers.
+- To return to the previous file watcher on macOS, start the backend with `MDT_WATCH_BACKEND=chokidar`.
+
 ## v0.35.1 (2026-12-25)
 
 ### Bug Fixes
