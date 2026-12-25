@@ -1,5 +1,5 @@
 /* eslint-disable ts/no-unsafe-type-assertion -- MDT-258 baseline: pre-existing casts, strip as they are rewritten */
-import type { WatchBackend, WatchHandle, WatchTarget } from './watchBackend.js'
+import type { WatchBackend, WatchChange, WatchHandle, WatchTarget } from './watchBackend.js'
 import { EventEmitter } from 'node:events'
 import * as fs from 'node:fs'
 import * as path from 'node:path'
@@ -44,6 +44,17 @@ export interface FileChangeEventPayload {
   source: 'main' | 'worktree'
 }
 
+/**
+ * MDT-301: the watcher compared a project's files again after the system
+ * dropped events. `files` are the absolute paths that differed; consumers
+ * refresh the project instead of handling each file.
+ */
+export interface ResyncEventPayload {
+  projectId: string
+  files: string[]
+  timestamp: number
+}
+
 /** Configured document change event. */
 export interface DocumentChangeEventPayload {
   eventType: 'add' | 'change' | 'unlink'
@@ -86,6 +97,7 @@ export class PathWatcherService extends EventEmitter {
         w.on('add', fp => this.handleFileEvent('add', fp, p.id, 'main'))
           .on('change', fp => this.handleFileEvent('change', fp, p.id, 'main'))
           .on('unlink', fp => this.handleFileEvent('unlink', fp, p.id, 'main'))
+          .on('resync', changes => this.handleResync(p.id, changes))
           .on('error', e => this.emit('error', { error: e, projectId: p.id }))
           .on('ready', () => this.emit('ready', { projectId: p.id }))
         this.watchers.set(p.id, w)
@@ -128,6 +140,7 @@ export class PathWatcherService extends EventEmitter {
         w.on('add', fp => this.handleDocumentEvent('add', fp, projectId, projectRoot))
           .on('change', fp => this.handleDocumentEvent('change', fp, projectId, projectRoot))
           .on('unlink', fp => this.handleDocumentEvent('unlink', fp, projectId, projectRoot))
+          .on('resync', changes => this.handleResync(projectId, changes))
           .on('error', e => this.emit('error', { error: e, projectId }))
           .on('ready', () => this.emit('document-ready', { projectId, watcherId }))
         this.watchers.set(watcherId, w)
@@ -405,6 +418,7 @@ export class PathWatcherService extends EventEmitter {
         .on('add', fp => this.handleFileEvent('add', fp, pid, 'worktree'))
         .on('change', fp => this.handleFileEvent('change', fp, pid, 'worktree'))
         .on('unlink', fp => this.handleFileEvent('unlink', fp, pid, 'worktree'))
+        .on('resync', changes => this.handleResync(pid, changes))
         .on('error', e => this.emit('worktree-error', { error: e, projectId: pid, ticketCode: tc }))
         .on('ready', () => this.emit('worktree-ready', { projectId: pid, ticketCode: tc, watcherId: wid }))
       this.worktreeWatchers.set(wid, { watcherId: wid, projectId: pid, ticketCode: tc, worktreePath: wp, watchPath: recursivePath, watcher: w })
@@ -561,6 +575,20 @@ export class PathWatcherService extends EventEmitter {
     }
 
     this.emit('file-change', payload)
+  }
+
+  /**
+   * One event for the whole project instead of one per file. The registry and
+   * worktree HEAD watchers do not listen for `resync`, so they still get each
+   * change on its own.
+   */
+  private handleResync(projectId: string, changes: WatchChange[]): void {
+    const payload: ResyncEventPayload = {
+      projectId,
+      files: changes.map(change => path.resolve(change.path)),
+      timestamp: Date.now(),
+    }
+    this.emit('resync', payload)
   }
 
   private handleDocumentEvent(et: string, fp: string, pid: string, projectRoot: string): void {

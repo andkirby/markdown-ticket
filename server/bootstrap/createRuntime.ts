@@ -298,6 +298,7 @@ export function createRuntime(options: RuntimeOptions) {
         if (!data.subdocument)
           ticketIdentityObservation.schedule(data.projectId)
       })
+      listen('resync', (data: { projectId: string }) => ticketIdentityObservation.schedule(data.projectId))
       listen('ready', (data: { projectId: string }) => ticketIdentityObservation.schedule(data.projectId))
       listen('worktree-ready', (data: { projectId: string }) => ticketIdentityObservation.schedule(data.projectId))
       listen('error', (data: { projectId?: string }) => {

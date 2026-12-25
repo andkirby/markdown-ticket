@@ -26,6 +26,12 @@ export interface E2EFileWatcherAdmin {
   initMultiProjectWatcher(projectPaths: Array<{ id: string, path: string, projectRoot?: string, projectCode?: string }>): Promise<void>
   /** Initializes document watchers; resolves after the backend reports them ready (document-ready event or timeout) */
   initDocumentWatchers(projectId: string, projectRoot: string, documentPaths: string[], ticketsPath?: string, watcherSuffix?: string): Promise<{ watchers: number, ready: boolean }>
+  /**
+   * MDT-301: `true` makes the backend discard file events; `false` stops that
+   * and reports them to the watcher as dropped. Resolves to false where the
+   * macOS watcher does not run and nothing was changed.
+   */
+  setDroppingFileEvents(dropping: boolean): Promise<boolean>
 }
 
 /**
@@ -79,6 +85,13 @@ function createFileWatcherAdmin(backendUrl: string): E2EFileWatcherAdmin {
         body: JSON.stringify({ projectId, projectRoot, documentPaths, ticketsPath, watcherSuffix }),
       })
       return result
+    },
+    async setDroppingFileEvents(dropping) {
+      const result = await adminFetch<{ supported: boolean }>(backendUrl, '/_e2e/watchers/dropped-events', {
+        method: 'POST',
+        body: JSON.stringify({ dropping }),
+      })
+      return result.supported
     },
   }
 }

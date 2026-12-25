@@ -23,6 +23,7 @@
 import type { Express, Router } from 'express'
 import type { Server } from 'node:http'
 import type FileWatcherService from '../../server/services/fileWatcher/index.js'
+import type { FsEventsModule } from '../../server/services/fileWatcher/sharedStreamBackend.js'
 import { createServer } from 'node:http'
 import process from 'node:process'
 import express from 'express'
@@ -39,8 +40,68 @@ if (!configDir) {
   process.exit(1)
 }
 
+/**
+ * MDT-301: stands between the macOS watcher and the system's file events, so a
+ * spec can reproduce "the system dropped events". While muted, events are
+ * discarded; on release every stream gets the notice the system sends in that
+ * case, and the watcher has to find the changes by rescanning.
+ */
+interface EventGate {
+  fsevents: FsEventsModule
+  mute: () => void
+  release: () => void
+}
+
+function createEventGate(real: FsEventsModule): EventGate {
+  const streams = new Set<{ root: string, handler: (path: string, flags: number) => void }>()
+  const MUST_SCAN_SUBDIRS = 0x1
+  const USER_DROPPED = 0x2
+  let muted = false
+  return {
+    fsevents: {
+      watch(root, handler) {
+        const stream = { root, handler }
+        streams.add(stream)
+        const stop = real.watch(root, (path, flags) => {
+          if (!muted)
+            handler(path, flags)
+        })
+        return async () => {
+          streams.delete(stream)
+          await stop()
+        }
+      },
+    },
+    mute: () => {
+      muted = true
+    },
+    release: () => {
+      muted = false
+      for (const stream of streams)
+        stream.handler(stream.root, MUST_SCAN_SUBDIRS | USER_DROPPED)
+    },
+  }
+}
+
+/** The gate, or undefined where the macOS watcher does not run. */
+async function loadEventGate(): Promise<EventGate | undefined> {
+  if (process.platform !== 'darwin')
+    return undefined
+  try {
+    const name = 'fsevents'
+    const loaded = await import(name) as { default?: FsEventsModule } & Partial<FsEventsModule>
+    const real = typeof loaded.watch === 'function' ? loaded as FsEventsModule : loaded.default
+    return real ? createEventGate(real) : undefined
+  }
+  catch {
+    return undefined
+  }
+}
+
+interface AdminDeps { app?: Express, fileWatcher?: FileWatcherService, bootRuntimeConfig?: unknown, eventGate?: EventGate }
+
 /** Build the /_e2e admin router (closure over mutable deps, wired in main()). */
-function createE2eAdminRouter(deps: { app?: Express, fileWatcher?: FileWatcherService, bootRuntimeConfig?: unknown }): Router {
+function createE2eAdminRouter(deps: AdminDeps): Router {
   const router = express.Router()
 
   router.get('/_e2e/health', (_req, res) => {
@@ -103,6 +164,20 @@ function createE2eAdminRouter(deps: { app?: Express, fileWatcher?: FileWatcherSe
     }
   })
 
+  // MDT-301: `{ dropping: true }` starts discarding file events; `false` stops
+  // and tells the watcher that events were dropped. `supported` is false where
+  // the macOS watcher does not run.
+  router.post('/_e2e/watchers/dropped-events', (req, res) => {
+    const gate = deps.eventGate
+    if (gate) {
+      if (req.body?.dropping === true)
+        gate.mute()
+      else
+        gate.release()
+    }
+    res.json({ ok: true, supported: gate !== undefined })
+  })
+
   // Replaces e2eContext.app.locals.runtimeConfig overrides (read-access-journey spec)
   // Overrides must change ONLY the named keys: forcing NODE_ENV here silently
   // flipped API_LOCAL_HOST_BYPASS's default (OFF under 'test'), so one
@@ -144,13 +219,20 @@ async function main(): Promise<void> {
   // Mutable deps: the router must be constructed BEFORE createTestApp (so it
   // mounts pre-auth via options), but the app/watcher only exist after.
   // Requests cannot arrive before listen(), by which time deps are wired.
-  const deps: { app?: Express, fileWatcher?: FileWatcherService, bootRuntimeConfig?: unknown } = {}
+  const deps: AdminDeps = {}
   const adminRouter = createE2eAdminRouter(deps)
 
   // Isolation contract: CONFIG_DIR is set (verified above) BEFORE the app
   // factory and its services are imported.
   const { createTestApp } = await import('../../server/tests/api/test-app-factory.js')
-  const { app, fileWatcher, runtime } = createTestApp({ preAuthRouter: adminRouter, watcherIntegration: true })
+  deps.eventGate = await loadEventGate()
+  let gatedWatcher: FileWatcherService | undefined
+  if (deps.eventGate) {
+    const { default: FileWatcher } = await import('../../server/services/fileWatcher/index.js')
+    const { SharedStreamWatchBackend } = await import('../../server/services/fileWatcher/sharedStreamBackend.js')
+    gatedWatcher = new FileWatcher(new SharedStreamWatchBackend({ fsevents: deps.eventGate.fsevents }))
+  }
+  const { app, fileWatcher, runtime } = createTestApp({ preAuthRouter: adminRouter, watcherIntegration: true, fileWatcher: gatedWatcher })
   deps.app = app
   deps.fileWatcher = fileWatcher
   deps.bootRuntimeConfig = app.locals.runtimeConfig

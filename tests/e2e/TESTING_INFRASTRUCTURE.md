@@ -49,6 +49,9 @@ localhost:port):
 - `POST /_e2e/watchers/documents` — replaces in-process
   `fileWatcher.initDocumentWatchers()`; awaits the backend's
   `document-ready` event before responding
+- `POST /_e2e/watchers/dropped-events` — `{ "dropping": true }` discards file
+  events; `false` stops and reports them to the watcher as dropped (MDT-301).
+  Answers `supported: false` where the macOS watch backend does not run
 - `PUT/DELETE /_e2e/runtime-config` — replaces `app.locals.runtimeConfig`
   mutation
 

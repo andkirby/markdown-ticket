@@ -277,6 +277,8 @@ export function useCrossProjectSearch(): CrossProjectSearchResult {
   useEventBus('ticket:created', invalidate)
   useEventBus('ticket:updated', invalidate)
   useEventBus('ticket:deleted', invalidate)
+  // A reconnect or a server resync (MDT-301) stands for ticket events that were never sent.
+  useEventBus('sse:reconnected', invalidate)
 
   /** Retry last request */
   const retry = useCallback(() => {

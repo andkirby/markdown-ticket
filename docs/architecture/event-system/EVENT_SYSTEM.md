@@ -95,6 +95,13 @@ being added. Measurements: `scripts/watch-bench/README.md`.
   moves or goes away, the affected subtree is compared again. Changes arrive
   late, not never. Rescans caused by dropped events are at least one second
   apart per target.
+- **Resync.** What a rescan after dropped events finds is reported as one
+  `resync` on the handle, with every difference in it, and not at all when
+  nothing differs. For ticket, document and worktree targets
+  `PathWatcherService` emits one `resync` for the project. The facade clears
+  the server cache for each file and sends browsers one `resync` message per
+  project (300 ms debounce). The registry and worktree `HEAD` targets do not
+  listen for `resync` and get each difference as a single event.
 - **Fallback.** If the `fsevents` module cannot be loaded, every target is
   handed to the chokidar backend. `fsevents` is installed as an optional
   dependency of chokidar 3; the server does not list it itself.
@@ -123,6 +130,7 @@ All messages: `data: {"type":"<event-type>","data":{...}}\n\n`
 | `heartbeat` | every 30s | `timestamp` |
 | `file-change` | ticket `.md` add/change/unlink | `eventType`, `filename`, `projectId`, `timestamp`, `ticketData` (code/title/status/type/priority/lastModified), `subdocument` (MDT-142: `{code, filePath}` or null), `source` (`main`/`worktree`), `eventId` |
 | `document-change` | document file add/change/unlink | `eventType`, `filePath`, `projectId`, `timestamp` |
+| `resync` | the watcher rescanned a project after dropped file events and found differences (MDT-301) | `projectId`, `timestamp` |
 | `project-created` / `project-updated` / `project-deleted` | registry `.toml` add/change/unlink | `projectId`, `timestamp`, `eventId`, `source` |
 
 Read-only clients receive only events for projects in their scope;
@@ -132,7 +140,7 @@ write-access (owner) clients receive everything.
 
 | Module | Responsibility |
 |--------|----------------|
-| `services/sseClient.ts` | Single `EventSource`; parses messages; dedupes by `eventId` (last 100 ids / 5s); maps SSE types to EventBus events; reconnects with exponential backoff (1s→30s, max 5 attempts), then surfaces `sse:error`. |
+| `services/sseClient.ts` | Single `EventSource`; parses messages; dedupes by `eventId` (last 100 ids / 5s); maps SSE types to EventBus events; reconnects with exponential backoff (1s→30s, max 5 attempts), then surfaces `sse:error`. A `resync` message is emitted as `sse:reconnected`, so every consumer refetches as it does after a reconnect. |
 | `services/eventBus.ts` | App-wide pub/sub (`ticket:created/updated/deleted`, `ticket:subdocument:changed`, `document:file:changed`, `project:*`, `sse:*`). |
 | `hooks/useSSEEvents.ts` | Consumes ticket events for the current project: treats every add/change/delete as an invalidation, immediately rejects pending snapshots, and debounces an authoritative unified-list refresh (100ms). Partial `ticketData` is never a complete ticket; optimistic echoes are not skipped. |
 | `hooks/useProjectManager.ts` | Composes project discovery with `useTicketReconciliation`: selection/request generations guard unified snapshots, including A/B/A selection; in-flight local writes protect optimistic state and trigger reconciliation on settlement. On `sse:reconnected`, refetches tickets and projects. |
@@ -147,6 +155,8 @@ AGENTS-level summaries must not claim a polling backup.
 - Backend contract, run against every backend with real files: `server/tests/watchBackend.contract.test.ts`. Tests that mock chokidar pass `new ChokidarWatchBackend()` to the service.
 - macOS backend under churn, flood, dropped events and 1,200 projects: `server/tests/watchBackend.scale.macos.test.ts` (skipped on other platforms). Two of its cases run `scripts/watch-bench/worker.mjs`, the harness that caught the reverted fallback.
 - E2E (production path, no manual watcher init): `tests/e2e/sse/late-registration.spec.ts` — runtime-created projects, including a client connected before registration.
+- E2E (dropped events, macOS): `tests/e2e/sse/resync.spec.ts` uses the `/_e2e/watchers/dropped-events` seam, which discards file events and then reports them as dropped.
+- Controlled event stream, every platform: `server/tests/sharedStreamBackend.test.ts`.
 - E2E (admin seam `/_e2e/watchers/*`, eager init for pre-existing scenario setups): `tests/e2e/sse/updates.spec.ts`. New specs should follow the production-path pattern.
 
 ## Application/runtime ownership

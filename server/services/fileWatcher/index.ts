@@ -1,5 +1,5 @@
 /* eslint-disable ts/no-unsafe-type-assertion -- MDT-258 baseline: pre-existing casts, strip as they are rewritten */
-import type { DocumentChangeEventPayload, FileChangeEventPayload, ProjectPath, WorktreeWatcherEntry } from './PathWatcherService.js'
+import type { DocumentChangeEventPayload, FileChangeEventPayload, ProjectPath, ResyncEventPayload, WorktreeWatcherEntry } from './PathWatcherService.js'
 import type { FileChangeEvent, ResponseLike, SSEEvent, TicketData } from './SSEBroadcaster.js'
 import type { WatchBackend, WatchHandle } from './watchBackend.js'
 import type { ProjectRegistration } from './WatcherLifecycleManager.js'
@@ -11,6 +11,9 @@ import matter from 'gray-matter'
 import { PathWatcherService } from './PathWatcherService.js'
 import { SSEBroadcaster } from './SSEBroadcaster.js'
 import { WatcherLifecycleManager } from './WatcherLifecycleManager.js'
+
+/** Longer than the 100 ms of single events: a project's watched paths finish their rescans at different times. */
+const RESYNC_DEBOUNCE_MS = 300
 
 interface FileInvoker {
   invalidateFile: (filePath: string) => void
@@ -37,7 +40,7 @@ interface DocumentChangeEvent {
  *
  * Events forwarded from PathWatcherService:
  * - 'ready', 'error', 'file-change', 'project-created', 'project-updated', 'project-deleted',
- *   'worktree-ready', 'worktree-error', 'registry-change'
+ *   'worktree-ready', 'worktree-error', 'registry-change', 'resync'
  *
  * Events forwarded from SSEBroadcaster:
  * - 'broadcast' (when an event is sent to clients)
@@ -87,6 +90,7 @@ class FileWatcherService extends EventEmitter {
       'project-deleted',
       'document-change',
       'document-ready',
+      'resync',
       'worktree-ready',
       'worktree-error',
       'registry-change',
@@ -123,6 +127,10 @@ class FileWatcherService extends EventEmitter {
 
     this.pathWatcher.on('document-change', (data) => {
       this.handleDocumentChangeForSSE(data)
+    })
+
+    this.pathWatcher.on('resync', (data) => {
+      this.handleResyncForSSE(data)
     })
 
     this.pathWatcher.on('registry-change', () => {
@@ -269,6 +277,24 @@ class FileWatcherService extends EventEmitter {
       console.warn(`Broadcasting document-change: ${eventType} - ${filePath} in project ${projectId}`)
       this.sseBroadcaster.broadcast(event)
     }, 100)
+  }
+
+  /**
+   * MDT-301: the watcher found these differences by comparing a project's
+   * files again after the system dropped events. Server caches are cleared per
+   * file; browsers get one message per project and refetch, as they do after
+   * a reconnect. Rescans of several watched paths of one project that finish
+   * close together become one message.
+   */
+  private handleResyncForSSE(data: ResyncEventPayload): void {
+    const { projectId, files, timestamp } = data
+    if (this.fileInvoker)
+      files.forEach(file => this.fileInvoker?.invalidateFile(file))
+
+    this.sseBroadcaster.debouncedBroadcast(`resync:${projectId}`, () => {
+      console.warn(`Broadcasting resync for project ${projectId}`)
+      this.sseBroadcaster.broadcast({ type: 'resync', data: { projectId, timestamp } })
+    }, RESYNC_DEBOUNCE_MS)
   }
 
   /**

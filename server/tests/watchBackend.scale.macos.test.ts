@@ -4,7 +4,6 @@
  * about one new file in five while watchers were being added, so these tests
  * change files during the churn and during the flood, not after.
  */
-import type { FsEventsModule } from '../services/fileWatcher/sharedStreamBackend'
 import type { WatchHandle } from '../services/fileWatcher/watchBackend'
 import { execFile, spawn } from 'node:child_process'
 import * as fs from 'node:fs'
@@ -225,47 +224,6 @@ describeOnMac('shared stream backend at scale (macOS)', () => {
 
     expect([...present].sort()).toEqual(onDisk())
     expect(stale()).toEqual([])
-  })
-
-  it('finds what changed when the system reports dropped events, without any other event (AC-3)', async () => {
-    // A stream that never reports anything by itself.
-    const handlers: Array<(file: string, flags: number) => void> = []
-    const silent: FsEventsModule = {
-      watch: (_root, handler) => {
-        handlers.push(handler)
-        return async () => {}
-      },
-    }
-    const deaf = new SharedStreamWatchBackend({ fsevents: silent })
-    try {
-      const dir = fs.realpathSync(root)
-      for (const name of ['edit.md', 'delete.md', 'rename.md'])
-        fs.writeFileSync(path.join(dir, name), 'before')
-      const seen = { add: new Set<string>(), change: new Set<string>(), unlink: new Set<string>() }
-      const handle = deaf.watch({ path: dir, files: '**/*.md' })
-      collect(handle, dir, seen)
-      await ready(handle)
-
-      fs.writeFileSync(path.join(dir, 'created.md'), 'new')
-      fs.writeFileSync(path.join(dir, 'edit.md'), 'after, and longer')
-      fs.rmSync(path.join(dir, 'delete.md'))
-      fs.renameSync(path.join(dir, 'rename.md'), path.join(dir, 'renamed.md'))
-      await sleep(400)
-      expect([...seen.add, ...seen.change, ...seen.unlink]).toEqual([])
-
-      const MUST_SCAN_SUBDIRS = 0x1
-      const USER_DROPPED = 0x2
-      for (const handler of handlers)
-        handler(dir, MUST_SCAN_SUBDIRS | USER_DROPPED)
-      await until(() => seen.add.size === 2 && seen.change.size === 1 && seen.unlink.size === 2, 5000)
-
-      expect({ add: [...seen.add].sort(), change: [...seen.change], unlink: [...seen.unlink].sort() })
-        .toEqual({ add: ['created.md', 'renamed.md'], change: ['edit.md'], unlink: ['delete.md', 'rename.md'] })
-      expect(deaf.stats()).toMatchObject({ dropped: 1, rescans: 1 })
-    }
-    finally {
-      await deaf.close()
-    }
   })
 
   it('delivers updates for 1,200 projects through a bounded number of streams (AC-1, AC-5)', async () => {

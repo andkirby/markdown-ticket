@@ -27,6 +27,7 @@ export const SSEMessageSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('heartbeat'), data: payload }),
   z.object({ type: z.literal('file-change'), data: payload.extend({ eventType, filename: z.string().min(1) }) }),
   z.object({ type: z.literal('document-change'), data: payload.extend({ eventType, filePath: z.string().min(1) }) }),
+  z.object({ type: z.literal('resync'), data: payload }),
   z.object({ type: z.literal('project-created'), data: payload }),
   z.object({ type: z.literal('project-deleted'), data: payload }),
 ])

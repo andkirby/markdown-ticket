@@ -222,6 +222,14 @@ class SSEClient {
         this.handleDocumentChange(data.data)
         break
 
+      case 'resync':
+        // MDT-301: the server compared a project's files again after the
+        // system dropped file events, and found differences it did not send
+        // one by one. The answer is the same as after a reconnect: refetch.
+        console.warn(`[SSEClient] 🔄 Server resync for project ${data.data.projectId}, triggering sync`)
+        eventBus.emit('sse:reconnected', { timestamp: Date.now() }, 'sse')
+        break
+
       case 'project-created':
         if (!import.meta.env.VITE_DISABLE_EVENTBUS_LOGS) {
           console.warn('[SSEClient] 📁 Project created:', data.data)

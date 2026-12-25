@@ -20,8 +20,9 @@
  *   stat with the signature. Duplicate, late or merged OS events are harmless.
  * - When the OS reports dropped events, or a directory appears, moves or goes
  *   away, the affected subtree is compared again. Nothing is lost, only late.
+ *   What a rescan after dropped events finds is reported as one `resync`.
  */
-import type { WatchBackend, WatchFileEvent, WatchHandle, WatchTarget } from './watchBackend.js'
+import type { WatchBackend, WatchChange, WatchFileEvent, WatchHandle, WatchTarget } from './watchBackend.js'
 import { EventEmitter } from 'node:events'
 import * as fs from 'node:fs'
 import * as os from 'node:os'
@@ -157,6 +158,8 @@ class Subscription extends EventEmitter implements WatchHandle {
   private rescanTimer?: Timer
   private scanned: Promise<void> = Promise.resolve()
   private delegate?: WatchHandle
+  /** Collects what a rescan after dropped events finds, to report it as one `resync`. */
+  private batch?: WatchChange[]
 
   constructor(
     private readonly hub: SharedStreamWatchBackend,
@@ -376,22 +379,36 @@ class Subscription extends EventEmitter implements WatchHandle {
     }
     try {
       await this.scanned
+      if (dropped)
+        this.batch = []
       for (const top of tops)
         await this.walk(top, false)
     }
     catch (error) {
       this.fail(error)
     }
+    const changes = this.batch
+    this.batch = undefined
     this.hub.counters.rescans++
     if (dropped)
       this.lastDropRescan = Date.now()
+    if (changes && changes.length > 0 && !this.closed) {
+      if (this.listenerCount('resync') > 0)
+        this.emit('resync', changes)
+      else
+        changes.forEach(change => this.emit(change.type, change.path))
+    }
     this.rescanning = false
     if (this.rescanWanted.size > 0)
       this.scheduleRescan()
   }
 
   private report(type: WatchFileEvent, p: string): void {
-    this.emit(type, this.given + p.slice(this.real.length))
+    const file = this.given + p.slice(this.real.length)
+    if (this.batch)
+      this.batch.push({ type, path: file })
+    else
+      this.emit(type, file)
   }
 
   private remember(p: string, sig: string): void {

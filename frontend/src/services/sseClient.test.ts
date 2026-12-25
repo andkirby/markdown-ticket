@@ -120,6 +120,15 @@ describe('MDT-258 SSE ingress and unknown-event isolation', () => {
     }
     finally { off() }
   })
+  it('MDT-301 treats a server resync like a reconnect, once per message', () => {
+    const received: unknown[] = []
+    const off = eventBus.on('sse:reconnected', event => received.push(event.payload))
+    try {
+      send({ type: 'resync', data: { projectId: 'p', timestamp: 1 } })
+      expect(received).toEqual([{ timestamp: expect.any(Number) }])
+    }
+    finally { off() }
+  })
   it('forwards document and subdocument events with existing defaults', () => {
     const received: unknown[] = []
     const offDoc = eventBus.on('document:file:changed', event => received.push(event.payload))

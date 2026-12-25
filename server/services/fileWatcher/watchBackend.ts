@@ -20,14 +20,23 @@ export interface WatchTarget {
 
 export type WatchFileEvent = 'add' | 'change' | 'unlink'
 
+export interface WatchChange { type: WatchFileEvent, path: string }
+
 /**
  * One watched target. Files that exist when watching starts are not reported;
  * `ready` fires once later changes are certain to be reported.
+ *
+ * `resync` replaces single events when a backend had to compare a whole
+ * directory again because the system dropped events: it carries every
+ * difference found, and is not emitted when there is none. A backend that
+ * never rescans never emits it. Without a `resync` listener the differences
+ * arrive as single events instead.
  */
 export interface WatchHandle {
   on: ((event: WatchFileEvent, listener: (filePath: string) => void) => this)
     & ((event: 'error', listener: (error: Error) => void) => this)
     & ((event: 'ready', listener: () => void) => this)
+    & ((event: 'resync', listener: (changes: WatchChange[]) => void) => this)
   close: () => Promise<void>
 }
 
