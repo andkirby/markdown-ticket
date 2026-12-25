@@ -61,6 +61,8 @@ const DROPPED = MUST_SCAN_SUBDIRS | USER_DROPPED | KERNEL_DROPPED
 
 /** A merged stream may not sit closer to the filesystem root than this. */
 const MIN_ANCESTOR_DEPTH = 2
+/** A path that keeps changing is compared after at most this many settle times. */
+const MAX_SETTLE_FACTOR = 10
 /** More pending rescan directories than this collapse into one rescan of the target. */
 const MAX_RESCAN_DIRS = 1000
 /** File system calls in flight across all targets. */
@@ -148,7 +150,8 @@ class Subscription extends EventEmitter implements WatchHandle {
   private readonly known = new Map<string, string>()
   /** Known files at or below each directory, so a rescan can tell cheaply that nothing went away. */
   private readonly below = new Map<string, number>()
-  private readonly pending = new Map<string, number>()
+  /** Path -> when to compare it, and when the OS first mentioned it since the last comparison. */
+  private readonly pending = new Map<string, { due: number, first: number }>()
   private readonly inFlight = new Map<string, Promise<void>>()
   private readonly rescanWanted = new Set<string>()
   private droppedWanted = false
@@ -204,8 +207,12 @@ class Subscription extends EventEmitter implements WatchHandle {
   touch(p: string): void {
     if (this.closed)
       return
+    const now = Date.now()
+    const first = this.pending.get(p)?.first ?? now
+    // A file that never stops changing is still compared now and then.
+    const due = Math.min(now + this.hub.settleMs, first + MAX_SETTLE_FACTOR * this.hub.settleMs)
     this.pending.delete(p)
-    this.pending.set(p, Date.now() + this.hub.settleMs)
+    this.pending.set(p, { due, first })
     this.flushTimer ??= this.hub.later(() => this.flush(), this.hub.settleMs)
   }
 
@@ -250,15 +257,17 @@ class Subscription extends EventEmitter implements WatchHandle {
   private flush(): void {
     this.flushTimer = undefined
     const now = Date.now()
-    // Insertion order is due order: touch() moves a path to the end.
-    for (const [p, due] of this.pending) {
+    let next = Number.POSITIVE_INFINITY
+    for (const [p, { due }] of this.pending) {
       if (due > now) {
-        this.flushTimer = this.hub.later(() => this.flush(), due - now)
-        return
+        next = Math.min(next, due)
+        continue
       }
       this.pending.delete(p)
       void this.check(p)
     }
+    if (next !== Number.POSITIVE_INFINITY)
+      this.flushTimer = this.hub.later(() => this.flush(), next - now)
   }
 
   /** Compare one path with its known signature. Checks of the same path run one after another. */

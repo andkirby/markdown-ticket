@@ -85,7 +85,8 @@ function createEventGate(real: FsEventsModule): EventGate {
 
 /** The gate, or undefined where the macOS watcher does not run. */
 async function loadEventGate(): Promise<EventGate | undefined> {
-  if (process.platform !== 'darwin')
+  // MDT_WATCH_BACKEND=chokidar runs the specs against the other backend.
+  if (process.platform !== 'darwin' || process.env.MDT_WATCH_BACKEND === 'chokidar')
     return undefined
   try {
     const name = 'fsevents'

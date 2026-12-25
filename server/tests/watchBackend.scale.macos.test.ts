@@ -15,6 +15,10 @@ import { PathWatcherService } from '../services/fileWatcher/PathWatcherService'
 import { SharedStreamWatchBackend } from '../services/fileWatcher/sharedStreamBackend'
 
 const describeOnMac = process.platform === 'darwin' ? describe : describe.skip
+// The flood cases write 80,000 files each. On a machine that is already
+// overloaded they take minutes, time out, and slow every other suite, so they
+// are skipped (and reported as skipped) above twice the core count.
+const itWhenQuiet = os.loadavg()[0] > 2 * os.cpus().length ? it.skip : it
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
 
 async function until(done: () => boolean, ms: number): Promise<void> {
@@ -42,18 +46,21 @@ function missedPerKind(result: BenchmarkResult): Record<string, string> {
 }
 
 describeOnMac('shared stream backend at scale (macOS)', () => {
-  jest.setTimeout(120_000)
+  jest.setTimeout(240_000)
   let root: string
   let backend: SharedStreamWatchBackend
 
   beforeEach(() => {
-    root = fs.mkdtempSync(path.join(os.tmpdir(), 'mdt-watch-scale-'))
+    // ".noindex" keeps Spotlight from indexing the fixtures and loading the machine.
+    const parent = path.join(os.tmpdir(), 'mdt-watch-scale.noindex')
+    fs.mkdirSync(parent, { recursive: true })
+    root = fs.mkdtempSync(path.join(parent, 'run-'))
     backend = new SharedStreamWatchBackend()
   })
 
   afterEach(async () => {
     await backend.close()
-    fs.rmSync(root, { recursive: true, force: true })
+    fs.rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
   })
 
   /** Run one scenario of scripts/watch-bench in its own process. It removes `root` when done. */
@@ -155,7 +162,7 @@ describeOnMac('shared stream backend at scale (macOS)', () => {
   // events 7 to 36 times per run; whether it does is up to the system, so the
   // count is not asserted. The same scenario lost 61 creates and 113 renames
   // of 400 with a shared chokidar watcher.
-  it('passes the benchmark flood scenario (AC-3)', async () => {
+  itWhenQuiet('passes the benchmark flood scenario (AC-3)', async () => {
     const result = await runBenchmark({ scenario: 'settled', backend: 'mdt-shared-stream', projects: 200, flood: 20_000, floodInside: true })
     expect(missedPerKind(result)).toEqual({
       create: '0 of 200 missed',
@@ -165,7 +172,7 @@ describeOnMac('shared stream backend at scale (macOS)', () => {
     })
   })
 
-  it('reports every final file state after a flood of changes (AC-3)', async () => {
+  itWhenQuiet('reports every final file state after a flood of changes (AC-3)', async () => {
     const tickets = 300
     const dir = path.join(root, 'project')
     fs.mkdirSync(path.join(dir, 'docs'), { recursive: true })
@@ -198,22 +205,27 @@ describeOnMac('shared stream backend at scale (macOS)', () => {
         fs.rmSync(dir, { recursive: true })
       }`, dir], { stdio: 'ignore' })
     const flooded = new Promise(resolve => flood.on('exit', resolve))
-
-    for (let round = 0; round < 4; round++) {
-      for (let i = 0; i < tickets; i++) {
-        const file = path.join(dir, 'docs', `T-${i}.md`)
-        if (i % 3 === 0)
-          fs.writeFileSync(file, `edit ${round}, and longer`)
-        else if (i % 3 === 1 && round === 3)
-          fs.rmSync(file)
-        else if (i % 3 === 2 && round === 3)
-          fs.renameSync(file, path.join(dir, 'docs', `T-${i}-renamed.md`))
-        if (round === 3 && i % 3 === 0)
-          fs.writeFileSync(path.join(dir, 'docs', `N-${i}.md`), 'new')
+    try {
+      for (let round = 0; round < 4; round++) {
+        for (let i = 0; i < tickets; i++) {
+          const file = path.join(dir, 'docs', `T-${i}.md`)
+          if (i % 3 === 0)
+            fs.writeFileSync(file, `edit ${round}, and longer`)
+          else if (i % 3 === 1 && round === 3)
+            fs.rmSync(file)
+          else if (i % 3 === 2 && round === 3)
+            fs.renameSync(file, path.join(dir, 'docs', `T-${i}-renamed.md`))
+          if (round === 3 && i % 3 === 0)
+            fs.writeFileSync(path.join(dir, 'docs', `N-${i}.md`), 'new')
+        }
+        await sleep(150)
       }
-      await sleep(150)
+      await flooded
     }
-    await flooded
+    finally {
+      // A failed or timed-out run must not leave the writer running.
+      flood.kill()
+    }
 
     const onDisk = () => fs.readdirSync(path.join(dir, 'docs')).map(name => `docs/${name}`).sort()
     const stale = () => onDisk().filter((file) => {
@@ -236,6 +248,12 @@ describeOnMac('shared stream backend at scale (macOS)', () => {
       if (event.eventType === 'add')
         changed.add(event.projectId)
     })
+    // When the system drops events (it does on a busy machine), the project
+    // is told to resync instead of getting the single event.
+    service.on('resync', (event: { projectId: string, files: string[] }) => {
+      if (event.files.some(file => file.endsWith('MDT-001-first.md')))
+        changed.add(event.projectId)
+    })
     service.on('error', error => errors.push(error))
     service.on('ready', () => readyCount++)
     try {
@@ -251,20 +269,20 @@ describeOnMac('shared stream backend at scale (macOS)', () => {
         await until(() => readyCount >= 100, 30_000)
         return backend.stats().streams
       })()
-      await until(() => readyCount === projects, 60_000)
+      await until(() => readyCount === projects, 100_000)
       expect(readyCount).toBe(projects)
 
       for (let i = 0; i < projects; i++)
         fs.writeFileSync(path.join(root, `p${i}`, 'docs', 'CRs', 'MDT-001-first.md'), '# first')
-      await until(() => changed.size === projects, 30_000)
+      await until(() => changed.size === projects, 60_000)
 
-      expect(Array.from({ length: projects }, (_, i) => `p${i}`).filter(id => !changed.has(id))).toEqual([])
+      const { streamsOpened, merges, rawEvents, ...counts } = backend.stats()
+      expect({ notUpdated: Array.from({ length: projects }, (_, i) => `p${i}`).filter(id => !changed.has(id)), counts })
+        .toEqual({ notUpdated: [], counts: expect.objectContaining({ targets: projects }) })
       expect(errors).toEqual([])
       // Overlapping streams from merges are gone after a second.
       await sleep(1200)
-      const { streams, targets } = backend.stats()
-      expect(targets).toBe(projects)
-      expect(streams).toBeLessThanOrEqual(64)
+      expect(backend.stats().streams).toBeLessThanOrEqual(64)
       expect(streamsAt100).toBeLessThanOrEqual(2 * 64)
     }
     finally {

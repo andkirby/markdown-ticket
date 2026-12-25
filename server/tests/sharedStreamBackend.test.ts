@@ -94,6 +94,23 @@ describe('shared stream backend with a controlled event stream', () => {
     expect(sorted(seen)).toEqual(['add kept.md'])
   })
 
+  it('compares a file that never stops changing after ten settle times at the latest', async () => {
+    const seen: WatchChange[] = []
+    const handle = backend.watch({ path: dir, files: '**/*.md' })
+    handle.on('add', file => seen.push({ type: 'add', path: file }))
+    await ready(handle)
+
+    fs.writeFileSync(path.join(dir, 'busy.md'), 'x')
+    const started = Date.now()
+    while (seen.length === 0 && Date.now() - started < 4000) {
+      streams.send(path.join(dir, 'busy.md'), ITEM_CREATED | ITEM_IS_FILE)
+      await sleep(30)
+    }
+
+    expect(sorted(seen)).toEqual(['add busy.md'])
+    expect(Date.now() - started).toBeLessThan(3000)
+  })
+
   it('finds what changed when the system reports dropped events, without any other event (AC-3)', async () => {
     seedThreeFiles()
     const seen: WatchChange[] = []
