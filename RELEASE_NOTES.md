@@ -1,5 +1,19 @@
 # Release Notes
 
+## v0.35.1 (2026-12-25)
+
+### Bug Fixes
+
+- `mdt-cli project init` can be run again in an existing project. It updates the managed `.gitignore` block and keeps the project's code and tickets path; before, a new code replaced the old one and existing tickets no longer matched.
+- Deleting a project also removes its entry from the global registry. Ticket files stay.
+- `mdt-cli ticket rename KEY 'New title' login` uses `login` as the file name slug. Slugs without a dash were ignored. More than one word after the title is now an error, so put a title with spaces in quotes.
+- With `MCP_SECURITY_SANITIZATION` enabled, MCP output escapes quotes and other special characters once instead of twice.
+
+### Upgrade Notes
+
+- Restart running backend and MCP servers.
+- To ignore temporary ticket files that a crash can leave behind, run `mdt-cli project init CODE 'Project name'` once in each existing project.
+
 ## v0.35.0 (2026-12-24)
 
 ### Features
