@@ -401,12 +401,18 @@ class Subscription extends EventEmitter implements WatchHandle {
     this.hub.counters.rescans++
     if (dropped)
       this.lastDropRescan = Date.now()
-    if (changes && changes.length > 0 && !this.closed) {
-      if (this.listenerCount('resync') > 0)
-        this.emit('resync', changes)
-      else
-        changes.forEach(change => this.emit(change.type, change.path))
+    try {
+      if (changes && changes.length > 0 && !this.closed) {
+        if (this.listenerCount('resync') > 0)
+          this.emit('resync', changes)
+        else
+          changes.forEach(change => this.emit(change.type, change.path))
+      }
     }
+    catch (error) {
+      this.fail(error)
+    }
+    // A listener that throws must not leave the target unable to rescan.
     this.rescanning = false
     if (this.rescanWanted.size > 0)
       this.scheduleRescan()
