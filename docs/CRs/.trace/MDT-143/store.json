@@ -332,18 +332,18 @@
       "routePolicy": "tests"
     },
     {
-      "id": "BR-6",
-      "kind": "behavior",
-      "text": "WHEN operator invokes mdt-cli ticket create or mdt-cli create with a valid type, title, and optional priority or slug arguments, the system shall create one new ticket with default metadata and print the created ticket key and path. Type and priority tokens must resolve to known canonical values: every part of an unquoted single-word slash-combined type/priority token, and every standalone single-word dash-less token that would not serve as the title (any title is already determined from a quoted or multi-word token, or from an earlier bare word), shall be checked against the canonical token maps derived from domain-contracts using own-property lookup, and an unknown explicit type or priority token shall reject the command with an INVALID_CREATE_TOKEN error naming the token and printing the valid value sets with alias lists, creating no ticket file. A slash inside a multi-word title token is title text, not enum grammar. WHEN the type is omitted the system shall default to Feature Enhancement, and WHEN the priority is omitted the system shall default to Medium. WHEN --project <code> is provided, the system shall create the ticket in the specified project rather than the cwd-detected project. WHEN --project targets a project that does not exist, the system shall reject with 'Project <code> not found' and exit 1.",
-      "sourceRef": "CR:MDT-143",
-      "routePolicy": "bdd"
-    },
-    {
       "id": "Edge-2",
       "kind": "edge_case",
       "text": "IF operator omits required command arguments or supplies an unrecognized explicit create type or priority token (for example chore/low, spike, or feature/urgent), an unsupported attribute-mutation form, an unsupported attribute key, an unsupported attribute operator, or an unrecognized explicit project verb, THEN the system shall reject the command with a clear corrective message and a suggestion for the closest valid token when available; unknown explicit create tokens shall name the offending token (and part, for slash-combined tokens) and print the valid type and priority sets with alias lists in human output and as an ok=false structured error envelope (error.code=INVALID_CREATE_TOKEN) in --json/--yaml modes, and no ticket file shall be created. Quoted or multi-word title tokens, the first bare single-word title, and dashed slug tokens are not enum candidates and are never rejected on enum grounds; inherited object property names (constructor, __proto__) never resolve as enum tokens. IF operator supplies an unknown status or priority enum value to ticket attr, THEN the system shall reject the command with the valid value set and the alias map.",
       "sourceRef": "CR:MDT-143",
       "routePolicy": "tests"
+    },
+    {
+      "id": "BR-6",
+      "kind": "behavior",
+      "text": "WHEN operator invokes mdt-cli ticket create or mdt-cli create with a valid type, title, and optional priority or slug arguments, the system shall create one new ticket with default metadata and print the created ticket key and path. Type and priority tokens must resolve to known canonical values: every part of a slash-combined type/priority token, and every standalone single-word dash-less token that would not serve as the title (any title is already determined from a quoted or multi-word token, or from an earlier bare word), shall be checked against the canonical token maps derived from domain-contracts using own-property lookup, and an unknown explicit type or priority token shall reject the command with an INVALID_CREATE_TOKEN error naming the token and printing the valid value sets with alias lists, creating no ticket file. A token containing a slash is a type/priority token when it is a single word, or when each of its parts that contains a space is a known type or priority (for example Technical Debt/high); a slash in any other multi-word token is title text. WHEN the type is omitted the system shall default to Feature Enhancement, and WHEN the priority is omitted the system shall default to Medium. WHEN --project <code> is provided, the system shall create the ticket in the specified project rather than the cwd-detected project. WHEN --project targets a project that does not exist, the system shall reject with 'Project <code> not found' and exit 1.",
+      "sourceRef": "CR:MDT-143",
+      "routePolicy": "bdd"
     }
   ],
   "scenarios": [
