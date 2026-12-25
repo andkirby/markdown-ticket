@@ -38,6 +38,14 @@ describe('MDT-258 project/controller shape rejection', () => {
     app.post('/documents', (req, res) => documents.configureDocuments(req, res))
     return { app, controller, service, manager }
   }
+  it('reports a refused project as a client error', async () => {
+    const { app, manager } = setup()
+    manager.createProject.mockRejectedValue(Object.assign(new Error('The project at /tmp/alpha already uses the code "OLD"'), { code: 'VALIDATION_ERROR' }))
+    const response = await request(app).post('/create').send({ name: 'Alpha', path: '/tmp/alpha', code: 'NEW' })
+    expect(response.status).toBe(400)
+    expect(response.body.error).toContain('already uses the code')
+  })
+
   it.each([null, [], false, {}, { name: 'Alpha', path: [] }, { name: 'Alpha', path: '/tmp/a', globalOnly: 'yes' }, { name: 'Alpha', path: '/tmp/a', documentPaths: [{}] }])('rejects create %j before manager/filesystem calls', async (body) => {
     const { app, manager } = setup()
     structured(await request(app).post('/create').set('Content-Type', 'application/json').send(JSON.stringify(body)))

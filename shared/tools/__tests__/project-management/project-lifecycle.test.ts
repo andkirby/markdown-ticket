@@ -80,6 +80,51 @@ describe('project init again and project delete', () => {
     expect(readdirSync(dir)).toEqual([])
   })
 
+  it('keeps the spelling of the code and tickets path, and creates a missing counter folder', async () => {
+    await init('OLD', { ticketsPath: 'issues' })
+    writeFileSync(join(dir, '.mdt-config.toml'), read('.mdt-config.toml')
+      .replace('code = "OLD"', 'code = "old"')
+      .replace('counterFile = ".mdt-next"', 'counterFile = "state/next"'))
+    rmSync(join(registry(), 'demo.toml'))
+
+    await init('OLD', { ticketsPath: join(dir, 'issues') })
+
+    expect(read('.mdt-config.toml')).toContain('code = "old"')
+    expect(read('.mdt-config.toml')).toContain('ticketsPath = "issues"')
+    expect(read('.gitignore')).toContain('!issues/old-*.md')
+    expect(read('state/next')).toBe('1')
+  })
+
+  it('refuses an unreadable config instead of replacing its code', async () => {
+    const config = '[project]\ncode = "FOO"\n'
+    writeFileSync(join(dir, '.mdt-config.toml'), config)
+
+    await expect(init('BAR')).rejects.toThrow('not a valid project config')
+
+    expect(read('.mdt-config.toml')).toBe(config)
+    expect(readdirSync(registry())).toEqual([])
+  })
+
+  it('delete removes only the named project when another project has the same id', async () => {
+    const entry = (name: string, code: string) => {
+      const projectDir = join(root, name, 'app')
+      mkdirSync(projectDir, { recursive: true })
+      writeFileSync(join(projectDir, '.mdt-config.toml'), `[project]\nname = "${code}"\ncode = "${code}"\nid = "app"\npath = "."\nticketsPath = "docs/CRs"\n`)
+      writeFileSync(join(registry(), `${name}.toml`), `[project]\npath = "${projectDir}"\nactive = true\n\n[metadata]\ndateRegistered = "2026-01-01"\nlastAccessed = "2026-01-01"\nversion = "1.0.0"\n`)
+      return join(projectDir, '.mdt-config.toml')
+    }
+    writeFileSync(join(root, 'config', 'config.toml'), '[discovery]\nautoDiscover = false\nsearchPaths = []\n')
+    const first = entry('x', 'AAA')
+    const second = entry('y', 'BBB')
+    const projects = await new ProjectManager(true).listProjects()
+    expect(projects.map(project => project.project.code).sort()).toEqual(['AAA', 'BBB'])
+
+    await new ProjectManager(true).deleteProject('BBB')
+
+    expect(readdirSync(registry())).toEqual(['x.toml'])
+    expect([existsSync(first), existsSync(second)]).toEqual([true, false])
+  })
+
   it('delete removes the registry entry, config and counter, and keeps tickets', async () => {
     await init('OLD')
     const ticket = join(dir, 'docs', 'CRs', 'OLD-001-a.md')

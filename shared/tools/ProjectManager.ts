@@ -67,6 +67,12 @@ export class ProjectManager {
     }
     const projectPath = pathResult.normalized!
     const localProject = this.configLoader.peekProjectConfig(projectPath)?.project
+    const localConfigFile = path.join(projectPath, CONFIG_FILES.PROJECT_CONFIG)
+    if (!input.globalOnly && !localProject && fs.existsSync(localConfigFile)) {
+      throw ServiceError.validationError(
+        `${localConfigFile} exists but is not a valid project config, so its code and tickets path cannot be kept. Correct or remove the file first.`,
+      )
+    }
 
     // Validate, keep or generate code
     let code: string
@@ -99,6 +105,8 @@ export class ProjectManager {
         `The project at ${projectPath} already uses the code "${existingCode}", and its tickets are named after it. Use "${existingCode}" instead of "${code}".`,
       )
     }
+    // Same code: keep its spelling, because the ticket files use it.
+    code = existingCode ?? code
     const isRefresh = Boolean(options.reinitialize && !input.globalOnly && localProject && existingProjectByPath)
 
     // Check if code is already used by another project
@@ -169,6 +177,8 @@ export class ProjectManager {
         `The project at ${projectPath} already keeps its tickets in "${existingTicketsPath}". Leave the tickets path out, or move the tickets and change ticketsPath in ${CONFIG_FILES.PROJECT_CONFIG}.`,
       )
     }
+    // The same folder spelled differently (e.g. absolute): keep the configured spelling.
+    ticketsPath = existingTicketsPath || ticketsPath
 
     // Validate an existing local file before directory/registry/counter writes.
     if (!input.globalOnly) {
@@ -220,7 +230,7 @@ export class ProjectManager {
         repository: repository || localProject?.repository || '',
         startNumber: 1,
         counterFile: localProject?.counterFile || CONFIG_FILES.COUNTER_FILE,
-        ticketsPath: ticketsPath || existingTicketsPath || DEFAULTS.TICKETS_PATH,
+        ticketsPath: ticketsPath || DEFAULTS.TICKETS_PATH,
       },
       metadata: {
         dateRegistered: new Date().toISOString().split('T')[0],
@@ -261,6 +271,7 @@ export class ProjectManager {
       // Create counter file
       const counterFile = path.join(projectPath, localProject?.counterFile || CONFIG_FILES.COUNTER_FILE)
       if (!fs.existsSync(counterFile)) {
+        fs.mkdirSync(path.dirname(counterFile), { recursive: true })
         fs.writeFileSync(counterFile, '1', 'utf8')
       }
 
@@ -349,7 +360,7 @@ export class ProjectManager {
     const project = await this.getProject(codeOrId)
 
     // Delete project (registry entry and/or local config)
-    await this.projectService.deleteProject(project.id, deleteLocalConfig)
+    await this.projectService.deleteProject(project, deleteLocalConfig)
   }
 
   /**

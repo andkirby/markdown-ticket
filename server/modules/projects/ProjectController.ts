@@ -116,7 +116,7 @@ export class ProjectController {
     catch (error: unknown) {
       console.error('Error creating project:', error)
       const err = error as Error & { code?: string, errno?: number, path?: string }
-      if (err.message.includes('required') || err.message.includes('already exists')) {
+      if (err.code === 'VALIDATION_ERROR' || err.message.includes('required') || err.message.includes('already exists')) {
         res.status(400).json({ error: err.message })
       }
       else {

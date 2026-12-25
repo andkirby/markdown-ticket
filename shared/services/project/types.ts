@@ -97,7 +97,7 @@ export interface IProjectDiscoveryService {
   /** Another project's registry entry that registering `projectPath` under `projectId` would replace; null when there is none. */
   findRegistryEntryInUse?: (projectId: string, projectPath: string) => { registryFile: string, recordedPath: string | null } | null
   // Additional methods from original ProjectService that weren't extracted:
-  deleteProject?: (projectId: string, deleteLocalConfig?: boolean) => Promise<void>
+  deleteProject?: (project: Project, deleteLocalConfig?: boolean) => Promise<void>
   getProjectByCodeOrId?: (codeOrId: string) => Promise<Project | null>
   getProjectCRs?: (project: Project) => Promise<Ticket[]>
 }
